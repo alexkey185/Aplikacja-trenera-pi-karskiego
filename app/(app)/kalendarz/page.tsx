@@ -26,19 +26,23 @@ export default async function KalendarzPage({
 
   const activeDruzyna = await getActiveDruzyna();
 
-  const od = toISO(addDays(poniedzialek, -60)); 
-  const do_ = toISO(addDays(poniedzialek, 90));
+  // Pobieramy szeroki zakres, żeby nic nie umknęło
+  const od = '2025-01-01'; 
+  const do_ = '2027-12-31';
 
-  const { data } = await supabase.rpc('get_treningi_z_frekwencja', {
+  const { data, error } = await supabase.rpc('get_treningi_z_frekwencja', {
     p_druzyna_id: druzynaId,
     p_od: od,
     p_do: do_,
   });
 
+  if (error) {
+    console.error("Błąd pobierania treningów:", error);
+  }
+
   const treningi = data ?? [];
 
   return (
-    // ZMIANA: Usunięto max-w-4xl, dodano w-full i max-w-[1400px]
     <div className="w-full max-w-[1400px] mx-auto overflow-hidden">
       <header className="mb-6 flex items-center gap-3 animate-fadeIn">
         <PageHeaderLogo icon={CalendarIcon} logoUrl={activeDruzyna?.logo_url ?? null} />
@@ -48,6 +52,11 @@ export default async function KalendarzPage({
         </div>
         <TopBar />
       </header>
+
+      {/* DEBUG: Pokazujemy liczbę wydarzeń tuż nad kalendarzem - jeśli to działa, usuniemy to */}
+      <div className="mb-2 text-xs text-green-500 font-mono">
+        [DEBUG] Pobrano z bazy: {treningi.length} wydarzeń.
+      </div>
 
       <KalendarzClient initialTreningi={treningi} />
     </div>

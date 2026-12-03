@@ -26,11 +26,10 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
   const dzisStr = getDzisISO();
   const [selectedDate, setSelectedDate] = useState<string>(dzisStr);
 
-  // KLUCZOWA POPRAWKA: Normalizacja daty do formatu YYYY-MM-DD
+  // NAPRAWIONE GRUPOWANIE: Dzielimy string po literze 'T', żeby odciąć godzinę.
+  // "2026-12-03T00:00:00" -> "2026-12-03"
   const eventMap = initialTreningi.reduce((acc, t) => {
-    // Wyciągamy tylko datę (np. z "2026-12-03T00:00:00" robi się "2026-12-03")
-    const d = new Date(t.data);
-    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const dateStr = t.data.split('T')[0]; 
     
     if (!acc[dateStr]) acc[dateStr] = [];
     acc[dateStr].push(t);
@@ -93,18 +92,16 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
         <StatCard label="TURNIEJE" value={stats.turnieje} color="purple" icon={Target} />
       </div>
 
-      {/* GŁÓWNA SIATKA (Responsywna) */}
+      {/* GŁÓWNA SIATKA */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         
-        {/* SIATKA KALENDARZA (Zawsze widoczna) */}
+        {/* SIATKA KALENDARZA */}
         <div className="xl:col-span-2 bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-4 md:p-6 shadow-2xl">
           <PanelMiesiaca eventMap={eventMap} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
         </div>
 
-        {/* PANEL BOCZNY (Wybrany dzień + Najbliższe) */}
+        {/* PANEL BOCZNY */}
         <div className="space-y-6">
-           
-           {/* Wybrany dzień */}
            <div className="bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-5 shadow-2xl">
               <div className="flex items-start justify-between mb-4 md:mb-6">
                  <div className="flex items-center gap-3">
@@ -134,7 +131,6 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
                  </Link>
               </div>
 
-              {/* Lista wydarzeń wybranego dnia */}
               {selectedEvents.length > 0 && (
                 <div className="mt-4 pt-4 border-t border-slate-800 space-y-2">
                    {selectedEvents.map(t => (
