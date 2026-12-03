@@ -45,7 +45,6 @@ const getKolorDruzyny = (kolor: string | null | undefined) => {
   }
 };
 
-// POPRAWKA: Statyczna funkcja dla obramowań (zapobiega wysypaniu się CSS)
 const getKolorBorder = (kolor: string | null | undefined) => {
   switch (kolor) {
     case 'green': return 'border-l-green-500';
@@ -213,7 +212,6 @@ export function DashboardClient({
             return (
               <div className="space-y-2">
                 {wszystkie.map((t) => (
-                  {/* POPRAWKA: Użyto funkcji getKolorBorder */}
                   <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className={`flex items-center gap-3 p-3 rounded-xl border-l-4 ${getKolorBorder(t.druzyna_kolor)} bg-white/5 hover:bg-white/10 transition-all`}>
                     <div className="flex-shrink-0 text-center w-10">
                       <div className="text-[10px] text-white/40 uppercase font-bold">{new Date(t.data + 'T00:00:00').toLocaleDateString('pl-PL', { month: 'short' })}</div>
