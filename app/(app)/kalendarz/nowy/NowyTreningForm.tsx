@@ -4,17 +4,8 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { dodajTrening } from './actions';
 import {
-  Calendar as CalendarIcon,
-  Clock,
-  MapPin,
-  Trophy,
-  FileText,
-  Save,
-  Repeat,
-  ExternalLink,
-  X,
-  Home,
-  Plane,
+  Calendar as CalendarIcon, Clock, MapPin, Trophy, FileText,
+  Save, Repeat, ExternalLink, X, Home, Plane,
 } from 'lucide-react';
 import { TimePicker } from '@/components/TimePicker';
 import { DatePicker } from '@/components/DatePicker';
@@ -38,7 +29,7 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
   const [miejsce, setMiejsce] = useState('');
 
   const cyklDostepny = typ === 'trening';
-  const isMecz = typ === 'mecz' || typ === 'sparing';
+  const isMecz = typ === 'mecz' || typ === 'sparing'; // <-- Warunek na mecze
 
   const mapsUrl = miejsce.trim()
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(miejsce.trim())}`
@@ -66,7 +57,7 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
   }, [cyklDostepny, cykl, data, dataDo]);
 
   return (
-    <form action={dodajTrening} className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60">
+    <form action={dodajTrening} className="bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl">
       <input type="hidden" name="is_home" value={isHome ? 'true' : 'false'} />
       
       <div className="grid grid-cols-2 gap-4">
@@ -95,33 +86,37 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
         />
       </FormField>
 
+      {/* POKAZUJEMY TYLKO DLA MECZU I SPARINGU */}
       {isMecz && (
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <MapPin className="w-3.5 h-3.5 text-white/50" />
-            <span className="text-xs font-semibold text-white/70 uppercase tracking-wider">Miejsce rozgrywki</span>
-          </div>
-          <div className="flex bg-white/5 border border-white/10 rounded-xl p-1">
-            <button
-              type="button"
-              onClick={() => setIsHome(true)}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-lg transition-all ${isHome ? 'bg-green-500 text-white shadow-lg' : 'text-white/50 hover:text-white'}`}
-            >
-              <Home className="w-4 h-4" /> U Siebie (Dom)
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsHome(false)}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-lg transition-all ${!isHome ? 'bg-orange-500 text-white shadow-lg' : 'text-white/50 hover:text-white'}`}
-            >
-              <Plane className="w-4 h-4" /> Na Wyjeździe
-            </button>
+        <div className="space-y-4">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <MapPin className="w-3.5 h-3.5 text-slate-400" />
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Miejsce rozgrywki</span>
+            </div>
+            <div className="flex bg-slate-800/50 border border-slate-700 rounded-xl p-1">
+              <button
+                type="button"
+                onClick={() => setIsHome(true)}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-lg transition-all ${isHome ? 'bg-green-500 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+              >
+                <Home className="w-4 h-4" /> U Siebie (Dom)
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsHome(false)}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-lg transition-all ${!isHome ? 'bg-orange-500 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+              >
+                <Plane className="w-4 h-4" /> Na Wyjeździe
+              </button>
+            </div>
           </div>
         </div>
       )}
 
+      {/* POPRAWIONE STYLE DLA INPUTÓW (CIEMNE TŁO) */}
       <FormField icon={MapPin} label="Dokładny adres / obiekt">
-        <div className="flex items-center gap-1.5 w-full">
+        <div className="flex items-center gap-2 w-full">
           <input
             name="miejsce"
             value={miejsce}
@@ -129,30 +124,45 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
             placeholder="np. Boisko Orlik"
             autoComplete="new-password"
             spellCheck={false}
-            className="flex-1 bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 min-w-0"
+            className="flex-1 bg-[#1e293b] text-white border border-[#334155] rounded-xl px-4 py-2.5 outline-none focus:border-green-400/50 min-w-0 transition-colors"
           />
           {mapsUrl && (
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-lg bg-white/5 hover:bg-green-500/20 border border-white/10 flex items-center justify-center text-white/50 hover:text-green-400 transition-all flex-shrink-0">
-              <ExternalLink className="w-3.5 h-3.5" />
+            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-xl bg-[#1e293b] hover:bg-green-500/20 border border-[#334155] flex items-center justify-center text-slate-400 hover:text-green-400 transition-all flex-shrink-0">
+              <ExternalLink className="w-4 h-4" />
             </a>
           )}
         </div>
       </FormField>
 
-      <FormField icon={Trophy} label="Przeciwnik (dla meczu/sparingu)">
-        <input name="przeciwnik" placeholder="np. Orzeł Warszawa" autoComplete="new-password" spellCheck={false} className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2" />
-      </FormField>
+      {/* POKAZUJEMY TYLKO DLA MECZU I SPARINGU */}
+      {isMecz && (
+        <FormField icon={Trophy} label="Przeciwnik (dla meczu/sparingu)">
+          <input 
+            name="przeciwnik" 
+            placeholder="np. Orzeł Warszawa" 
+            autoComplete="new-password" 
+            spellCheck={false} 
+            className="w-full bg-[#1e293b] text-white border border-[#334155] rounded-xl px-4 py-2.5 outline-none focus:border-green-400/50 transition-colors" 
+          />
+        </FormField>
+      )}
 
       <FormField icon={FileText} label="Notatki">
-        <textarea name="notatki" rows={3} placeholder="np. Zbiórka 17:30" spellCheck={false} className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 resize-none" />
+        <textarea 
+          name="notatki" 
+          rows={3} 
+          placeholder="np. Zbiórka 17:30" 
+          spellCheck={false} 
+          className="w-full bg-[#1e293b] text-white border border-[#334155] rounded-xl px-4 py-2.5 outline-none focus:border-green-400/50 resize-none transition-colors" 
+        />
       </FormField>
 
       {cyklDostepny && (
-        <div className="pt-5 border-t border-white/10 space-y-4">
+        <div className="pt-5 border-t border-slate-800 space-y-4">
           <div className="flex items-center gap-2">
             <Repeat className="w-4 h-4 text-green-400" />
-            <span className="text-xs font-bold text-white/70 uppercase tracking-widest">Cykliczność</span>
-            <span className="text-[10px] text-white/40 ml-auto">(tylko dla treningu)</span>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Cykliczność</span>
+            <span className="text-[10px] text-slate-500 ml-auto">(tylko dla treningu)</span>
           </div>
 
           <FormField icon={Repeat} label="Powtarzaj">
@@ -179,7 +189,7 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
       )}
 
       <div className="flex flex-col sm:flex-row gap-2 pt-2">
-        <Link href="/kalendarz" className="flex-1 flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/70 hover:text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base">
+        <Link href="/kalendarz" className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base">
           <X className="w-4 h-4 flex-shrink-0" /> Anuluj
         </Link>
         <div className="flex-1">
