@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, Calendar, Users, BarChart3, Settings, Trophy
+  LayoutDashboard, Calendar, Users, BarChart3, Settings, Trophy, Shield
 } from 'lucide-react';
 
 const NAV_GROUPS = [
@@ -11,6 +11,7 @@ const NAV_GROUPS = [
     title: 'GŁÓWNE',
     items: [
       { href: '/dashboard', label: 'Pulpit', icon: LayoutDashboard },
+      { href: '/druzyny', label: 'Drużyny', icon: Shield }, // <-- NOWY LINK
       { href: '/kadra', label: 'Kadra', icon: Users },
     ],
   },
@@ -36,15 +37,15 @@ export function BottomNav() {
 
   return (
     <>
-      {/* DESKTOP */}
-      <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 z-40 flex-col bg-[#0f172a] border-r border-[#1e293b]">
+      <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 z-30 flex-col bg-[#0f172a] border-r border-[#1e293b]">
         <div className="px-6 py-8">
           <Link href="/dashboard" className="flex items-center gap-2 group w-max">
-            <span className="text-2xl font-black text-white">
+            <span className="text-2xl font-black text-white tracking-tight">
               talent<span className="text-green-500">.</span>
             </span>
           </Link>
         </div>
+
         <div className="flex-1 overflow-y-auto px-4 pb-6 space-y-6">
           {NAV_GROUPS.map((group) => (
             <div key={group.title}>
@@ -59,13 +60,13 @@ export function BottomNav() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold ${
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                         active
                           ? 'bg-green-500/10 text-green-400'
                           : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                       }`}
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className={`w-4 h-4 flex-shrink-0 ${active ? 'text-green-400' : 'text-slate-500'}`} />
                       {item.label}
                     </Link>
                   );
@@ -76,23 +77,25 @@ export function BottomNav() {
         </div>
       </aside>
 
-      {/* MOBILE - Wymuszone pełne tło i odpowiednie kolory */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0f172a] border-t border-[#1e293b] pb-[env(safe-area-inset-bottom)]">
-        <ul className="grid grid-cols-5 w-full m-0 p-0 h-16 list-none">
+      <nav
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0f172a] border-t border-[#1e293b] pb-[env(safe-area-inset-bottom)]"
+        aria-label="Nawigacja główna"
+      >
+        <ul className="grid grid-cols-5 list-none m-0 p-0">
           {[
-            NAV_GROUPS[0].items[0],
-            NAV_GROUPS[0].items[1],
-            NAV_GROUPS[1].items[0],
-            NAV_GROUPS[1].items[2],
-            NAV_GROUPS[2].items[0],
+            NAV_GROUPS[0].items[0], // Pulpit
+            NAV_GROUPS[0].items[1], // Drużyny (na mobile dodajemy do paska)
+            NAV_GROUPS[0].items[2], // Kadra
+            NAV_GROUPS[1].items[0], // Kalendarz
+            NAV_GROUPS[2].items[0], // Ustawienia
           ].map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
-              <li key={item.href} className="h-full">
+              <li key={item.href}>
                 <Link
                   href={item.href}
-                  className={`flex flex-col items-center justify-center h-full gap-1 text-[10px] font-semibold ${
+                  className={`flex flex-col items-center justify-center gap-1 py-3 text-[10px] font-semibold transition-colors ${
                     active ? 'text-green-400' : 'text-slate-500'
                   }`}
                 >

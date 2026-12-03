@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Users, ChevronDown, Check } from 'lucide-react';
+import { Users, ChevronDown, Check, Plus } from 'lucide-react';
 import type { Druzyna } from '@/lib/druzyny-types';
 
 export function TopBar({
@@ -16,14 +16,12 @@ export function TopBar({
   const activeDruzyna = druzyny.find(d => d.id === activeId);
 
   return (
-    // Dodano relative i z-50, aby cały komponent był ponad innymi elementami strony
     <div className="relative z-50">
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 bg-[#0f172a] border border-white/10 rounded-xl px-3 py-2 text-sm text-white hover:bg-slate-800 transition-colors"
       >
         <Users className="w-4 h-4 text-green-400 flex-shrink-0" />
-        {/* Zwiększono max-w ze 120px na 200px, aby dłuższe nazwy były widoczne */}
         <span className="font-semibold max-w-[200px] truncate">
             {activeDruzyna?.nazwa ?? 'Drużyna'}
         </span>
@@ -31,23 +29,46 @@ export function TopBar({
       </button>
 
       {isOpen && (
-        // Twarde, ciemne tło (bg-[#0f172a]) zapobiega prześwitywaniu elementów pod spodem
         <div className="absolute top-full right-0 mt-2 w-64 bg-[#0f172a] border border-slate-700 rounded-xl shadow-2xl overflow-hidden z-50 animate-fadeIn">
-          <div className="py-1">
-            {druzyny.map((d) => (
-              <Link
-                key={d.id}
-                href={`/dashboard?druzyna=${d.id}`}
-                onClick={() => setIsOpen(false)}
-                className={`flex items-center justify-between px-4 py-2.5 text-sm hover:bg-slate-800 transition-colors ${
-                  d.id === activeId ? 'text-green-400 bg-slate-800/50' : 'text-white/80'
-                }`}
-              >
-                {/* Usunięto przycinanie tekstu (truncate), aby nazwa była w 100% widoczna */}
-                <span className="whitespace-nowrap pr-2">{d.nazwa}</span>
-                {d.id === activeId && <Check className="w-4 h-4 flex-shrink-0" />}
-              </Link>
-            ))}
+          <div className="py-1 max-h-60 overflow-y-auto">
+            {druzyny.length === 0 ? (
+              <div className="px-4 py-3 text-xs text-slate-400 text-center">
+                Brak drużyn. Utwórz pierwszą poniżej.
+              </div>
+            ) : (
+              druzyny.map((d) => (
+                <Link
+                  key={d.id}
+                  href={`/dashboard?druzyna=${d.id}`}
+                  onClick={() => setIsOpen(false)}
+                  className={`flex items-center justify-between px-4 py-2.5 text-sm hover:bg-slate-800 transition-colors ${
+                    d.id === activeId ? 'text-green-400 bg-slate-800/50' : 'text-white/80'
+                  }`}
+                >
+                  <span className="whitespace-nowrap pr-2 truncate">{d.nazwa}</span>
+                  {d.id === activeId && <Check className="w-4 h-4 flex-shrink-0" />}
+                </Link>
+              ))
+            )}
+          </div>
+          
+          {/* SEKCJA DODAWANIA DRUŻYNY */}
+          <div className="border-t border-slate-700 p-1 bg-slate-800/30">
+            <Link
+              href="/druzyny/nowa"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-2 px-3 py-2.5 text-sm text-green-400 hover:bg-green-500/10 rounded-lg transition-colors font-semibold"
+            >
+              <Plus className="w-4 h-4" />
+              Dodaj nową drużynę
+            </Link>
+            <Link
+              href="/druzyny"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 text-xs text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-lg transition-colors mt-1"
+            >
+              Zarządzaj drużynami
+            </Link>
           </div>
         </div>
       )}
