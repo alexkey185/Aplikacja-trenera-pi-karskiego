@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation'; // <-- DODANY IMPORT
 import { Users, ChevronDown, Check, Plus } from 'lucide-react';
 import type { Druzyna } from '@/lib/druzyny-types';
 import { zmienAktywnaDruzyne } from '@/app/(app)/actions';
@@ -19,7 +20,8 @@ export function TopBar({
   const [isPending, startTransition] = useTransition();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [coords, setCoords] = useState({ top: 0, right: 0 });
-
+  
+  const router = useRouter(); // <-- INICJALIZACJA ROUTERA
   const activeDruzyna = druzyny.find(d => d.id === activeId);
 
   useEffect(() => {
@@ -44,9 +46,11 @@ export function TopBar({
     }
     setIsOpen(false);
     
-    // Wywołujemy akcję serwerową (ustawienie cookie i odświeżenie danych)
     startTransition(async () => {
+      // 1. Zapisujemy nowe ciasteczko
       await zmienAktywnaDruzyne(id);
+      // 2. Wymuszamy twarde odświeżenie całej strony (wyczyszczenie cache)
+      router.refresh(); 
     });
   };
 
