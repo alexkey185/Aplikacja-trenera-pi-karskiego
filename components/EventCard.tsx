@@ -1,128 +1,107 @@
 'use client';
 
 import Link from 'next/link';
-import { MapPin, Pencil, ChevronRight, ExternalLink, Home, Plane } from 'lucide-react';
-import { DeleteEventButtonLazy } from '@/components/DeleteEventButtonLazy';
-import { getTypConfig } from '@/lib/treningi';
+import { MapPin, Clock, ClipboardCheck } from 'lucide-react';
 
-export type EventCardTrening = {
-  id: number;
-  godzina: string;
-  typ: string;
-  przeciwnik: string | null;
-  miejsce: string | null;
-  cykl_id?: string | null;
-  is_home?: boolean | null;
-  wynik_gospodarzy?: number | null;
-  wynik_gosci?: number | null;
+type EventCardProps = {
+  trening: {
+    id: number;
+    godzina: string;
+    typ: string;
+    przeciwnik?: string | null;
+    miejsce?: string | null;
+    is_home?: boolean | null;
+    wynik_gospodarzy?: number | null;
+    wynik_gosci?: number | null;
+    druzyna_nazwa?: string | null;
+    druzyna_kolor?: string | null;
+  };
+  variant?: 'full' | 'compact';
+  stats?: { obecni: number; nieobecni: number };
 };
 
-export function EventCard({
-  trening,
-  variant = 'compact',
-  stats,
-}: {
-  trening: EventCardTrening;
-  variant?: 'compact' | 'full';
-  stats?: { obecni: number; nieobecni: number };
-}) {
-  const cfg = getTypConfig(trening.typ);
-  const Icon = cfg.icon;
-  const mapsUrl = trening.miejsce?.trim()
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trening.miejsce.trim())}`
-    : null;
-
-  const isMecz = trening.typ === 'mecz' || trening.typ === 'sparing';
-  const hasScore = trening.wynik_gospodarzy !== null && trening.wynik_gosci !== null && trening.wynik_gospodarzy !== undefined && trening.wynik_gosci !== undefined;
-
-  if (variant === 'compact') {
-    return (
-      <div className={`flex items-center gap-2 p-2 rounded-xl border-l-4 ${cfg.borderL} bg-white/5 hover:bg-white/10 transition-all`}>
-        <Link href={`/kalendarz/${trening.id}/obecnosc`} className="flex-1 flex items-center gap-2 min-w-0" title="Otwórz obecność">
-          <div className="w-7 h-7 rounded-lg bg-white/10 border border-white/10 flex items-center justify-center flex-shrink-0">
-            <Icon className="w-3.5 h-3.5 text-white" strokeWidth={2.5} />
-          </div>
-          <div className="flex-shrink-0 text-xs font-bold text-white tabular-nums">{trening.godzina}</div>
-          <div className="flex-1 min-w-0">
-            <div className="text-[11px] font-semibold text-white truncate capitalize flex items-center gap-1.5">
-              {cfg.label}
-              {trening.przeciwnik && <span className="text-white/60"> vs {trening.przeciwnik}</span>}
-              {isMecz && hasScore && (
-                <span className="inline-flex items-center gap-1">
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${trening.wynik_gospodarzy! > trening.wynik_gosci! ? 'bg-green-500/20 text-green-400' : trening.wynik_gospodarzy! < trening.wynik_gosci! ? 'bg-red-500/20 text-red-400' : 'bg-slate-500/20 text-slate-300'}`}>
-                    {trening.wynik_gospodarzy} : {trening.wynik_gosci}
-                  </span>
-                  {trening.is_home ? <Home className="w-3 h-3 text-green-400" /> : <Plane className="w-3 h-3 text-orange-400" />}
-                </span>
-              )}
-            </div>
-            {trening.miejsce && <div className="text-[10px] text-white/50 truncate">{trening.miejsce}</div>}
-          </div>
-        </Link>
-        <Link href={`/kalendarz/${trening.id}/edytuj`} className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white/50 hover:text-white transition-all flex-shrink-0" title="Edytuj">
-          <Pencil className="w-3 h-3" />
-        </Link>
-        <DeleteEventButtonLazy id={trening.id} cyklId={trening.cykl_id} size="sm" />
-        <Link href={`/kalendarz/${trening.id}/obecnosc`} className="w-5 h-5 text-white/40 hover:text-green-400 transition-all flex-shrink-0" title="Przejdź do obecności">
-          <ChevronRight className="w-4 h-4" />
-        </Link>
-      </div>
-    );
+// Funkcje pomocnicze do kolorów
+const getKolorBorder = (kolor: string | null | undefined) => {
+  switch (kolor) {
+    case 'green': return 'border-l-green-500';
+    case 'blue': return 'border-l-blue-500';
+    case 'purple': return 'border-l-purple-500';
+    case 'orange': return 'border-l-orange-500';
+    case 'red': return 'border-l-red-500';
+    case 'yellow': return 'border-l-yellow-500';
+    case 'pink': return 'border-l-pink-500';
+    case 'slate': return 'border-l-slate-500';
+    default: return 'border-l-blue-500';
   }
+};
+
+const getKolorBadge = (kolor: string | null | undefined) => {
+  switch (kolor) {
+    case 'green': return 'bg-green-500/10 text-green-400 border-green-500/20';
+    case 'blue': return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+    case 'purple': return 'bg-purple-500/10 text-purple-400 border-purple-500/20';
+    case 'orange': return 'bg-orange-500/10 text-orange-400 border-orange-500/20';
+    case 'red': return 'bg-red-500/10 text-red-400 border-red-500/20';
+    case 'yellow': return 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20';
+    case 'pink': return 'bg-pink-500/10 text-pink-400 border-pink-500/20';
+    case 'slate': return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
+    default: return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+  }
+};
+
+export function EventCard({ trening, variant = 'full', stats }: EventCardProps) {
+  const isMecz = trening.typ === 'mecz' || trening.typ === 'sparing' || trening.typ === 'turniej';
 
   return (
-    <div className={`group relative flex flex-col p-3 rounded-2xl border-l-4 ${cfg.borderL} bg-white/5 hover:bg-white/10 transition-all gap-3`}>
-      <div className="flex items-center gap-2">
-        <Link href={`/kalendarz/${trening.id}/obecnosc`} className="absolute inset-0 z-0 rounded-2xl" />
-        <div className="relative z-10 pointer-events-none flex items-center gap-4 flex-1 min-w-0">
-          <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${cfg.gradient} flex items-center justify-center flex-shrink-0`}>
-            <Icon className="w-6 h-6 text-white" strokeWidth={2.5} />
-          </div>
-          <div className="flex-shrink-0">
-            <div className="text-lg font-bold text-white leading-none">{trening.godzina}</div>
-          </div>
-          <div className="w-px h-10 bg-white/10 flex-shrink-0 hidden sm:block" />
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold text-white text-sm truncate capitalize flex items-center gap-2">
-              {trening.typ}
-              {trening.przeciwnik && <span className="text-white/60 font-normal"> vs {trening.przeciwnik}</span>}
-              {isMecz && hasScore && (
-                <span className="inline-flex items-center gap-1">
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${trening.wynik_gospodarzy! > trening.wynik_gosci! ? 'bg-green-500/20 text-green-400' : trening.wynik_gospodarzy! < trening.wynik_gosci! ? 'bg-red-500/20 text-red-400' : 'bg-slate-500/20 text-slate-300'}`}>
-                    {trening.wynik_gospodarzy} : {trening.wynik_gosci}
-                  </span>
-                  {trening.is_home ? <Home className="w-3.5 h-3.5 text-green-400" /> : <Plane className="w-3.5 h-3.5 text-orange-400" />}
-                </span>
-              )}
-            </div>
-            {stats && (stats.obecni > 0 || stats.nieobecni > 0) && (
-              <div className="text-xs mt-1 flex items-center gap-3">
-                <span className="text-green-400 font-medium">✓ {stats.obecni}</span>
-                {stats.nieobecni > 0 && <span className="text-red-400 font-medium">✗ {stats.nieobecni}</span>}
-              </div>
+    <div className={`bg-[#1e293b]/60 border border-slate-700/50 border-l-4 ${getKolorBorder(trening.druzyna_kolor)} rounded-2xl p-3 md:p-4 flex flex-col gap-2 shadow-sm`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+            {/* PLACÓWKA Z NAZWĄ DRUŻYNY */}
+            {trening.druzyna_nazwa && (
+              <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${getKolorBadge(trening.druzyna_kolor)}`}>
+                {trening.druzyna_nazwa}
+              </span>
             )}
+            
+            <div className="flex items-center gap-1.5 text-sm font-bold text-white capitalize">
+              {trening.typ}
+              {trening.przeciwnik && <span className="text-slate-400 font-medium">vs {trening.przeciwnik}</span>}
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-3 text-xs text-slate-400 mt-1">
+            <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {trening.godzina}</span>
+            {trening.miejsce && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {trening.miejsce}</span>}
           </div>
         </div>
-        <Link href={`/kalendarz/${trening.id}/edytuj`} className="hidden md:flex relative z-10 pointer-events-auto w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 items-center justify-center text-white/50 hover:text-white transition-all flex-shrink-0">
-          <Pencil className="w-4 h-4" />
-        </Link>
-        <div className="relative z-10 pointer-events-auto flex-shrink-0">
-          <DeleteEventButtonLazy id={trening.id} cyklId={trening.cykl_id} size="md" />
-        </div>
-        <Link href={`/kalendarz/${trening.id}/obecnosc`} className="relative z-10 w-5 h-5 text-white/40 hover:text-green-400 transition-all flex-shrink-0">
-          <ChevronRight className="w-5 h-5" />
-        </Link>
+        
+        {isMecz && trening.wynik_gospodarzy !== null && trening.wynik_gosci !== null && (
+          <div className="bg-[#0f172a] border border-slate-700 rounded-lg px-3 py-1 text-center flex-shrink-0">
+             <div className="text-[10px] text-slate-500 uppercase tracking-widest font-bold mb-0.5">Wynik</div>
+             <div className="text-lg font-black text-white leading-none">
+               {trening.wynik_gospodarzy} : {trening.wynik_gosci}
+             </div>
+          </div>
+        )}
       </div>
-      {mapsUrl ? (
-        <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="relative z-10 pointer-events-auto flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-green-500/10 border border-white/10 hover:border-green-400/30 text-white/70 hover:text-green-300 transition-all text-xs font-medium" title="Otwórz w Google Maps">
-          <MapPin className="w-3.5 h-3.5 flex-shrink-0 text-green-400" />
-          <span className="truncate flex-1">{trening.miejsce}</span>
-          <ExternalLink className="w-3 h-3 flex-shrink-0 opacity-50" />
-        </a>
-      ) : (
-        <div className="relative z-10 flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.02] border border-dashed border-white/10 text-white/40 text-xs">
-          <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
-          <span>Brak adresu — dodaj w edycji wydarzenia</span>
+
+      {variant === 'full' && (
+        <div className="flex items-center gap-2 mt-2 pt-3 border-t border-slate-700/50">
+          <Link
+            href={`/kalendarz/${trening.id}/obecnosc`}
+            className="flex-1 flex items-center justify-center gap-1.5 bg-green-500/10 hover:bg-green-500/20 text-green-400 text-xs font-bold py-2 rounded-lg transition-colors"
+          >
+            <ClipboardCheck className="w-3.5 h-3.5" />
+            Obecność
+          </Link>
+          
+          {stats && (
+            <div className="flex items-center gap-2 px-2">
+              <span className="text-[10px] text-slate-400">Ob.: <span className="text-green-400 font-bold">{stats.obecni}</span></span>
+              <span className="text-[10px] text-slate-400">Nieob.: <span className="text-red-400 font-bold">{stats.nieobecni}</span></span>
+            </div>
+          )}
         </div>
       )}
     </div>
