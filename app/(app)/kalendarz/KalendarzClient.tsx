@@ -26,9 +26,14 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
   const dzisStr = getDzisISO();
   const [selectedDate, setSelectedDate] = useState<string>(dzisStr);
 
+  // KLUCZOWA POPRAWKA: Normalizacja daty do formatu YYYY-MM-DD
   const eventMap = initialTreningi.reduce((acc, t) => {
-    if (!acc[t.data]) acc[t.data] = [];
-    acc[t.data].push(t);
+    // Wyciągamy tylko datę (np. z "2026-12-03T00:00:00" robi się "2026-12-03")
+    const d = new Date(t.data);
+    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    
+    if (!acc[dateStr]) acc[dateStr] = [];
+    acc[dateStr].push(t);
     return acc;
   }, {} as Record<string, TreningZFrekwencja[]>);
 
@@ -50,12 +55,11 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
   return (
     <div className="w-full max-w-[1400px] mx-auto pb-24">
       
-      {/* NAGŁÓWEK GŁÓWNY (widoczny wszędzie) */}
+      {/* NAGŁÓWEK */}
       <header className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="text-sm text-slate-400">{initialTreningi.length} wydarzeń w tym miesiącu</p>
         </div>
-        {/* Eksport i skróty - tylko desktop */}
         <div className="hidden md:flex items-center gap-2">
           <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold text-slate-300 transition-colors">
             <Download className="w-3.5 h-3.5" /> Eksport
@@ -66,7 +70,7 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
         </div>
       </header>
 
-      {/* BANER DZISIAJ (Widoczny wszędzie) */}
+      {/* BANER DZISIAJ */}
       <div className="mb-6 rounded-2xl bg-gradient-to-r from-green-500/10 via-green-500/5 to-transparent border border-green-500/20 p-4 flex items-center gap-4">
         <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-green-500 flex items-center justify-center shadow-lg shadow-green-500/30 flex-shrink-0">
           <CalendarIcon className="w-5 h-5 md:w-6 md:h-6 text-white" />
@@ -78,13 +82,10 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
           <div className="font-bold text-white text-sm md:text-base">
             {selectedEvents.length === 0 ? 'Brak wydarzeń' : `Masz ${selectedEvents.length} zaplanowane wydarzenia`}
           </div>
-          <div className="hidden md:block text-xs text-green-300/60 mt-0.5">
-            {selectedEvents.length === 0 ? 'Nic nie zaplanowano na dziś' : 'Sprawdź szczegóły w kalendarzu'}
-          </div>
         </div>
       </div>
 
-      {/* KAFELKI STATYSTYK - TYLKO DESKTOP (Mobile mniej bajerów) */}
+      {/* KAFELKI STATYSTYK (Tylko Desktop) */}
       <div className="hidden md:grid grid-cols-4 gap-3 mb-6">
         <StatCard label="TRENINGI" value={stats.treningi} color="blue" icon={CalendarIcon} />
         <StatCard label="MECZE" value={stats.mecze} color="red" icon={Trophy} />
@@ -103,7 +104,7 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
         {/* PANEL BOCZNY (Wybrany dzień + Najbliższe) */}
         <div className="space-y-6">
            
-           {/* Wybrany dzień - widoczny wszędzie, ale dopasowany na mobile */}
+           {/* Wybrany dzień */}
            <div className="bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-5 shadow-2xl">
               <div className="flex items-start justify-between mb-4 md:mb-6">
                  <div className="flex items-center gap-3">
@@ -133,7 +134,7 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
                  </Link>
               </div>
 
-              {/* Lista wydarzeń wybranego dnia (dla mobile i desktop) */}
+              {/* Lista wydarzeń wybranego dnia */}
               {selectedEvents.length > 0 && (
                 <div className="mt-4 pt-4 border-t border-slate-800 space-y-2">
                    {selectedEvents.map(t => (
@@ -149,7 +150,7 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
               )}
            </div>
 
-           {/* Najbliższe 3 wydarzenia - tylko desktop (mobile ma listę wyżej) */}
+           {/* Najbliższe 3 wydarzenia (Desktop) */}
            <div className="hidden md:block bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-5 shadow-2xl">
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
                 <Flame className="w-3.5 h-3.5 text-red-400" /> NAJBLIŻSZE 3 WYDARZENIA
@@ -191,7 +192,6 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
   );
 }
 
-// Kafelki statystyk (tylko Desktop)
 function StatCard({ label, value, color, icon: Icon }: { label: string, value: number, color: string, icon: any }) {
   const colorMap: any = {
     blue: 'from-[#1e293b] to-[#0f172a] border-blue-500/20 text-blue-400',
