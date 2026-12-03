@@ -20,17 +20,45 @@ export type TreningZFrekwencja = {
   wynik_gosci: number | null;
   obecni: number;
   nieobecni: number;
+  druzyna_nazwa?: string | null; // Dodane z nowego RPC
+  druzyna_kolor?: string | null; // Dodane z nowego RPC
+};
+
+// Funkcja pomocnicza tłumacząca nazwę koloru z bazy na klasę Tailwind
+export const getKolorDruzyny = (kolor: string | null | undefined) => {
+  switch (kolor) {
+    case 'green': return 'bg-green-500';
+    case 'blue': return 'bg-blue-500';
+    case 'purple': return 'bg-purple-500';
+    case 'orange': return 'bg-orange-500';
+    case 'red': return 'bg-red-500';
+    case 'yellow': return 'bg-yellow-500';
+    case 'pink': return 'bg-pink-500';
+    case 'slate': return 'bg-slate-500';
+    default: return 'bg-blue-500'; 
+  }
+};
+
+const getKolorBorder = (kolor: string | null | undefined) => {
+  switch (kolor) {
+    case 'green': return 'border-l-green-500';
+    case 'blue': return 'border-l-blue-500';
+    case 'purple': return 'border-l-purple-500';
+    case 'orange': return 'border-l-orange-500';
+    case 'red': return 'border-l-red-500';
+    case 'yellow': return 'border-l-yellow-500';
+    case 'pink': return 'border-l-pink-500';
+    case 'slate': return 'border-l-slate-500';
+    default: return 'border-l-blue-500';
+  }
 };
 
 export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZFrekwencja[] }) {
   const dzisStr = getDzisISO();
   const [selectedDate, setSelectedDate] = useState<string>(dzisStr);
 
-  // NAPRAWIONE GRUPOWANIE: Dzielimy string po literze 'T', żeby odciąć godzinę.
-  // "2026-12-03T00:00:00" -> "2026-12-03"
   const eventMap = initialTreningi.reduce((acc, t) => {
     const dateStr = t.data.split('T')[0]; 
-    
     if (!acc[dateStr]) acc[dateStr] = [];
     acc[dateStr].push(t);
     return acc;
@@ -54,7 +82,6 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
   return (
     <div className="w-full max-w-[1400px] mx-auto pb-24">
       
-      {/* NAGŁÓWEK */}
       <header className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="text-sm text-slate-400">{initialTreningi.length} wydarzeń w tym miesiącu</p>
@@ -69,7 +96,6 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
         </div>
       </header>
 
-      {/* BANER DZISIAJ */}
       <div className="mb-6 rounded-2xl bg-gradient-to-r from-green-500/10 via-green-500/5 to-transparent border border-green-500/20 p-4 flex items-center gap-4">
         <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-green-500 flex items-center justify-center shadow-lg shadow-green-500/30 flex-shrink-0">
           <CalendarIcon className="w-5 h-5 md:w-6 md:h-6 text-white" />
@@ -84,7 +110,6 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
         </div>
       </div>
 
-      {/* KAFELKI STATYSTYK (Tylko Desktop) */}
       <div className="hidden md:grid grid-cols-4 gap-3 mb-6">
         <StatCard label="TRENINGI" value={stats.treningi} color="blue" icon={CalendarIcon} />
         <StatCard label="MECZE" value={stats.mecze} color="red" icon={Trophy} />
@@ -92,15 +117,12 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
         <StatCard label="TURNIEJE" value={stats.turnieje} color="purple" icon={Target} />
       </div>
 
-      {/* GŁÓWNA SIATKA */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         
-        {/* SIATKA KALENDARZA */}
         <div className="xl:col-span-2 bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-4 md:p-6 shadow-2xl">
           <PanelMiesiaca eventMap={eventMap} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
         </div>
 
-        {/* PANEL BOCZNY */}
         <div className="space-y-6">
            <div className="bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-5 shadow-2xl">
               <div className="flex items-start justify-between mb-4 md:mb-6">
@@ -134,8 +156,9 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
               {selectedEvents.length > 0 && (
                 <div className="mt-4 pt-4 border-t border-slate-800 space-y-2">
                    {selectedEvents.map(t => (
-                     <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className="flex items-center justify-between p-3 rounded-xl bg-slate-800/50 hover:bg-slate-800 transition-colors">
+                     <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className={`flex items-center justify-between p-3 rounded-xl bg-slate-800/50 hover:bg-slate-800 transition-colors border-l-4 ${getKolorBorder(t.druzyna_kolor)}`}>
                         <div>
+                           <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">{t.druzyna_nazwa || 'Drużyna'}</div>
                            <div className="text-sm font-bold text-white capitalize">{t.typ} {t.przeciwnik ? `vs ${t.przeciwnik}` : ''}</div>
                            <div className="text-xs text-slate-400">{t.godzina} · {t.miejsce}</div>
                         </div>
@@ -146,7 +169,6 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
               )}
            </div>
 
-           {/* Najbliższe 3 wydarzenia (Desktop) */}
            <div className="hidden md:block bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-5 shadow-2xl">
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
                 <Flame className="w-3.5 h-3.5 text-red-400" /> NAJBLIŻSZE 3 WYDARZENIA
@@ -158,14 +180,14 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
                     nadchodzace.map(t => {
                        const d = new Date(t.data + 'T00:00:00');
                        return (
-                          <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-800/40 hover:bg-slate-800 transition-colors group">
-                             <div className="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/20 flex flex-col items-center justify-center text-blue-400">
+                          <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className={`flex items-center gap-3 p-2.5 rounded-xl bg-slate-800/40 hover:bg-slate-800 transition-colors group border-l-2 ${getKolorBorder(t.druzyna_kolor)}`}>
+                             <div className="w-10 h-10 rounded-lg bg-[#1e293b] flex flex-col items-center justify-center text-white">
                                 <span className="text-[9px] font-bold leading-none mb-0.5">{String(d.getMonth()+1).padStart(2,'0')}</span>
                                 <span className="text-xs font-black leading-none">{d.getDate()}</span>
                              </div>
                              <div className="flex-1 min-w-0">
+                                <div className="text-[10px] text-slate-400 uppercase truncate">{t.druzyna_nazwa}</div>
                                 <div className="text-xs font-bold text-white truncate capitalize">{t.godzina} · {t.typ}</div>
-                                <div className="text-[10px] text-slate-500 truncate">{t.typ}</div>
                              </div>
                              <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-white transition-colors" />
                           </Link>
@@ -177,7 +199,6 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
         </div>
       </div>
 
-      {/* PRZYCISK DODAWANIA (FAB) */}
       <Link 
         href={`/kalendarz/nowy?data=${selectedDate}`}
         className="fixed bottom-24 md:bottom-8 right-6 md:right-8 z-40 w-14 h-14 rounded-full bg-green-500 hover:bg-green-400 flex items-center justify-center text-white shadow-[0_0_30px_rgba(34,197,94,0.4)] transition-all hover:scale-110 active:scale-95"

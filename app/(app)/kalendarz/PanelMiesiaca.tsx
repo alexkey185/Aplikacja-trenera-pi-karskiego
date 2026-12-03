@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { TreningZFrekwencja } from './KalendarzClient';
+import { getKolorDruzyny } from './KalendarzClient'; // Importujemy funkcję kolorów
 
 export function PanelMiesiaca({
   eventMap,
@@ -37,13 +38,6 @@ export function PanelMiesiaca({
   }, [viewDate]);
 
   const dniTygodnia = ['PN', 'WT', 'ŚR', 'CZ', 'PT', 'SB', 'ND'];
-
-  const typKolor = (typ: string) => {
-    if (typ === 'mecz') return 'bg-red-500';
-    if (typ === 'sparing') return 'bg-orange-500';
-    if (typ === 'turniej') return 'bg-purple-500';
-    return 'bg-blue-500';
-  };
 
   return (
     <div className="w-full">
@@ -95,10 +89,11 @@ export function PanelMiesiaca({
               
               {czyDzis && <div className="text-[7px] md:text-[8px] font-bold text-green-400 uppercase mt-0.5 leading-none">Dziś</div>}
               
+              {/* ZMIANA: Używamy koloru przypisanego do drużyny */}
               {eventy.length > 0 && (
                 <div className="absolute bottom-1 md:bottom-2 flex gap-0.5 md:gap-1">
-                  {eventy.slice(0, 3).map((e, idx) => (
-                    <div key={idx} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${typKolor(e.typ)}`} />
+                  {eventy.slice(0, 4).map((e, idx) => (
+                    <div key={idx} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${getKolorDruzyny(e.druzyna_kolor)}`} />
                   ))}
                 </div>
               )}
@@ -108,10 +103,7 @@ export function PanelMiesiaca({
       </div>
       
       <div className="hidden md:flex items-center justify-center gap-6 mt-8 pt-6 border-t border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-        <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-blue-500" /> Trening</div>
-        <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-red-500" /> Mecz</div>
-        <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-orange-500" /> Sparing</div>
-        <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-purple-500" /> Turniej</div>
+        <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-blue-500" /> Kropki oznaczają kolor drużyny</div>
       </div>
     </div>
   );
