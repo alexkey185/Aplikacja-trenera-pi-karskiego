@@ -16,30 +16,36 @@ export function TopBar({
   const activeDruzyna = druzyny.find(d => d.id === activeId);
 
   return (
-    <div className="relative">
+    // Dodano relative i z-50, aby cały komponent był ponad innymi elementami strony
+    <div className="relative z-50">
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white hover:bg-slate-800 transition-colors"
+        className="flex items-center gap-2 bg-[#0f172a] border border-white/10 rounded-xl px-3 py-2 text-sm text-white hover:bg-slate-800 transition-colors"
       >
-        <Users className="w-4 h-4 text-green-400" />
-        <span className="font-semibold max-w-[120px] truncate">
+        <Users className="w-4 h-4 text-green-400 flex-shrink-0" />
+        {/* Zwiększono max-w ze 120px na 200px, aby dłuższe nazwy były widoczne */}
+        <span className="font-semibold max-w-[200px] truncate">
             {activeDruzyna?.nazwa ?? 'Drużyna'}
         </span>
-        <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-4 h-4 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
-        <div className="absolute top-full right-0 mt-2 w-56 bg-slate-900 border border-white/10 rounded-xl shadow-xl overflow-hidden z-50 animate-fadeIn">
+        // Twarde, ciemne tło (bg-[#0f172a]) zapobiega prześwitywaniu elementów pod spodem
+        <div className="absolute top-full right-0 mt-2 w-64 bg-[#0f172a] border border-slate-700 rounded-xl shadow-2xl overflow-hidden z-50 animate-fadeIn">
           <div className="py-1">
             {druzyny.map((d) => (
               <Link
                 key={d.id}
                 href={`/dashboard?druzyna=${d.id}`}
                 onClick={() => setIsOpen(false)}
-                className={`flex items-center justify-between px-4 py-2 text-sm hover:bg-white/5 transition-colors ${d.id === activeId ? 'text-green-400' : 'text-white/80'}`}
+                className={`flex items-center justify-between px-4 py-2.5 text-sm hover:bg-slate-800 transition-colors ${
+                  d.id === activeId ? 'text-green-400 bg-slate-800/50' : 'text-white/80'
+                }`}
               >
-                <span className="truncate">{d.nazwa}</span>
-                {d.id === activeId && <Check className="w-4 h-4" />}
+                {/* Usunięto przycinanie tekstu (truncate), aby nazwa była w 100% widoczna */}
+                <span className="whitespace-nowrap pr-2">{d.nazwa}</span>
+                {d.id === activeId && <Check className="w-4 h-4 flex-shrink-0" />}
               </Link>
             ))}
           </div>
