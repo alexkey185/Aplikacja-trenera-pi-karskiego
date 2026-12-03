@@ -14,8 +14,6 @@ export default async function KalendarzPage({
 }) {
   const params = await searchParams;
   const dzis = new Date();
-  
-  // Ustalamy poniedziałek bieżącego tygodnia (lub tego z parametru ?w=)
   let poniedzialek = getMonday(dzis);
   if (params.w) {
     const parsed = new Date(params.w + 'T00:00:00');
@@ -28,11 +26,9 @@ export default async function KalendarzPage({
 
   const activeDruzyna = await getActiveDruzyna();
 
-  // Zakres: 2 miesiące wstecz i 3 miesiące w przód
   const od = toISO(addDays(poniedzialek, -60)); 
   const do_ = toISO(addDays(poniedzialek, 90));
 
-  // ZOPTYMALIZOWANE RPC (pobiera gotowe statystyki frekwencji z bazy)
   const { data } = await supabase.rpc('get_treningi_z_frekwencja', {
     p_druzyna_id: druzynaId,
     p_od: od,
@@ -41,23 +37,17 @@ export default async function KalendarzPage({
 
   const treningi = data ?? [];
 
-  // Obliczamy dni dla górnego paska tygodnia (na wypadek, gdyby był potrzebny w innym miejscu)
-  const dni = Array.from({ length: 7 }, (_, i) => toISO(addDays(poniedzialek, i)));
-
   return (
-    <div className="w-full">
+    <div className="max-w-4xl mx-auto">
       <header className="mb-6 flex items-center gap-3 animate-fadeIn">
         <PageHeaderLogo icon={CalendarIcon} logoUrl={activeDruzyna?.logo_url ?? null} />
         <div className="flex-1 min-w-0">
           <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">Kalendarz</h1>
-          <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">
-            Twój harmonogram treningów i meczów
-          </p>
+          <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">Twój harmonogram treningów i meczów</p>
         </div>
         <TopBar />
       </header>
 
-      {/* Przekazujemy dane do nowego, dwukolumnowego widoku */}
       <KalendarzClient initialTreningi={treningi} />
     </div>
   );
