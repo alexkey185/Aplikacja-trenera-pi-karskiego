@@ -1,11 +1,13 @@
 import { createClient } from '@/lib/supabase/server';
-import { getActiveDruzynaIdFast, getActiveDruzyna } from '@/lib/druzyny';
+import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { addDays, toISO, getMonday } from '@/lib/dates';
 import { redirect } from 'next/navigation';
 import { KalendarzClient } from './KalendarzClient';
 import { TopBar } from '@/components/TopBar';
 import { PageHeaderLogo } from '@/components/PageHeaderLogo';
 import { Calendar as CalendarIcon } from 'lucide-react';
+
+export const dynamic = 'force-dynamic';
 
 export default async function KalendarzPage({
   searchParams,
@@ -25,12 +27,16 @@ export default async function KalendarzPage({
   if (!druzynaId) redirect('/druzyny/nowa');
 
   const activeDruzyna = await getActiveDruzyna();
+  
+  // Pobieramy wszystkie drużyny użytkownika
+  const druzyny = await getDruzyny();
+  const teamIds = druzyny.map(d => d.id);
 
   const od = '2025-01-01'; 
   const do_ = '2027-12-31';
 
-  const { data, error } = await supabase.rpc('get_treningi_z_frekwencja', {
-    p_druzyna_id: druzynaId,
+  const { data } = await supabase.rpc('get_treningi_z_frekwencja', {
+    p_druzyna_ids: teamIds,
     p_od: od,
     p_do: do_,
   });
@@ -45,15 +51,8 @@ export default async function KalendarzPage({
           <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">Kalendarz</h1>
           <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">Twój harmonogram treningów i meczów</p>
         </div>
-        <TopBar />
+        <TopBar druzyny={druzyny} activeId={druzynaId} />
       </header>
-
-      {/* NOWY DEBUG: Pokazuje ID drużyny, błąd i liczbę wydarzeń */}
-      <div className="mb-4 text-xs font-mono bg-slate-800/80 p-3 rounded-xl border border-slate-700">
-        <p className="text-green-400">[DEBUG] ID Drużyny (Cookie): <span className="text-white font-bold">{druzynaId || 'BRAK'}</span></p>
-        <p className="text-yellow-400 mt-1">[DEBUG] Błąd z Supabase: <span className="text-white font-bold">{error ? JSON.stringify(error) : 'Brak błędów'}</span></p>
-        <p className="text-green-400 mt-1">[DEBUG] Liczba wydarzeń: <span className="text-white font-bold">{treningi.length}</span></p>
-      </div>
 
       <KalendarzClient initialTreningi={treningi} />
     </div>

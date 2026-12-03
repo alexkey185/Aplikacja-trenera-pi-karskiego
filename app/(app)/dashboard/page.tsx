@@ -7,7 +7,6 @@ import { TopBar } from '@/components/TopBar';
 import { PageHeaderLogo } from '@/components/PageHeaderLogo';
 import { Zap } from 'lucide-react';
 
-// KLUCZOWA ZMIANA: Wyłączamy cache dla tego widoku
 export const dynamic = 'force-dynamic';
 
 export default async function Dashboard({
@@ -33,26 +32,28 @@ export default async function Dashboard({
   const druzynaId = await getActiveDruzynaIdFast();
   if (!druzynaId) redirect('/druzyny/nowa');
 
+  const activeDruzyna = await getActiveDruzyna();
+  const druzyny = await getDruzyny();
+  const teamIds = druzyny.map(d => d.id);
+
   const biezacyMiesiac = dzisStr.substring(0, 7);
   const startMiesiaca = `${biezacyMiesiac}-01`;
   const koniecMiesiaca = toISO(new Date(teraz.getFullYear(), teraz.getMonth() + 1, 0));
 
-  const [activeDruzyna, druzyny, tydzienRes, nadchodzaceRes, miesiacRes] = await Promise.all([
-    getActiveDruzyna(),
-    getDruzyny(), 
+  const [tydzienRes, nadchodzaceRes, miesiacRes] = await Promise.all([
     supabase.rpc('get_treningi_z_frekwencja', {
-      p_druzyna_id: druzynaId, p_od: odTygodnia, p_do: doTygodnia
+      p_druzyna_ids: teamIds, p_od: odTygodnia, p_do: doTygodnia
     }),
     supabase
       .from('treningi')
       .select('id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci')
-      .eq('druzyna_id', druzynaId)
+      .in('druzyna_id', teamIds)
       .gt('data', doTygodnia)
       .order('data', { ascending: true })
       .order('godzina', { ascending: true })
       .limit(5),
     supabase.rpc('get_treningi_z_frekwencja', {
-      p_druzyna_id: druzynaId, p_od: startMiesiaca, p_do: koniecMiesiaca
+      p_druzyna_ids: teamIds, p_od: startMiesiaca, p_do: koniecMiesiaca
     }),
   ]);
 
