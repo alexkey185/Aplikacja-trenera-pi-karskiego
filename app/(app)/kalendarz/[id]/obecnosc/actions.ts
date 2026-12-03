@@ -7,7 +7,9 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 
 export async function zapiszObecnosc(treningId: number, formData: FormData) {
-  if (!Number.isInteger(treningId) || treningId <= 0) throw new Error('Nieprawidłowe ID treningu.');
+  if (!Number.isInteger(treningId) || treningId <= 0) {
+    throw new Error('Nieprawidłowe ID treningu.');
+  }
 
   const supabase = await createClient();
   const druzynaId = await getActiveDruzynaId();
@@ -21,7 +23,12 @@ export async function zapiszObecnosc(treningId: number, formData: FormData) {
   for (const [key, value] of formData.entries()) {
     if (!key.startsWith('status_')) continue;
     const zawodnikId = Number(key.slice('status_'.length));
-    if (typeof value === 'string' && (value === 'obecny' || value === 'nieobecny')) {
+    if (
+      Number.isInteger(zawodnikId) &&
+      zawodnikId > 0 &&
+      typeof value === 'string' &&
+      (value === 'obecny' || value === 'nieobecny')
+    ) {
       updates.push({ zawodnik_id: zawodnikId, status: value });
     }
   }
@@ -31,9 +38,9 @@ export async function zapiszObecnosc(treningId: number, formData: FormData) {
       trening_id_param: treningId,
       statusy_param: updates,
     });
-    
+
     if (error) {
-      console.error('RPC Error:', error);
+      console.error('[zapiszObecnosc] RPC error:', error);
       throw new Error('Nie udało się zapisać obecności.');
     }
   }

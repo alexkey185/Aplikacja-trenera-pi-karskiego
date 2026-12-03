@@ -26,7 +26,8 @@ export async function dodajDruzyna(formData: FormData) {
     .single();
 
   if (error || !nowa) {
-    throw new Error(error?.message ?? 'Nie udało się utworzyć drużyny.');
+    console.error('[dodajDruzyna] Supabase error:', error);
+    throw new Error('Nie udało się utworzyć drużyny.');
   }
 
   const cookieStore = await cookies();
@@ -38,12 +39,11 @@ export async function dodajDruzyna(formData: FormData) {
     secure: process.env.NODE_ENV === 'production',
   });
 
-  // KLUCZOWE: Odświeżamy cache dla wszystkich stron, które pokazują drużyny
   revalidatePath('/', 'layout');
   revalidatePath('/dashboard');
   revalidatePath('/druzyny');
   revalidatePath('/kadra');
   revalidatePath('/kalendarz');
-  
-  redirect('/dashboard'); // Od razu przenosimy na pulpit po utworzeniu
+
+  redirect('/dashboard');
 }
