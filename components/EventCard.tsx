@@ -20,7 +20,6 @@ type EventCardProps = {
   stats?: { obecni: number; nieobecni: number };
 };
 
-// Funkcje pomocnicze do kolorów
 const getKolorBorder = (kolor: string | null | undefined) => {
   switch (kolor) {
     case 'green': return 'border-l-green-500';
@@ -57,7 +56,6 @@ export function EventCard({ trening, variant = 'full', stats }: EventCardProps) 
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            {/* PLACÓWKA Z NAZWĄ DRUŻYNY */}
             {trening.druzyna_nazwa && (
               <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${getKolorBadge(trening.druzyna_kolor)}`}>
                 {trening.druzyna_nazwa}

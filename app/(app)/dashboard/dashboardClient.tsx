@@ -45,6 +45,21 @@ const getKolorDruzyny = (kolor: string | null | undefined) => {
   }
 };
 
+// POPRAWKA: Statyczna funkcja dla obramowań (zapobiega wysypaniu się CSS)
+const getKolorBorder = (kolor: string | null | undefined) => {
+  switch (kolor) {
+    case 'green': return 'border-l-green-500';
+    case 'blue': return 'border-l-blue-500';
+    case 'purple': return 'border-l-purple-500';
+    case 'orange': return 'border-l-orange-500';
+    case 'red': return 'border-l-red-500';
+    case 'yellow': return 'border-l-yellow-500';
+    case 'pink': return 'border-l-pink-500';
+    case 'slate': return 'border-l-slate-500';
+    default: return 'border-l-blue-500';
+  }
+};
+
 export function DashboardClient({
   initialDni, poniedzialekISO, niedzielaISO, prevWeek, nextWeek, jestWTygodniu,
   eventMap, stats, frekwencjaMiesiaca,
@@ -198,7 +213,8 @@ export function DashboardClient({
             return (
               <div className="space-y-2">
                 {wszystkie.map((t) => (
-                  <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className={`flex items-center gap-3 p-3 rounded-xl border-l-4 ${t.druzyna_kolor ? `border-l-${t.druzyna_kolor}-500` : 'border-l-blue-500'} bg-white/5 hover:bg-white/10 transition-all`}>
+                  {/* POPRAWKA: Użyto funkcji getKolorBorder */}
+                  <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className={`flex items-center gap-3 p-3 rounded-xl border-l-4 ${getKolorBorder(t.druzyna_kolor)} bg-white/5 hover:bg-white/10 transition-all`}>
                     <div className="flex-shrink-0 text-center w-10">
                       <div className="text-[10px] text-white/40 uppercase font-bold">{new Date(t.data + 'T00:00:00').toLocaleDateString('pl-PL', { month: 'short' })}</div>
                       <div className="text-lg font-black text-white">{new Date(t.data + 'T00:00:00').getDate()}</div>
@@ -244,15 +260,12 @@ export function DashboardClient({
         </div>
       </div>
 
-      {/* OKNO MODALNE - POWIĘKSZONE I ZE SPÓJNYM SCROLLEM */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
           
-          {/* ZMIANA: max-w-lg zamiast max-w-md (szersze okno) */}
           <div className="relative bg-[#0f172a] border border-slate-700 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-fadeIn">
             
-            {/* Nagłówek - większy padding */}
             <div className="flex justify-between items-center p-6 border-b border-slate-800 bg-slate-800/30">
                <div>
                   <h2 className="text-xl font-bold text-white capitalize">
@@ -268,7 +281,6 @@ export function DashboardClient({
                </button>
             </div>
 
-            {/* Lista - większa wysokość i padding */}
             <div className="p-6 max-h-[65vh] overflow-y-auto space-y-3">
                {selectedEvents.length === 0 ? (
                   <div className="text-center text-slate-400 py-10 text-sm">
@@ -282,7 +294,6 @@ export function DashboardClient({
                )}
             </div>
 
-            {/* Stopka */}
             <div className="p-5 border-t border-slate-800 bg-slate-800/30">
               <Link 
                 href={`/kalendarz/nowy?data=${selectedDate}`} 
