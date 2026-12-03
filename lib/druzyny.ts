@@ -2,17 +2,11 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
+import type { Druzyna } from './druzyny-types';
 
-export type Druzyna = {
-  id: string;
-  nazwa: string;
-  rocznik: number | null;
-  kolor: string;
-  logo_url: string | null;
-  rola: 'admin' | 'trener' | 'viewer';
-};
+export type { Druzyna };
 
-// NOWA FUNKCJA: Szybkie cookie (bez round-tripu do bazy)
+// 1. Szybka ścieżka: pobiera ID drużyny prosto z cookie (bez odpytywania bazy)
 export const getActiveDruzynaIdFast = cache(async (): Promise<string | null> => {
   const cookieStore = await cookies();
   const fromCookie = cookieStore.get(ACTIVE_DRUZYNA_COOKIE)?.value ?? null;
@@ -20,6 +14,7 @@ export const getActiveDruzynaIdFast = cache(async (): Promise<string | null> => 
   return getActiveDruzynaId();
 });
 
+// 2. Pełna ścieżka: weryfikuje w bazie, czy użytkownik ma dostęp do drużyny z cookie
 export const getActiveDruzynaId = cache(async (): Promise<string | null> => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -28,14 +23,7 @@ export const getActiveDruzynaId = cache(async (): Promise<string | null> => {
   const cookieStore = await cookies();
   const cookieId = cookieStore.get(ACTIVE_DRUZYNA_COOKIE)?.value ?? null;
 
-  const { data } = await supabase
-    .from('druzyny')
-    .select('id')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
+  // Sprawdzamy, czy drużyna z cookie należy do użytkownika
   if (cookieId) {
     const { data: cookieDruzyna } = await supabase
       .from('druzyny')
@@ -46,9 +34,19 @@ export const getActiveDruzynaId = cache(async (): Promise<string | null> => {
     if (cookieDruzyna) return cookieDruzyna.id;
   }
 
+  // Jeśli cookie jest nieprawidłowe lub puste, bierzemy pierwszą lepszą drużynę
+  const { data } = await supabase
+    .from('druzyny')
+    .select('id')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
   return data?.id ?? null;
 });
 
+// 3. Pobiera pełne dane aktywnej drużyny
 export const getActiveDruzyna = cache(async (): Promise<Druzyna | null> => {
   const supabase = await createClient();
   const druzynaId = await getActiveDruzynaIdFast();
@@ -64,10 +62,11 @@ export const getActiveDruzyna = cache(async (): Promise<Druzyna | null> => {
 
   return {
     ...data,
-    rola: 'admin',
+    rola: 'admin', // Ponieważ nie mamy tabeli ról, domyślnie przypisujemy admina
   };
 });
 
+// 4. Pobiera listę wszystkich drużyn użytkownika (używane w TopBar i /druzyny)
 export const getDruzyny = cache(async (): Promise<Druzyna[]> => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -87,6 +86,7 @@ export const getDruzyny = cache(async (): Promise<Druzyna[]> => {
   }));
 });
 
+// 5. Zlicza zawodników w drużynach (używane w niektórych widżetach)
 export const getZawodnicyCounts = cache(async (): Promise<Record<string, number>> => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

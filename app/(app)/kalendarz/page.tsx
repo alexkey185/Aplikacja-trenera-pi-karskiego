@@ -26,7 +26,6 @@ export default async function KalendarzPage({
 
   const activeDruzyna = await getActiveDruzyna();
 
-  // Pobieramy szeroki zakres, żeby nic nie umknęło
   const od = '2025-01-01'; 
   const do_ = '2027-12-31';
 
@@ -35,10 +34,6 @@ export default async function KalendarzPage({
     p_od: od,
     p_do: do_,
   });
-
-  if (error) {
-    console.error("Błąd pobierania treningów:", error);
-  }
 
   const treningi = data ?? [];
 
@@ -53,9 +48,11 @@ export default async function KalendarzPage({
         <TopBar />
       </header>
 
-      {/* DEBUG: Pokazujemy liczbę wydarzeń tuż nad kalendarzem - jeśli to działa, usuniemy to */}
-      <div className="mb-2 text-xs text-green-500 font-mono">
-        [DEBUG] Pobrano z bazy: {treningi.length} wydarzeń.
+      {/* NOWY DEBUG: Pokazuje ID drużyny, błąd i liczbę wydarzeń */}
+      <div className="mb-4 text-xs font-mono bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+        <p className="text-green-400">[DEBUG] ID Drużyny (Cookie): <span className="text-white font-bold">{druzynaId || 'BRAK'}</span></p>
+        <p className="text-yellow-400 mt-1">[DEBUG] Błąd z Supabase: <span className="text-white font-bold">{error ? JSON.stringify(error) : 'Brak błędów'}</span></p>
+        <p className="text-green-400 mt-1">[DEBUG] Liczba wydarzeń: <span className="text-white font-bold">{treningi.length}</span></p>
       </div>
 
       <KalendarzClient initialTreningi={treningi} />
