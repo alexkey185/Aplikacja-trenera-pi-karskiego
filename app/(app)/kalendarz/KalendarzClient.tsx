@@ -54,25 +54,18 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
   const sortedTreningi = [...initialTreningi].sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina));
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto">
+    <div className="w-full overflow-hidden">
       
       {/* =========================================================
           WIDOK DESKTOPOWY (Pełny, z bajerami)
           ========================================================= */}
       <div className="hidden md:block pb-24 animate-fadeIn">
         
-        {/* NAGŁÓWEK */}
+        {/* NAGŁÓWEK DESKTOP */}
         <header className="mb-6 flex items-end justify-between gap-4">
           <div>
-            <div className="flex items-center gap-3 mb-1">
-              <div className="w-10 h-10 rounded-2xl bg-green-500 flex items-center justify-center shadow-lg shadow-green-500/20">
-                <CalendarIcon className="w-5 h-5 text-white" />
-              </div>
-              <h1 className="text-2xl font-black text-white tracking-tight">Kalendarz</h1>
-            </div>
-            <p className="text-sm text-slate-400 ml-13">{initialTreningi.length} wydarzeń w tym miesiącu</p>
+            <p className="text-sm text-slate-400">{initialTreningi.length} wydarzeń w tym miesiącu</p>
           </div>
-          
           <div className="flex items-center gap-2">
             <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold text-slate-300 transition-colors">
               <Download className="w-3.5 h-3.5" /> Eksport
@@ -178,25 +171,12 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
       </div>
 
       {/* =========================================================
-          WIDOK MOBILNY (Lista, bez blura, maksymalna szybkość)
+          WIDOK MOBILNY (Tylko lista, bez duplikatu nagłówka)
           ========================================================= */}
-      <div className="md:hidden pb-28">
-        {/* Nagłówek Mobile */}
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="text-xl font-bold text-white">Kalendarz</h1>
-            <p className="text-xs text-slate-400">{initialTreningi.length} wydarzeń</p>
-          </div>
-          <Link 
-            href={`/kalendarz/nowy?data=${dzisStr}`}
-            className="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center text-white"
-          >
-            <Plus className="w-5 h-5" />
-          </Link>
-        </div>
-
+      <div className="md:hidden pb-28 w-full">
+        
         {/* Lista wydarzeń (Mobile) */}
-        <div className="space-y-4">
+        <div className="space-y-4 w-full">
           {sortedTreningi.length === 0 ? (
              <div className="text-center text-slate-500 py-10 text-sm">Brak zaplanowanych wydarzeń.</div>
           ) : (
@@ -206,7 +186,7 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
               return (
                 <div 
                   key={t.id} 
-                  className={`p-4 rounded-2xl border ${isToday ? 'bg-green-500/10 border-green-500/30' : 'bg-slate-900 border-slate-800'}`}
+                  className={`p-4 rounded-2xl border ${isToday ? 'bg-green-500/10 border-green-500/30' : 'bg-[#0f172a] border-slate-800'}`}
                 >
                   <div className="flex justify-between items-start mb-2">
                     <div className="flex gap-3">
@@ -252,10 +232,10 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
         </div>
       </div>
 
-      {/* PRZYCISK DODAWANIA (FAB) - tylko Desktop */}
+      {/* GŁÓWNY PRZYCISK DODAWANIA (FAB) - dla obu widoków */}
       <Link 
         href={`/kalendarz/nowy?data=${selectedDate}`}
-        className="hidden md:flex fixed bottom-8 right-8 z-40 w-14 h-14 rounded-full bg-green-500 hover:bg-green-400 items-center justify-center text-white shadow-[0_0_30px_rgba(34,197,94,0.4)] transition-all hover:scale-110 active:scale-95"
+        className="fixed bottom-24 md:bottom-8 right-6 md:right-8 z-40 w-14 h-14 rounded-full bg-green-500 hover:bg-green-400 flex items-center justify-center text-white shadow-[0_0_30px_rgba(34,197,94,0.4)] transition-all hover:scale-110 active:scale-95"
       >
         <Plus className="w-6 h-6" strokeWidth={3} />
       </Link>

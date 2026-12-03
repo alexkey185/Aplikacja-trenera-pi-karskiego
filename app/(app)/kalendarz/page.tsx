@@ -38,7 +38,8 @@ export default async function KalendarzPage({
   const treningi = data ?? [];
 
   return (
-    <div className="max-w-4xl mx-auto">
+    // ZMIANA: Usunięto max-w-4xl, dodano w-full i max-w-[1400px]
+    <div className="w-full max-w-[1400px] mx-auto overflow-hidden">
       <header className="mb-6 flex items-center gap-3 animate-fadeIn">
         <PageHeaderLogo icon={CalendarIcon} logoUrl={activeDruzyna?.logo_url ?? null} />
         <div className="flex-1 min-w-0">
