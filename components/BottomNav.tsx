@@ -39,8 +39,8 @@ export function BottomNav() {
     <>
       <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 z-30 flex-col bg-[#0f172a] border-r border-[#1e293b]">
         
-        {/* ZMIANA: POWIĘKSZONE LOGO (text-5xl zamiast text-4xl) */}
-        <div className="px-6 py-10">
+        {/* ZMIANA: Zmieniono py-10 na pt-4 pb-8 (przesunięcie logo wyżej) */}
+        <div className="px-6 pt-6 pb-8">
           <Link href="/dashboard" className="flex items-center group w-max">
             <span className="text-5xl font-black text-white tracking-tighter">
               talent<span className="text-green-500">.</span>
