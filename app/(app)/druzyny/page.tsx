@@ -60,11 +60,10 @@ export default async function DruzynyPage() {
             <p className="text-sm text-white/60 mb-6 max-w-xs mx-auto">
               Utwórz pierwszą drużynę, żeby zarządzać zawodnikami i planować treningi.
             </p>
-            {/* ZMIANA: Używamy tagu <a> zamiast <Link>, aby wymusić twarde przeładowanie */}
-            <a href="/druzyny/nowa" className="group inline-flex items-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white font-semibold px-5 py-3 rounded-2xl text-sm transition-all hover:shadow-lg hover:shadow-green-500/40 hover:-translate-y-0.5">
+            <Link href="/druzyny/nowa" className="group inline-flex items-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white font-semibold px-5 py-3 rounded-2xl text-sm transition-all hover:shadow-lg hover:shadow-green-500/40 hover:-translate-y-0.5">
               <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
               Utwórz pierwszą drużynę
-            </a>
+            </Link>
           </div>
         </div>
       ) : (
@@ -97,11 +96,15 @@ export default async function DruzynyPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 flex-shrink-0">
+                  <div className="flex items-center gap-1 flex-shrink-0 relative z-10">
                     {isAdmin ? (
-                      <Link href={`/druzyny/${d.id}/edytuj`} className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 hover:border-white/30 flex items-center justify-center text-white/60 hover:text-white transition-all" title="Edytuj drużynę"><Pencil className="w-4 h-4" /></Link>
+                      <Link href={`/druzyny/${d.id}/edytuj`} className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 hover:border-white/30 flex items-center justify-center text-white/60 hover:text-white transition-all" title="Edytuj drużynę">
+                        <Pencil className="w-4 h-4" />
+                      </Link>
                     ) : (
-                      <div className="w-9 h-9 rounded-xl border border-white/5 flex items-center justify-center text-white/20 cursor-not-allowed" title="Brak uprawnień do edycji"><Pencil className="w-4 h-4" /></div>
+                      <div className="w-9 h-9 rounded-xl border border-white/5 flex items-center justify-center text-white/20 cursor-not-allowed" title="Brak uprawnień do edycji">
+                        <Pencil className="w-4 h-4" />
+                      </div>
                     )}
                   </div>
                 </div>
