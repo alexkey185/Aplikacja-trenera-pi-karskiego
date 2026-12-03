@@ -262,7 +262,8 @@ export function DashboardClient({
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
           
-          <div className="relative bg-[#0f172a] border border-slate-700 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-fadeIn">
+          {/* ZMIANA: max-w-xl zamiast max-w-lg (szersze okno) */}
+          <div className="relative bg-[#0f172a] border border-slate-700 rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden animate-fadeIn">
             
             <div className="flex justify-between items-center p-6 border-b border-slate-800 bg-slate-800/30">
                <div>
@@ -279,7 +280,8 @@ export function DashboardClient({
                </button>
             </div>
 
-            <div className="p-6 max-h-[65vh] overflow-y-auto space-y-3">
+            {/* ZMIANA: max-h-[80vh] zamiast max-h-[65vh] (więcej miejsca w pionie) */}
+            <div className="p-6 max-h-[80vh] overflow-y-auto space-y-3">
                {selectedEvents.length === 0 ? (
                   <div className="text-center text-slate-400 py-10 text-sm">
                     <CalendarIcon className="w-10 h-10 mx-auto mb-3 opacity-50" />
