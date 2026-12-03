@@ -1,11 +1,14 @@
 ﻿import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { getActiveDruzynaIdFast, getActiveDruzyna } from '@/lib/druzyny';
+import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { getDzisISO, getMonday, addDays, toISO } from '@/lib/dates';
 import { DashboardClient } from './dashboardClient';
 import { TopBar } from '@/components/TopBar';
 import { PageHeaderLogo } from '@/components/PageHeaderLogo';
 import { Zap } from 'lucide-react';
+
+// KLUCZOWA ZMIANA: Wyłączamy cache dla tego widoku
+export const dynamic = 'force-dynamic';
 
 export default async function Dashboard({
   searchParams,
@@ -30,13 +33,13 @@ export default async function Dashboard({
   const druzynaId = await getActiveDruzynaIdFast();
   if (!druzynaId) redirect('/druzyny/nowa');
 
-  const activeDruzyna = await getActiveDruzyna();
-
   const biezacyMiesiac = dzisStr.substring(0, 7);
   const startMiesiaca = `${biezacyMiesiac}-01`;
   const koniecMiesiaca = toISO(new Date(teraz.getFullYear(), teraz.getMonth() + 1, 0));
 
-  const [tydzienRes, nadchodzaceRes, miesiacRes] = await Promise.all([
+  const [activeDruzyna, druzyny, tydzienRes, nadchodzaceRes, miesiacRes] = await Promise.all([
+    getActiveDruzyna(),
+    getDruzyny(), 
     supabase.rpc('get_treningi_z_frekwencja', {
       p_druzyna_id: druzynaId, p_od: odTygodnia, p_do: doTygodnia
     }),
@@ -89,7 +92,7 @@ export default async function Dashboard({
           </div>
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
-          <TopBar />
+          <TopBar druzyny={druzyny} activeId={druzynaId} />
         </div>
       </header>
 

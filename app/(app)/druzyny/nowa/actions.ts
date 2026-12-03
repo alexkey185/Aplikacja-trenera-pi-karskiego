@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants'; // <-- Poprawiony import
+import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { dodajDruzynaSchema, parseFormData } from '@/lib/schemas';
 
@@ -38,6 +38,12 @@ export async function dodajDruzyna(formData: FormData) {
     secure: process.env.NODE_ENV === 'production',
   });
 
+  // KLUCZOWE: Odświeżamy cache dla wszystkich stron, które pokazują drużyny
   revalidatePath('/', 'layout');
-  redirect('/druzyny?toast=druzyna_dodana');
+  revalidatePath('/dashboard');
+  revalidatePath('/druzyny');
+  revalidatePath('/kadra');
+  revalidatePath('/kalendarz');
+  
+  redirect('/dashboard'); // Od razu przenosimy na pulpit po utworzeniu
 }
