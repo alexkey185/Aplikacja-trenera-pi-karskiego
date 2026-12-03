@@ -2,15 +2,14 @@ import type { NextConfig } from 'next';
 
 // Automatycznie wyciągamy adres Supabase ze zmiennych środowiskowych
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-let supabaseHostname = '**.supabase.co'; // Fallback
 
-if (supabaseUrl) {
-  try {
-    supabaseHostname = new URL(supabaseUrl).hostname;
-  } catch {
-    // Jeśli URL jest niepoprawny, zostawiamy fallback
-  }
+if (!supabaseUrl) {
+  throw new Error(
+    'NEXT_PUBLIC_SUPABASE_URL is not set. Add it to .env.local.'
+  );
 }
+
+const supabaseHostname = new URL(supabaseUrl).hostname;
 
 const nextConfig: NextConfig = {
   cacheComponents: false,
@@ -40,6 +39,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Service worker — bez cache, scope na całą appkę
       {
         source: '/sw.js',
         headers: [
@@ -50,6 +50,26 @@ const nextConfig: NextConfig = {
           {
             key: 'Service-Worker-Allowed',
             value: '/',
+          },
+        ],
+      },
+      // Wszystkie inne ścieżki — nagłówki bezpieczeństwa
+      {
+        source: '/(.*)',
+        headers: [
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000; includeSubDomains; preload',
+          },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
           },
         ],
       },
