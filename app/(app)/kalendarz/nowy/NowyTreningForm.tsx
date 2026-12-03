@@ -29,7 +29,7 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
   const [miejsce, setMiejsce] = useState('');
 
   const cyklDostepny = typ === 'trening';
-  const isMecz = typ === 'mecz' || typ === 'sparing'; // <-- Warunek na mecze
+  const isMecz = typ === 'mecz' || typ === 'sparing'; 
 
   const mapsUrl = miejsce.trim()
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(miejsce.trim())}`
@@ -114,9 +114,9 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
         </div>
       )}
 
-      {/* POPRAWIONE STYLE DLA INPUTÓW (CIEMNE TŁO) */}
+      {/* USUNIĘTO TŁO I BORDER Z INPUTA - TERAZ DZIEDZICZY Z FORMFIELD */}
       <FormField icon={MapPin} label="Dokładny adres / obiekt">
-        <div className="flex items-center gap-2 w-full">
+        <div className="flex items-center gap-1.5 w-full">
           <input
             name="miejsce"
             value={miejsce}
@@ -124,11 +124,11 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
             placeholder="np. Boisko Orlik"
             autoComplete="new-password"
             spellCheck={false}
-            className="flex-1 bg-[#1e293b] text-white border border-[#334155] rounded-xl px-4 py-2.5 outline-none focus:border-green-400/50 min-w-0 transition-colors"
+            className="flex-1 bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 min-w-0"
           />
           {mapsUrl && (
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-xl bg-[#1e293b] hover:bg-green-500/20 border border-[#334155] flex items-center justify-center text-slate-400 hover:text-green-400 transition-all flex-shrink-0">
-              <ExternalLink className="w-4 h-4" />
+            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-lg bg-white/5 hover:bg-green-500/20 border border-white/10 flex items-center justify-center text-white/50 hover:text-green-400 transition-all flex-shrink-0">
+              <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
         </div>
@@ -142,7 +142,7 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
             placeholder="np. Orzeł Warszawa" 
             autoComplete="new-password" 
             spellCheck={false} 
-            className="w-full bg-[#1e293b] text-white border border-[#334155] rounded-xl px-4 py-2.5 outline-none focus:border-green-400/50 transition-colors" 
+            className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2" 
           />
         </FormField>
       )}
@@ -153,7 +153,7 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
           rows={3} 
           placeholder="np. Zbiórka 17:30" 
           spellCheck={false} 
-          className="w-full bg-[#1e293b] text-white border border-[#334155] rounded-xl px-4 py-2.5 outline-none focus:border-green-400/50 resize-none transition-colors" 
+          className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 resize-none" 
         />
       </FormField>
 
