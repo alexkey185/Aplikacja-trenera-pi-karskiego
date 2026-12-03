@@ -47,9 +47,22 @@ export function PanelMiesiaca({
 
   return (
     <div className="w-full">
+      <div className="flex items-center justify-between mb-6">
+        <button onClick={prevMonth} className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/50 transition-colors">
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <div className="text-center">
+          <div className="text-lg font-bold text-white capitalize">{viewDate.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</div>
+          <div className="text-[10px] text-green-400 font-bold uppercase tracking-widest mt-1">Bieżący miesiąc</div>
+        </div>
+        <button onClick={nextMonth} className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/50 transition-colors">
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+
       <div className="grid grid-cols-7 gap-1 mb-2">
         {dniTygodnia.map((d) => (
-          <div key={d} className="text-center text-[10px] font-bold text-white/40 uppercase tracking-widest py-2">
+          <div key={d} className="text-center text-[10px] font-bold text-white/30 uppercase tracking-widest py-2">
             {d}
           </div>
         ))}
@@ -70,13 +83,13 @@ export function PanelMiesiaca({
               onClick={() => onSelectDate(dataStr)}
               className={`aspect-square rounded-xl md:rounded-2xl flex flex-col items-center justify-center p-1 transition-all relative border ${
                 czyWybrany
-                  ? 'bg-transparent border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.3)] text-green-400'
+                  ? 'bg-blue-500/20 border-blue-400/50 shadow-[0_0_15px_rgba(59,130,246,0.3)] text-blue-300'
                   : czyDzis
-                  ? 'bg-white/5 border-green-500/30 text-green-300'
-                  : 'bg-transparent border-transparent hover:bg-white/5 text-white/80'
+                  ? 'bg-green-500/20 border-green-400/50 shadow-[0_0_15px_rgba(34,197,94,0.3)] text-green-300'
+                  : 'bg-slate-800/30 border-transparent hover:bg-white/5 text-white/80'
               }`}
             >
-              <span className={`text-sm md:text-base font-bold ${czyWybrany ? 'text-green-400' : ''}`}>
+              <span className={`text-sm md:text-base font-bold ${czyWybrany ? 'text-blue-400' : czyDzis ? 'text-green-400' : ''}`}>
                 {d.getDate()}
               </span>
               
