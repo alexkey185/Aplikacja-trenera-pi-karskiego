@@ -140,7 +140,6 @@ export function DashboardClient({
                 <div className={`text-[10px] uppercase tracking-widest font-bold mb-1 ${czyDzis ? 'text-green-300' : czyWybrany ? 'text-blue-300' : 'text-white/40'}`}>{formatDzienTyg(d)}</div>
                 <div className={`text-3xl font-black leading-none ${czyDzis ? 'text-green-400' : czyWybrany ? 'text-blue-300' : 'text-white'}`}>{d.getDate()}</div>
                 
-                {/* Większe kropki na mobile */}
                 {eventy.length > 0 && (
                   <div className="flex gap-1.5 mt-3">
                     {eventy.slice(0, 4).map((e, idx) => (
@@ -171,7 +170,6 @@ export function DashboardClient({
                   <div className={`text-2xl font-black leading-none mt-0.5 ${czyDzis ? 'text-green-400' : czyWybrany ? 'text-blue-300' : 'text-white'}`}>{d.getDate()}</div>
                 </div>
                 
-                {/* Zamiast treningów - duże kropki na dole */}
                 {eventy.length > 0 && (
                   <div className="absolute bottom-3 left-0 right-0 flex gap-1.5 justify-center">
                     {eventy.slice(0, 4).map((e, idx) => (
@@ -246,34 +244,35 @@ export function DashboardClient({
         </div>
       </div>
 
-      {/* NOWE OKNO MODALNE Z INFORMACJAMI O TRENINGACH */}
+      {/* OKNO MODALNE - POWIĘKSZONE I ZE SPÓJNYM SCROLLEM */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          {/* Tło przyciemniające - zamyka okno po kliknięciu */}
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
           
-          <div className="relative bg-[#0f172a] border border-slate-700 rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-fadeIn">
-            {/* Nagłówek modala */}
-            <div className="flex justify-between items-center p-5 border-b border-slate-800 bg-slate-800/30">
+          {/* ZMIANA: max-w-lg zamiast max-w-md (szersze okno) */}
+          <div className="relative bg-[#0f172a] border border-slate-700 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-fadeIn">
+            
+            {/* Nagłówek - większy padding */}
+            <div className="flex justify-between items-center p-6 border-b border-slate-800 bg-slate-800/30">
                <div>
-                  <h2 className="text-lg font-bold text-white capitalize">
+                  <h2 className="text-xl font-bold text-white capitalize">
                     {selectedDateObj.toLocaleDateString('pl-PL', { weekday: 'long', day: '2-digit', month: 'long' })}
                   </h2>
-                  <p className="text-xs text-slate-400">Zaplanowane wydarzenia</p>
+                  <p className="text-sm text-slate-400">Zaplanowane wydarzenia</p>
                </div>
                <button 
                  onClick={() => setIsModalOpen(false)} 
-                 className="p-2 bg-slate-800 hover:bg-slate-700 rounded-full text-white transition-colors"
+                 className="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-full text-white transition-colors"
                >
                   <X className="w-5 h-5" />
                </button>
             </div>
 
-            {/* Lista wydarzeń w modalu */}
-            <div className="p-5 max-h-[60vh] overflow-y-auto space-y-3">
+            {/* Lista - większa wysokość i padding */}
+            <div className="p-6 max-h-[65vh] overflow-y-auto space-y-3">
                {selectedEvents.length === 0 ? (
-                  <div className="text-center text-slate-400 py-6 text-sm">
-                    <CalendarIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <div className="text-center text-slate-400 py-10 text-sm">
+                    <CalendarIcon className="w-10 h-10 mx-auto mb-3 opacity-50" />
                     Brak wydarzeń tego dnia.
                   </div>
                ) : (
@@ -283,13 +282,13 @@ export function DashboardClient({
                )}
             </div>
 
-            {/* Stopka modala z przyciskiem dodawania */}
-            <div className="p-4 border-t border-slate-800 bg-slate-800/30">
+            {/* Stopka */}
+            <div className="p-5 border-t border-slate-800 bg-slate-800/30">
               <Link 
                 href={`/kalendarz/nowy?data=${selectedDate}`} 
-                className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-green-500 hover:bg-green-400 text-white font-bold text-sm transition-colors"
+                className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl bg-green-500 hover:bg-green-400 text-white font-bold text-sm transition-colors shadow-lg shadow-green-500/20"
               >
-                <Plus className="w-4 h-4" /> Dodaj wydarzenie
+                <Plus className="w-5 h-5" /> Dodaj wydarzenie
               </Link>
             </div>
           </div>
