@@ -1,23 +1,27 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-/* Tylko to, co niezbędne, żeby aplikacja wyglądała dobrze */
+/* Twoje customowe klasy */
+@layer base {
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: #020617;
+    color: #ffffff;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+}
 
+/* Animacje */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(2px); }
-  to { opacity: 1; transform: translateY(0); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
-.animate-fadeIn {
-  animation: fadeIn 120ms ease-out both;
-}
+.animate-fadeIn { animation: fadeIn 120ms ease-out both; }
 
-/* KLASY TŁA */
-.app-bg-desktop {
-  display: none;
-}
-
+/* Tło aplikacji */
+.app-bg-desktop { display: none; }
 @media (min-width: 768px) {
   .app-bg-desktop {
     display: block;
@@ -29,10 +33,8 @@
   }
 }
 
-.glass {
-  background-color: #0f172a;
-}
-
+/* Efekt szkła */
+.glass { background-color: #0f172a; }
 @media (min-width: 768px) {
   .glass {
     background-color: rgba(15, 23, 42, 0.8);
