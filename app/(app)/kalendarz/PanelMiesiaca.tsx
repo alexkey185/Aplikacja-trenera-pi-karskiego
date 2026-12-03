@@ -47,28 +47,28 @@ export function PanelMiesiaca({
 
   return (
     <div className="w-full">
-      <div className="flex items-center justify-between mb-6">
-        <button onClick={prevMonth} className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/50 transition-colors">
+      <div className="flex items-center justify-between mb-4 md:mb-6">
+        <button onClick={prevMonth} className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700 flex items-center justify-center text-white transition-colors">
           <ChevronLeft className="w-4 h-4" />
         </button>
         <div className="text-center">
-          <div className="text-lg font-bold text-white capitalize">{viewDate.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</div>
-          <div className="text-[10px] text-green-400 font-bold uppercase tracking-widest mt-1">Bieżący miesiąc</div>
+          <div className="text-base md:text-lg font-black text-white capitalize">{viewDate.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</div>
+          <div className="text-[9px] text-green-400 font-bold uppercase tracking-widest mt-1">Bieżący miesiąc</div>
         </div>
-        <button onClick={nextMonth} className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/50 transition-colors">
+        <button onClick={nextMonth} className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700 flex items-center justify-center text-white transition-colors">
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 mb-2">
+      <div className="grid grid-cols-7 gap-0.5 md:gap-1 mb-2">
         {dniTygodnia.map((d) => (
-          <div key={d} className="text-center text-[10px] font-bold text-white/30 uppercase tracking-widest py-2">
+          <div key={d} className="text-center text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest py-1 md:py-2">
             {d}
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1 md:gap-2">
+      <div className="grid grid-cols-7 gap-0.5 md:gap-2">
         {dni.map((d, i) => {
           if (!d) return <div key={`empty-${i}`} className="aspect-square" />;
           
@@ -81,7 +81,7 @@ export function PanelMiesiaca({
             <button
               key={dataStr}
               onClick={() => onSelectDate(dataStr)}
-              className={`aspect-square rounded-xl md:rounded-2xl flex flex-col items-center justify-center p-1 transition-all relative border ${
+              className={`aspect-square rounded-lg md:rounded-2xl flex flex-col items-center justify-center p-1 transition-all relative border ${
                 czyWybrany
                   ? 'bg-blue-500/20 border-blue-400/50 shadow-[0_0_15px_rgba(59,130,246,0.3)] text-blue-300'
                   : czyDzis
@@ -89,22 +89,29 @@ export function PanelMiesiaca({
                   : 'bg-slate-800/30 border-transparent hover:bg-white/5 text-white/80'
               }`}
             >
-              <span className={`text-sm md:text-base font-bold ${czyWybrany ? 'text-blue-400' : czyDzis ? 'text-green-400' : ''}`}>
+              <span className={`text-xs md:text-base font-bold ${czyWybrany ? 'text-blue-400' : czyDzis ? 'text-green-400' : ''}`}>
                 {d.getDate()}
               </span>
               
-              {czyDzis && <div className="text-[8px] font-bold text-green-400 uppercase mt-0.5 leading-none">Dziś</div>}
+              {czyDzis && <div className="text-[7px] md:text-[8px] font-bold text-green-400 uppercase mt-0.5 leading-none">Dziś</div>}
               
               {eventy.length > 0 && (
-                <div className="absolute bottom-2 flex gap-1">
+                <div className="absolute bottom-1 md:bottom-2 flex gap-0.5 md:gap-1">
                   {eventy.slice(0, 3).map((e, idx) => (
-                    <div key={idx} className={`w-1.5 h-1.5 rounded-full ${typKolor(e.typ)}`} />
+                    <div key={idx} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${typKolor(e.typ)}`} />
                   ))}
                 </div>
               )}
             </button>
           );
         })}
+      </div>
+      
+      <div className="hidden md:flex items-center justify-center gap-6 mt-8 pt-6 border-t border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+        <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-blue-500" /> Trening</div>
+        <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-red-500" /> Mecz</div>
+        <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-orange-500" /> Sparing</div>
+        <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-purple-500" /> Turniej</div>
       </div>
     </div>
   );
