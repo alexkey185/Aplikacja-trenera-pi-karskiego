@@ -16,7 +16,7 @@ export function TopBar({
   const activeDruzyna = druzyny.find(d => d.id === activeId);
 
   return (
-    <div className="relative">
+    <div className="relative z-[9999]">
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white hover:bg-slate-700 transition-colors"
@@ -30,13 +30,11 @@ export function TopBar({
 
       {isOpen && (
         <>
-          {/* Nakładka zamykająca menu po kliknięciu poza nim */}
           <div 
-            className="fixed inset-0 z-[90]" 
+            style={{ position: 'fixed', inset: 0, zIndex: 9998 }} 
             onClick={() => setIsOpen(false)} 
           />
           
-          {/* MENU Z TWARDYMI STYLAMI INLINE - GWARANCJA BRAKU PRZEZROCZYSTOŚCI */}
           <div 
             style={{
               position: 'absolute',
@@ -44,11 +42,11 @@ export function TopBar({
               top: '100%',
               marginTop: '8px',
               width: '260px',
-              backgroundColor: '#0f172a', // Twardy, ciemny kolor tła
-              border: '1px solid #334155', // Widoczna ramka
+              backgroundColor: '#0f172a',
+              border: '1px solid #334155',
               borderRadius: '12px',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3)', // Głęboki cień
-              zIndex: 100,
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+              zIndex: 9999,
               overflow: 'hidden'
             }}
           >
@@ -72,7 +70,6 @@ export function TopBar({
                       color: d.id === activeId ? '#4ade80' : '#ffffff',
                       backgroundColor: d.id === activeId ? '#1e293b' : 'transparent',
                       textDecoration: 'none',
-                      transition: 'background-color 0.2s'
                     }}
                   >
                     <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingRight: '8px' }}>
@@ -84,7 +81,6 @@ export function TopBar({
               )}
             </div>
             
-            {/* Przycisk dodawania na dole */}
             <div style={{ borderTop: '1px solid #334155', padding: '8px', backgroundColor: '#1e293b' }}>
               <Link
                 href="/druzyny/nowa"

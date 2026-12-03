@@ -13,9 +13,10 @@
 }
 
 /* Animacje */
+/* Zmień to w globals.css */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(2px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 .animate-fadeIn { animation: fadeIn 120ms ease-out both; }
