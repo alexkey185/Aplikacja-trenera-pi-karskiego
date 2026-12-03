@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Clock, BarChart3 as BarChart3Icon, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, BarChart3 as BarChart3Icon, Plus, X, Calendar as CalendarIcon } from 'lucide-react';
 import { getDzisISO, toISO } from '@/lib/dates';
 import { zapiszWynikLubNotatke } from './actions';
 import { toast } from 'sonner';
@@ -21,8 +21,8 @@ type TreningZObecnoscia = {
   wynik_gospodarzy?: number | null;
   wynik_gosci?: number | null;
   obecnosc: { trening_id: number; status: string }[] | null;
-  druzyna_kolor?: string | null; // Dodane z nowego RPC
-  druzyna_nazwa?: string | null; // Dodane z nowego RPC
+  druzyna_kolor?: string | null;
+  druzyna_nazwa?: string | null;
 };
 
 type StatsMap = Record<string, { obecni: number; nieobecni: number }>;
@@ -31,7 +31,6 @@ function formatDzienTyg(date: Date) {
   return date.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
 }
 
-// NOWE FUNKCJE POMOCNICZE DLA KOLORÓW DRUŻYN
 const getKolorDruzyny = (kolor: string | null | undefined) => {
   switch (kolor) {
     case 'green': return 'bg-green-500';
@@ -42,21 +41,7 @@ const getKolorDruzyny = (kolor: string | null | undefined) => {
     case 'yellow': return 'bg-yellow-500';
     case 'pink': return 'bg-pink-500';
     case 'slate': return 'bg-slate-500';
-    default: return 'bg-blue-500'; // Domyślny kolor
-  }
-};
-
-const getKolorBorder = (kolor: string | null | undefined) => {
-  switch (kolor) {
-    case 'green': return 'border-l-green-500';
-    case 'blue': return 'border-l-blue-500';
-    case 'purple': return 'border-l-purple-500';
-    case 'orange': return 'border-l-orange-500';
-    case 'red': return 'border-l-red-500';
-    case 'yellow': return 'border-l-yellow-500';
-    case 'pink': return 'border-l-pink-500';
-    case 'slate': return 'border-l-slate-500';
-    default: return 'border-l-blue-500';
+    default: return 'bg-blue-500';
   }
 };
 
@@ -75,11 +60,12 @@ export function DashboardClient({
   frekwencjaMiesiaca: { obecni: number; total: number };
 }) {
   const dzisStr = getDzisISO();
-
   const [selectedDate, setSelectedDate] = useState<string>(() => {
     if (dzisStr >= poniedzialekISO && dzisStr <= niedzielaISO) return dzisStr;
     return poniedzialekISO;
   });
+  
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     if (selectedDate < poniedzialekISO || selectedDate > niedzielaISO) {
@@ -115,6 +101,11 @@ export function DashboardClient({
     });
   };
 
+  const handleDayClick = (dateStr: string) => {
+    setSelectedDate(dateStr);
+    setIsModalOpen(true);
+  };
+
   return (
     <div>
       <div className="bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-4 mb-5 animate-fadeIn shadow-2xl shadow-black/60">
@@ -141,23 +132,22 @@ export function DashboardClient({
             const czyDzis = dataStr === dzisStr;
             const czyWybrany = dataStr === selectedDate;
             return (
-              <button key={i} onClick={() => setSelectedDate(dataStr)} className={`relative rounded-2xl p-3 transition-all min-h-[180px] flex flex-col text-left ${czyDzis ? 'bg-gradient-to-b from-green-500/20 to-green-700/5 border-2 border-green-400/50 shadow-lg shadow-green-500/20' : czyWybrany ? 'bg-gradient-to-b from-blue-500/25 to-blue-700/10 border-2 border-blue-400/60 ring-2 ring-blue-400/20 shadow-lg shadow-blue-500/20' : 'bg-slate-800/60 border border-white/10 hover:border-white/20'}`}>
-                <div className="mb-3 pb-2 border-b border-white/10">
-                  <div className={`text-[10px] uppercase tracking-widest font-bold ${czyDzis ? 'text-green-300' : czyWybrany ? 'text-blue-300' : 'text-white/40'}`}>{formatDzienTyg(d)}</div>
-                  <div className={`text-2xl font-black leading-none mt-1 ${czyDzis ? 'text-green-400' : czyWybrany ? 'text-blue-300' : 'text-white'}`}>{d.getDate()}</div>
-                </div>
-                <div className="flex-1 space-y-1.5 w-full overflow-hidden">
-                  {eventy.length === 0 && <div className="text-[10px] text-white/30 py-2">brak</div>}
-                  {eventy.slice(0, 3).map((t) => (
-                    // ZMIANA: Użyto getKolorBorder
-                    <div key={t.id} className={`text-[10px] rounded-md border-l-2 px-2 py-1.5 text-white ${getKolorBorder(t.druzyna_kolor)} bg-white/5 truncate`}>
-                      <div className="font-bold leading-tight">{t.godzina}</div>
-                      <div className="text-white/70 leading-tight capitalize truncate">{t.druzyna_nazwa || t.typ}</div>
-                    </div>
-                  ))}
-                </div>
-                {czyDzis && <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-8 h-1 bg-green-400 rounded-full shadow-lg shadow-green-400/60" />}
-                {czyWybrany && !czyDzis && <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-8 h-1 bg-blue-400 rounded-full shadow-lg shadow-blue-400/60" />}
+              <button 
+                key={i} 
+                onClick={() => handleDayClick(dataStr)} 
+                className={`relative rounded-2xl p-3 transition-all min-h-[120px] flex flex-col items-center justify-center text-left ${czyDzis ? 'bg-gradient-to-b from-green-500/20 to-green-700/5 border-2 border-green-400/50 shadow-lg shadow-green-500/20' : czyWybrany ? 'bg-gradient-to-b from-blue-500/25 to-blue-700/10 border-2 border-blue-400/60 ring-2 ring-blue-400/20 shadow-lg shadow-blue-500/20' : 'bg-slate-800/60 border border-white/10 hover:border-white/20'}`}
+              >
+                <div className={`text-[10px] uppercase tracking-widest font-bold mb-1 ${czyDzis ? 'text-green-300' : czyWybrany ? 'text-blue-300' : 'text-white/40'}`}>{formatDzienTyg(d)}</div>
+                <div className={`text-3xl font-black leading-none ${czyDzis ? 'text-green-400' : czyWybrany ? 'text-blue-300' : 'text-white'}`}>{d.getDate()}</div>
+                
+                {/* Większe kropki na mobile */}
+                {eventy.length > 0 && (
+                  <div className="flex gap-1.5 mt-3">
+                    {eventy.slice(0, 4).map((e, idx) => (
+                      <div key={idx} className={`w-2.5 h-2.5 rounded-full ${getKolorDruzyny(e.druzyna_kolor)} shadow-sm`} />
+                    ))}
+                  </div>
+                )}
               </button>
             );
           })}
@@ -171,57 +161,31 @@ export function DashboardClient({
             const czyDzis = dataStr === dzisStr;
             const czyWybrany = dataStr === selectedDate;
             return (
-              <button key={i} onClick={() => setSelectedDate(dataStr)} className={`group relative rounded-2xl p-3 transition-all hover:-translate-y-0.5 min-h-[180px] flex flex-col text-left ${czyDzis ? 'bg-gradient-to-b from-green-500/20 to-green-700/5 border-2 border-green-400/50 shadow-lg shadow-green-500/20' : czyWybrany ? 'bg-gradient-to-b from-blue-500/25 to-blue-700/10 border-2 border-blue-400/60 ring-2 ring-blue-400/20 shadow-lg shadow-blue-500/20' : 'bg-slate-800/50 border border-white/5 hover:border-white/20 hover:bg-slate-800'}`}>
+              <button 
+                key={i} 
+                onClick={() => handleDayClick(dataStr)} 
+                className={`group relative rounded-2xl p-3 transition-all hover:-translate-y-0.5 min-h-[160px] flex flex-col text-left ${czyDzis ? 'bg-gradient-to-b from-green-500/20 to-green-700/5 border-2 border-green-400/50 shadow-lg shadow-green-500/20' : czyWybrany ? 'bg-gradient-to-b from-blue-500/25 to-blue-700/10 border-2 border-blue-400/60 ring-2 ring-blue-400/20 shadow-lg shadow-blue-500/20' : 'bg-slate-800/50 border border-white/5 hover:border-white/20 hover:bg-slate-800'}`}
+              >
                 <div className="mb-2 flex-shrink-0 w-full">
                   <div className={`text-[10px] uppercase tracking-widest font-bold ${czyDzis ? 'text-green-300' : czyWybrany ? 'text-blue-300' : 'text-white/40'}`}>{formatDzienTyg(d)}</div>
                   <div className={`text-2xl font-black leading-none mt-0.5 ${czyDzis ? 'text-green-400' : czyWybrany ? 'text-blue-300' : 'text-white'}`}>{d.getDate()}</div>
                 </div>
-                <div className="flex-1 space-y-1 overflow-hidden w-full">
-                  {eventy.slice(0, 3).map((t) => (
-                    // ZMIANA: Użyto getKolorBorder
-                    <div key={t.id} className={`text-[10px] rounded-md border-l-2 px-1.5 py-1 text-white truncate ${getKolorBorder(t.druzyna_kolor)} bg-white/5`}>
-                      <div className="font-bold leading-tight">{t.godzina}</div>
-                      <div className="truncate text-white/70 leading-tight capitalize">{t.druzyna_nazwa || t.typ}</div>
-                    </div>
-                  ))}
-                </div>
+                
+                {/* Zamiast treningów - duże kropki na dole */}
                 {eventy.length > 0 && (
-                  <div className="flex gap-0.5 mt-1 flex-shrink-0">
-                    {/* ZMIANA: Użyto getKolorDruzyny */}
-                    {eventy.slice(0, 4).map((e, idx) => <div key={idx} className={`w-1.5 h-1.5 rounded-full ${getKolorDruzyny(e.druzyna_kolor)}`} />)}
+                  <div className="absolute bottom-3 left-0 right-0 flex gap-1.5 justify-center">
+                    {eventy.slice(0, 4).map((e, idx) => (
+                      <div key={idx} className={`w-2.5 h-2.5 rounded-full ${getKolorDruzyny(e.druzyna_kolor)} shadow-md`} />
+                    ))}
                   </div>
                 )}
+
                 {czyDzis && <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-8 h-1 bg-green-400 rounded-full shadow-lg shadow-green-400/60" />}
                 {czyWybrany && !czyDzis && <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-8 h-1 bg-blue-400 rounded-full shadow-lg shadow-blue-400/60" />}
               </button>
             );
           })}
         </div>
-      </div>
-
-      <div className="bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-5 mb-5 animate-fadeIn shadow-xl shadow-black/40">
-        <div className="flex items-center gap-2 mb-4">
-          <div className={`w-1.5 h-1.5 rounded-full ${selectedDate === dzisStr ? 'bg-green-400 animate-pulse' : 'bg-blue-400'}`} />
-          <h2 className="text-xs font-bold text-white/70 uppercase tracking-widest">
-            {selectedDate === dzisStr ? 'Dzisiaj' : 'Wybrany dzień'} · {selectedDateObj.toLocaleDateString('pl-PL', { day: '2-digit', month: 'long' })}
-          </h2>
-        </div>
-
-        {selectedEvents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-8 text-center">
-            <div className="text-white/40 text-sm mb-4">Brak wydarzeń tego dnia</div>
-            <Link href={`/kalendarz/nowy?data=${selectedDate}`} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-green-500/10 hover:bg-green-500/20 border border-green-400/30 hover:border-green-400/50 text-green-300 hover:text-green-200 font-semibold text-xs transition-all hover:shadow-lg hover:shadow-green-500/20">
-              <Plus className="w-3.5 h-3.5" /> Dodaj wydarzenie
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {selectedEvents.map((t) => <EventCard key={t.id} trening={t} variant="full" stats={stats[String(t.id)]} />)}
-            <Link href={`/kalendarz/nowy?data=${selectedDate}`} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-green-500/10 hover:bg-green-500/20 border border-green-400/30 hover:border-green-400/50 text-green-300 hover:text-green-200 font-semibold text-xs transition-all hover:shadow-lg hover:shadow-green-500/20">
-              <Plus className="w-3.5 h-3.5" /> Dodaj kolejne wydarzenie
-            </Link>
-          </div>
-        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fadeIn">
@@ -236,8 +200,7 @@ export function DashboardClient({
             return (
               <div className="space-y-2">
                 {wszystkie.map((t) => (
-                  // ZMIANA: Użyto getKolorBorder
-                  <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className={`flex items-center gap-3 p-3 rounded-xl border-l-4 ${getKolorBorder(t.druzyna_kolor)} bg-white/5 hover:bg-white/10 transition-all`}>
+                  <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className={`flex items-center gap-3 p-3 rounded-xl border-l-4 ${t.druzyna_kolor ? `border-l-${t.druzyna_kolor}-500` : 'border-l-blue-500'} bg-white/5 hover:bg-white/10 transition-all`}>
                     <div className="flex-shrink-0 text-center w-10">
                       <div className="text-[10px] text-white/40 uppercase font-bold">{new Date(t.data + 'T00:00:00').toLocaleDateString('pl-PL', { month: 'short' })}</div>
                       <div className="text-lg font-black text-white">{new Date(t.data + 'T00:00:00').getDate()}</div>
@@ -282,6 +245,56 @@ export function DashboardClient({
           })()}
         </div>
       </div>
+
+      {/* NOWE OKNO MODALNE Z INFORMACJAMI O TRENINGACH */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          {/* Tło przyciemniające - zamyka okno po kliknięciu */}
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
+          
+          <div className="relative bg-[#0f172a] border border-slate-700 rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-fadeIn">
+            {/* Nagłówek modala */}
+            <div className="flex justify-between items-center p-5 border-b border-slate-800 bg-slate-800/30">
+               <div>
+                  <h2 className="text-lg font-bold text-white capitalize">
+                    {selectedDateObj.toLocaleDateString('pl-PL', { weekday: 'long', day: '2-digit', month: 'long' })}
+                  </h2>
+                  <p className="text-xs text-slate-400">Zaplanowane wydarzenia</p>
+               </div>
+               <button 
+                 onClick={() => setIsModalOpen(false)} 
+                 className="p-2 bg-slate-800 hover:bg-slate-700 rounded-full text-white transition-colors"
+               >
+                  <X className="w-5 h-5" />
+               </button>
+            </div>
+
+            {/* Lista wydarzeń w modalu */}
+            <div className="p-5 max-h-[60vh] overflow-y-auto space-y-3">
+               {selectedEvents.length === 0 ? (
+                  <div className="text-center text-slate-400 py-6 text-sm">
+                    <CalendarIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                    Brak wydarzeń tego dnia.
+                  </div>
+               ) : (
+                  selectedEvents.map(t => (
+                    <EventCard key={t.id} trening={t} variant="full" stats={stats[String(t.id)]} />
+                  ))
+               )}
+            </div>
+
+            {/* Stopka modala z przyciskiem dodawania */}
+            <div className="p-4 border-t border-slate-800 bg-slate-800/30">
+              <Link 
+                href={`/kalendarz/nowy?data=${selectedDate}`} 
+                className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-green-500 hover:bg-green-400 text-white font-bold text-sm transition-colors"
+              >
+                <Plus className="w-4 h-4" /> Dodaj wydarzenie
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
