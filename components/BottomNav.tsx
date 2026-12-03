@@ -11,7 +11,7 @@ const NAV_GROUPS = [
     title: 'GŁÓWNE',
     items: [
       { href: '/dashboard', label: 'Pulpit', icon: LayoutDashboard },
-      { href: '/druzyny', label: 'Drużyny', icon: Shield }, // <-- NOWY LINK
+      { href: '/druzyny', label: 'Drużyny', icon: Shield },
       { href: '/kadra', label: 'Kadra', icon: Users },
     ],
   },
@@ -38,9 +38,11 @@ export function BottomNav() {
   return (
     <>
       <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 z-30 flex-col bg-[#0f172a] border-r border-[#1e293b]">
-        <div className="px-6 py-8">
-          <Link href="/dashboard" className="flex items-center gap-2 group w-max">
-            <span className="text-2xl font-black text-white tracking-tight">
+        
+        {/* ZMIANA: POWIĘKSZONE LOGO (text-5xl zamiast text-4xl) */}
+        <div className="px-6 py-10">
+          <Link href="/dashboard" className="flex items-center group w-max">
+            <span className="text-5xl font-black text-white tracking-tighter">
               talent<span className="text-green-500">.</span>
             </span>
           </Link>
@@ -77,17 +79,14 @@ export function BottomNav() {
         </div>
       </aside>
 
-      <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0f172a] border-t border-[#1e293b] pb-[env(safe-area-inset-bottom)]"
-        aria-label="Nawigacja główna"
-      >
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0f172a] border-t border-[#1e293b] pb-[env(safe-area-inset-bottom)]">
         <ul className="grid grid-cols-5 list-none m-0 p-0">
           {[
-            NAV_GROUPS[0].items[0], // Pulpit
-            NAV_GROUPS[0].items[1], // Drużyny (na mobile dodajemy do paska)
-            NAV_GROUPS[0].items[2], // Kadra
-            NAV_GROUPS[1].items[0], // Kalendarz
-            NAV_GROUPS[2].items[0], // Ustawienia
+            NAV_GROUPS[0].items[0],
+            NAV_GROUPS[0].items[1],
+            NAV_GROUPS[0].items[2],
+            NAV_GROUPS[1].items[0],
+            NAV_GROUPS[2].items[0],
           ].map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
