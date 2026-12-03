@@ -114,7 +114,6 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
         </div>
       )}
 
-      {/* USUNIĘTO TŁO I BORDER Z INPUTA - TERAZ DZIEDZICZY Z FORMFIELD */}
       <FormField icon={MapPin} label="Dokładny adres / obiekt">
         <div className="flex items-center gap-1.5 w-full">
           <input
@@ -122,7 +121,7 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
             value={miejsce}
             onChange={(e) => setMiejsce(e.target.value)}
             placeholder="np. Boisko Orlik"
-            autoComplete="new-password"
+            autoComplete="off" // Zmieniono z new-password na off, aby zablokować autouzupełnianie
             spellCheck={false}
             className="flex-1 bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 min-w-0"
           />
@@ -140,7 +139,7 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
           <input 
             name="przeciwnik" 
             placeholder="np. Orzeł Warszawa" 
-            autoComplete="new-password" 
+            autoComplete="off" 
             spellCheck={false} 
             className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2" 
           />
