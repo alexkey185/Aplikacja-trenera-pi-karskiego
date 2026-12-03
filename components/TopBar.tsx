@@ -36,10 +36,25 @@ export function TopBar({
             onClick={() => setIsOpen(false)} 
           />
           
-          <div className="absolute right-0 top-full mt-2 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl overflow-hidden z-[100]">
-            <div className="max-h-60 overflow-y-auto py-1">
+          {/* MENU Z TWARDYMI STYLAMI INLINE - GWARANCJA BRAKU PRZEZROCZYSTOŚCI */}
+          <div 
+            style={{
+              position: 'absolute',
+              right: 0,
+              top: '100%',
+              marginTop: '8px',
+              width: '260px',
+              backgroundColor: '#0f172a', // Twardy, ciemny kolor tła
+              border: '1px solid #334155', // Widoczna ramka
+              borderRadius: '12px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3)', // Głęboki cień
+              zIndex: 100,
+              overflow: 'hidden'
+            }}
+          >
+            <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
               {druzyny.length === 0 ? (
-                <div className="px-4 py-3 text-sm text-slate-400 text-center">
+                <div style={{ padding: '16px', textAlign: 'center', color: '#94a3b8', fontSize: '14px' }}>
                   Brak drużyn w bazie
                 </div>
               ) : (
@@ -48,25 +63,48 @@ export function TopBar({
                     key={d.id}
                     href={`/dashboard?druzyna=${d.id}`}
                     onClick={() => setIsOpen(false)}
-                    className={`flex items-center justify-between px-4 py-2.5 text-sm hover:bg-slate-800 transition-colors ${
-                      d.id === activeId ? 'text-green-400 bg-slate-800/50' : 'text-white'
-                    }`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 16px',
+                      fontSize: '14px',
+                      color: d.id === activeId ? '#4ade80' : '#ffffff',
+                      backgroundColor: d.id === activeId ? '#1e293b' : 'transparent',
+                      textDecoration: 'none',
+                      transition: 'background-color 0.2s'
+                    }}
                   >
-                    <span className="whitespace-nowrap pr-2 truncate">{d.nazwa}</span>
-                    {d.id === activeId && <Check className="w-4 h-4 flex-shrink-0" />}
+                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingRight: '8px' }}>
+                      {d.nazwa}
+                    </span>
+                    {d.id === activeId && <Check size={16} />}
                   </Link>
                 ))
               )}
             </div>
             
-            {/* Wyraźny przycisk dodawania na dole */}
-            <div className="border-t border-slate-700 p-2 bg-slate-800/30">
+            {/* Przycisk dodawania na dole */}
+            <div style={{ borderTop: '1px solid #334155', padding: '8px', backgroundColor: '#1e293b' }}>
               <Link
                 href="/druzyny/nowa"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-green-500 hover:bg-green-400 text-white text-sm font-bold rounded-lg transition-colors"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  width: '100%',
+                  padding: '10px',
+                  backgroundColor: '#22c55e',
+                  color: '#ffffff',
+                  fontSize: '14px',
+                  fontWeight: 'bold',
+                  borderRadius: '8px',
+                  textDecoration: 'none'
+                }}
               >
-                <Plus className="w-4 h-4" /> Dodaj drużynę
+                <Plus size={16} /> Dodaj drużynę
               </Link>
             </div>
           </div>
