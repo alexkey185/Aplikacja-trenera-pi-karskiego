@@ -41,8 +41,11 @@ export default async function Dashboard({
   const druzynaId = await getActiveDruzynaIdFast();
   if (!druzynaId) redirect('/druzyny/nowa');
 
-  const activeDruzyna = await getActiveDruzyna();
-  const druzyny = await getDruzyny();
+  const [activeDruzyna, druzyny, device] = await Promise.all([
+    getActiveDruzyna(),
+    getDruzyny(),
+    getDevice(),
+  ]);
   const teamIds = druzyny.map((d) => d.id);
 
   const biezacyMiesiac = dzisStr.substring(0, 7);
@@ -100,8 +103,6 @@ export default async function Dashboard({
     toISO(addDays(poniedzialek, i)),
   );
   const jestWTygodniu = dzisStr >= odTygodnia && dzisStr <= doTygodnia;
-
-  const device = await getDevice();
 
   return (
     <div className="w-full max-w-screen-2xl">

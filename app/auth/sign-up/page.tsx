@@ -70,8 +70,10 @@ export default function SignUpPage() {
     label: { display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' as const, marginBottom: '0.375rem' },
     input: { width: '100%', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '0.75rem', padding: '0.5rem 0.75rem', color: '#ffffff', outline: 'none', boxSizing: 'border-box' as const },
     submitBtn: { width: '100%', backgroundColor: '#22c55e', color: '#ffffff', fontWeight: 'bold', padding: '0.75rem', borderRadius: '0.75rem', border: 'none', cursor: 'pointer', marginTop: '0.5rem' },
+    legal: { textAlign: 'center' as const, fontSize: '0.75rem', lineHeight: 1.5, color: 'rgba(255,255,255,0.55)', marginTop: '1rem' },
     footer: { textAlign: 'center' as const, fontSize: '0.875rem', color: 'rgba(255,255,255,0.5)', marginTop: '1.5rem' },
-    link: { color: '#4ade80', fontWeight: 600, textDecoration: 'none' }
+    link: { color: '#4ade80', fontWeight: 600, textDecoration: 'none' },
+    legalLink: { color: '#4ade80', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: '2px' }
   };
 
   return (
@@ -149,6 +151,18 @@ export default function SignUpPage() {
             {isLoading ? 'Tworzenie konta...' : 'Utwórz konto'}
           </button>
         </form>
+
+        <p style={styles.legal}>
+          Zapoznaj się z{' '}
+          <Link href="/regulamin" style={styles.legalLink}>
+            Regulaminem
+          </Link>{' '}
+          i{' '}
+          <Link href="/prywatnosc" style={styles.legalLink}>
+            Polityką prywatności
+          </Link>
+          .
+        </p>
 
         <div style={styles.footer}>
           Masz już konto?{' '}
