@@ -5,7 +5,30 @@ const DZIS_FORMATTER = new Intl.DateTimeFormat('sv-SE', {
   timeZone: TIMEZONE,
 });
 
+const EVENT_TIME_FORMATTER = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: TIMEZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
 export const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+export function isEventStartPassed(date: string, time: string, now = new Date()): boolean {
+  const startTime = time.slice(0, 5);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(startTime)) {
+    throw new Error('Nieprawidłowa data lub godzina wydarzenia.');
+  }
+
+  const parts = EVENT_TIME_FORMATTER.formatToParts(now);
+  const part = (type: string) => parts.find((value) => value.type === type)?.value ?? '';
+  const currentDateTime = `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
+
+  return currentDateTime >= `${date}T${startTime}`;
+}
 
 export function toISO(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;

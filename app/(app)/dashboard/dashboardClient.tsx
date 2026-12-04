@@ -26,6 +26,14 @@ type TreningZObecnoscia = {
 };
 
 type StatsMap = Record<string, { obecni: number; nieobecni: number }>;
+type AttendanceToCheck = {
+  id: number;
+  data: string;
+  godzina: string;
+  typ: string;
+  przeciwnik: string | null;
+  druzyna_nazwa?: string | null;
+};
 
 function formatDzienTyg(date: Date) {
   return date.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
@@ -70,7 +78,7 @@ const getKolorBorder = (kolor: string | null | undefined) => {
 
 export function DashboardClient({
   initialDni, poniedzialekISO, niedzielaISO, prevWeek, nextWeek, jestWTygodniu,
-  eventMap, stats, frekwencjaMiesiaca, godzinaTeraz,
+  eventMap, stats, frekwencjaMiesiaca, godzinaTeraz, attendanceToCheck,
 }: {
   initialDni: string[];
   poniedzialekISO: string;
@@ -82,6 +90,7 @@ export function DashboardClient({
   stats: StatsMap;
   frekwencjaMiesiaca: { obecni: number; total: number };
   godzinaTeraz: string;
+  attendanceToCheck: AttendanceToCheck[];
 }) {
   const dzisStr = getDzisISO();
   const [selectedDate, setSelectedDate] = useState<string>(() => {
@@ -142,6 +151,51 @@ export function DashboardClient({
 
   return (
     <div>
+      {attendanceToCheck.length > 0 && (
+        <section
+          aria-label="Obecność do sprawdzenia"
+          className="mb-5 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-4"
+        >
+          <div className="flex items-start gap-3">
+            <ClipboardCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-300" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold text-amber-100">
+                Obecność do sprawdzenia
+              </h2>
+              <p className="mt-1 text-xs text-amber-100/70">
+                Po terminie bez wpisów obecności: {attendanceToCheck.length}.
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 space-y-2">
+            {attendanceToCheck.map((event) => (
+              <Link
+                key={event.id}
+                href={`/kalendarz/${event.id}/obecnosc`}
+                className="flex items-center justify-between gap-3 rounded-xl bg-slate-950/40 px-3 py-2.5 text-sm text-white/90 transition-colors hover:bg-slate-950/70"
+              >
+                <span className="min-w-0 truncate">
+                  {new Date(event.data + 'T00:00:00').toLocaleDateString('pl-PL', {
+                    day: 'numeric',
+                    month: 'short',
+                  })}
+                  {' · '}
+                  {event.godzina.slice(0, 5)}
+                  {' · '}
+                  {event.typ}
+                  {event.przeciwnik && ` vs ${event.przeciwnik}`}
+                  {event.druzyna_nazwa && ` · ${event.druzyna_nazwa}`}
+                </span>
+                <span className="flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-amber-300">
+                  Uzupełnij
+                  <ArrowRight className="h-4 w-4" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {jestWTygodniu && (
         <section
           aria-label="Podsumowanie dnia"
@@ -369,19 +423,21 @@ export function DashboardClient({
             <h2 className="text-xs font-bold text-white/70 uppercase tracking-widest">Frekwencja - {new Date().toLocaleDateString('pl-PL', { month: 'long' })}</h2>
           </div>
           {(() => {
-            const procent = frekwencjaMiesiaca.total > 0 ? Math.round((frekwencjaMiesiaca.obecni / frekwencjaMiesiaca.total) * 100) : 0;
+            const procent = frekwencjaMiesiaca.total > 0
+              ? Math.round((frekwencjaMiesiaca.obecni / frekwencjaMiesiaca.total) * 100)
+              : null;
             return (
               <>
                 <div className="flex items-baseline gap-2 mb-2">
-                  <span className="text-5xl font-black text-white leading-none">{procent}</span>
-                  <span className="text-2xl text-white/40 font-bold">%</span>
+                  <span className="text-5xl font-black text-white leading-none">{procent ?? '—'}</span>
+                  {procent !== null && <span className="text-2xl text-white/40 font-bold">%</span>}
                 </div>
                 <div className="w-full h-3 bg-slate-950/60 rounded-full overflow-hidden mb-3 shadow-inner">
-                  <div className={`h-full rounded-full transition-all ${procent >= 80 ? 'bg-gradient-to-r from-green-500 to-green-400' : procent >= 60 ? 'bg-gradient-to-r from-yellow-500 to-yellow-400' : 'bg-gradient-to-r from-red-500 to-red-400'}`} style={{ width: `${procent}%` }} />
+                  <div className={`h-full rounded-full transition-all ${procent === null ? 'bg-transparent' : procent >= 80 ? 'bg-gradient-to-r from-green-500 to-green-400' : procent >= 60 ? 'bg-gradient-to-r from-yellow-500 to-yellow-400' : 'bg-gradient-to-r from-red-500 to-red-400'}`} style={{ width: `${procent ?? 0}%` }} />
                 </div>
                 <div className="flex items-center justify-between text-xs text-white/50 mb-4">
                   <span><span className="text-green-400 font-semibold">{frekwencjaMiesiaca.obecni}</span> obecnych</span>
-                  <span>{frekwencjaMiesiaca.total} wpisów</span>
+                  <span>{frekwencjaMiesiaca.total > 0 ? `${frekwencjaMiesiaca.total} wpisów` : 'Brak wpisów'}</span>
                 </div>
                 <Link href="/statystyki" className="w-full flex items-center justify-center gap-2 text-xs text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl py-2 transition-all">
                   <BarChart3Icon className="w-3.5 h-3.5" /> Pełne statystyki

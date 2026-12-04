@@ -30,15 +30,6 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
   const initialStatus: Record<number, string> = {};
   (obecnosc ?? []).forEach((o) => { initialStatus[o.zawodnik_id] = o.status; });
 
-  const { data: previousTrening } = await supabase
-    .from('treningi').select('id').eq('typ', trening.typ).eq('druzyna_id', druzynaId).lt('data', trening.data).order('data', { ascending: false }).limit(1).maybeSingle();
-
-  const previousStatus: Record<number, string> = {};
-  if (previousTrening) {
-    const { data: prevObecnosc } = await supabase.from('obecnosc').select('zawodnik_id, status').eq('trening_id', previousTrening.id);
-    (prevObecnosc ?? []).forEach((o) => { previousStatus[o.zawodnik_id] = o.status; });
-  }
-
   const IconTyp = trening.typ === 'mecz' ? Trophy : Activity;
 
   return (
@@ -106,7 +97,6 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
           treningId={idNum}
           zawodnicy={zawodnicy}
           initialStatus={initialStatus}
-          previousStatus={previousStatus}
         />
       )}
     </div>

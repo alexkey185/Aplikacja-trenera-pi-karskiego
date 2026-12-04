@@ -1,60 +1,38 @@
 'use client';
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { toast } from 'sonner';
 import { zapiszJednaObecnosc } from './actions';
 import { TrendingUp } from 'lucide-react';
-import { ZawodnikRow, type Zawodnik, type StatusValue } from './ZawodnikRow';
+import {
+  ZawodnikRow,
+  type MarkedStatusValue,
+  type Zawodnik,
+  type StatusValue,
+} from './ZawodnikRow';
+
+function mapStoredStatus(status: string | undefined): StatusValue | null {
+  if (status === 'obecny' || status === 'spozniony') return 'obecny';
+  if (status === 'nieobecny' || status === 'usprawiedliwiony') return 'nieobecny';
+  return null;
+}
 
 export function ObecnoscForm({
   treningId,
   zawodnicy,
   initialStatus,
-  previousStatus = {},
 }: {
   treningId: number;
   zawodnicy: Zawodnik[];
   initialStatus: Record<number, string>;
-  previousStatus?: Record<number, string>;
 }) {
   const [statuses, setStatuses] = useState<Record<number, StatusValue>>(() => {
-    // Draft offline (jeśli użytkownik zamknął kartę w trakcie — wraca do stanu)
-    if (typeof window !== 'undefined') {
-      const draft = localStorage.getItem(`draft_obecnosc_${treningId}`);
-      if (draft) {
-        try {
-          return JSON.parse(draft);
-        } catch {
-          // ignore corrupted draft
-        }
-      }
-    }
-
     const init: Record<number, StatusValue> = {};
     zawodnicy.forEach((z) => {
-      const obecny = initialStatus[z.id];
-      if (obecny === 'obecny' || obecny === 'spozniony') {
-        init[z.id] = 'obecny';
-        return;
-      }
-      if (obecny === 'nieobecny' || obecny === 'usprawiedliwiony') {
-        init[z.id] = 'nieobecny';
-        return;
-      }
-      const poprzedni = previousStatus[z.id];
-      if (poprzedni === 'nieobecny' || poprzedni === 'usprawiedliwiony') {
-        init[z.id] = 'nieobecny';
-        return;
-      }
-      init[z.id] = 'obecny';
+      init[z.id] = mapStoredStatus(initialStatus[z.id]) ?? 'nieodnotowano';
     });
     return init;
   });
-
-  // Draft — zapisuje stan lokalnie, żeby po odświeżeniu nie stracić zmian
-  useEffect(() => {
-    localStorage.setItem(`draft_obecnosc_${treningId}`, JSON.stringify(statuses));
-  }, [statuses, treningId]);
 
   const stats = useMemo(() => {
     const s = { obecny: 0, nieobecny: 0 };
@@ -70,7 +48,7 @@ export function ObecnoscForm({
    * Jeśli zapis padnie — cofamy zmianę i pokazujemy toast.
    */
   const handleStatusChange = useCallback(
-    async (id: number, status: StatusValue) => {
+    async (id: number, status: MarkedStatusValue) => {
       const prev = statuses[id];
       if (prev === status) return;
 
@@ -93,7 +71,18 @@ export function ObecnoscForm({
   );
 
   const total = zawodnicy.length;
-  const procent = total > 0 ? Math.round((stats.obecny / total) * 100) : 0;
+  const recordedCount = stats.obecny + stats.nieobecny;
+  const pendingCount = total - recordedCount;
+  const procent =
+    recordedCount > 0 ? Math.round((stats.obecny / recordedCount) * 100) : null;
+  const progressColor =
+    procent === null
+      ? 'bg-transparent'
+      : procent >= 80
+      ? 'bg-gradient-to-r from-green-500 to-green-400'
+      : procent >= 50
+      ? 'bg-gradient-to-r from-yellow-500 to-yellow-400'
+      : 'bg-gradient-to-r from-red-500 to-red-400';
 
   return (
     <div className="space-y-3">
@@ -111,13 +100,13 @@ export function ObecnoscForm({
               <span className="text-2xl font-bold text-white drop-shadow leading-none">
                 {stats.obecny}
               </span>
-              <span className="text-white/60 text-sm">/ {total}</span>
+              <span className="text-white/60 text-sm">/ {recordedCount}</span>
               <span className="text-white/80 text-xs ml-auto font-semibold">
-                {procent}%
+                {procent === null ? '—' : `${procent}%`}
               </span>
             </div>
             <div className="text-[10px] text-white/60 mt-0.5 flex items-center gap-2 flex-wrap">
-              <span>obecnych</span>
+              <span>{recordedCount === 0 ? 'brak wpisów' : 'obecnych'}</span>
               {stats.nieobecny > 0 && (
                 <>
                   <span className="text-white/30">·</span>
@@ -126,19 +115,19 @@ export function ObecnoscForm({
                   </span>
                 </>
               )}
+              {pendingCount > 0 && recordedCount > 0 && (
+                <>
+                  <span className="text-white/30">·</span>
+                  <span>{pendingCount} do sprawdzenia</span>
+                </>
+              )}
             </div>
           </div>
         </div>
         <div className="mt-2 h-1.5 bg-slate-900/70 rounded-full overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              procent >= 80
-                ? 'bg-gradient-to-r from-green-500 to-green-400'
-                : procent >= 50
-                ? 'bg-gradient-to-r from-yellow-500 to-yellow-400'
-                : 'bg-gradient-to-r from-red-500 to-red-400'
-            }`}
-            style={{ width: `${procent}%` }}
+            className={`h-full rounded-full transition-all duration-500 ${progressColor}`}
+            style={{ width: `${procent ?? 0}%` }}
           />
         </div>
       </div>

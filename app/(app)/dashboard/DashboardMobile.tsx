@@ -11,6 +11,7 @@ import {
   BarChart3,
   Users,
   CheckCircle2,
+  ClipboardCheck,
   CalendarDays,
   MapPin,
   ArrowRight,
@@ -35,6 +36,14 @@ type TreningZObecnoscia = {
 };
 
 type StatsMap = Record<string, { obecni: number; nieobecni: number }>;
+type AttendanceToCheck = {
+  id: number;
+  data: string;
+  godzina: string;
+  typ: string;
+  przeciwnik: string | null;
+  druzyna_nazwa?: string | null;
+};
 
 function getKolorBorder(kolor: string | null | undefined): string {
   switch (kolor) {
@@ -78,6 +87,7 @@ export function DashboardMobile({
   eventMap,
   stats,
   frekwencjaMiesiaca,
+  attendanceToCheck,
 }: {
   dniISO: string[];
   poniedzialekISO: string;
@@ -90,6 +100,7 @@ export function DashboardMobile({
   eventMap: Record<string, TreningZObecnoscia[]>;
   stats: StatsMap;
   frekwencjaMiesiaca: { obecni: number; total: number };
+  attendanceToCheck: AttendanceToCheck[];
 }) {
   const dni = dniISO.map((iso) => new Date(iso + 'T00:00:00'));
   const dzisiajEvents = [...(eventMap[dzisISO] ?? [])].sort((a, b) =>
@@ -113,13 +124,55 @@ export function DashboardMobile({
   const procent =
     frekwencjaMiesiaca.total > 0
       ? Math.round((frekwencjaMiesiaca.obecni / frekwencjaMiesiaca.total) * 100)
-      : 0;
+      : null;
 
   const pn = new Date(poniedzialekISO + 'T00:00:00');
   const nd = new Date(niedzielaISO + 'T00:00:00');
 
   return (
     <div className="pb-28">
+      {attendanceToCheck.length > 0 && (
+        <section
+          aria-label="Obecność do sprawdzenia"
+          className="mb-4 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-4"
+        >
+          <div className="flex items-start gap-3">
+            <ClipboardCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-300" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold text-amber-100">
+                Obecność do sprawdzenia
+              </h2>
+              <p className="mt-1 text-xs text-amber-100/70">
+                Po terminie bez wpisów obecności: {attendanceToCheck.length}.
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 space-y-1.5">
+            {attendanceToCheck.map((event) => (
+              <Link
+                key={event.id}
+                href={`/kalendarz/${event.id}/obecnosc`}
+                className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/40 px-3 py-2.5 text-xs text-white/90 active:bg-slate-900"
+              >
+                <span className="min-w-0 truncate">
+                  {new Date(event.data + 'T00:00:00').toLocaleDateString('pl-PL', {
+                    day: 'numeric',
+                    month: 'short',
+                  })}
+                  {' · '}
+                  {event.godzina.slice(0, 5)}
+                  {' · '}
+                  {event.typ}
+                  {event.przeciwnik && ` vs ${event.przeciwnik}`}
+                  {event.druzyna_nazwa && ` · ${event.druzyna_nazwa}`}
+                </span>
+                <ArrowRight className="h-4 w-4 flex-shrink-0 text-amber-300" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {jestWTygodniu && (
         <section
           aria-label="Podsumowanie dnia"
@@ -369,23 +422,29 @@ export function DashboardMobile({
         </div>
         <div className="flex items-baseline gap-2 mb-2">
           <span className="text-4xl font-black text-white leading-none tabular-nums">
-            {procent}
+            {procent ?? '—'}
           </span>
-          <span className="text-xl text-white/40 font-bold">%</span>
+          {procent !== null && (
+            <span className="text-xl text-white/40 font-bold">%</span>
+          )}
           <span className="ml-auto text-xs text-slate-400">
-            {frekwencjaMiesiaca.obecni} / {frekwencjaMiesiaca.total}
+            {frekwencjaMiesiaca.total > 0
+              ? `${frekwencjaMiesiaca.obecni} / ${frekwencjaMiesiaca.total}`
+              : 'Brak wpisów'}
           </span>
         </div>
         <div className="w-full h-2 bg-slate-950/60 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full ${
-              procent >= 80
+              procent === null
+                ? 'bg-transparent'
+                : procent >= 80
                 ? 'bg-gradient-to-r from-green-500 to-green-400'
                 : procent >= 60
                 ? 'bg-gradient-to-r from-yellow-500 to-yellow-400'
                 : 'bg-gradient-to-r from-red-500 to-red-400'
             }`}
-            style={{ width: `${procent}%` }}
+            style={{ width: `${procent ?? 0}%` }}
           />
         </div>
       </Link>

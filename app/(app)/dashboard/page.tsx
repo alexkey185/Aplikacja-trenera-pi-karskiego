@@ -1,7 +1,14 @@
 ﻿import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
-import { getDzisISO, getMonday, addDays, toISO, TIMEZONE } from '@/lib/dates';
+import {
+  getDzisISO,
+  getMonday,
+  addDays,
+  toISO,
+  TIMEZONE,
+  isEventStartPassed,
+} from '@/lib/dates';
 import { DashboardClient } from './dashboardClient';
 import { DashboardMobile } from './DashboardMobile';
 import { PageHeader } from '@/components/PageHeader';
@@ -53,6 +60,9 @@ export default async function Dashboard({
   const koniecMiesiaca = toISO(
     new Date(teraz.getFullYear(), teraz.getMonth() + 1, 0),
   );
+  const startOknaPrzypomnien = toISO(
+    addDays(new Date(dzisStr + 'T00:00:00'), -30),
+  );
 
   const [tydzienRes, nadchodzaceRes, miesiacRes] = await Promise.all([
     supabase.rpc('get_treningi_z_frekwencja', {
@@ -72,14 +82,17 @@ export default async function Dashboard({
       .limit(5),
     supabase.rpc('get_treningi_z_frekwencja', {
       p_druzyna_ids: teamIds,
-      p_od: startMiesiaca,
+      p_od: startOknaPrzypomnien,
       p_do: koniecMiesiaca,
     }),
   ]);
 
   const tydzien = (tydzienRes.data ?? []) as any[];
   const nadchodzace = (nadchodzaceRes.data ?? []) as any[];
-  const miesiac = (miesiacRes.data ?? []) as any[];
+  const treningiWOkresie = (miesiacRes.data ?? []) as any[];
+  const miesiac = treningiWOkresie.filter(
+    (t) => t.data >= startMiesiaca && t.data <= koniecMiesiaca,
+  );
 
   const eventMap: Record<string, any[]> = {};
   [...tydzien, ...nadchodzace].forEach((t) => {
@@ -95,9 +108,28 @@ export default async function Dashboard({
   let miesObecni = 0;
   let miesTotal = 0;
   miesiac.forEach((t) => {
-    miesObecni += t.obecni;
-    miesTotal += t.obecni + t.nieobecni;
+    miesObecni += Number(t.obecni ?? 0);
+    miesTotal += Number(t.obecni ?? 0) + Number(t.nieobecni ?? 0);
   });
+
+  const attendanceToCheck = treningiWOkresie
+    .filter(
+      (t) =>
+        Number(t.obecni ?? 0) + Number(t.nieobecni ?? 0) === 0 &&
+        isEventStartPassed(t.data, t.godzina, teraz),
+    )
+    .sort(
+      (a, b) =>
+        a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina),
+    )
+    .map((t) => ({
+      id: t.id,
+      data: t.data,
+      godzina: t.godzina,
+      typ: t.typ,
+      przeciwnik: t.przeciwnik,
+      druzyna_nazwa: t.druzyna_nazwa,
+    }));
 
   const dni = Array.from({ length: 7 }, (_, i) =>
     toISO(addDays(poniedzialek, i)),
@@ -128,6 +160,7 @@ export default async function Dashboard({
           eventMap={eventMap}
           stats={stats}
           frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
+          attendanceToCheck={attendanceToCheck}
         />
       ) : (
         <>
@@ -142,6 +175,7 @@ export default async function Dashboard({
             stats={stats}
             frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
             godzinaTeraz={godzinaTeraz}
+            attendanceToCheck={attendanceToCheck}
           />
           <NewEventFAB desktopOnly />
         </>

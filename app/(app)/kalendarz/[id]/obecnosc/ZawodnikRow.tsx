@@ -11,7 +11,8 @@ export type Zawodnik = {
   pozycja: string | null;
 };
 
-export type StatusValue = 'obecny' | 'nieobecny';
+export type StatusValue = 'obecny' | 'nieobecny' | 'nieodnotowano';
+export type MarkedStatusValue = Exclude<StatusValue, 'nieodnotowano'>;
 
 const opcje = [
   { value: 'obecny', icon: Check, title: 'Obecny', color: 'text-green-400', bgActive: 'bg-gradient-to-br from-green-500 to-green-700 border-green-400 shadow-lg shadow-green-900/50' },
@@ -26,7 +27,7 @@ export const ZawodnikRow = memo(function ZawodnikRow({
 }: {
   zawodnik: Zawodnik;
   status: StatusValue;
-  onChange: (id: number, status: StatusValue) => void;
+  onChange: (id: number, status: MarkedStatusValue) => void;
   index: number;
 }) {
   const inicjaly = `${zawodnik.imie.charAt(0)}${zawodnik.nazwisko.charAt(0)}`.toUpperCase();
@@ -50,8 +51,8 @@ export const ZawodnikRow = memo(function ZawodnikRow({
           <div className="font-semibold text-sm truncate text-white leading-tight">
             {zawodnik.imie} {zawodnik.nazwisko}
           </div>
-          <div className={`text-[11px] font-medium truncate leading-tight mt-0.5 ${opcjaAktywna?.color ?? 'text-white/60'}`}>
-            {opcjaAktywna?.title ?? '-'}
+          <div className={`text-[11px] font-medium truncate leading-tight mt-0.5 ${opcjaAktywna?.color ?? 'text-white/45'}`}>
+            {opcjaAktywna?.title ?? 'Nieodnotowano'}
           </div>
         </div>
 
