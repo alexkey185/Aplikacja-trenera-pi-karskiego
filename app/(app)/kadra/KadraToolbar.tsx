@@ -1,0 +1,139 @@
+'use client';
+
+import { useDeferredValue, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Search, ArrowUpDown, Upload } from 'lucide-react';
+
+type SortKey = 'alpha' | 'rocznik' | 'frekwencja' | 'numer';
+
+const SORT_LABELS: Record<SortKey, string> = {
+  alpha: 'Alfabetycznie',
+  rocznik: 'Rocznik',
+  frekwencja: 'Frekwencja',
+  numer: 'Numer',
+};
+
+export function KadraToolbar({ totalCount }: { totalCount: number }) {
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState<SortKey>('alpha');
+  const deferredQ = useDeferredValue(q);
+
+  useEffect(() => {
+    const list = document.getElementById('kadra-list');
+    if (!list) return;
+
+    const items = Array.from(
+      list.querySelectorAll<HTMLLIElement>('li[data-search]'),
+    );
+    const needle = deferredQ.trim().toLowerCase();
+
+    // 1) Filter
+    let visibleCount = 0;
+    for (const li of items) {
+      const match = !needle || (li.dataset.search ?? '').includes(needle);
+      li.hidden = !match;
+      if (match) visibleCount += 1;
+    }
+
+    // 2) Sort
+    items.sort((a, b) => {
+      if (sort === 'alpha') {
+        return (a.dataset.nazwisko ?? '').localeCompare(
+          b.dataset.nazwisko ?? '',
+          'pl',
+        );
+      }
+      if (sort === 'numer') {
+        return Number(a.dataset.numer ?? 9999) - Number(b.dataset.numer ?? 9999);
+      }
+      if (sort === 'rocznik') {
+        return Number(b.dataset.rocznik ?? 0) - Number(a.dataset.rocznik ?? 0);
+      }
+      // frekwencja
+      const pa =
+        Number(a.dataset.obecni ?? 0) / Math.max(1, Number(a.dataset.total ?? 0));
+      const pb =
+        Number(b.dataset.obecni ?? 0) / Math.max(1, Number(b.dataset.total ?? 0));
+      return pb - pa;
+    });
+    for (const li of items) list.appendChild(li);
+
+    // 3) Renumber ordinals
+    items.forEach((li, idx) => {
+      const el = li.querySelector<HTMLElement>('[data-ordinal]');
+      if (el) el.textContent = `${idx + 1}.`;
+    });
+
+    // 4) Update count
+    const countEl = document.getElementById('kadra-count');
+    if (countEl) {
+      countEl.textContent = needle
+        ? `${visibleCount} z ${totalCount}`
+        : String(totalCount);
+    }
+
+    // 5) Toggle empty-search message
+    const emptyEl = document.getElementById('kadra-empty-search');
+    if (emptyEl) {
+      if (visibleCount === 0 && needle) {
+        emptyEl.removeAttribute('hidden');
+      } else {
+        emptyEl.setAttribute('hidden', '');
+      }
+    }
+  }, [deferredQ, sort, totalCount]);
+
+  return (
+    <>
+      <div className="flex gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="absolute left-2.5 md:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 md:w-4 md:h-4 text-white/40" />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Szukaj zawodnika..."
+            autoComplete="off"
+            inputMode="search"
+            className="w-full bg-slate-900/70 border border-white/10 rounded-lg md:rounded-2xl pl-8 md:pl-11 pr-3 md:pr-4 py-2 md:py-3 text-white placeholder:text-white/40 outline-none focus:border-green-400/50 transition-colors text-base md:text-sm"
+          />
+        </div>
+        <Link
+          href="/zawodnicy/import"
+          className="inline-flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-2xl bg-green-500/10 hover:bg-green-500/20 border border-green-400/30 hover:border-green-400/50 text-green-300 hover:text-green-200 text-xs md:text-sm font-semibold transition-colors flex-shrink-0"
+        >
+          <Upload className="w-3.5 h-3.5 md:w-4 md:h-4" />
+          <span className="hidden sm:inline">Import</span>
+        </Link>
+      </div>
+
+      <div className="mt-3">
+        <div className="flex items-center gap-2 mb-1.5">
+          <ArrowUpDown className="w-3 h-3 text-white/40" />
+          <span className="text-[10px] md:text-xs font-bold text-white/50 uppercase tracking-widest">
+            Sortuj
+          </span>
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
+          {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => {
+            const active = sort === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setSort(key)}
+                className={`flex-shrink-0 px-3 md:px-4 py-1.5 md:py-2 rounded-full border text-[11px] md:text-xs font-semibold transition-colors ${
+                  active
+                    ? 'bg-green-500/15 border-green-400/50 text-green-400'
+                    : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10 hover:border-white/20'
+                }`}
+              >
+                {SORT_LABELS[key]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}

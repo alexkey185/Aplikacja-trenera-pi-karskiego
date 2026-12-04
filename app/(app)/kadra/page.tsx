@@ -1,11 +1,15 @@
 ﻿import { redirect } from 'next/navigation';
+import Link from 'next/link';
+import { Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { getDzisISO } from '@/lib/dates';
-import { KadraClient } from './KadraClient';
 import { TopBar } from '@/components/TopBar';
+import { PageHeaderLogo } from '@/components/PageHeaderLogo';
+import { KadraToolbar } from './KadraToolbar';
+import { KadraList } from './KadraList';
+import { KadraFAB } from './KadraFAB';
 
-// KLUCZOWA ZMIANA: Wyłączamy cache dla widoku Kadry
 export const dynamic = 'force-dynamic';
 
 type TreningZObecnoscia = {
@@ -23,38 +27,119 @@ export default async function Kadra() {
 
   const dzisISO = getDzisISO();
 
-  const [activeDruzyna, druzyny, zawodnicyRes, treningiRes, frekwencjaRes] = await Promise.all([
-    getActiveDruzyna(),
-    getDruzyny(),
-    supabase
-      .from('zawodnicy')
-      .select('id, imie, nazwisko, rocznik, pozycja, numer, kontakt_rodzica, notatki')
-      .eq('druzyna_id', druzynaId),
-    supabase
-      .from('treningi')
-      .select('id, data, godzina, typ, obecnosc (zawodnik_id, status)')
-      .eq('druzyna_id', druzynaId)
-      .lte('data', dzisISO)
-      .order('data', { ascending: false })
-      .order('godzina', { ascending: false })
-      .limit(5),
-    supabase.rpc('get_frekwencja_zawodnikow', { p_druzyna_id: druzynaId }),
-  ]);
+  const [activeDruzyna, druzyny, zawodnicyRes, treningiRes, frekwencjaRes] =
+    await Promise.all([
+      getActiveDruzyna(),
+      getDruzyny(),
+      supabase
+        .from('zawodnicy')
+        .select('id, imie, nazwisko, rocznik, pozycja, numer')
+        .eq('druzyna_id', druzynaId),
+      supabase
+        .from('treningi')
+        .select('id, data, godzina, typ, obecnosc (zawodnik_id, status)')
+        .eq('druzyna_id', druzynaId)
+        .lte('data', dzisISO)
+        .order('data', { ascending: false })
+        .order('godzina', { ascending: false })
+        .limit(5),
+      supabase.rpc('get_frekwencja_zawodnikow', { p_druzyna_id: druzynaId }),
+    ]);
 
+  const zawodnicy = zawodnicyRes.data ?? [];
   const last5Raw = (treningiRes.data ?? []) as unknown as TreningZObecnoscia[];
-  const last5 = last5Raw.map((t) => ({ id: t.id, data: t.data, godzina: t.godzina, typ: t.typ }));
-  const obecnosci = last5Raw.flatMap((t) =>
-    (t.obecnosc ?? []).map((o) => ({ zawodnik_id: o.zawodnik_id, trening_id: t.id, status: o.status }))
+  const last5Dates = last5Raw.map((t) => ({ data: t.data, typ: t.typ }));
+
+  const statusMap = new Map<number, Map<number, string>>();
+  for (const t of last5Raw) {
+    for (const o of t.obecnosc ?? []) {
+      if (!statusMap.has(o.zawodnik_id)) statusMap.set(o.zawodnik_id, new Map());
+      statusMap.get(o.zawodnik_id)!.set(t.id, o.status);
+    }
+  }
+
+  const dotsMap = new Map<number, string[]>();
+  for (const z of zawodnicy) {
+    const m = statusMap.get(z.id);
+    dotsMap.set(z.id, last5Raw.map((t) => m?.get(t.id) ?? 'brak'));
+  }
+
+  const frekwencjaMap = new Map<number, { obecni: number; total: number }>();
+  for (const row of frekwencjaRes.data ?? []) {
+    frekwencjaMap.set(row.zawodnik_id, {
+      obecni: Number(row.obecni),
+      total: Number(row.total),
+    });
+  }
+
+  const sortedZawodnicy = [...zawodnicy].sort(
+    (a, b) =>
+      a.nazwisko.localeCompare(b.nazwisko, 'pl') ||
+      a.imie.localeCompare(b.imie, 'pl'),
   );
 
+  const isEmpty = zawodnicy.length === 0;
+
   return (
-    <KadraClient
-      zawodnicy={zawodnicyRes.data ?? []}
-      last5={last5}
-      obecnosci={obecnosci}
-      frekwencja={frekwencjaRes.data ?? []}
-      logoUrl={activeDruzyna?.logo_url ?? null}
-      topBar={<TopBar druzyny={druzyny} activeId={druzynaId} />}
-    />
+    <div className="max-w-3xl md:max-w-5xl mx-auto">
+      <header className="mb-3 md:mb-6">
+        <div className="flex items-center justify-between mb-3 md:mb-4">
+          <div className="flex items-center gap-2 md:gap-3">
+            <PageHeaderLogo icon={Users} logoUrl={activeDruzyna?.logo_url ?? null} />
+            <div>
+              <h1 className="text-sm md:text-2xl font-bold leading-tight text-white drop-shadow-lg tracking-wide">
+                LISTA ZAWODNIKÓW
+              </h1>
+              <p className="text-[10px] md:text-xs text-white/60 font-medium md:mt-0.5">
+                <span id="kadra-count">{zawodnicy.length}</span>{' '}
+                {zawodnicy.length === 1 ? 'zawodnik' : 'zawodników'} na liście
+              </p>
+            </div>
+          </div>
+          <TopBar druzyny={druzyny} activeId={druzynaId} />
+        </div>
+
+        {!isEmpty && <KadraToolbar totalCount={zawodnicy.length} />}
+      </header>
+
+      {isEmpty ? (
+        <div className="bg-slate-900/80 border border-white/10 rounded-2xl md:rounded-3xl p-8 md:p-12 text-center">
+          <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl md:rounded-3xl bg-slate-800/70 border border-white/10 flex items-center justify-center mx-auto mb-4">
+            <Users className="w-8 h-8 md:w-10 md:h-10 text-green-400" strokeWidth={1.5} />
+          </div>
+          <h3 className="font-bold text-base md:text-xl mb-1 md:mb-2 text-white">
+            Brak zawodników
+          </h3>
+          <p className="text-xs md:text-sm text-white/60 mb-5 md:mb-6 max-w-xs mx-auto">
+            Zacznijmy od składu. Dodaj pierwszego zawodnika.
+          </p>
+          <Link
+            href="/zawodnicy/nowy"
+            className="inline-flex items-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white font-semibold px-4 md:px-5 py-2.5 md:py-3 rounded-xl md:rounded-2xl text-xs md:text-sm"
+          >
+            <Users className="w-4 h-4" />
+            Dodaj pierwszego zawodnika
+          </Link>
+        </div>
+      ) : (
+        <>
+          <KadraList
+            zawodnicy={sortedZawodnicy}
+            dotsMap={dotsMap}
+            frekwencjaMap={frekwencjaMap}
+            last5Dates={last5Dates}
+          />
+          <div
+            id="kadra-empty-search"
+            hidden
+            className="text-center py-8 text-white/60 text-sm"
+          >
+            Nie znaleziono zawodnika.
+          </div>
+        </>
+      )}
+
+      <KadraFAB />
+    </div>
   );
 }
