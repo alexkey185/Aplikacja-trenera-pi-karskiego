@@ -3,9 +3,11 @@ import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druz
 import { addDays, toISO, getMonday } from '@/lib/dates';
 import { redirect } from 'next/navigation';
 import { KalendarzClient } from './KalendarzClient';
+import { KalendarzMobile } from './KalendarzMobile';
 import { TopBar } from '@/components/TopBar';
 import { PageHeaderLogo } from '@/components/PageHeaderLogo';
 import { Calendar as CalendarIcon } from 'lucide-react';
+import { getDevice } from '@/lib/device';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,12 +29,10 @@ export default async function KalendarzPage({
   if (!druzynaId) redirect('/druzyny/nowa');
 
   const activeDruzyna = await getActiveDruzyna();
-  
-  // Pobieramy wszystkie drużyny użytkownika
   const druzyny = await getDruzyny();
-  const teamIds = druzyny.map(d => d.id);
+  const teamIds = druzyny.map((d) => d.id);
 
-  const od = '2025-01-01'; 
+  const od = '2025-01-01';
   const do_ = '2027-12-31';
 
   const { data } = await supabase.rpc('get_treningi_z_frekwencja', {
@@ -42,6 +42,8 @@ export default async function KalendarzPage({
   });
 
   const treningi = data ?? [];
+  const device = await getDevice();
+  const currentMonday = toISO(poniedzialek);
 
   return (
     <div className="w-full max-w-[1400px] mx-auto overflow-hidden">
@@ -49,12 +51,18 @@ export default async function KalendarzPage({
         <PageHeaderLogo icon={CalendarIcon} logoUrl={activeDruzyna?.logo_url ?? null} />
         <div className="flex-1 min-w-0">
           <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">Kalendarz</h1>
-          <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">Twój harmonogram treningów i meczów</p>
+          <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">
+            Twój harmonogram treningów i meczów
+          </p>
         </div>
         <TopBar druzyny={druzyny} activeId={druzynaId} />
       </header>
 
-      <KalendarzClient initialTreningi={treningi} />
+      {device === 'mobile' ? (
+        <KalendarzMobile initialTreningi={treningi} currentMonday={currentMonday} />
+      ) : (
+        <KalendarzClient initialTreningi={treningi} />
+      )}
     </div>
   );
 }
