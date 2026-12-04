@@ -3,9 +3,63 @@
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { enforceRateLimit } from '@/lib/rate-limit';
-import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 
+type Status = 'obecny' | 'nieobecny' | 'spozniony' | 'usprawiedliwiony';
+
+const VALID_STATUSES: readonly Status[] = [
+  'obecny',
+  'nieobecny',
+  'spozniony',
+  'usprawiedliwiony',
+] as const;
+
+/**
+ * Zapisuje obecność JEDNEGO zawodnika.
+ * Wywoływane natychmiast po tapnięciu — bez czekania na "Zapisz wszystko".
+ * Idempotentne: można wywołać wielokrotnie dla tego samego (trening, zawodnik).
+ */
+export async function zapiszJednaObecnosc(
+  treningId: number,
+  zawodnikId: number,
+  status: Status,
+) {
+  if (!Number.isInteger(treningId) || treningId <= 0) {
+    throw new Error('Nieprawidłowe ID treningu.');
+  }
+  if (!Number.isInteger(zawodnikId) || zawodnikId <= 0) {
+    throw new Error('Nieprawidłowe ID zawodnika.');
+  }
+  if (!VALID_STATUSES.includes(status)) {
+    throw new Error('Nieprawidłowy status.');
+  }
+
+  const supabase = await createClient();
+  const druzynaId = await getActiveDruzynaId();
+  if (!druzynaId) throw new Error('Brak aktywnej drużyny.');
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    await enforceRateLimit(`user:${user.id}`, 'zapiszObecnosc', 200, 3600);
+  }
+
+  const { error } = await supabase.rpc('zapisz_obecnosc', {
+    trening_id_param: treningId,
+    statusy_param: [{ zawodnik_id: zawodnikId, status }],
+  });
+
+  if (error) {
+    console.error('[zapiszJednaObecnosc] RPC error:', error);
+    throw new Error('Nie udało się zapisać.');
+  }
+
+  revalidatePath(`/kalendarz/${treningId}/obecnosc`);
+}
+
+/**
+ * Batch — zachowane dla kompatybilności (np. import CSV).
+ * W UI obecności nie używane.
+ */
 export async function zapiszObecnosc(treningId: number, formData: FormData) {
   if (!Number.isInteger(treningId) || treningId <= 0) {
     throw new Error('Nieprawidłowe ID treningu.');
@@ -27,7 +81,7 @@ export async function zapiszObecnosc(treningId: number, formData: FormData) {
       Number.isInteger(zawodnikId) &&
       zawodnikId > 0 &&
       typeof value === 'string' &&
-      (value === 'obecny' || value === 'nieobecny')
+      VALID_STATUSES.includes(value as Status)
     ) {
       updates.push({ zawodnik_id: zawodnikId, status: value });
     }
@@ -38,7 +92,6 @@ export async function zapiszObecnosc(treningId: number, formData: FormData) {
       trening_id_param: treningId,
       statusy_param: updates,
     });
-
     if (error) {
       console.error('[zapiszObecnosc] RPC error:', error);
       throw new Error('Nie udało się zapisać obecności.');
@@ -49,5 +102,4 @@ export async function zapiszObecnosc(treningId: number, formData: FormData) {
   revalidatePath(`/kalendarz/${treningId}/obecnosc`);
   revalidatePath('/dashboard');
   revalidatePath('/statystyki');
-  redirect('/kalendarz?toast=obecnosc_zapisana');
 }
