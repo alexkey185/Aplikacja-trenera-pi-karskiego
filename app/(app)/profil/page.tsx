@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
-import { getActiveDruzyna } from '@/lib/druzyny';
+import { getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { wyloguj } from './actions';
 import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { ClubLogoUpload } from '@/components/ClubLogoUpload';
-import { PageHeaderLogo } from '@/components/PageHeaderLogo';
+import { PageHeader } from '@/components/PageHeader';
 import { TopBar } from '@/components/TopBar';
 import { ProfilForm } from './ProfilForm';
 import {
@@ -30,7 +30,10 @@ export default async function Profil() {
 
   if (!user) return null;
 
-  const activeDruzyna = await getActiveDruzyna();
+  const [activeDruzyna, druzyny] = await Promise.all([
+    getActiveDruzyna(),
+    getDruzyny(),
+  ]);
 
   const { data: consent } = await supabase
     .from('user_consents')
@@ -71,18 +74,17 @@ export default async function Profil() {
     : '—';
 
   return (
-    <div className="max-w-2xl mx-auto pb-12">
-      <header className="mb-6 flex items-center gap-3 animate-fadeIn">
-        <PageHeaderLogo icon={User} logoUrl={activeDruzyna?.logo_url ?? null} />
-        <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-bold leading-tight text-white drop-shadow-lg">Profil</h1>
-          <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">
-            Twoje konto i ustawienia
-          </p>
-        </div>
-        <TopBar />
+    <div className="w-full max-w-screen-2xl pb-12">
+      <header className="mb-6">
+        <PageHeader
+          title="Profil"
+          icon={User}
+          logoUrl={activeDruzyna?.logo_url ?? null}
+          actions={<TopBar druzyny={druzyny} activeId={activeDruzyna?.id ?? null} />}
+        />
       </header>
 
+      <div className="max-w-2xl">
       <div className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 mb-4 animate-fadeIn shadow-2xl shadow-black/60 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-40 h-40 bg-green-500/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
         <div className="relative flex items-center gap-4">
@@ -346,6 +348,7 @@ export default async function Profil() {
           </p>
         </div>
       )}
+      </div>
     </div>
   );
 }

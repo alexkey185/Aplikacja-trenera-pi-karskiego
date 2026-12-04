@@ -37,7 +37,6 @@ export default async function EdytujZawodnika({ params }: { params: Promise<{ id
           </div>
           <div>
             <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">Edytuj zawodnika</h1>
-            <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">{zawodnik.imie} {zawodnik.nazwisko}</p>
           </div>
         </div>
       </header>

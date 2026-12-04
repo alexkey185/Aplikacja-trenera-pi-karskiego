@@ -31,9 +31,6 @@ export default async function PomocPage() {
             <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">
               Pomoc i opinie
             </h1>
-            <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">
-              Zgłoś problem, błąd lub pomysł
-            </p>
           </div>
         </div>
       </header>

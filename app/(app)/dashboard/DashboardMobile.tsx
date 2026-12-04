@@ -11,6 +11,9 @@ import {
   BarChart3,
   Users,
   CheckCircle2,
+  CalendarDays,
+  MapPin,
+  ArrowRight,
 } from 'lucide-react';
 import { toISO } from '@/lib/dates';
 
@@ -54,6 +57,15 @@ function iconTyp(typ: string) {
   return CalendarIcon;
 }
 
+function formatLiczbeWydarzen(liczba: number) {
+  const ostatnieDwie = liczba % 100;
+  if (liczba === 1) return 'wydarzenie';
+  if (liczba % 10 >= 2 && liczba % 10 <= 4 && (ostatnieDwie < 12 || ostatnieDwie > 14)) {
+    return 'wydarzenia';
+  }
+  return 'wydarzeń';
+}
+
 export function DashboardMobile({
   dniISO,
   poniedzialekISO,
@@ -62,6 +74,7 @@ export function DashboardMobile({
   nextWeek,
   jestWTygodniu,
   dzisISO,
+  godzinaTeraz,
   eventMap,
   stats,
   frekwencjaMiesiaca,
@@ -73,15 +86,25 @@ export function DashboardMobile({
   nextWeek: string;
   jestWTygodniu: boolean;
   dzisISO: string;
+  godzinaTeraz: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
   stats: StatsMap;
   frekwencjaMiesiaca: { obecni: number; total: number };
 }) {
   const dni = dniISO.map((iso) => new Date(iso + 'T00:00:00'));
-  const dzisiajEvents = eventMap[dzisISO] ?? [];
+  const dzisiajEvents = [...(eventMap[dzisISO] ?? [])].sort((a, b) =>
+    a.godzina.localeCompare(b.godzina),
+  );
+
+  const allEvents = Object.values(eventMap).flat();
+  const najblizszeWydarzenie = allEvents
+    .filter((t) =>
+      t.data > dzisISO ||
+      (t.data === dzisISO && t.godzina.slice(0, 5) >= godzinaTeraz),
+    )
+    .sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina))[0];
 
   // Najbliższe wydarzenia poza tym tygodniem
-  const allEvents = Object.values(eventMap).flat();
   const nadchodzace = allEvents
     .filter((t) => t.data > niedzielaISO)
     .sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina))
@@ -97,48 +120,109 @@ export function DashboardMobile({
 
   return (
     <div className="pb-28">
-      {/* ── SEKCJA "DZIŚ" ── */}
-      {dzisiajEvents.length > 0 && (
-        <section className="mb-4 rounded-2xl bg-green-500/10 border border-green-500/30 p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="w-2 h-2 rounded-full bg-green-400" />
-            <span className="text-[11px] font-bold text-green-400 uppercase tracking-widest">
-              Dziś
-            </span>
-          </div>
-          <div className="space-y-2">
-            {dzisiajEvents.map((t) => {
-              const Icon = iconTyp(t.typ);
-              return (
-                <div
-                  key={t.id}
-                  className="rounded-xl bg-slate-900/70 border border-green-500/20 p-3"
-                >
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-10 h-10 rounded-xl bg-green-500/15 border border-green-500/30 flex items-center justify-center text-green-400 flex-shrink-0">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-bold text-white capitalize truncate">
-                        {t.typ}
-                        {t.przeciwnik ? ` vs ${t.przeciwnik}` : ''}
+      {jestWTygodniu && (
+        <section
+          aria-label="Podsumowanie dnia"
+          className="mb-4 rounded-2xl border border-slate-700/70 bg-slate-900/80 p-4"
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-green-500/10 text-green-400">
+              <CalendarDays className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                <h2 className="text-sm font-bold capitalize text-white">
+                  Dzisiaj · {new Date(dzisISO + 'T00:00:00').toLocaleDateString('pl-PL', {
+                    day: 'numeric',
+                    month: 'long',
+                  })}
+                </h2>
+                <span className="text-xs text-white/50">
+                  {dzisiajEvents.length} {formatLiczbeWydarzen(dzisiajEvents.length)}
+                </span>
+              </div>
+
+              {dzisiajEvents.length > 0 ? (
+                <div className="mt-3 space-y-2">
+                  {dzisiajEvents.map((wydarzenie) => (
+                    <Link
+                      key={wydarzenie.id}
+                      href={`/kalendarz/${wydarzenie.id}/obecnosc`}
+                      className="block rounded-xl border border-white/5 bg-slate-950/50 p-3 active:bg-slate-800"
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold capitalize text-white">
+                            {wydarzenie.godzina.slice(0, 5)} · {wydarzenie.typ}
+                            {wydarzenie.przeciwnik && ` vs ${wydarzenie.przeciwnik}`}
+                          </p>
+                          {wydarzenie.druzyna_nazwa && (
+                            <p className="truncate text-xs text-white/50">
+                              {wydarzenie.druzyna_nazwa}
+                            </p>
+                          )}
+                        </div>
+                        <span className="flex flex-shrink-0 items-center gap-1 rounded-lg bg-green-500/10 px-2 py-1.5 text-[10px] font-bold text-green-300">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Obecność
+                        </span>
                       </div>
-                      <div className="text-xs text-slate-400 truncate">
-                        {t.godzina}
-                        {t.miejsce ? ` · ${t.miejsce}` : ''}
-                      </div>
+                      {wydarzenie.miejsce && (
+                        <p className="mt-1 flex items-center gap-1 truncate text-xs text-white/60">
+                          <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-red-400" />
+                          {wydarzenie.miejsce}
+                        </p>
+                      )}
+                    </Link>
+                  ))}
+                </div>
+              ) : najblizszeWydarzenie ? (
+                <div className="mt-3 rounded-xl border border-white/5 bg-slate-950/50 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold capitalize text-white">
+                        {najblizszeWydarzenie.typ}
+                        {najblizszeWydarzenie.przeciwnik && ` vs ${najblizszeWydarzenie.przeciwnik}`}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1 text-xs text-white/60">
+                        <Clock className="h-3.5 w-3.5 flex-shrink-0 text-blue-400" />
+                        {new Date(najblizszeWydarzenie.data + 'T00:00:00').toLocaleDateString('pl-PL', {
+                          weekday: 'short',
+                          day: 'numeric',
+                          month: 'short',
+                        })}
+                        {' · '}
+                        {najblizszeWydarzenie.godzina.slice(0, 5)}
+                      </p>
                     </div>
+                    <Link
+                      href={`/kalendarz/${najblizszeWydarzenie.id}/obecnosc`}
+                      className="flex flex-shrink-0 items-center gap-1 rounded-lg bg-green-500/10 px-2.5 py-2 text-xs font-bold text-green-300"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      Obecność
+                    </Link>
                   </div>
+                  {najblizszeWydarzenie.miejsce && (
+                    <p className="mt-1 flex items-center gap-1 truncate text-xs text-white/60">
+                      <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-red-400" />
+                      {najblizszeWydarzenie.miejsce}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <p className="text-sm text-white/50">Brak wydarzeń w najbliższym planie.</p>
                   <Link
-                    href={`/kalendarz/${t.id}/obecnosc`}
-                    className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-green-500 active:bg-green-400 text-white font-bold text-sm"
+                    href="/kalendarz"
+                    className="flex flex-shrink-0 items-center gap-1 rounded-lg border border-white/10 px-2.5 py-2 text-xs font-bold text-white/70"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
-                    Odhacz obecność
+                    Kalendarz
+                    <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
-              );
-            })}
+              )}
+            </div>
           </div>
         </section>
       )}

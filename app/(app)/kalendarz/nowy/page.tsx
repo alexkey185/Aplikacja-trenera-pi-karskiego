@@ -31,9 +31,6 @@ export default async function NowyTrening({
             <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">
               Nowe wydarzenie
             </h1>
-            <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">
-              Trening, mecz, sparing lub turniej
-            </p>
           </div>
         </div>
       </header>

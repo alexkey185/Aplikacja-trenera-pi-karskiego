@@ -4,11 +4,11 @@ import { useActionState } from 'react';
 import { FormField } from '@/components/FormField';
 import { Select } from '@/components/Select';
 import { SubmitButton } from '@/components/SubmitButton';
-import { User, Trophy, Hash, Phone, FileText, AlertCircle } from 'lucide-react';
+import { User, Trophy, Hash, Phone, FileText, AlertCircle, X } from 'lucide-react';
 import { dodajZawodnika } from './actions';
 import type { FormState } from '@/lib/action-result';
 
-export function NowyZawodnikForm() {
+export function NowyZawodnikForm({ onCancel }: { onCancel?: () => void }) {
   const [state, formAction] = useActionState<FormState, FormData>(dodajZawodnika, null);
 
   const err = state?.fieldErrors ?? {};
@@ -87,8 +87,19 @@ export function NowyZawodnikForm() {
         <textarea name="notatki" rows={3} placeholder="np. Dobra gra lewą nogą" className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 resize-none" />
       </FormField>
 
-      <div className="pt-2">
-        <SubmitButton icon={User} label="Zapisz zawodnika" loadingLabel="Zapisywanie..." />
+      <div className="flex flex-col gap-2 pt-2 sm:flex-row">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex-1 flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/70 hover:text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base"
+          >
+            <X className="w-4 h-4 flex-shrink-0" /> Anuluj
+          </button>
+        )}
+        <div className="flex-1">
+          <SubmitButton icon={User} label="Zapisz zawodnika" loadingLabel="Zapisywanie..." />
+        </div>
       </div>
     </form>
   );

@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { getActiveDruzynaId, getActiveDruzyna } from '@/lib/druzyny';
+import { getActiveDruzynaId, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { pad2, toISO, formatMiesiac } from '@/lib/dates';
 import { TopBar } from '@/components/TopBar';
 import { MiesiacDropdown } from '@/components/MiesiacDropdown';
 import { OkresDropdown } from '@/components/OkresDropdown';
-import { PageHeaderLogo } from '@/components/PageHeaderLogo';
+import { PageHeader } from '@/components/PageHeader';
 import { ArrowLeft, BarChart3, Calendar as CalendarIcon } from 'lucide-react';
 import { StatystykiClient } from './StatystykiClient';
 
@@ -61,7 +61,10 @@ export default async function Statystyki({ searchParams }: { searchParams: Promi
   const druzynaId = await getActiveDruzynaId();
   if (!druzynaId) redirect('/druzyny/nowa');
 
-  const activeDruzyna = await getActiveDruzyna();
+  const [activeDruzyna, druzyny] = await Promise.all([
+    getActiveDruzyna(),
+    getDruzyny(),
+  ]);
   const zakres = getZakres(okres, m);
 
   // OPTYMALIZACJA: Dwa zapytania równolegle (Promise.all)
@@ -99,14 +102,26 @@ export default async function Statystyki({ searchParams }: { searchParams: Promi
   };
 
   return (
-    <div className="max-w-screen-2xl mx-auto">
-      <header className="mb-6 flex items-center gap-3 animate-fadeIn">
-        <Link href="/kadra" className="w-10 h-10 rounded-xl bg-slate-900/70 hover:bg-slate-900 backdrop-blur-md border border-white/10 flex items-center justify-center text-white transition-colors flex-shrink-0"><ArrowLeft className="w-5 h-5" /></Link>
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <PageHeaderLogo icon={BarChart3} logoUrl={activeDruzyna?.logo_url ?? null} color="purple" />
-          <div className="flex-1 min-w-0"><h1 className="text-xl md:text-2xl font-bold leading-tight text-white drop-shadow-lg">Statystyki</h1><p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">Frekwencja drużyny</p></div>
-        </div>
-        <TopBar />
+    <div className="w-full max-w-screen-2xl">
+      <header className="mb-6">
+        <PageHeader
+          title="Statystyki"
+          icon={BarChart3}
+          logoUrl={activeDruzyna?.logo_url ?? null}
+          color="purple"
+          actions={
+            <>
+              <Link
+                href="/kadra"
+                aria-label="Wróć do kadry"
+                className="hidden h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-slate-900/70 text-white transition-colors hover:bg-slate-900 md:flex"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Link>
+              <TopBar druzyny={druzyny} activeId={druzynaId} />
+            </>
+          }
+        />
       </header>
 
       <div className="mb-5 bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-2xl p-3 md:p-4 relative z-30">

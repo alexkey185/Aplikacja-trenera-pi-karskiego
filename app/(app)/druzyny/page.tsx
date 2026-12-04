@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
-import { getDruzyny, getActiveDruzynaId, getActiveDruzyna } from '@/lib/druzyny';
+import { getDruzyny, getActiveDruzynaId } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
-import { PageHeaderLogo } from '@/components/PageHeaderLogo';
+import { PageHeader } from '@/components/PageHeader';
+import { ActivateTeamButton } from '@/components/ActivateTeamButton';
 import { ArrowLeft, Users, Plus, Pencil, Check } from 'lucide-react';
+import { NewTeamFAB } from '@/components/NewTeamFAB';
 
 const KOLORY: Record<string, string> = {
   green: 'from-green-400 to-green-700',
@@ -17,40 +19,53 @@ const KOLORY: Record<string, string> = {
 };
 
 export default async function DruzynyPage() {
-  const supabase = await createClient();
-  const druzyny = await getDruzyny();
-  const activeId = await getActiveDruzynaId();
-  const activeDruzyna = await getActiveDruzyna();
-
-  const { data: zawodnicy } = await supabase.from('zawodnicy').select('druzyna_id');
+  const [druzyny, activeId] = await Promise.all([
+    getDruzyny(),
+    getActiveDruzynaId(),
+  ]);
+  const activeDruzyna = druzyny.find((druzyna) => druzyna.id === activeId);
 
   const countMap: Record<string, number> = {};
-  (zawodnicy ?? []).forEach((z) => {
-    if (z.druzyna_id) countMap[z.druzyna_id] = (countMap[z.druzyna_id] ?? 0) + 1;
-  });
+  if (druzyny.length > 0) {
+    const supabase = await createClient();
+    const { data: zawodnicy, error } = await supabase
+      .from('zawodnicy')
+      .select('druzyna_id')
+      .in('druzyna_id', druzyny.map((druzyna) => druzyna.id));
 
-  const totalZawodnikow = (zawodnicy ?? []).length;
+    if (error) {
+      throw new Error(`Nie udało się pobrać zawodników drużyn: ${error.message}`);
+    }
+
+    (zawodnicy ?? []).forEach((z) => {
+      if (z.druzyna_id) countMap[z.druzyna_id] = (countMap[z.druzyna_id] ?? 0) + 1;
+    });
+  }
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <header className="mb-6 flex items-center gap-3 animate-fadeIn">
-        <Link href="/dashboard" className="w-10 h-10 rounded-xl bg-slate-900/70 hover:bg-slate-900 backdrop-blur-md border border-white/10 flex items-center justify-center text-white transition-colors flex-shrink-0">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <PageHeaderLogo icon={Users} logoUrl={activeDruzyna?.logo_url ?? null} />
-          <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">Drużyny</h1>
-            <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">
-              {druzyny.length} {druzyny.length === 1 ? 'drużyna' : 'drużyn'} · {totalZawodnikow} zawodników
-            </p>
-          </div>
-        </div>
-        <TopBar druzyny={druzyny} activeId={activeId} />
+    <div className="w-full max-w-screen-2xl">
+      <header className="mb-6">
+        <PageHeader
+          title="Drużyny"
+          icon={Users}
+          logoUrl={activeDruzyna?.logo_url ?? null}
+          actions={
+            <>
+              <Link
+                href="/dashboard"
+                aria-label="Wróć do pulpitu"
+                className="hidden h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-slate-900/70 text-white transition-colors hover:bg-slate-900 md:flex"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Link>
+              <TopBar druzyny={druzyny} activeId={activeId} />
+            </>
+          }
+        />
       </header>
 
       {druzyny.length === 0 ? (
-        <div className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-12 text-center animate-fadeIn shadow-2xl shadow-black/60 relative overflow-hidden">
+        <div className="max-w-2xl bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-12 text-center animate-fadeIn shadow-2xl shadow-black/60 relative overflow-hidden">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-40 bg-green-500/20 rounded-full blur-3xl" />
           <div className="relative">
             <div className="w-20 h-20 rounded-3xl bg-slate-800/70 border border-white/10 flex items-center justify-center mx-auto mb-5">
@@ -67,8 +82,7 @@ export default async function DruzynyPage() {
           </div>
         </div>
       ) : (
-        <>
-          <div className="space-y-2 mb-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {druzyny.map((d) => {
               const isActive = d.id === activeId;
               const gradient = KOLORY[d.kolor] ?? KOLORY.green;
@@ -81,7 +95,7 @@ export default async function DruzynyPage() {
                   {isActive && <div className="absolute left-0 top-3 bottom-3 w-1 rounded-r bg-green-500" />}
 
                   <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${gradient} flex items-center justify-center flex-shrink-0 font-black text-lg text-white shadow-lg overflow-hidden`}>
-                    {d.logo_url ? <img src={d.logo_url} alt="" className="w-full h-full object-contain p-1" /> : inicjal}
+                    {d.logo_url ? <img src={d.logo_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain p-1" /> : inicjal}
                   </div>
 
                   <div className="flex-1 min-w-0">
@@ -94,6 +108,7 @@ export default async function DruzynyPage() {
                       {d.rocznik ? `Rocznik ${d.rocznik} · ` : ''}
                       {count === 0 ? 'brak zawodników' : `${count} ${count === 1 ? 'zawodnik' : 'zawodników'}`}
                     </div>
+                    {!isActive && <ActivateTeamButton teamId={d.id} />}
                   </div>
 
                   <div className="flex items-center gap-1 flex-shrink-0 relative z-10">
@@ -110,14 +125,17 @@ export default async function DruzynyPage() {
                 </div>
               );
             })}
-          </div>
 
-          <Link href="/druzyny/nowa" className="group w-full flex items-center justify-center gap-2 bg-slate-900/70 hover:bg-slate-900 backdrop-blur-md border border-dashed border-white/20 hover:border-white/40 text-white/70 hover:text-white font-medium px-4 py-3 rounded-2xl text-sm transition-all">
+          <Link
+            href="/druzyny/nowa"
+            className="group flex min-h-[88px] items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 bg-slate-900/40 px-4 py-4 text-sm font-medium text-white/70 transition-all hover:border-green-400/40 hover:bg-green-500/5 hover:text-green-300"
+          >
             <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
             Dodaj kolejną drużynę
           </Link>
-        </>
+        </div>
       )}
+      <NewTeamFAB />
     </div>
   );
 }

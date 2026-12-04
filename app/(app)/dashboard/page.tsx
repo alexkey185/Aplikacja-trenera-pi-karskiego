@@ -1,13 +1,14 @@
 ﻿import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
-import { getDzisISO, getMonday, addDays, toISO } from '@/lib/dates';
+import { getDzisISO, getMonday, addDays, toISO, TIMEZONE } from '@/lib/dates';
 import { DashboardClient } from './dashboardClient';
 import { DashboardMobile } from './DashboardMobile';
+import { PageHeader } from '@/components/PageHeader';
 import { TopBar } from '@/components/TopBar';
-import { PageHeaderLogo } from '@/components/PageHeaderLogo';
 import { Zap } from 'lucide-react';
 import { getDevice } from '@/lib/device';
+import { NewEventFAB } from '@/components/NewEventFAB';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,12 @@ export default async function Dashboard({
   const params = await searchParams;
   const teraz = new Date();
   const dzisStr = getDzisISO();
+  const godzinaTeraz = new Intl.DateTimeFormat('pl-PL', {
+    timeZone: TIMEZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(teraz);
 
   let poniedzialek = getMonday(teraz);
   if (params.w) {
@@ -97,22 +104,14 @@ export default async function Dashboard({
   const device = await getDevice();
 
   return (
-    <div className="w-full max-w-screen-2xl mx-auto">
-      <header className="mb-5 lg:mb-4 flex items-center gap-3 animate-fadeIn flex-shrink-0">
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <PageHeaderLogo icon={Zap} logoUrl={activeDruzyna?.logo_url ?? null} />
-          <div className="flex-1 min-w-0">
-            <h1 className="text-xl md:text-2xl lg:text-2xl font-bold leading-tight text-white drop-shadow-lg">
-              Dzisiaj
-            </h1>
-            <p className="text-xs lg:text-sm text-white/70 font-medium mt-0.5 drop-shadow">
-              Twój plan na najbliższe dni
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 flex-shrink-0">
-          <TopBar druzyny={druzyny} activeId={druzynaId} />
-        </div>
+    <div className="w-full max-w-screen-2xl">
+      <header className="mb-6 flex-shrink-0">
+        <PageHeader
+          title="Pulpit"
+          icon={Zap}
+          logoUrl={activeDruzyna?.logo_url ?? null}
+          actions={<TopBar druzyny={druzyny} activeId={druzynaId} />}
+        />
       </header>
 
       {device === 'mobile' ? (
@@ -124,22 +123,27 @@ export default async function Dashboard({
           nextWeek={toISO(addDays(poniedzialek, 7))}
           jestWTygodniu={jestWTygodniu}
           dzisISO={dzisStr}
+          godzinaTeraz={godzinaTeraz}
           eventMap={eventMap}
           stats={stats}
           frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
         />
       ) : (
-        <DashboardClient
-          initialDni={dni}
-          poniedzialekISO={odTygodnia}
-          niedzielaISO={doTygodnia}
-          prevWeek={toISO(addDays(poniedzialek, -7))}
-          nextWeek={toISO(addDays(poniedzialek, 7))}
-          jestWTygodniu={jestWTygodniu}
-          eventMap={eventMap}
-          stats={stats}
-          frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
-        />
+        <>
+          <DashboardClient
+            initialDni={dni}
+            poniedzialekISO={odTygodnia}
+            niedzielaISO={doTygodnia}
+            prevWeek={toISO(addDays(poniedzialek, -7))}
+            nextWeek={toISO(addDays(poniedzialek, 7))}
+            jestWTygodniu={jestWTygodniu}
+            eventMap={eventMap}
+            stats={stats}
+            frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
+            godzinaTeraz={godzinaTeraz}
+          />
+          <NewEventFAB desktopOnly />
+        </>
       )}
     </div>
   );

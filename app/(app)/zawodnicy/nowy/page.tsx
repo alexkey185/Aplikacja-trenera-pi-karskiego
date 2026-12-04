@@ -18,7 +18,6 @@ export default function NowyZawodnik() {
           </div>
           <div>
             <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">Nowy zawodnik</h1>
-            <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">Dodaj do składu drużyny</p>
           </div>
         </div>
       </header>

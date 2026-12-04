@@ -44,9 +44,6 @@ export default async function EdytujTreningPage({
             <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">
               Edytuj wydarzenie
             </h1>
-            <p className="text-xs text-white/70 font-medium mt-0.5 truncate drop-shadow">
-              {new Date(trening.data + 'T00:00:00').toLocaleDateString('pl-PL', { day: '2-digit', month: 'long' })} · {trening.godzina} · {trening.typ}
-            </p>
           </div>
         </div>
       </header>

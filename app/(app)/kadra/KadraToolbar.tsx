@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Search, ArrowUpDown, Upload } from 'lucide-react';
+import { Search, ArrowUpDown, Users, Upload } from 'lucide-react';
 
 type SortKey = 'alpha' | 'rocznik' | 'frekwencja' | 'numer';
 
@@ -13,7 +13,7 @@ const SORT_LABELS: Record<SortKey, string> = {
   numer: 'Numer',
 };
 
-export function KadraToolbar({ totalCount }: { totalCount: number }) {
+export function KadraToolbar() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<SortKey>('alpha');
   const deferredQ = useDeferredValue(q);
@@ -58,21 +58,13 @@ export function KadraToolbar({ totalCount }: { totalCount: number }) {
     });
     for (const li of items) list.appendChild(li);
 
-    // 3) Renumber ordinals
+    // Renumber ordinals
     items.forEach((li, idx) => {
       const el = li.querySelector<HTMLElement>('[data-ordinal]');
       if (el) el.textContent = `${idx + 1}.`;
     });
 
-    // 4) Update count
-    const countEl = document.getElementById('kadra-count');
-    if (countEl) {
-      countEl.textContent = needle
-        ? `${visibleCount} z ${totalCount}`
-        : String(totalCount);
-    }
-
-    // 5) Toggle empty-search message
+    // Toggle empty-search message
     const emptyEl = document.getElementById('kadra-empty-search');
     if (emptyEl) {
       if (visibleCount === 0 && needle) {
@@ -81,7 +73,7 @@ export function KadraToolbar({ totalCount }: { totalCount: number }) {
         emptyEl.setAttribute('hidden', '');
       }
     }
-  }, [deferredQ, sort, totalCount]);
+  }, [deferredQ, sort]);
 
   return (
     <>
@@ -98,13 +90,24 @@ export function KadraToolbar({ totalCount }: { totalCount: number }) {
             className="w-full bg-slate-900/70 border border-white/10 rounded-lg md:rounded-2xl pl-8 md:pl-11 pr-3 md:pr-4 py-2 md:py-3 text-white placeholder:text-white/40 outline-none focus:border-green-400/50 transition-colors text-base md:text-sm"
           />
         </div>
-        <Link
-          href="/zawodnicy/import"
-          className="inline-flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-2xl bg-green-500/10 hover:bg-green-500/20 border border-green-400/30 hover:border-green-400/50 text-green-300 hover:text-green-200 text-xs md:text-sm font-semibold transition-colors flex-shrink-0"
-        >
-          <Upload className="w-3.5 h-3.5 md:w-4 md:h-4" />
-          <span className="hidden sm:inline">Import</span>
-        </Link>
+        <div className="flex flex-shrink-0 gap-2">
+          <Link
+            href="/zawodnicy/nowy"
+            className="inline-flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-2xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-400/30 hover:border-blue-400/50 text-blue-300 hover:text-blue-200 text-xs md:text-sm font-semibold transition-colors"
+            title="Dodaj zawodnika"
+            aria-label="Dodaj zawodnika"
+          >
+            <Users className="w-3.5 h-3.5 md:w-4 md:h-4" />
+            <span>Dodaj zawodnika</span>
+          </Link>
+          <Link
+            href="/zawodnicy/import"
+            className="inline-flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-2xl bg-green-500/10 hover:bg-green-500/20 border border-green-400/30 hover:border-green-400/50 text-green-300 hover:text-green-200 text-xs md:text-sm font-semibold transition-colors"
+          >
+            <Upload className="w-3.5 h-3.5 md:w-4 md:h-4" />
+            <span className="hidden sm:inline">Import</span>
+          </Link>
+        </div>
       </div>
 
       <div className="mt-3">

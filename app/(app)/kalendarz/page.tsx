@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { KalendarzClient } from './KalendarzClient';
 import { KalendarzMobile } from './KalendarzMobile';
 import { TopBar } from '@/components/TopBar';
-import { PageHeaderLogo } from '@/components/PageHeaderLogo';
+import { PageHeader } from '@/components/PageHeader';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { getDevice } from '@/lib/device';
 
@@ -46,16 +46,14 @@ export default async function KalendarzPage({
   const currentMonday = toISO(poniedzialek);
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto overflow-hidden">
-      <header className="mb-6 flex items-center gap-3 animate-fadeIn">
-        <PageHeaderLogo icon={CalendarIcon} logoUrl={activeDruzyna?.logo_url ?? null} />
-        <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">Kalendarz</h1>
-          <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">
-            Twój harmonogram treningów i meczów
-          </p>
-        </div>
-        <TopBar druzyny={druzyny} activeId={druzynaId} />
+    <div className="w-full max-w-screen-2xl overflow-hidden">
+      <header className="mb-6">
+        <PageHeader
+          title="Kalendarz"
+          icon={CalendarIcon}
+          logoUrl={activeDruzyna?.logo_url ?? null}
+          actions={<TopBar druzyny={druzyny} activeId={druzynaId} />}
+        />
       </header>
 
       {device === 'mobile' ? (

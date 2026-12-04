@@ -1,5 +1,5 @@
 import { TopBar } from '@/components/TopBar';
-import { PageHeaderLogo } from '@/components/PageHeaderLogo';
+import { PageHeader } from '@/components/PageHeader';
 import { User, ShieldAlert, Settings } from 'lucide-react';
 import { getDruzyny, getActiveDruzynaIdFast } from '@/lib/druzyny';
 import { createClient } from '@/lib/supabase/server';
@@ -9,6 +9,7 @@ import { ProfilForm } from './ProfilForm';
 export default async function UstawieniaPage() {
   const druzynaId = await getActiveDruzynaIdFast();
   const druzyny = await getDruzyny();
+  const activeDruzyna = druzyny.find((druzyna) => druzyna.id === druzynaId);
   
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -18,19 +19,17 @@ export default async function UstawieniaPage() {
   const nazwisko = user?.user_metadata?.nazwisko || '';
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <header className="mb-6 flex items-center gap-3 animate-fadeIn">
-        <PageHeaderLogo icon={Settings} logoUrl={null} />
-        <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">Ustawienia</h1>
-          <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">
-            Zarządzaj kontem i preferencjami
-          </p>
-        </div>
-        <TopBar druzyny={druzyny} activeId={druzynaId} />
+    <div className="w-full max-w-screen-2xl">
+      <header className="mb-6">
+        <PageHeader
+          title="Ustawienia"
+          icon={Settings}
+          logoUrl={activeDruzyna?.logo_url ?? null}
+          actions={<TopBar druzyny={druzyny} activeId={druzynaId} />}
+        />
       </header>
 
-      <div className="space-y-6">
+      <div className="max-w-4xl space-y-6">
         {/* Karta Profilu z formularzem */}
         <div className="bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-6 md:p-8 animate-fadeIn">
           <div className="flex items-center gap-3 mb-6">

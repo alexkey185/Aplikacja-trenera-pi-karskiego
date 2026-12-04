@@ -65,26 +65,34 @@ export async function usunTreningZakres(
   id: number,
   scope: 'single' | 'all'
 ): Promise<{ success: true; count: number } | { error: string }> {
-  if (!id || isNaN(id)) return { error: 'Nieprawidlowe ID.' };
+  if (!Number.isInteger(id) || id <= 0) {
+    return { error: 'Nieprawidłowe ID wydarzenia.' };
+  }
+  if (scope !== 'single' && scope !== 'all') {
+    return { error: 'Nieprawidłowy zakres usuwania.' };
+  }
 
   const supabase = await createClient();
-  const druzynaId = await getActiveDruzynaId();
-  if (!druzynaId) return { error: 'Brak aktywnej druzyny.' };
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (user) {
-    const rl = await checkRateLimit(`user:${user.id}`, 'usunTreningZakres', 50, 3600);
-    if (!rl.allowed) return { error: `Za duzo operacji. Sprobuj ponownie za ${Math.ceil(rl.retryAfter / 60)} min.` };
+  if (!user) return { error: 'Musisz być zalogowany.' };
+
+  const rl = await checkRateLimit(`user:${user.id}`, 'usunTreningZakres', 50, 3600);
+  if (!rl.allowed) {
+    return {
+      error: `Za dużo operacji. Spróbuj ponownie za ${Math.ceil(rl.retryAfter / 60)} min.`,
+    };
   }
 
   const { data: trening, error: errFetch } = await supabase
     .from('treningi')
-    .select('id, cykl_id')
+    .select('id, cykl_id, druzyna_id')
     .eq('id', id)
-    .eq('druzyna_id', druzynaId)
     .single();
 
-  if (errFetch || !trening) return { error: 'Nie znaleziono treningu.' };
+  if (errFetch || !trening) {
+    return { error: 'Nie znaleziono wydarzenia lub brak do niego dostępu.' };
+  }
 
   let count = 0;
 
@@ -93,7 +101,7 @@ export async function usunTreningZakres(
       .from('treningi')
       .delete({ count: 'exact' })
       .eq('cykl_id', trening.cykl_id)
-      .eq('druzyna_id', druzynaId);
+      .eq('druzyna_id', trening.druzyna_id);
     if (error) return { error: getErrorMessage(error) };
     count = deletedCount ?? 0;
   } else {
@@ -101,9 +109,13 @@ export async function usunTreningZakres(
       .from('treningi')
       .delete({ count: 'exact' })
       .eq('id', id)
-      .eq('druzyna_id', druzynaId);
+      .eq('druzyna_id', trening.druzyna_id);
     if (error) return { error: getErrorMessage(error) };
     count = deletedCount ?? 0;
+  }
+
+  if (count === 0) {
+    return { error: 'Wydarzenie nie zostało usunięte. Odśwież stronę i spróbuj ponownie.' };
   }
 
   revalidateKalendarz();

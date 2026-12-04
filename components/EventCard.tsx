@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { MapPin, Clock, ClipboardCheck } from 'lucide-react';
+import { MapPin, Clock, ClipboardCheck, Pencil } from 'lucide-react';
+import { DeleteEventButtonLazy } from '@/components/DeleteEventButtonLazy';
 
 type EventCardProps = {
   trening: {
@@ -11,6 +12,7 @@ type EventCardProps = {
     przeciwnik?: string | null;
     miejsce?: string | null;
     is_home?: boolean | null;
+    cykl_id?: string | null;
     wynik_gospodarzy?: number | null;
     wynik_gosci?: number | null;
     druzyna_nazwa?: string | null;
@@ -93,6 +95,22 @@ export function EventCard({ trening, variant = 'full', stats }: EventCardProps) 
             <ClipboardCheck className="w-3.5 h-3.5" />
             Obecność
           </Link>
+
+          <Link
+            href={`/kalendarz/${trening.id}/edytuj`}
+            className="w-8 h-8 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 border border-blue-400/20 hover:border-blue-400/50 flex items-center justify-center text-blue-400 transition-colors"
+            title="Edytuj wydarzenie"
+            aria-label="Edytuj wydarzenie"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </Link>
+
+          <DeleteEventButtonLazy
+            id={trening.id}
+            cyklId={trening.cykl_id}
+            size="sm"
+            variant="icon"
+          />
           
           {stats && (
             <div className="flex items-center gap-2 px-2">

@@ -142,10 +142,10 @@ export function TopBar({
         ref={buttonRef}
         onClick={toggleMenu}
         disabled={isPending}
-        className="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white hover:bg-slate-700 transition-colors disabled:opacity-50"
+        className="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white hover:bg-slate-700 transition-colors disabled:opacity-50 md:gap-2 md:px-4"
       >
         <Users className="w-4 h-4 text-green-400 flex-shrink-0" />
-        <span className="font-semibold max-w-[150px] truncate">
+        <span className="font-semibold max-w-[120px] truncate md:max-w-[150px]">
             {isPending ? 'Zmienianie...' : (activeDruzyna?.nazwa ?? 'Wybierz drużynę')}
         </span>
         <ChevronDown className={`w-4 h-4 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`} />

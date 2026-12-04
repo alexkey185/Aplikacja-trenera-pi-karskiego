@@ -13,7 +13,13 @@ import { Select } from '@/components/Select';
 import { FormField } from '@/components/FormField';
 import { SubmitButton } from '@/components/SubmitButton';
 
-export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
+export function NowyTreningForm({
+  defaultData,
+  onCancel,
+}: {
+  defaultData?: string;
+  onCancel?: () => void;
+}) {
   const dzis = defaultData ?? new Date().toLocaleDateString('sv-SE');
   const zaMiesiac = (() => {
     const d = new Date();
@@ -188,9 +194,19 @@ export function NowyTreningForm({ defaultData }: { defaultData?: string }) {
       )}
 
       <div className="flex flex-col sm:flex-row gap-2 pt-2">
-        <Link href="/kalendarz" className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base">
-          <X className="w-4 h-4 flex-shrink-0" /> Anuluj
-        </Link>
+        {onCancel ? (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base"
+          >
+            <X className="w-4 h-4 flex-shrink-0" /> Anuluj
+          </button>
+        ) : (
+          <Link href="/kalendarz" className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base">
+            <X className="w-4 h-4 flex-shrink-0" /> Anuluj
+          </Link>
+        )}
         <div className="flex-1">
           <SubmitButton icon={Save} label="Zapisz wydarzenie" loadingLabel="Zapisywanie..." />
         </div>

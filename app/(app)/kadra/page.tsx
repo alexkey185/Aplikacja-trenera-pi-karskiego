@@ -5,10 +5,10 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { getDzisISO } from '@/lib/dates';
 import { TopBar } from '@/components/TopBar';
-import { PageHeaderLogo } from '@/components/PageHeaderLogo';
+import { PageHeader } from '@/components/PageHeader';
 import { KadraToolbar } from './KadraToolbar';
 import { KadraList } from './KadraList';
-import { KadraFAB } from './KadraFAB';
+import { NewPlayerFAB } from '@/components/NewPlayerFAB';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,26 +81,23 @@ export default async function Kadra() {
   const isEmpty = zawodnicy.length === 0;
 
   return (
-    <div className="max-w-3xl md:max-w-5xl mx-auto">
-      <header className="mb-3 md:mb-6">
-        <div className="flex items-center justify-between mb-3 md:mb-4">
-          <div className="flex items-center gap-2 md:gap-3">
-            <PageHeaderLogo icon={Users} logoUrl={activeDruzyna?.logo_url ?? null} />
-            <div>
-              <h1 className="text-sm md:text-2xl font-bold leading-tight text-white drop-shadow-lg tracking-wide">
-                LISTA ZAWODNIKÓW
-              </h1>
-              <p className="text-[10px] md:text-xs text-white/60 font-medium md:mt-0.5">
-                <span id="kadra-count">{zawodnicy.length}</span>{' '}
-                {zawodnicy.length === 1 ? 'zawodnik' : 'zawodników'} na liście
-              </p>
-            </div>
-          </div>
-          <TopBar druzyny={druzyny} activeId={druzynaId} />
-        </div>
-
-        {!isEmpty && <KadraToolbar totalCount={zawodnicy.length} />}
+    <div className="w-full max-w-screen-2xl">
+      <header>
+        <PageHeader
+          title="Kadra"
+          icon={Users}
+          logoUrl={activeDruzyna?.logo_url ?? null}
+          actions={<TopBar druzyny={druzyny} activeId={druzynaId} />}
+          className="mb-3 md:mb-4"
+        />
       </header>
+
+      <div className="max-w-3xl md:max-w-5xl">
+      {!isEmpty && (
+        <div className="mb-3 md:mb-6">
+          <KadraToolbar />
+        </div>
+      )}
 
       {isEmpty ? (
         <div className="bg-slate-900/80 border border-white/10 rounded-2xl md:rounded-3xl p-8 md:p-12 text-center">
@@ -139,7 +136,8 @@ export default async function Kadra() {
         </>
       )}
 
-      <KadraFAB />
+      <NewPlayerFAB />
+      </div>
     </div>
   );
 }

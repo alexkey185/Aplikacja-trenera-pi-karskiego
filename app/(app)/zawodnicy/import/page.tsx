@@ -23,9 +23,6 @@ export default function ImportZawodnikow() {
             <h1 className="text-xl font-bold leading-tight text-white drop-shadow-lg">
               Import zawodników
             </h1>
-            <p className="text-xs text-white/70 font-medium mt-0.5 drop-shadow">
-              Wklej dane z arkusza kalkulacyjnego
-            </p>
           </div>
         </div>
       </header>

@@ -36,26 +36,35 @@ export function DeleteEventButton({
 
   const handleDelete = () => {
     const finalScope = isCyclic ? scope : 'single';
-    setOpen(false);
     startTransition(async () => {
-      const result = await usunTreningZakres(id, finalScope);
+      try {
+        const result = await usunTreningZakres(id, finalScope);
 
-      if ('error' in result) {
-        toast.error('Nie udało się usunąć', {
-          description: result.error,
+        if ('error' in result) {
+          toast.error('Nie udało się usunąć', {
+            description: result.error,
+          });
+          return;
+        }
+
+        setOpen(false);
+
+        if (finalScope === 'all' && result.count > 1) {
+          toast.success('Cała seria usunięta', {
+            description: `Usunięto ${result.count} treningów z cyklu`,
+          });
+        } else {
+          toast.success('Wydarzenie usunięte');
+        }
+
+        router.refresh();
+      } catch (error) {
+        console.error('Błąd usuwania wydarzenia:', error);
+        toast.error('Nie udało się usunąć wydarzenia', {
+          description:
+            error instanceof Error ? error.message : 'Wystąpił nieoczekiwany błąd.',
         });
-        return;
       }
-
-      if (finalScope === 'all' && result.count > 1) {
-        toast.success('Cała seria usunięta', {
-          description: `Usunięto ${result.count} treningów z cyklu`,
-        });
-      } else {
-        toast.success('Trening usunięty');
-      }
-
-      router.refresh();
     });
   };
 
