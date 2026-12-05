@@ -10,7 +10,7 @@ export function BottomNavSkeleton() {
           <div className="h-9 w-32 rounded bg-slate-800/70 animate-pulse" />
         </div>
         <nav className="flex-1 p-3 space-y-2">
-          {Array.from({ length: 5 }).map((_, i) => (
+          {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
               className="h-10 rounded-xl bg-slate-800/50 animate-pulse"
