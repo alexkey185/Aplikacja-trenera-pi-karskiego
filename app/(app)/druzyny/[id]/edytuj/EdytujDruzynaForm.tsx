@@ -34,7 +34,7 @@ export function EdytujDruzynaForm({
   return (
     <form
         action={aktualizujDruzyna.bind(null, druzyna.id)}
-        className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60 mb-4"
+        className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60"
       >
         <div className="pb-5 border-b border-white/10">
           <div className="flex items-center gap-2 mb-3">
@@ -152,7 +152,7 @@ export function DruzynaDangerZone({
 
   return (
     <>
-      <section className="mb-4 bg-red-500/[0.03] backdrop-blur-md border border-red-400/20 rounded-3xl p-5 animate-fadeIn shadow-2xl shadow-black/60">
+      <section className="bg-red-500/[0.03] backdrop-blur-md border border-red-400/20 rounded-3xl p-5 animate-fadeIn shadow-2xl shadow-black/60">
         <div className="flex items-center gap-2 mb-3">
           <AlertTriangle className="w-4 h-4 text-red-400" />
           <h3 className="text-xs font-bold text-red-400/90 uppercase tracking-widest">

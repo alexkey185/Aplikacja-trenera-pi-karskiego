@@ -116,7 +116,7 @@ export function DruzynaMembersManager({
   };
 
   return (
-    <section className="mb-4 rounded-3xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/60">
+    <section className="rounded-3xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/60">
       <div className="mb-5 flex items-center gap-2">
         <MailPlus className="h-4 w-4 text-green-400" />
         <h2 className="text-xs font-bold uppercase tracking-widest text-white/70">

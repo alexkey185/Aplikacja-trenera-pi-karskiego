@@ -73,7 +73,7 @@ export default async function EdytujDruzyna({
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-6xl mx-auto">
       <header className="mb-8 flex items-center gap-3 animate-fadeIn">
         <Link
           href="/druzyny"
@@ -97,28 +97,30 @@ export default async function EdytujDruzyna({
         <TopBar />
       </header>
 
-      <EdytujDruzynaForm
-        druzyna={druzyna}
-      />
-      <DruzynaMembersManager
-        druzynaId={druzyna.id}
-        canInviteManagers={user?.id === druzyna.user_id}
-        members={(members ?? [])
-          .filter((member) => member.user_id !== druzyna.user_id)
-          .filter((member) => member.rola === 'admin' || member.rola === 'trener')
-          .map((member) => ({
-          id: member.id,
-          email: member.email,
-          rola: member.rola,
-          created_at: member.created_at,
-        }))}
-        invitations={invitations ?? []}
-      />
-      <DruzynaDangerZone
-        druzyna={druzyna}
-        liczbaZawodnikow={liczbaZawodnikow ?? 0}
-        liczbaTreningow={liczbaTreningow ?? 0}
-      />
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <EdytujDruzynaForm druzyna={druzyna} />
+        <DruzynaMembersManager
+          druzynaId={druzyna.id}
+          canInviteManagers={user?.id === druzyna.user_id}
+          members={(members ?? [])
+            .filter((member) => member.user_id !== druzyna.user_id)
+            .filter((member) => member.rola === 'admin' || member.rola === 'trener')
+            .map((member) => ({
+              id: member.id,
+              email: member.email,
+              rola: member.rola,
+              created_at: member.created_at,
+            }))}
+          invitations={invitations ?? []}
+        />
+        <div className="xl:col-span-2">
+          <DruzynaDangerZone
+            druzyna={druzyna}
+            liczbaZawodnikow={liczbaZawodnikow ?? 0}
+            liczbaTreningow={liczbaTreningow ?? 0}
+          />
+        </div>
+      </div>
     </div>
   );
 }
