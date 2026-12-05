@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getDruzyny } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
-import { EdytujDruzynaForm } from './EdytujDruzynaForm';
+import { DruzynaDangerZone, EdytujDruzynaForm } from './EdytujDruzynaForm';
 import { DruzynaMembersManager } from './DruzynaMembersManager';
 import { ArrowLeft, Pencil } from 'lucide-react';
 
@@ -99,8 +99,6 @@ export default async function EdytujDruzyna({
 
       <EdytujDruzynaForm
         druzyna={druzyna}
-        liczbaZawodnikow={liczbaZawodnikow ?? 0}
-        liczbaTreningow={liczbaTreningow ?? 0}
       />
       <DruzynaMembersManager
         druzynaId={druzyna.id}
@@ -115,6 +113,11 @@ export default async function EdytujDruzyna({
           created_at: member.created_at,
         }))}
         invitations={invitations ?? []}
+      />
+      <DruzynaDangerZone
+        druzyna={druzyna}
+        liczbaZawodnikow={liczbaZawodnikow ?? 0}
+        liczbaTreningow={liczbaTreningow ?? 0}
       />
     </div>
   );

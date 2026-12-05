@@ -28,21 +28,11 @@ type Druzyna = {
 
 export function EdytujDruzynaForm({
   druzyna,
-  liczbaZawodnikow,
-  liczbaTreningow,
 }: {
   druzyna: Druzyna;
-  liczbaZawodnikow: number;
-  liczbaTreningow: number;
 }) {
-  const [openDelete, setOpenDelete] = useState(false);
-  const deleteFormRef = useRef<HTMLFormElement>(null);
-
-  const maDane = liczbaZawodnikow > 0 || liczbaTreningow > 0;
-
   return (
-    <>
-      <form
+    <form
         action={aktualizujDruzyna.bind(null, druzyna.id)}
         className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60 mb-4"
       >
@@ -143,9 +133,26 @@ export function EdytujDruzynaForm({
             </span>
           </button>
         </div>
-      </form>
+    </form>
+  );
+}
 
-      <div className="bg-red-500/[0.03] backdrop-blur-md border border-red-400/20 rounded-3xl p-5 animate-fadeIn shadow-2xl shadow-black/60">
+export function DruzynaDangerZone({
+  druzyna,
+  liczbaZawodnikow,
+  liczbaTreningow,
+}: {
+  druzyna: Druzyna;
+  liczbaZawodnikow: number;
+  liczbaTreningow: number;
+}) {
+  const [openDelete, setOpenDelete] = useState(false);
+  const deleteFormRef = useRef<HTMLFormElement>(null);
+  const maDane = liczbaZawodnikow > 0 || liczbaTreningow > 0;
+
+  return (
+    <>
+      <section className="mb-4 bg-red-500/[0.03] backdrop-blur-md border border-red-400/20 rounded-3xl p-5 animate-fadeIn shadow-2xl shadow-black/60">
         <div className="flex items-center gap-2 mb-3">
           <AlertTriangle className="w-4 h-4 text-red-400" />
           <h3 className="text-xs font-bold text-red-400/90 uppercase tracking-widest">
@@ -164,7 +171,7 @@ export function EdytujDruzynaForm({
           <Trash2 className="w-4 h-4" />
           Usuń drużynę
         </button>
-      </div>
+      </section>
 
       <form ref={deleteFormRef} action={usunDruzyna} className="hidden">
         <input type="hidden" name="id" value={druzyna.id} />

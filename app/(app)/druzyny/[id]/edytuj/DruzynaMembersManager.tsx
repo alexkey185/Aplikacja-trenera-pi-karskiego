@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Copy, Loader2, MailPlus, UserMinus, X } from 'lucide-react';
+import { Check, Copy, Loader2, MailPlus, UserMinus, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { Select } from '@/components/Select';
 import type { DruzynaRola } from '@/lib/druzyny-types';
 import {
   createTeamInvite,
@@ -39,6 +40,7 @@ export function DruzynaMembersManager({
   const [email, setEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<DruzynaRola>('trener');
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -46,6 +48,7 @@ export function DruzynaMembersManager({
     event.preventDefault();
     setError(null);
     setInviteUrl(null);
+    setCopied(false);
 
     startTransition(async () => {
       try {
@@ -71,7 +74,7 @@ export function DruzynaMembersManager({
     if (!inviteUrl) return;
     try {
       await navigator.clipboard.writeText(inviteUrl);
-      toast.success('Skopiowano link zaproszenia');
+      setCopied(true);
     } catch {
       setError('Nie udało się skopiować linku. Zaznacz go i skopiuj ręcznie.');
     }
@@ -133,15 +136,18 @@ export function DruzynaMembersManager({
           className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:border-green-400/60"
         />
         {canInviteManagers && (
-          <select
-            value={inviteRole}
-            onChange={(event) => setInviteRole(event.target.value as DruzynaRola)}
-            aria-label="Rola zapraszanej osoby"
-            className="rounded-xl border border-white/15 bg-slate-800 px-3 py-2.5 text-sm text-white outline-none focus:border-green-400/60"
-          >
-            <option value="trener">Trener</option>
-            <option value="admin">Kierownik</option>
-          </select>
+          <div className="w-full shrink-0 rounded-xl border border-white/15 bg-slate-800 px-3 sm:w-36">
+            <Select
+              value={inviteRole}
+              onChange={(value) => {
+                if (value === 'trener' || value === 'admin') setInviteRole(value);
+              }}
+              options={[
+                { value: 'trener', label: 'Trener' },
+                { value: 'admin', label: 'Kierownik' },
+              ]}
+            />
+          </div>
         )}
         <button
           type="submit"
@@ -170,12 +176,21 @@ export function DruzynaMembersManager({
           <button
             type="button"
             onClick={copyInvite}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-green-400/30 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-500/15"
+            className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+              copied
+                ? 'border-green-400/50 bg-green-500/15 text-green-200'
+                : 'border-green-400/30 text-green-100 hover:bg-green-500/15'
+            }`}
           >
-            <Copy className="h-3.5 w-3.5" />
-            Kopiuj
+            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? 'Skopiowano' : 'Kopiuj'}
           </button>
         </div>
+      )}
+      {copied && (
+        <p role="status" aria-live="polite" className="mt-2 text-xs text-green-300">
+          Link skopiowano do schowka.
+        </p>
       )}
 
       {error && <p role="alert" className="mt-3 text-xs text-red-300">{error}</p>}
