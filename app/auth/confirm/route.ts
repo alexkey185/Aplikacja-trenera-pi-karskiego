@@ -3,7 +3,10 @@ import { type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { ensureConsentRecord } from '@/lib/consents';
-import { safeNext as safeNextBase } from '@/lib/auth/safe-redirect';
+import {
+  getPendingTeamInvitePath,
+  safeNext as safeNextBase,
+} from '@/lib/auth/safe-redirect';
 
 const ALLOWED_TYPES = new Set<EmailOtpType>([
   'signup',
@@ -35,8 +38,6 @@ export async function GET(request: NextRequest) {
       ? (rawType as EmailOtpType)
       : null;
 
-  const next = safeNext(rawNext, type);
-
   if (token_hash && type) {
     const supabase = await createClient();
 
@@ -47,6 +48,12 @@ export async function GET(request: NextRequest) {
 
     if (!error) {
       await ensureConsentRecord();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const fallback =
+        getPendingTeamInvitePath(user?.user_metadata) ?? getDefaultNext(type);
+      const next = safeNext(rawNext, fallback);
       redirect(next);
     }
     redirect(

@@ -69,3 +69,12 @@ export function safeNext(
 
   return candidate;
 }
+
+export function getPendingTeamInvitePath(userMetadata: unknown): string | null {
+  if (!userMetadata || typeof userMetadata !== 'object') return null;
+
+  const token = (userMetadata as Record<string, unknown>).pending_team_invite_token;
+  return typeof token === 'string' && /^[a-f0-9]{64}$/.test(token)
+    ? `/zaproszenia/${token}`
+    : null;
+}

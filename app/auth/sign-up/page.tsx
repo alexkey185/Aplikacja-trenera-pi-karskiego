@@ -31,6 +31,7 @@ function SignUpPageContent() {
     setIsLoading(true);
 
     const acceptedAt = new Date().toISOString();
+    const inviteToken = /^\/zaproszenia\/([a-f0-9]{64})$/.exec(getNextPath())?.[1];
     const { data, error } = await supabase.auth.signUp({
       email: effectiveEmail,
       password,
@@ -43,6 +44,7 @@ function SignUpPageContent() {
           privacy_version: '1.0',
           accepted_at: acceptedAt,
           signup_user_agent: navigator.userAgent,
+          ...(inviteToken ? { pending_team_invite_token: inviteToken } : {}),
         },
       },
     });
