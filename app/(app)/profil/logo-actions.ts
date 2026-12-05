@@ -4,10 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { getErrorMessage } from '@/lib/errors';
 import { revalidatePath } from 'next/cache';
+import { requireTeamRole } from '@/lib/auth-utils';
 
 const ALLOWED_MIMES = ['image/png', 'image/jpeg', 'image/webp'];
 
 export async function uploadLogo(druzynaId: string, formData: FormData) {
+  await requireTeamRole(druzynaId, ['admin']);
   const supabase = await createClient();
 
   if (!druzynaId) return { error: 'Brak ID drużyny.' };

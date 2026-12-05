@@ -109,3 +109,24 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 - [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
 
 <!-- redeploy trigger: 2026-10-17 09:58:00 -->
+
+## Uprawnienia drużynowe i demo
+
+- Właściciel drużyny ma rolę kierownika; kierownik może edytować ustawienia i skład trenerów. Trener może prowadzić kadrę, wydarzenia i obecności, ale nie może edytować ustawień ani zarządzać członkami.
+- Zaproszenia są generowane jako jednorazowe linki ważne 7 dni. Skopiuj link z ustawień drużyny i wyślij go zapraszanej osobie własnym kanałem. Dołączenie wymaga zalogowania na zaproszony adres e-mail.
+- Właściciel może zapraszać kierowników i trenerów; kierownicy mogą zapraszać tylko trenerów.
+- Przed wdrożeniem zastosuj wszystkie oczekujące migracje z `supabase/migrations`, w tym `20261204205400_team_manager_invites.sql`.
+- Demo tworzy osobne konto z fikcyjnymi danymi. Dodaj do środowiska serwerowego Vercel `SUPABASE_SERVICE_ROLE_KEY` oraz długi, losowy `CRON_SECRET`. `DEMO_ACCOUNT_EMAIL` może pozostać `demo@example.com` albo zostać ustawiony na dedykowany, nieużywany adres.
+- Vercel uruchamia reset demo codziennie o 04:00 UTC. Pierwsze wejście na `/demo` utworzy konto i przykładową drużynę, jeśli jeszcze ich nie ma.
+
+## Testowanie lokalne
+
+Lokalny Supabase jest odizolowany od danych w `.env.local`. Wymaga Docker Desktop.
+
+```powershell
+npm run dev:local
+```
+
+Polecenie uruchamia Supabase Auth, bazę, API i Storage, aplikuje lokalny zestaw schematu oraz uruchamia Next.js z lokalnymi kluczami. Pierwszy start pobiera obrazy kontenerów i może potrwać kilka minut. Aplikacja będzie dostępna pod `http://localhost:3000`, Studio pod `http://127.0.0.1:54323`, a lokalna skrzynka testowa pod `http://127.0.0.1:54324`.
+
+Rejestracja e-mail nie wymaga potwierdzenia w lokalnym Supabase. Google OAuth nie jest skonfigurowany lokalnie. Otwórz `/demo`, aby utworzyć fikcyjne konto i dane demonstracyjne. Aby wyczyścić lokalną bazę i zastosować migracje od początku, użyj `npm run db:local:reset`.

@@ -2,10 +2,12 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getErrorMessage } from '@/lib/errors';
+import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 
 export type ProfilFormState = {
   error?: string;
@@ -56,6 +58,8 @@ export async function zaktualizujProfil(
 export async function wyloguj() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  cookieStore.delete(ACTIVE_DRUZYNA_COOKIE);
   redirect('/auth/login');
 }
 
@@ -68,6 +72,33 @@ export async function usunKonto(): Promise<{ error?: string }> {
 
   if (!user) {
     redirect('/auth/login');
+  }
+
+  const adminClient = createAdminClient();
+  const demoEmail = (
+    process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com'
+  ).toLowerCase();
+  if (
+    user.app_metadata?.is_demo === true ||
+    user.email?.toLowerCase() === demoEmail
+  ) {
+    return { error: 'Konto demonstracyjne jest wspólne i nie może zostać usunięte.' };
+  }
+
+  const { data: demoConfig, error: demoConfigError } = await adminClient
+    .from('demo_config')
+    .select('user_id')
+    .eq('singleton', true)
+    .maybeSingle();
+
+  if (demoConfigError) {
+    console.error('Nie udało się sprawdzić konta demo przed usunięciem konta:', demoConfigError);
+    if (!['42P01', 'PGRST205'].includes(demoConfigError.code ?? '')) {
+      return { error: 'Nie można bezpiecznie sprawdzić statusu konta demo. Spróbuj ponownie później.' };
+    }
+  }
+  if (demoConfig?.user_id === user.id) {
+    return { error: 'Konto demonstracyjne jest wspólne i nie może zostać usunięte.' };
   }
 
   const { data: druzyny } = await supabase
@@ -90,7 +121,6 @@ export async function usunKonto(): Promise<{ error?: string }> {
     }
   }
 
-  const adminClient = createAdminClient();
   const { error } = await adminClient.auth.admin.deleteUser(user.id);
 
   if (error) {
@@ -98,6 +128,8 @@ export async function usunKonto(): Promise<{ error?: string }> {
   }
 
   await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  cookieStore.delete(ACTIVE_DRUZYNA_COOKIE);
   revalidatePath('/');
   revalidatePath('/auth/login');
   redirect('/');

@@ -1,30 +1,38 @@
 // app/auth/sign-up/page.tsx
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
+import { safeNext } from '@/lib/auth/safe-redirect';
 
-export default function SignUpPage() {
+function SignUpPageContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const invitedEmail = searchParams.get('email')?.trim().toLowerCase() ?? '';
+  const effectiveEmail = invitedEmail || email;
   
   const supabase = createClient();
+
+  const getNextPath = () =>
+    safeNext(searchParams.get('next'), '/dashboard');
 
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    const { error } = await supabase.auth.signUp({
-      email,
+    const { data, error } = await supabase.auth.signUp({
+      email: effectiveEmail,
       password,
       options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
         data: {
           full_name: fullName,
         },
@@ -37,8 +45,15 @@ export default function SignUpPage() {
       return;
     }
 
+    if (data.session) {
+      toast.success('Konto zostało utworzone.');
+      router.push(getNextPath());
+      router.refresh();
+      return;
+    }
+
     toast.success('Konto zostało utworzone! Sprawdź e-mail, aby potwierdzić.');
-    router.push('/auth/login');
+    router.push(`/auth/login?next=${encodeURIComponent(getNextPath())}`);
   };
 
   const handleGoogleLogin = async () => {
@@ -47,7 +62,7 @@ export default function SignUpPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
       },
     });
 
@@ -81,6 +96,11 @@ export default function SignUpPage() {
       <div style={styles.card}>
         <h1 style={styles.heading}>Zarejestruj się</h1>
         <p style={styles.subheading}>Utwórz nowe konto trenera</p>
+        {invitedEmail && (
+          <p style={{ ...styles.subheading, marginBottom: '1.5rem', color: '#86efac' }}>
+            Po rejestracji uzyskasz dostęp do zaproszonej drużyny
+          </p>
+        )}
 
         {/* PRZYCISK GOOGLE */}
         <button
@@ -125,8 +145,12 @@ export default function SignUpPage() {
             <label style={styles.label}>E-mail</label>
             <input
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={invitedEmail || email}
+              onChange={(e) => {
+                if (!invitedEmail) setEmail(e.target.value);
+              }}
+              readOnly={Boolean(invitedEmail)}
+              placeholder={invitedEmail || undefined}
               required
               style={styles.input}
             />
@@ -166,11 +190,29 @@ export default function SignUpPage() {
 
         <div style={styles.footer}>
           Masz już konto?{' '}
-          <Link href="/auth/login" style={styles.link}>
+          <Link
+            href="/auth/login"
+            onClick={(event) => {
+              const next = getNextPath();
+              if (next !== '/dashboard') {
+                event.preventDefault();
+                router.push(`/auth/login?next=${encodeURIComponent(next)}`);
+              }
+            }}
+            style={styles.link}
+          >
             Zaloguj się
           </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SignUpPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignUpPageContent />
+    </Suspense>
   );
 }

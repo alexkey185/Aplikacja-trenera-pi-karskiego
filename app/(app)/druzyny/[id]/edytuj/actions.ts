@@ -7,16 +7,15 @@ import { revalidatePath } from 'next/cache';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants'; // <-- Poprawiony import
 import { dodajDruzynaSchema, parseFormData } from '@/lib/schemas';
 import { z } from 'zod';
-import { requireRole } from '@/lib/auth-utils';
+import { requireTeamRole } from '@/lib/auth-utils';
 
 const uuidSchema = z.string().uuid();
 
 export async function aktualizujDruzyna(id: string, formData: FormData) {
-  await requireRole(['admin']);
-
   if (!uuidSchema.safeParse(id).success) {
     throw new Error('Nieprawidłowe ID drużyny.');
   }
+  await requireTeamRole(id, ['admin']);
 
   const supabase = await createClient();
   const parsed = parseFormData(dodajDruzynaSchema, formData);
@@ -35,12 +34,11 @@ export async function aktualizujDruzyna(id: string, formData: FormData) {
 }
 
 export async function usunDruzyna(formData: FormData) {
-  await requireRole(['admin']);
-
-  const id = formData.get('id') as string;
-  if (!id || !uuidSchema.safeParse(id).success) {
+  const id = formData.get('id');
+  if (typeof id !== 'string' || !uuidSchema.safeParse(id).success) {
     throw new Error('Nieprawidłowe ID drużyny.');
   }
+  await requireTeamRole(id, ['admin']);
 
   const supabase = await createClient();
   const { error } = await supabase.from('druzyny').delete().eq('id', id);

@@ -1,21 +1,74 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { ensureDemoSeeded } from '@/lib/demo';
+import { cookies } from 'next/headers';
+import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 import { redirect } from 'next/navigation';
 
-export async function loginAsDemo() {
+export async function loginAsDemo(formData: FormData) {
   const supabase = await createClient();
+  const { data: { user: currentUser } } = await supabase.auth.getUser();
+  const isDemoUser =
+    currentUser?.app_metadata?.is_demo === true ||
+    currentUser?.email?.toLowerCase() ===
+      (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
 
-  // ZMIEŃ NA SWOJE DANE KONTA TESTOWEGO
-  const { error } = await supabase.auth.signInWithPassword({
-    email: 'test@test.pl',
-    password: 'Testowe123!', 
-  });
-
-  if (error) {
-    console.error('Błąd logowania demo:', error);
-    redirect('/auth/login?error=Nie_udalo_sie_zalogowac_do_demo');
+  if (currentUser && !isDemoUser && formData.get('confirmSwitch') !== 'on') {
+    redirect('/demo?error=Potwierdź%20przełączenie%20na%20wspólne%20konto%20demo.');
   }
 
+  let failure: string | null = null;
+  try {
+    const demoUser = await ensureDemoSeeded();
+    if (!demoUser.email) throw new Error('Konto demo nie ma adresu e-mail.');
+
+    const admin = createAdminClient();
+    const { data: team, error: teamError } = await admin
+      .from('druzyny')
+      .select('id')
+      .eq('user_id', demoUser.id)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (teamError || !team) {
+      throw new Error(`Nie udało się wybrać drużyny demo: ${teamError?.message ?? 'Brak drużyny.'}`);
+    }
+
+    const { data, error } = await admin.auth.admin.generateLink({
+      type: 'magiclink',
+      email: demoUser.email,
+    });
+
+    if (error || !data.properties.hashed_token) {
+      throw new Error(
+        `Nie udało się przygotować logowania demo: ${error?.message ?? 'Brak tokenu logowania.'}`,
+      );
+    }
+
+    const { error: verifyError } = await supabase.auth.verifyOtp({
+      type: 'magiclink',
+      token_hash: data.properties.hashed_token,
+    });
+    if (verifyError) {
+      throw new Error(`Nie udało się zalogować do demo: ${verifyError.message}`);
+    }
+    const cookieStore = await cookies();
+    cookieStore.set(ACTIVE_DRUZYNA_COOKIE, team.id, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365,
+      secure: process.env.NODE_ENV === 'production',
+    });
+  } catch (error) {
+    console.error('[loginAsDemo] Failed to start demo:', error);
+    failure = error instanceof Error ? error.message : 'Nie udało się uruchomić demo.';
+  }
+
+  if (failure) {
+    redirect(`/demo?error=${encodeURIComponent(failure)}`);
+  }
   redirect('/dashboard');
 }

@@ -1,26 +1,33 @@
 // app/auth/login/page.tsx
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
+import { safeNext } from '@/lib/auth/safe-redirect';
 
-export default function LoginPage() {
+function LoginPageContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const invitedEmail = searchParams.get('email')?.trim().toLowerCase() ?? '';
+  const effectiveEmail = invitedEmail || email;
   
   const supabase = createClient();
+
+  const getNextPath = () =>
+    safeNext(searchParams.get('next'), '/dashboard');
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: effectiveEmail, password });
 
     if (error) {
       toast.error('Błąd logowania', { description: 'Nieprawidłowy e-mail lub hasło.' });
@@ -29,7 +36,7 @@ export default function LoginPage() {
     }
 
     toast.success('Zalogowano pomyślnie');
-    router.push('/dashboard');
+    router.push(getNextPath());
     router.refresh();
   };
 
@@ -39,7 +46,7 @@ export default function LoginPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
       },
     });
 
@@ -71,6 +78,11 @@ export default function LoginPage() {
       <div style={styles.card}>
         <h1 style={styles.heading}>Zaloguj się</h1>
         <p style={styles.subheading}>Wróć do zarządzania drużyną</p>
+        {invitedEmail && (
+          <p style={{ ...styles.subheading, marginBottom: '1.5rem', color: '#86efac' }}>
+            Zaproszenie jest przypisane do: {invitedEmail}
+          </p>
+        )}
 
         {/* PRZYCISK GOOGLE */}
         <button
@@ -103,8 +115,12 @@ export default function LoginPage() {
             <label style={styles.label}>E-mail</label>
             <input
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={invitedEmail || email}
+              onChange={(e) => {
+                if (!invitedEmail) setEmail(e.target.value);
+              }}
+              readOnly={Boolean(invitedEmail)}
+              placeholder={invitedEmail || undefined}
               required
               style={styles.input}
             />
@@ -132,11 +148,29 @@ export default function LoginPage() {
 
         <div style={styles.footer}>
           Nie masz konta?{' '}
-          <Link href="/auth/sign-up" style={styles.link}>
+          <Link
+            href="/auth/sign-up"
+            onClick={(event) => {
+              const next = getNextPath();
+              if (next !== '/dashboard') {
+                event.preventDefault();
+                router.push(`/auth/sign-up?next=${encodeURIComponent(next)}`);
+              }
+            }}
+            style={styles.link}
+          >
             Zarejestruj się
           </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginPageContent />
+    </Suspense>
   );
 }

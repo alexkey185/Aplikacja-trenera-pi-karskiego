@@ -23,47 +23,30 @@ export const getActiveDruzynaId = cache(async (): Promise<string | null> => {
   const cookieStore = await cookies();
   const cookieId = cookieStore.get(ACTIVE_DRUZYNA_COOKIE)?.value ?? null;
 
-  // Sprawdzamy, czy drużyna z cookie należy do użytkownika
+  // RLS decides whether the current user can access the team.
   if (cookieId) {
-    const { data: cookieDruzyna } = await supabase
+    const { data: cookieDruzyna, error } = await supabase
       .from('druzyny')
       .select('id')
       .eq('id', cookieId)
-      .eq('user_id', user.id)
       .maybeSingle();
+    if (error) {
+      throw new Error(`Nie udało się sprawdzić aktywnej drużyny: ${error.message}`);
+    }
     if (cookieDruzyna) return cookieDruzyna.id;
   }
 
-  // Jeśli cookie jest nieprawidłowe lub puste, bierzemy pierwszą lepszą drużynę
-  const { data } = await supabase
-    .from('druzyny')
-    .select('id')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  return data?.id ?? null;
+  const druzyny = await getDruzyny();
+  return druzyny[0]?.id ?? null;
 });
 
 // 3. Pobiera pełne dane aktywnej drużyny
 export const getActiveDruzyna = cache(async (): Promise<Druzyna | null> => {
-  const supabase = await createClient();
   const druzynaId = await getActiveDruzynaIdFast();
   if (!druzynaId) return null;
 
-  const { data } = await supabase
-    .from('druzyny')
-    .select('id, nazwa, rocznik, kolor, logo_url')
-    .eq('id', druzynaId)
-    .maybeSingle();
-
-  if (!data) return null;
-
-  return {
-    ...data,
-    rola: 'admin', // Ponieważ nie mamy tabeli ról, domyślnie przypisujemy admina
-  };
+  const druzyny = await getDruzyny();
+  return druzyny.find((druzyna) => druzyna.id === druzynaId) ?? null;
 });
 
 // 4. Pobiera listę wszystkich drużyn użytkownika (używane w TopBar i /druzyny)
@@ -72,17 +55,39 @@ export const getDruzyny = cache(async (): Promise<Druzyna[]> => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
 
-  const { data } = await supabase
-    .from('druzyny')
-    .select('id, nazwa, rocznik, kolor, logo_url')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: true });
+  const [{ data: teams, error: teamsError }, { data: memberships, error: membershipsError }] =
+    await Promise.all([
+      supabase
+        .from('druzyny')
+        .select('id, nazwa, rocznik, kolor, logo_url, user_id')
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('druzyna_czlonkowie')
+        .select('druzyna_id, rola')
+        .eq('user_id', user.id),
+    ]);
 
-  if (!data) return [];
+  if (teamsError) {
+    throw new Error(`Nie udało się pobrać drużyn: ${teamsError.message}`);
+  }
+  if (membershipsError) {
+    throw new Error(`Nie udało się pobrać ról drużyn: ${membershipsError.message}`);
+  }
 
-  return data.map((d) => ({
-    ...d,
-    rola: 'admin',
+  const memberRoles = new Map(
+    (memberships ?? []).map((membership) => [
+      membership.druzyna_id,
+      membership.rola,
+    ] as const),
+  );
+
+  return (teams ?? []).map(({ user_id, ...team }) => ({
+    ...team,
+    rola: user_id === user.id
+      ? 'admin'
+      : memberRoles.get(team.id) === 'admin'
+        ? 'admin'
+        : 'trener',
   }));
 });
 

@@ -4,6 +4,8 @@
     "private": true,
     "scripts": {
         "dev": "next dev --webpack",
+        "dev:local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-local.ps1",
+        "db:local:reset": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-local.ps1 -Reset -SkipDevServer",
         "build": "next build --webpack",
         "test:e2e:cleanup": "node scripts/cleanup-test-data.mjs",
         "test:e2e": "playwright test",

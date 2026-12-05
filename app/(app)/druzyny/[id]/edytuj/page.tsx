@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getDruzyny } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
 import { EdytujDruzynaForm } from './EdytujDruzynaForm';
+import { DruzynaMembersManager } from './DruzynaMembersManager';
 import { ArrowLeft, Pencil } from 'lucide-react';
 
 export default async function EdytujDruzyna({
@@ -23,9 +24,14 @@ export default async function EdytujDruzyna({
   }
 
   const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError) {
+    throw new Error(`Nie udało się sprawdzić zalogowanego użytkownika: ${userError.message}`);
+  }
+
   const { data: druzyna, error } = await supabase
     .from('druzyny')
-    .select('id, nazwa, rocznik, kolor, logo_url') // Dodano logo_url
+    .select('id, nazwa, rocznik, kolor, logo_url, user_id')
     .eq('id', id)
     .single();
 
@@ -40,6 +46,31 @@ export default async function EdytujDruzyna({
     .from('treningi')
     .select('id', { count: 'exact', head: true })
     .eq('druzyna_id', id);
+
+  const [{ data: members, error: membersError }, { data: invitations, error: invitationsError }] =
+    await Promise.all([
+      supabase
+        .from('druzyna_czlonkowie')
+        .select('id, email, rola, created_at, user_id')
+        .eq('druzyna_id', id)
+        .in('rola', ['admin', 'trener'])
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('druzyna_zaproszenia')
+        .select('id, email, expires_at, rola')
+        .eq('druzyna_id', id)
+        .is('accepted_at', null)
+        .is('revoked_at', null)
+        .gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: false }),
+    ]);
+
+  if (membersError) {
+    throw new Error(`Nie udało się pobrać trenerów drużyny: ${membersError.message}`);
+  }
+  if (invitationsError) {
+    throw new Error(`Nie udało się pobrać zaproszeń: ${invitationsError.message}`);
+  }
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -70,6 +101,20 @@ export default async function EdytujDruzyna({
         druzyna={druzyna}
         liczbaZawodnikow={liczbaZawodnikow ?? 0}
         liczbaTreningow={liczbaTreningow ?? 0}
+      />
+      <DruzynaMembersManager
+        druzynaId={druzyna.id}
+        canInviteManagers={user?.id === druzyna.user_id}
+        members={(members ?? [])
+          .filter((member) => member.user_id !== druzyna.user_id)
+          .filter((member) => member.rola === 'admin' || member.rola === 'trener')
+          .map((member) => ({
+          id: member.id,
+          email: member.email,
+          rola: member.rola,
+          created_at: member.created_at,
+        }))}
+        invitations={invitations ?? []}
       />
     </div>
   );

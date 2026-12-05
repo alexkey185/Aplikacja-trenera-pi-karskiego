@@ -1,5 +1,7 @@
 ﻿// lib/types.ts - Single source of truth dla typow aplikacji (ARCH-03)
 
+import type { DruzynaRola } from './druzyny-types';
+
 export type Obecnosc = {
   trening_id: number;
   zawodnik_id: number;
@@ -34,7 +36,7 @@ export type Druzyna = {
   kolor: string;
   logo_url: string | null;
   user_id: string;
-  rola: 'admin' | 'trener';
+  rola: DruzynaRola;
 };
 
 export type Zawodnik = {

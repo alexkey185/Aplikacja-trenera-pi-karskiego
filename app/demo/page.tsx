@@ -1,61 +1,65 @@
-'use client';
+import { createClient } from '@/lib/supabase/server';
+import { loginAsDemo } from './actions';
 
-import { useEffect, useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
-import { Loader2, AlertTriangle } from 'lucide-react';
-
-export default function DemoPage() {
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const supabase = createClient();
-
-    const loginDemo = async () => {
-      // 1. NAJWAŻNIEJSZE: Najpierw wylogowujemy obecną sesję (jeśli istnieje).
-      // To czyści ciasteczka i zapobiega "przełogowywaniu" po odświeżeniu.
-      await supabase.auth.signOut();
-
-      // 2. Zapisujemy odwiedziny w tle
-      supabase.from('demo_visits').insert({
-        user_agent: navigator.userAgent,
-        referer: document.referrer || 'wpisany_z_reki',
-      }).then();
-
-      // 3. Logowanie na konto demo
-      const { error } = await supabase.auth.signInWithPassword({
-        email: 'test@test.pl', 
-        password: 'Testowe123!',
-      });
-
-      if (error) {
-        setError(error.message);
-        return;
-      }
-
-      // 4. Twarde przekierowanie (gwarantuje, że nowe ciasteczka zostaną wysłane)
-      window.location.href = '/dashboard';
-    };
-
-    loginDemo();
-  }, []);
-
-  if (error) {
-    return (
-      <div className="w-full h-[100dvh] flex items-center justify-center bg-[#0a0e1a] text-white p-4">
-        <div className="max-w-md w-full text-center bg-slate-900/80 border border-red-400/30 rounded-3xl p-6 shadow-2xl">
-          <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
-          <h1 className="text-xl font-bold mb-2 text-red-400">Błąd logowania demo</h1>
-          <p className="text-sm text-white/70 mb-4">{error}</p>
-        </div>
-      </div>
-    );
-  }
+export default async function DemoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const [{ error }, supabase] = await Promise.all([
+    searchParams,
+    createClient(),
+  ]);
+  const { data: { user } } = await supabase.auth.getUser();
+  const isDemoUser =
+    user?.app_metadata?.is_demo === true ||
+    user?.email?.toLowerCase() ===
+      (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
 
   return (
-    <div className="w-full h-[100dvh] flex flex-col items-center justify-center bg-[#0a0e1a] text-white">
-      <Loader2 className="w-10 h-10 animate-spin text-green-500 mb-4" />
-      <h1 className="text-xl font-bold">Przygotowujemy Twoje demo...</h1>
-      <p className="text-white/50 text-sm mt-2">Za chwilę przeniesiemy Cię do aplikacji.</p>
-    </div>
+    <main className="flex min-h-screen items-center justify-center bg-[#020617] p-4 text-white">
+      <section className="w-full max-w-md rounded-3xl border border-white/10 bg-slate-900/90 p-6 text-center shadow-2xl">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-green-500/15 text-xl font-black text-green-300">
+          T
+        </div>
+        <h1 className="text-2xl font-bold">Interaktywne demo Talent</h1>
+        <p className="mt-3 text-sm leading-relaxed text-white/60">
+          Otworzysz wspólne konto demonstracyjne z fikcyjną drużyną i zawodnikami.
+          Zmiany mogą być widoczne dla innych odwiedzających, a przykładowe dane
+          są odtwarzane codziennie.
+        </p>
+
+        {user && !isDemoUser && (
+          <label className="mt-5 flex items-start gap-3 rounded-xl border border-amber-400/20 bg-amber-500/5 p-3 text-left text-xs leading-relaxed text-amber-100/80">
+            <input
+              type="checkbox"
+              name="confirmSwitch"
+              form="demo-login"
+              required
+              className="mt-0.5 h-4 w-4 accent-green-500"
+            />
+            <span>
+              Rozumiem, że przejście do demo przełączy bieżącą sesję. Później mogę
+              zalogować się ponownie na swoje konto.
+            </span>
+          </label>
+        )}
+
+        {error && (
+          <p role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-left text-xs text-red-200">
+            {error}
+          </p>
+        )}
+
+        <form id="demo-login" action={loginAsDemo} className="mt-5">
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-green-500 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-green-400"
+          >
+            Otwórz demo
+          </button>
+        </form>
+      </section>
+    </main>
   );
 }

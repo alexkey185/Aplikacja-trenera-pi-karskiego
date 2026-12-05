@@ -102,7 +102,9 @@ export default async function DruzynyPage() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-white truncate">{d.nazwa}</span>
                       {isActive && <span className="text-[10px] uppercase tracking-wider font-bold text-green-400 bg-green-500/15 border border-green-400/30 px-1.5 py-0.5 rounded flex items-center gap-1"><Check className="w-2.5 h-2.5" strokeWidth={3} /> Aktywna</span>}
-                      <span className="text-[10px] uppercase tracking-wider font-bold text-blue-400 bg-blue-500/15 border border-blue-400/30 px-1.5 py-0.5 rounded">{d.rola}</span>
+                      <span className="text-[10px] uppercase tracking-wider font-bold text-blue-400 bg-blue-500/15 border border-blue-400/30 px-1.5 py-0.5 rounded">
+                        {d.rola === 'admin' ? 'Kierownik' : 'Trener'}
+                      </span>
                     </div>
                     <div className="text-xs text-white/50 mt-0.5">
                       {d.rocznik ? `Rocznik ${d.rocznik} · ` : ''}

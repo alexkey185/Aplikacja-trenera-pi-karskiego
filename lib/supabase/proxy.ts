@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/', '/prywatnosc', '/regulamin', '/auth', '/demo'];
+const PUBLIC_PATHS = ['/', '/prywatnosc', '/regulamin', '/auth', '/demo', '/zaproszenia'];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => {

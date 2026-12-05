@@ -1,10 +1,11 @@
 import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
-import { User, ShieldAlert, Settings } from 'lucide-react';
+import { User, ShieldAlert, Settings, LogOut } from 'lucide-react';
 import { getDruzyny, getActiveDruzynaIdFast } from '@/lib/druzyny';
 import { createClient } from '@/lib/supabase/server';
 import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { ProfilForm } from './ProfilForm';
+import { wyloguj } from '../profil/actions';
 
 export default async function UstawieniaPage() {
   const druzynaId = await getActiveDruzynaIdFast();
@@ -17,6 +18,10 @@ export default async function UstawieniaPage() {
   // Pobieramy imię i nazwisko z metadanych użytkownika
   const imie = user?.user_metadata?.imie || '';
   const nazwisko = user?.user_metadata?.nazwisko || '';
+  const isDemo =
+    user?.app_metadata?.is_demo === true ||
+    user?.email?.toLowerCase() ===
+      (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
 
   return (
     <div className="w-full max-w-screen-2xl">
@@ -50,27 +55,45 @@ export default async function UstawieniaPage() {
           />
         </div>
 
-        {/* Strefa niebezpieczna */}
-        <div className="bg-red-500/[0.03] border border-red-400/20 rounded-3xl p-6 md:p-8 animate-fadeIn">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-400/20">
-              <ShieldAlert className="w-5 h-5 text-red-400" />
+        <form action={wyloguj}>
+          <button
+            type="submit"
+            className="w-full flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/70 hover:text-white font-semibold py-3.5 rounded-2xl text-sm transition-all"
+          >
+            <LogOut className="w-4 h-4" />
+            Wyloguj się
+          </button>
+        </form>
+
+        {!isDemo ? (
+          <div className="bg-red-500/[0.03] border border-red-400/20 rounded-3xl p-6 md:p-8 animate-fadeIn">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-400/20">
+                <ShieldAlert className="w-5 h-5 text-red-400" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-red-400">Strefa niebezpieczna</h2>
+                <p className="text-xs text-slate-400">Operacje nieodwracalne</p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-red-400">Strefa niebezpieczna</h2>
-              <p className="text-xs text-slate-400">Operacje nieodwracalne</p>
+
+            <p className="text-sm text-slate-400 mb-6 max-w-xl">
+              Usunięcie konta jest nieodwracalne. Wszystkie Twoje drużyny, zawodnicy,
+              treningi i historia obecności zostaną trwale usunięte z bazy danych.
+            </p>
+
+            <div className="flex justify-start">
+              <DeleteAccountButton />
             </div>
           </div>
-          
-          <p className="text-sm text-slate-400 mb-6 max-w-xl">
-            Usunięcie konta jest nieodwracalne. Wszystkie Twoje drużyny, zawodnicy, 
-            treningi i historia obecności zostaną trwale usunięte z bazy danych.
-          </p>
-          
-          <div className="flex justify-start">
-             <DeleteAccountButton />
+        ) : (
+          <div className="rounded-3xl border border-orange-400/30 bg-orange-500/10 p-6 text-center">
+            <h2 className="mb-2 text-lg font-bold text-orange-400">Konto Demo</h2>
+            <p className="text-sm text-orange-200">
+              To wspólne konto demonstracyjne i nie można go usunąć.
+            </p>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
