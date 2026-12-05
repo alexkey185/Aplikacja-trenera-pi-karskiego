@@ -1,4 +1,4 @@
-const CACHE_NAME = 'talent-assets-v2';
+const CACHE_NAME = 'talent-assets-v3';
 const ASSETS_TO_CACHE = [
   '/manifest.json',
   '/icons/icon-192.png',
