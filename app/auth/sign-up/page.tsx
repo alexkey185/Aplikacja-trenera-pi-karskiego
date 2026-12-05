@@ -5,7 +5,6 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { toast } from 'sonner';
 import { safeNext } from '@/lib/auth/safe-redirect';
 
 function SignUpPageContent() {
@@ -14,6 +13,8 @@ function SignUpPageContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const invitedEmail = searchParams.get('email')?.trim().toLowerCase() ?? '';
@@ -26,8 +27,10 @@ function SignUpPageContent() {
 
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
     setIsLoading(true);
 
+    const acceptedAt = new Date().toISOString();
     const { data, error } = await supabase.auth.signUp({
       email: effectiveEmail,
       password,
@@ -35,25 +38,52 @@ function SignUpPageContent() {
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
         data: {
           full_name: fullName,
+          accepted_terms: acceptedTerms,
+          terms_version: '1.0',
+          privacy_version: '1.0',
+          accepted_at: acceptedAt,
+          signup_user_agent: navigator.userAgent,
         },
       },
     });
 
     if (error) {
-      toast.error('Błąd rejestracji', { description: error.message });
+      setErrorMessage(`Błąd rejestracji: ${error.message}`);
       setIsLoading(false);
       return;
     }
 
     if (data.session) {
-      toast.success('Konto zostało utworzone.');
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        setErrorMessage('Konto utworzono, ale nie udało się potwierdzić zalogowania. Spróbuj się zalogować.');
+        setIsLoading(false);
+        return;
+      }
+
+      const { error: consentError } = await supabase.from('user_consents').upsert(
+        {
+          user_id: user.id,
+          terms_version: '1.0',
+          privacy_version: '1.0',
+          accepted_at: acceptedAt,
+          user_agent: navigator.userAgent,
+        },
+        { onConflict: 'user_id', ignoreDuplicates: true },
+      );
+
+      if (consentError) {
+        setErrorMessage(`Konto utworzono, ale nie udało się zapisać zgody: ${consentError.message}`);
+        setIsLoading(false);
+        return;
+      }
+
       router.push(getNextPath());
       router.refresh();
       return;
     }
 
-    toast.success('Konto zostało utworzone! Sprawdź e-mail, aby potwierdzić.');
-    router.push(`/auth/login?next=${encodeURIComponent(getNextPath())}`);
+    router.push(`/auth/sign-up-success?next=${encodeURIComponent(getNextPath())}`);
   };
 
   const handleGoogleLogin = async () => {
@@ -67,7 +97,7 @@ function SignUpPageContent() {
     });
 
     if (error) {
-      toast.error('Błąd Google', { description: error.message });
+      setErrorMessage(`Błąd logowania Google: ${error.message}`);
       setIsGoogleLoading(false);
     }
   };
@@ -167,9 +197,36 @@ function SignUpPageContent() {
             />
           </div>
 
+          <label className="flex items-start gap-3 text-xs leading-relaxed text-white/60">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(event) => setAcceptedTerms(event.target.checked)}
+              required
+              className="mt-0.5 h-4 w-4 shrink-0 accent-green-500"
+            />
+            <span>
+              Akceptuję{' '}
+              <Link href="/regulamin" className="font-semibold text-green-400 underline underline-offset-2">
+                Regulamin
+              </Link>{' '}
+              i{' '}
+              <Link href="/prywatnosc" className="font-semibold text-green-400 underline underline-offset-2">
+                Politykę prywatności
+              </Link>
+              , a jako trener zobowiązuję się przetwarzać dane zawodników zgodnie z RODO.
+            </span>
+          </label>
+
+          {errorMessage && (
+            <p role="alert" className="text-sm text-red-300">
+              {errorMessage}
+            </p>
+          )}
+
           <button
             type="submit"
-            disabled={isLoading || isGoogleLoading}
+            disabled={isLoading || isGoogleLoading || !acceptedTerms}
             style={{ ...styles.submitBtn, opacity: (isLoading || isGoogleLoading) ? 0.5 : 1 }}
           >
             {isLoading ? 'Tworzenie konta...' : 'Utwórz konto'}
