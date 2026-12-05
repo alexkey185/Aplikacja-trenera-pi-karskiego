@@ -19,6 +19,26 @@ import { NewEventFAB } from '@/components/NewEventFAB';
 
 export const dynamic = 'force-dynamic';
 
+type MonthlyAttendanceEvent = {
+  id: number;
+  data: string;
+  godzina: string;
+  typ: string;
+  przeciwnik: string | null;
+  druzyna_nazwa: string | null;
+  obecni: number | null;
+  nieobecni: number | null;
+};
+
+type AttendanceToCheck = {
+  id: number;
+  data: string;
+  godzina: string;
+  typ: string;
+  przeciwnik: string | null;
+  druzyna_nazwa?: string | null;
+};
+
 export default async function Dashboard({
   searchParams,
 }: {
@@ -84,15 +104,12 @@ export default async function Dashboard({
       p_druzyna_ids: teamIds,
       p_od: startOknaPrzypomnien,
       p_do: koniecMiesiaca,
-    }),
+    }).select('id,data,godzina,typ,przeciwnik,druzyna_nazwa,obecni,nieobecni'),
   ]);
 
   const tydzien = (tydzienRes.data ?? []) as any[];
   const nadchodzace = (nadchodzaceRes.data ?? []) as any[];
-  const treningiWOkresie = (miesiacRes.data ?? []) as any[];
-  const miesiac = treningiWOkresie.filter(
-    (t) => t.data >= startMiesiaca && t.data <= koniecMiesiaca,
-  );
+  const treningiWOkresie = (miesiacRes.data ?? []) as MonthlyAttendanceEvent[];
 
   const eventMap: Record<string, any[]> = {};
   [...tydzien, ...nadchodzace].forEach((t) => {
@@ -107,29 +124,31 @@ export default async function Dashboard({
 
   let miesObecni = 0;
   let miesTotal = 0;
-  miesiac.forEach((t) => {
-    miesObecni += Number(t.obecni ?? 0);
-    miesTotal += Number(t.obecni ?? 0) + Number(t.nieobecni ?? 0);
-  });
+  const attendanceToCheck: AttendanceToCheck[] = [];
+  for (const t of treningiWOkresie) {
+    const obecni = Number(t.obecni ?? 0);
+    const nieobecni = Number(t.nieobecni ?? 0);
 
-  const attendanceToCheck = treningiWOkresie
-    .filter(
-      (t) =>
-        Number(t.obecni ?? 0) + Number(t.nieobecni ?? 0) === 0 &&
-        isEventStartPassed(t.data, t.godzina, teraz),
-    )
-    .sort(
-      (a, b) =>
-        a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina),
-    )
-    .map((t) => ({
-      id: t.id,
-      data: t.data,
-      godzina: t.godzina,
-      typ: t.typ,
-      przeciwnik: t.przeciwnik,
-      druzyna_nazwa: t.druzyna_nazwa,
-    }));
+    if (t.data >= startMiesiaca && t.data <= koniecMiesiaca) {
+      miesObecni += obecni;
+      miesTotal += obecni + nieobecni;
+    }
+
+    if (obecni + nieobecni === 0 && isEventStartPassed(t.data, t.godzina, teraz)) {
+      attendanceToCheck.push({
+        id: t.id,
+        data: t.data,
+        godzina: t.godzina,
+        typ: t.typ,
+        przeciwnik: t.przeciwnik,
+        druzyna_nazwa: t.druzyna_nazwa,
+      });
+    }
+  }
+  attendanceToCheck.sort(
+    (a, b) =>
+      a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina),
+  );
 
   const dni = Array.from({ length: 7 }, (_, i) =>
     toISO(addDays(poniedzialek, i)),
