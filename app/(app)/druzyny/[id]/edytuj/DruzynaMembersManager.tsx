@@ -15,6 +15,7 @@ import {
 type TeamMember = {
   id: string;
   email: string | null;
+  name: string | null;
   rola: DruzynaRola;
   created_at: string;
 };
@@ -213,7 +214,7 @@ export function DruzynaMembersManager({
               ) : roleMembers.map((member) => (
                 <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
                   <span className="min-w-0 truncate text-sm text-white/80">
-                    {member.email ?? (rola === 'admin' ? 'Kierownik' : 'Trener')}
+                    {member.name || member.email || (rola === 'admin' ? 'Kierownik' : 'Trener')}
                   </span>
                   {rola === 'trener' || canInviteManagers ? (
                     <button
@@ -221,6 +222,7 @@ export function DruzynaMembersManager({
                       onClick={() => removeMember(member)}
                       disabled={isPending}
                       aria-label={`Usuń ${member.email ?? roleTitle.toLowerCase()} z drużyny`}
+                      title={`Usuwa ${member.rola === 'admin' ? 'kierownika' : 'trenera'} z tej drużyny`}
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-400/20 text-red-300 hover:bg-red-500/10 disabled:opacity-50"
                     >
                       <UserMinus className="h-4 w-4" />

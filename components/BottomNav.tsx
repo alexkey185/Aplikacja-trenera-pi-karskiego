@@ -6,27 +6,37 @@ import {
   LayoutDashboard, Calendar, Users, BarChart3, Settings, Trophy, Shield
 } from 'lucide-react';
 
+const ITEMS = {
+  dashboard: { href: '/dashboard', label: 'Pulpit', icon: LayoutDashboard },
+  teams: { href: '/druzyny', label: 'Drużyny', icon: Shield },
+  squad: { href: '/kadra', label: 'Kadra', icon: Users },
+  calendar: { href: '/kalendarz', label: 'Kalendarz', icon: Calendar },
+  season: { href: '/sezon', label: 'Sezon', icon: Trophy },
+  stats: { href: '/statystyki', label: 'Statystyki', icon: BarChart3 },
+  settings: { href: '/ustawienia', label: 'Ustawienia', icon: Settings },
+};
+
 const NAV_GROUPS = [
   {
     title: 'GŁÓWNE',
     items: [
-      { href: '/dashboard', label: 'Pulpit', icon: LayoutDashboard },
-      { href: '/druzyny', label: 'Drużyny', icon: Shield },
-      { href: '/kadra', label: 'Kadra', icon: Users },
+      ITEMS.dashboard,
+      ITEMS.squad,
     ],
   },
   {
     title: 'TRENING',
     items: [
-      { href: '/kalendarz', label: 'Kalendarz', icon: Calendar },
-      { href: '/sezon', label: 'Sezon', icon: Trophy },
-      { href: '/statystyki', label: 'Statystyki', icon: BarChart3 },
+      ITEMS.calendar,
+      ITEMS.season,
+      ITEMS.stats,
     ],
   },
   {
     title: 'KONTO',
     items: [
-      { href: '/ustawienia', label: 'Ustawienia', icon: Settings },
+      ITEMS.teams,
+      ITEMS.settings,
     ],
   },
 ];
@@ -82,11 +92,11 @@ export function BottomNav() {
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0f172a] border-t border-[#1e293b] pb-[env(safe-area-inset-bottom)]">
         <ul className="grid grid-cols-5 list-none m-0 p-0">
           {[
-            NAV_GROUPS[0].items[0],
-            NAV_GROUPS[0].items[1],
-            NAV_GROUPS[0].items[2],
-            NAV_GROUPS[1].items[0],
-            NAV_GROUPS[2].items[0],
+            ITEMS.dashboard,
+            ITEMS.squad,
+            ITEMS.calendar,
+            ITEMS.teams,
+            ITEMS.settings,
           ].map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);

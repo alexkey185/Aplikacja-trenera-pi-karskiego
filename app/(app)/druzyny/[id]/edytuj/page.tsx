@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getDruzyny } from '@/lib/druzyny';
-import { TopBar } from '@/components/TopBar';
 import { DruzynaDangerZone, EdytujDruzynaForm } from './EdytujDruzynaForm';
 import { DruzynaMembersManager } from './DruzynaMembersManager';
 import { ArrowLeft, Pencil } from 'lucide-react';
@@ -72,6 +72,27 @@ export default async function EdytujDruzyna({
     throw new Error(`Nie udało się pobrać zaproszeń: ${invitationsError.message}`);
   }
 
+  const teamMembers = (members ?? [])
+    .filter((member) => member.user_id !== druzyna.user_id)
+    .filter((member) => member.rola === 'admin' || member.rola === 'trener');
+  const admin = createAdminClient();
+  const membersWithNames = await Promise.all(
+    teamMembers.map(async (member) => {
+      const { data, error: memberUserError } = await admin.auth.admin.getUserById(member.user_id);
+      if (memberUserError) {
+        throw new Error(`Nie udało się pobrać profilu członka drużyny: ${memberUserError.message}`);
+      }
+
+      const metadata = data.user.user_metadata as Record<string, unknown>;
+      const imie = typeof metadata.imie === 'string' ? metadata.imie.trim() : '';
+      const nazwisko = typeof metadata.nazwisko === 'string' ? metadata.nazwisko.trim() : '';
+      const fullName = typeof metadata.full_name === 'string' ? metadata.full_name.trim() : '';
+      const name = [imie, nazwisko].filter(Boolean).join(' ') || fullName || null;
+
+      return { ...member, name };
+    }),
+  );
+
   return (
     <div className="max-w-6xl mx-auto">
       <header className="mb-8 flex items-center gap-3 animate-fadeIn">
@@ -94,7 +115,6 @@ export default async function EdytujDruzyna({
             </h1>
           </div>
         </div>
-        <TopBar />
       </header>
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
@@ -102,14 +122,12 @@ export default async function EdytujDruzyna({
         <DruzynaMembersManager
           druzynaId={druzyna.id}
           canInviteManagers={user?.id === druzyna.user_id}
-          members={(members ?? [])
-            .filter((member) => member.user_id !== druzyna.user_id)
-            .filter((member) => member.rola === 'admin' || member.rola === 'trener')
-            .map((member) => ({
+          members={membersWithNames.map((member) => ({
               id: member.id,
               email: member.email,
               rola: member.rola,
               created_at: member.created_at,
+              name: member.name,
             }))}
           invitations={invitations ?? []}
         />
