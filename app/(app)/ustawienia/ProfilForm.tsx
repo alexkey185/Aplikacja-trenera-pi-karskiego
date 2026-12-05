@@ -4,17 +4,22 @@ import { useTransition } from 'react';
 import { toast } from 'sonner';
 import { Save } from 'lucide-react';
 import { aktualizujProfil } from '@/app/(app)/ustawienia/actions';
+import type { DruzynaRola } from '@/lib/druzyny-types';
 
 export function ProfilForm({
   initialImie,
   initialNazwisko,
   email,
+  rola,
 }: {
   initialImie: string;
   initialNazwisko: string;
   email: string;
+  rola: DruzynaRola | null;
 }) {
   const [isPending, startTransition] = useTransition();
+  const etykietaRoli =
+    rola === 'admin' ? 'Kierownik' : rola === 'trener' ? 'Trener' : 'Brak aktywnej drużyny';
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -70,6 +75,15 @@ export function ProfilForm({
           className="w-full bg-[#1e293b]/50 text-slate-400 border border-[#334155]/50 rounded-xl px-4 py-2.5 outline-none cursor-not-allowed"
         />
         <p className="text-[10px] text-slate-500 mt-1">Adresu e-mail nie można zmienić.</p>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+          Rola w aktywnej drużynie
+        </label>
+        <div className="w-full bg-[#1e293b]/50 text-white border border-[#334155]/50 rounded-xl px-4 py-2.5">
+          {etykietaRoli}
+        </div>
       </div>
 
       <div className="pt-2">

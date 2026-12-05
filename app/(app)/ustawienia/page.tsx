@@ -52,6 +52,7 @@ export default async function UstawieniaPage() {
             initialImie={imie} 
             initialNazwisko={nazwisko} 
             email={user?.email || 'Brak danych'} 
+            rola={activeDruzyna?.rola ?? null}
           />
         </div>
 
