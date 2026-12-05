@@ -7,6 +7,7 @@ const inter = Inter({ subsets: ['latin'] });
 export const metadata: Metadata = {
   title: 'Talent - Aplikacja Trenera',
   description: 'Zarządzaj drużyną i obecnością',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
