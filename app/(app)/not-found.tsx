@@ -3,7 +3,7 @@ import { ArrowLeft, Search } from 'lucide-react';
 
 export default function AppNotFound() {
   return (
-    <div className="max-w-2xl mx-auto py-12">
+    <div className="max-w-2xl py-12">
       <div className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-8 shadow-2xl shadow-black/60 text-center">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-400 via-slate-500 to-slate-700 shadow-2xl shadow-slate-500/30 mb-5">
           <Search className="w-8 h-8 text-white" strokeWidth={2.5} />

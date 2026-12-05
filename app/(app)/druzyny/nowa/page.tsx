@@ -20,7 +20,7 @@ export default async function NowaDruzyna() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl">
       <header className="mb-8 flex items-center gap-3 animate-fadeIn">
         <Link
           href="/druzyny"

@@ -1,7 +1,7 @@
 export default function DashboardLoading() {
   return (
     <div className="relative w-full overflow-hidden">
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-2xl">
         <header className="mb-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">

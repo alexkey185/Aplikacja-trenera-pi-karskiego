@@ -80,7 +80,7 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
     .slice(0, 3);
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto pb-24">
+    <div className="w-full max-w-[1400px] pb-24">
       
       <header className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>

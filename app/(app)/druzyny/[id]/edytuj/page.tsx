@@ -94,7 +94,7 @@ export default async function EdytujDruzyna({
   );
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-6xl">
       <header className="mb-8 flex items-center gap-3 animate-fadeIn">
         <Link
           href="/druzyny"

@@ -4,7 +4,7 @@ export default function StatystykiLoading() {
       <div className="fixed inset-0 z-10 bg-slate-950/70 md:backdrop-blur-sm" />
 
       <div className="relative z-20 p-4 md:p-6 pb-28">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-2xl">
           <header className="mb-6 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-slate-800/70 animate-pulse" />
             <div className="flex items-center gap-3">

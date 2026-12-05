@@ -12,7 +12,7 @@ export default async function PomocPage() {
   const email = user?.email ?? '';
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl">
       <header className="mb-6 flex items-center gap-3 animate-fadeIn">
         <Link
           href="/profil"

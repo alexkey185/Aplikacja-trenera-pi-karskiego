@@ -88,7 +88,7 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
   };
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl">
       <header className="mb-6 flex items-center gap-3 animate-fadeIn">
         <Link href="/kadra" className="w-10 h-10 rounded-xl bg-slate-900/70 hover:bg-slate-900 backdrop-blur-md border border-white/10 flex items-center justify-center text-white transition-colors">
           <ArrowLeft className="w-5 h-5" />

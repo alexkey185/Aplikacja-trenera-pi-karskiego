@@ -4,7 +4,7 @@ export default function ProfilLoading() {
       <div className="fixed inset-0 z-10 bg-slate-950/70 md:backdrop-blur-sm" />
 
       <div className="relative z-20 p-4 md:p-6 pb-28">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-2xl">
           <header className="mb-6">
             <div className="w-32 h-7 rounded-lg bg-slate-800/70 animate-pulse mb-2" />
             <div className="w-40 h-3 rounded bg-slate-800/50 animate-pulse" />

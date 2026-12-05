@@ -12,7 +12,7 @@ export default async function NowyTrening({
     params.data && /^\d{4}-\d{2}-\d{2}$/.test(params.data) ? params.data : undefined;
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl">
       <header className="mb-8 flex items-center gap-3 animate-fadeIn">
         <Link
           href="/kalendarz"
