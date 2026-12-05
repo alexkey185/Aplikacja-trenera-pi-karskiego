@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation'; // <-- DODANY IMPORT
-import { Users, ChevronDown, Check, Plus } from 'lucide-react';
+import { Users, ChevronDown, Check, Plus, Settings } from 'lucide-react';
 import type { Druzyna } from '@/lib/druzyny-types';
 import { zmienAktywnaDruzyne } from '@/app/(app)/actions';
 
@@ -111,6 +111,24 @@ export function TopBar({
         </div>
         
         <div style={{ borderTop: '1px solid #334155', padding: '8px', backgroundColor: '#1e293b' }}>
+          <Link
+            href="/druzyny"
+            onClick={() => setIsOpen(false)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              width: '100%',
+              padding: '10px',
+              color: '#cbd5e1',
+              fontSize: '13px',
+              fontWeight: 600,
+              borderRadius: '8px',
+              textDecoration: 'none'
+            }}
+          >
+            <Settings size={16} /> Zarządzaj drużynami
+          </Link>
           <Link
             href="/druzyny/nowa"
             onClick={() => setIsOpen(false)}

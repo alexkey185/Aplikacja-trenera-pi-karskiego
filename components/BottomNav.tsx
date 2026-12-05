@@ -90,13 +90,12 @@ export function BottomNav() {
       </aside>
 
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0f172a] border-t border-[#1e293b] pb-[env(safe-area-inset-bottom)]">
-        <ul className="grid grid-cols-6 list-none m-0 p-0">
+        <ul className="grid grid-cols-5 list-none m-0 p-0">
           {[
             ITEMS.dashboard,
             ITEMS.squad,
             ITEMS.calendar,
             ITEMS.stats,
-            ITEMS.teams,
             ITEMS.settings,
           ].map((item) => {
             const Icon = item.icon;
