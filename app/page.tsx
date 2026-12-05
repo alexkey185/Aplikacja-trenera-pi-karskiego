@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Landing } from './Landing';
 
 export const revalidate = 3600;
 
@@ -14,5 +13,11 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <Landing />;
+  return (
+    <iframe
+      title="talent. – aplikacja dla trenerów piłki nożnej"
+      src="/talent-landing-v10-intro.html"
+      className="block h-[100dvh] min-h-screen w-full border-0"
+    />
+  );
 }

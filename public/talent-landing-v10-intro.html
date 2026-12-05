@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base target="_top">
+<title>talent. – aplikacja dla trenerów piłki nożnej</title>
+<meta name="description" content="Kadra, kalendarz i frekwencja w jednym miejscu. Aplikacja dla trenerów piłki młodzieżowej, stworzona przez trenera. Zobacz demo bez logowania.">
+<meta name="theme-color" content="#0A0A0A">
+<meta property="og:title" content="talent. – Każda kropka to zawodnik.">
+<meta property="og:description" content="Kadra, kalendarz, frekwencja i statystyki w jednym miejscu.">
+<meta property="og:image" content="https://www.talentapp.pl/opengraph-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0A0A;--g:#4ade80;--m:#a1a1aa;--l:rgba(255,255,255,.1)}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:#f4f4f5;font:17px/1.6 Inter,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--g);outline-offset:3px;border-radius:8px}
+#cv{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:12px clamp(20px,5vw,72px);background:rgba(10,10,10,.6);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--l)}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.05em}.logo b{color:var(--g)}
+.nv{display:flex;align-items:center;gap:22px;font-size:15px;color:var(--m)}.nv a:hover{color:#fff}
+.btn{display:inline-block;padding:14px 26px;border-radius:999px;font-weight:600;font-size:16px;background:var(--g);color:#052e16;border:1.5px solid var(--g);transition:transform .15s,filter .15s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.btn.o{background:none;color:#f4f4f5;border-color:rgba(255,255,255,.22)}.btn.o:hover{border-color:var(--g)}
+.btn.s{padding:9px 18px;font-size:14px}
+h1,h2{line-height:1.02;letter-spacing:-.05em;font-weight:800}
+h1{font-size:clamp(40px,5.6vw,78px)}
+h2{font-size:clamp(32px,4.4vw,58px);margin-bottom:16px}
+p{color:var(--m);max-width:46ch}
+.fx{position:relative;z-index:1;min-height:100svh;display:flex;align-items:center;padding:90px clamp(20px,5vw,72px) 40px}
+.t{max-width:min(520px,46vw)}
+.lead{font-size:19px;margin:22px 0 28px;color:#d4d4d8}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.hint{font-size:14px;margin-top:20px;color:#71717a}
+.big{font-size:clamp(64px,9vw,120px);font-weight:800;letter-spacing:-.06em;line-height:1;color:var(--g);margin-top:18px}
+@media(max-width:899px){.fx{align-items:flex-end;padding-bottom:30px}.t{max-width:none;background:linear-gradient(to top,var(--bg) 62%,transparent);padding:90px 0 6px;margin:0 -4px}.nv a.h{display:none}}
+.solid{position:relative;z-index:2;background:var(--bg);border-top:1px solid var(--l);padding:96px clamp(20px,5vw,72px)}
+.in{max-width:1080px;margin:auto}
+.facts{display:grid;gap:14px;margin-top:36px}
+@media(min-width:800px){.facts{grid-template-columns:repeat(3,1fr)}}
+.facts div{border:1px solid var(--l);border-radius:24px;padding:26px;background:rgba(255,255,255,.03);transition:border-color .3s,transform .3s}
+.facts div:hover{border-color:rgba(74,222,128,.5);transform:translateY(-3px)}
+.facts b{display:block;font-size:44px;letter-spacing:-.05em;line-height:1.1}.facts p{font-size:15px;margin-top:6px}
+.who{margin-top:44px;font-size:clamp(20px,2.6vw,30px);line-height:1.3;letter-spacing:-.03em;font-weight:600;color:#e4e4e7;max-width:30ch}
+.who small{display:block;margin-top:12px;font-size:15px;font-weight:400;letter-spacing:0;color:var(--m);max-width:60ch}
+details{border-top:1px solid var(--l);padding:18px 0}details:last-of-type{border-bottom:1px solid var(--l)}
+summary{cursor:pointer;font-weight:600;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";color:var(--g);font-size:26px;line-height:1;transition:transform .25s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin-top:10px}
+.end{justify-content:center;text-align:center}
+.end .t{max-width:680px;background:none;padding:0}.end p{margin:0 auto 28px}.end .cta{justify-content:center}
+.end h2{font-size:clamp(40px,7vw,88px)}
+footer{position:relative;z-index:2;background:var(--bg);padding:26px clamp(20px,5vw,72px) 40px;font-size:14px;color:#71717a;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+footer a:hover{color:var(--g)}
+.rail{position:fixed;right:10px;top:70px;bottom:20px;width:2px;background:var(--l);z-index:4;border-radius:2px}
+.rail i{position:absolute;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--g);top:0}
+.fx.rv .t{opacity:.15;transform:translateY(28px);transition:opacity .7s,transform .7s}.fx.rv.on .t{opacity:1;transform:none}
+h1 .ln{display:block;overflow:hidden;padding-bottom:.1em}h1 .ln span{display:inline-block;transform:translateY(108%);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d)*90ms + .25s)}@keyframes up{to{transform:none}}
+.pct{margin-top:16px;font-size:15px;color:#d4d4d8}.pct b{color:var(--g);font-size:24px;letter-spacing:-.03em}
+:root{--y:#fbbf24;--b:#38bdf8;--r:#f87171}
+.fx{pointer-events:none}.fx .t{pointer-events:auto}
+.mk{position:absolute;right:4vw;top:50%;transform:translateY(-52%);display:flex;overflow:hidden;padding:0 .05em .14em;font-weight:800;letter-spacing:-.07em;line-height:.9;font-size:clamp(84px,15.5vw,250px);color:#f4f4f5;user-select:none}
+.mk span{display:inline-block;transform:translateY(108%);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d)*90ms + .5s)}
+.mk .g{color:var(--g);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards,pl 2.6s ease-in-out infinite;animation-delay:calc(var(--d)*90ms + .5s),2s;transform-origin:50% 80%}
+@keyframes pl{50%{transform:scale(1.16)}}
+@media(max-width:899px){.mk{right:auto;left:50%;top:21vh;transform:translate(-50%,-50%);font-size:25vw}}
+.stg{position:fixed;z-index:1;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(26px) scale(.97);transition:opacity .5s,transform .5s}
+.stg.on{opacity:1;transform:none}.stg.on .ph{pointer-events:auto}
+.ph{position:relative;width:300px;height:580px;border:10px solid #1e293b;border-radius:44px;background:#0a0e1a;overflow:hidden;flex:none;box-shadow:0 0 0 2px #334155,0 40px 90px rgba(0,0,0,.6),0 0 120px rgba(74,222,128,.14);transform:scale(var(--sc,1))}
+.ph::before{content:"";position:absolute;top:8px;left:50%;margin-left:-32px;width:64px;height:6px;border-radius:9px;background:#1e293b;z-index:3}
+.ab{position:absolute;top:0;left:0;right:0;height:50px;padding:20px 16px 0;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#94a3b8;z-index:2;background:#0a0e1a}
+.ab .lg{font-weight:800;font-size:17px;letter-spacing:-.05em;color:#f1f5f9}.ab .lg b{color:var(--g)}
+.scr{position:absolute;left:0;right:0;top:50px;bottom:50px;padding:6px 14px;opacity:0;transform:translateX(26px);transition:opacity .4s,transform .4s;pointer-events:none;overflow:hidden}
+.scr.on{opacity:1;transform:none;pointer-events:auto}
+.tb{position:absolute;left:0;right:0;bottom:0;height:50px;display:flex;border-top:1px solid #1e293b;background:#0f172a;z-index:2}
+.tb span{flex:1;display:grid;place-items:center;font-size:11px;color:#64748b;position:relative}.tb span.a{color:var(--g)}.tb span.a::before{content:"";position:absolute;top:-1px;left:25%;right:25%;height:2px;background:var(--g)}
+.srch{background:#1e293b;border-radius:10px;padding:8px 12px;font-size:12px;color:#64748b}
+.lh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#94a3b8;margin:10px 0 4px}.lh b{color:#f1f5f9;font-size:15px}
+.chip{border:1px solid #334155;border-radius:999px;padding:2px 10px;font-size:11px}
+.rw{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #1e293b;opacity:0;transform:translateX(18px);transition:opacity .4s,transform .4s}.rw.in{opacity:1;transform:none}
+.lp{width:18px;color:#64748b;font-size:11px;text-align:right}
+.rw .nm{flex:1;min-width:0;line-height:1.2}.rw b{display:block;font-size:13px;color:#f1f5f9;transition:color .2s}.rw small{font-size:11px;color:#64748b}.rw.low b{color:var(--y)}
+.dts{display:flex;gap:5px}
+.d{width:20px;height:20px;border-radius:50%;border:2px solid var(--r);background:none;padding:0;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}.d[aria-pressed=true]{background:var(--g);border-color:var(--g)}.d:active{transform:scale(.8)}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;color:#64748b}.wd i{font-style:normal}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.c{position:relative;aspect-ratio:1;display:grid;place-items:center;font-size:12px;color:#cbd5e1}.c.o{color:#475569}
+.c i{position:absolute;bottom:3px;width:6px;height:6px;border-radius:50%;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1);transition-delay:calc(var(--i)*40ms)}
+.in .c i{transform:scale(1)}.c i.g{background:var(--g)}.c i.y{background:var(--y)}.c i.b{background:var(--b)}
+.c.t{border:1.5px solid var(--g);border-radius:50%;color:var(--g);font-weight:700}
+.lg2{display:flex;gap:12px;font-size:11px;color:#94a3b8;margin:10px 0}.lg2 span{display:flex;align-items:center;gap:5px}.lg2 i{width:8px;height:8px;border-radius:50%}
+.evc{border-left:4px solid var(--g);background:#1e293b;border-radius:10px;padding:9px 12px}.evc small{display:block;color:#94a3b8;font-size:11px}.evc b{font-size:14px}
+.seg{display:flex;background:#1e293b;border-radius:10px;padding:3px;font-size:11px;color:#94a3b8}.seg span{flex:1;text-align:center;padding:5px 0;border-radius:8px}.seg .a{background:#334155;color:#f1f5f9}
+.av{margin:12px 0 0}.av small{font-size:11px;color:#94a3b8}.av b{display:block;font-size:46px;font-weight:800;letter-spacing:-.05em;line-height:1;color:var(--g)}
+.bars{height:86px;display:flex;gap:8px;align-items:flex-end;border-bottom:1px solid #334155;margin-top:10px}
+.bars i{flex:1;border-radius:5px 5px 0 0;background:var(--g);height:calc(var(--h)*.95px);transform:scaleY(0);transform-origin:bottom;transition:transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i)*90ms)}
+.in .bars i{transform:scaleY(1)}
+.lab{display:flex;gap:8px;font-size:10px;color:#64748b;margin-top:3px}.lab span{flex:1;text-align:center}
+.rk{display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0}.rk b{width:96px;font-weight:600;color:#e2e8f0}.rk .br{flex:1;height:6px;background:#1e293b;border-radius:6px;overflow:hidden}.rk .br u{display:block;height:100%;width:0;background:var(--g);transition:width .9s .5s}.in .rk .br u{width:var(--w)}.rk.w2 b{color:var(--y)}.rk.w2 .br u{background:var(--y)}.rk span{width:30px;text-align:right;color:#94a3b8}
+body.intro{overflow:hidden;height:100svh}
+body.intro .fx .t{opacity:0!important;transform:translateY(28px)!important}
+body.intro h1 .ln span,body.intro .mk span{animation-play-state:paused}
+#intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center}
+#intro .pn{position:absolute;left:0;right:0;height:50.3%;background:#0A0A0A;transition:transform 1s cubic-bezier(.76,0,.24,1) .3s}
+#intro .pn.t{top:0}#intro .pn.b{bottom:0}
+#intro.open .pn.t{transform:translateY(-101%)}#intro.open .pn.b{transform:translateY(101%)}
+#intro .rg{position:absolute;inset:0;margin:auto;width:min(74vmin,640px);height:min(74vmin,640px);border:2px solid #1e293b;border-radius:50%;transform:scale(.4);opacity:0;animation:rg 1.5s .1s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rg{to{transform:none;opacity:1}}
+#intro .ic{position:relative;z-index:2;text-align:center;transition:opacity .3s}
+#intro .iw{display:flex;justify-content:center;font-weight:800;letter-spacing:-.07em;line-height:.9;font-size:clamp(76px,17vw,200px)}
+#intro .iw span{display:inline-block;opacity:0;filter:blur(14px);transform:translateY(14%) scale(.96);animation:em .8s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d)*110ms + .3s)}
+@keyframes em{to{opacity:1;filter:none;transform:none}}
+#intro .iw .g{position:relative;color:var(--g);opacity:1;filter:none;transform:translateY(-75vh);animation:drop .95s linear 1.5s forwards}
+@keyframes drop{0%{transform:translateY(-75vh);animation-timing-function:cubic-bezier(.55,0,1,.45)}55%{transform:none;animation-timing-function:cubic-bezier(0,.55,.45,1)}70%{transform:translateY(-.22em);animation-timing-function:cubic-bezier(.55,0,1,.45)}82%{transform:none;animation-timing-function:ease-out}90%{transform:translateY(-.07em);animation-timing-function:ease-in}100%{transform:none}}
+#intro .iw .g::before,#intro .iw .g::after{content:"";position:absolute;left:50%;bottom:.185em;width:.5em;height:.5em;margin:0 0 -.25em -.25em;border:2px solid var(--g);border-radius:50%;opacity:0;animation:rp 1s ease-out 2.05s}
+#intro .iw .g::before{animation-delay:2.2s}
+@keyframes rp{from{transform:scale(.3);opacity:.8}to{transform:scale(3.6);opacity:0}}
+#intro .ln0{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:var(--g);transform:scaleX(0);z-index:3}
+#intro.open .ic,#intro.open #skip{opacity:0}
+#intro.open .ln0{transform:scaleX(1);opacity:0;transition:transform .35s,opacity .4s .8s}
+#skip{position:absolute;right:clamp(20px,5vw,72px);bottom:28px;z-index:4;background:none;border:1px solid #334155;color:var(--m);border-radius:999px;padding:8px 18px;font:inherit;font-size:14px;cursor:pointer;transition:opacity .3s,border-color .2s}#skip:hover{border-color:var(--g);color:#fff}
+@media(prefers-reduced-motion:reduce){#intro{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fx.rv .t{opacity:1;transform:none;transition:none}h1 .ln span,.mk span{transform:none;animation:none}.stg,.rw,.scr,.c i,.bars i,.rk .br u{transition:none}.c i{transform:scale(1)}.bars i{transform:none}.rw{opacity:1;transform:none}.rk .br u{width:var(--w)}}
+</style>
+<noscript><style>#intro{display:none!important}body.intro .fx .t{opacity:1!important;transform:none!important}</style></noscript>
+</head>
+<body class="intro">
+<div id="intro" role="dialog" aria-label="Wprowadzenie">
+  <i class="pn t"></i><i class="pn b"></i><i class="rg"></i><i class="ln0"></i>
+  <div class="ic"><div class="iw" aria-label="talent."><span style="--d:0">t</span><span style="--d:1">a</span><span style="--d:2">l</span><span style="--d:3">e</span><span style="--d:4">n</span><span style="--d:5">t</span><span class="g" style="--d:6">.</span></div></div>
+  <button id="skip" type="button">Pomiń</button>
+</div>
+<canvas id="cv" aria-hidden="true"></canvas>
+<div class="rail" aria-hidden="true"><i id="rd"></i></div>
+
+<header>
+  <a class="logo" href="/" aria-label="talent. – strona główna">talent<b>.</b></a>
+  <nav class="nv" aria-label="Główna nawigacja"><a class="h" href="#faq" target="_self">Pytania</a><a class="h" href="/demo">Demo</a><a class="btn s" href="/auth/sign-up">Dołącz do testów</a></nav>
+</header>
+
+<div class="stg" id="stg" role="group" aria-label="Podgląd aplikacji talent., dane fikcyjne">
+  <div class="ph">
+    <div class="ab"><span class="lg">talent<b>.</b></span><small id="ttl">Kadra</small></div>
+    <div class="scr" id="s0"><div class="srch">Szukaj zawodnika</div><div class="lh"><span>Kadra, 7 zawodników</span><span class="chip">Import</span></div><div id="rl"></div></div>
+    <div class="scr" id="s1"><div class="lh" style="margin-top:4px"><b>Grudzień 2026</b><span>dziś: czwartek 3</span></div><div class="wd"><i>P</i><i>W</i><i>Ś</i><i>C</i><i>P</i><i>S</i><i>N</i></div><div class="cg" id="cg"></div><div class="lg2"><span><i style="background:var(--g)"></i>Trening</span><span><i style="background:var(--y)"></i>Mecz</span><span><i style="background:var(--b)"></i>Turniej</span></div><div class="evc"><small>Dzisiaj, 17:30</small><b>Trening Skrzatów</b></div></div>
+    <div class="scr" id="s2"><div class="seg"><span>30 dni</span><span class="a">3 mies.</span><span>Sezon</span><span>Całość</span></div><div class="av"><small>Średnia frekwencja</small><b id="avg">0%</b></div><div class="bars" id="bars"></div><div class="lab" id="lab"></div><div class="lh" style="margin-top:12px"><span>Ranking i lista do poprawy</span></div>
+      <div class="rk" style="--w:96%"><b>Czarek Cichy</b><div class="br"><u></u></div><span>96%</span></div><div class="rk" style="--w:88%"><b>Filip Fijał</b><div class="br"><u></u></div><span>88%</span></div><div class="rk w2" style="--w:42%"><b>Dawid Dąbrowski</b><div class="br"><u></u></div><span>42%</span></div></div>
+    <div class="tb"><span>Dzisiaj</span><span>Kadra</span><span>Kalendarz</span><span>Statystyki</span></div>
+  </div>
+</div>
+
+<main>
+  <section class="fx" data-shape="mark" aria-labelledby="h1">
+    <div class="mk" aria-hidden="true"><span style="--d:0">t</span><span style="--d:1">a</span><span style="--d:2">l</span><span style="--d:3">e</span><span style="--d:4">n</span><span style="--d:5">t</span><span class="g" style="--d:6">.</span></div>
+    <div class="t">
+      <h1 id="h1"><span class="ln"><span style="--d:0">Prowadź</span> <span style="--d:1">drużynę,</span></span><span class="ln"><span style="--d:2">nie</span> <span style="--d:3">papiery.</span></span></h1>
+      <p class="lead">talent. to aplikacja dla trenerów piłki młodzieżowej. Kadra, kalendarz i frekwencja w jednym miejscu, a statystyki liczą się same.</p>
+      <div class="cta"><a class="btn" href="/auth/sign-up">Dołącz do testów</a><a class="btn o" href="/demo">Zobacz demo bez logowania</a></div>
+      <p class="hint">Za darmo na czas testów. Przesuń kursor po kropkach albo kliknij, żeby je rozsypać.</p>
+    </div>
+  </section>
+
+  <section class="fx" data-shape="roster" aria-labelledby="h2a">
+    <div class="t"><h2 id="h2a">Każdy zawodnik w jednym miejscu.</h2>
+      <p>Rocznik, pozycja, numer i kropki frekwencji z ostatnich treningów. Zielona to obecność, czerwona to nieobecność, a żółte nazwisko oznacza frekwencję poniżej 70%. Całą listę wczytasz z pliku.</p><p class="pct">Frekwencja drużyny: <b id="rp">0%</b>. Kliknij kropkę w telefonie, żeby zmienić obecność.</p></div>
+  </section>
+
+  <section class="fx" data-shape="cal" aria-labelledby="h2b">
+    <div class="t"><h2 id="h2b">Cały tydzień na jednym ekranie.</h2>
+      <p>Treningi na zielono, sparingi na żółto, turnieje na niebiesko. Wydarzenia cykliczne edytujesz raz, a kalendarz wyeksportujesz do PDF, kiedy potrzebujesz kartki.</p></div>
+  </section>
+
+  <section class="fx" data-shape="stats" aria-labelledby="h2c">
+    <div class="t"><h2 id="h2c">Frekwencja liczy się sama.</h2>
+      <p>Trend miesiąc po miesiącu, ranking obecności i lista zawodników, którzy przestali przychodzić. Koniec z liczeniem na palcach na koniec sezonu.</p>
+      </div>
+  </section>
+
+  <section class="fx" data-shape="pitch" aria-labelledby="h2p">
+    <div class="t"><h2 id="h2p">Zbudowana na boisku.</h2>
+      <p>Jestem Adam, trener pracujący z najmłodszymi. Przez lata kadra, obecności i plany treningów żyły u mnie w kilku miejscach naraz, więc zbudowałem aplikację, która trzyma to razem. Każda funkcja wynika z potrzeby na boisku.</p>
+      <div class="cta" style="margin-top:24px"><button class="btn o" id="fm" type="button">Ustawienie: 4-3-3</button></div>
+      <p class="hint">Tablica obok to tylko zabawa na tej stronie, nie funkcja aplikacji.</p></div>
+  </section>
+
+  <section class="solid" aria-labelledby="h2d">
+    <div class="in">
+      <h2 id="h2d">Z myślą o danych dzieci.</h2>
+      <div class="facts">
+        <div><b>100<small style="font-size:20px;color:#71717a">/100</small></b><p>wynik PageSpeed Insights na komputerze, na telefonie 96. Otwiera się od razu przy boisku.</p></div>
+        <div><b>5 danych</b><p>o zawodniku: imię i nazwisko, rocznik, pozycja, numer i obecność. Nic więcej.</p></div>
+        <div><b>1 trener</b><p>widzi daną drużynę. Rodzice nie mają jeszcze dostępu, więc kadra nie wychodzi poza Ciebie.</p></div>
+      </div>
+      <p class="who">„Szukam trenerów do testów.”<small>Adam, twórca talent. W zamian za darmowy dostęp proszę o szczerą opinię. <a href="/prywatnosc" style="color:var(--g);text-decoration:underline">Polityka prywatności</a></small></p>
+    </div>
+  </section>
+
+  <section class="solid" id="faq" aria-labelledby="h2e" style="padding-top:0;border:0">
+    <div class="in" style="max-width:760px">
+      <h2 id="h2e">Najczęstsze pytania</h2>
+      <details><summary>Ile to kosztuje?</summary><p>Na czas testów aplikacja jest darmowa. W zamian proszę o szczerą opinię, co poprawić.</p></details>
+      <details><summary>Na jakich urządzeniach działa talent.?</summary><p>Na telefonie i komputerze, w przeglądarce. Możesz dodać ją do ekranu głównego telefonu, bez sklepu z aplikacjami.</p></details>
+      <details><summary>Czy rodzice mają dostęp do aplikacji?</summary><p>Na razie aplikacja jest przeznaczona dla trenera. Dostęp dla rodziców planuję w kolejnych wersjach.</p></details>
+      <details><summary>Jakie dane zawodników są w aplikacji?</summary><p>Imię i nazwisko, rocznik, pozycja, numer i obecność na treningach. Szczegóły opisuje polityka prywatności.</p></details>
+    </div>
+  </section>
+
+  <section class="fx end" data-shape="ring" aria-labelledby="h2f">
+    <div class="t"><h2 id="h2f">Twoja drużyna, Twoje zasady.</h2>
+      <p>Sprawdź demo w minutę albo dołącz do testów i poprowadź kolejny trening bez kartki.</p>
+      <div class="cta"><a class="btn" href="/auth/sign-up">Dołącz do testów</a><a class="btn o" href="/demo">Zobacz demo</a></div></div>
+  </section>
+</main>
+
+<footer><span><b style="color:#f4f4f5">talent<span style="color:var(--g)">.</span></b> &nbsp;© 2026</span><span><a href="/prywatnosc">Polityka prywatności</a> &nbsp; <a href="/regulamin">Regulamin</a> &nbsp; <a href="mailto:kontakt@talentapp.pl">kontakt@talentapp.pl</a></span></footer>
+
+<script>
+const cv=document.getElementById("cv"),cx=cv.getContext("2d"),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const C={g:[74,222,128],r:[248,113,113],s:[82,96,118],w:[226,232,240],y:[251,191,36],b:[56,189,248]};
+let W,H,box,S={},cur="mark",pts=[],mx=-999,my=-999,N;
+const rnd=Math.random,att=[[1,1,0,1],[1,0,0,1],[1,1,1,1],[0,0,1,0],[1,1,0,1],[1,1,1,0],[1,0,1,1]],H8=[62,70,66,78,85,81];
+const part=[];let F=0;const FN=["4-3-3","4-4-2","3-5-2"],FM=[[[.06,.5],[.24,.15],[.24,.38],[.24,.62],[.24,.85],[.5,.25],[.5,.5],[.5,.75],[.76,.2],[.76,.5],[.76,.8]],[[.06,.5],[.24,.15],[.24,.38],[.24,.62],[.24,.85],[.52,.12],[.52,.37],[.52,.63],[.52,.88],[.78,.35],[.78,.65]],[[.06,.5],[.24,.25],[.24,.5],[.24,.75],[.5,.1],[.5,.3],[.5,.5],[.5,.7],[.5,.9],[.78,.35],[.78,.65]]];
+const low=q=>att[q].reduce((a,b)=>a+b,0)<=2,pc=()=>{const d=[...document.querySelectorAll('.d')];return d.length?Math.round(d.filter(b=>b.getAttribute('aria-pressed')==='true').length/d.length*100):0};
+function rpu(){const e=document.getElementById("rp");if(e)e.textContent=pc()+"%"}
+function tog(m){att[m[0]][m[1]]^=1;pts.forEach((q,i)=>{if(q.m)q.c=att[q.m[0]][q.m[1]]?C.g:C.r;else if(q.n!==undefined)q.c=low(q.n)?C.y:C.s;if(part[i]){part[i].tc=q.c;if(q.m&&q.m[0]===m[0]&&q.m[1]===m[1])part[i].r+=8}});rpu()}
+function pp(a,b){return box.w>=box.h?{x:box.x+a*box.w,y:box.y+b*box.h}:{x:box.x+b*box.w,y:box.y+a*box.h}}
+function pitch(){const s=[],u=Math.min(box.w,box.h);
+  FM[F].forEach(q=>s.push({...pp(q[0],q[1]),r:u*.03,c:C.g}));
+  s.push({...pp(.64,.5),r:u*.016,c:C.w});
+  const L=(a1,b1,a2,b2,n)=>{for(let i=0;i<=n;i++){const t=i/n;s.push({...pp(a1+(a2-a1)*t,b1+(b2-b1)*t),r:u*.009,c:C.s})}};
+  L(0,0,1,0,16);L(1,0,1,1,10);L(1,1,0,1,16);L(0,1,0,0,10);L(.5,0,.5,1,10);
+  const o=pp(.5,.5);for(let i=0;i<24;i++){const a=i/24*Math.PI*2;s.push({x:o.x+Math.cos(a)*u*.13,y:o.y+Math.sin(a)*u*.13,r:u*.009,c:C.s})}
+  [0,1].forEach(e=>{const a0=e,a1=e?.84:.16;L(a0,.25,a1,.25,3);L(a1,.25,a1,.75,5);L(a1,.75,a0,.75,3)});
+  return s}
+function mk(){N=innerWidth<900?190:270;part.length=0;for(let i=0;i<N;i++)part.push({x:rnd()*innerWidth,y:rnd()*innerHeight,vx:0,vy:0,r:2,c:[82,96,118],a:.3,k:.035+rnd()*.045,hx:0,hy:0})}
+function build(){
+  W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+  box=W>=900?{x:W*.5,y:H*.16,w:W*.44,h:H*.68}:{x:W*.07,y:H*.11,w:W*.86,h:H*.42};
+  Object.assign(stg.style,{left:box.x+"px",top:box.y+"px",width:box.w+"px",height:box.h+"px"});stg.style.setProperty("--sc",Math.min(1,box.h/600,box.w/320));
+  const X=u=>box.x+u*box.w,Y=v=>box.y+v*box.h,s=[];
+  const hc={x:box.x+box.w/2,y:box.y+box.h/2},HR=Math.min(box.h*.56,box.w*.7),hh=[];for(let i=0;i<64;i++){const a=i/64*Math.PI*2;hh.push({x:hc.x+Math.cos(a)*HR,y:hc.y+Math.sin(a)*HR,r:i%8===0?4.6:2.4,c:i%8===0?C.g:C.s})}
+  S.roster=S.cal=S.stats=hh;
+  /* ring */
+  const R=Math.min(W,H)*.44,g=[];for(let i=0;i<84;i++){const a=i/84*Math.PI*2;g.push({x:W/2+Math.cos(a)*R*1.25,y:H/2+Math.sin(a)*R,r:i%7===0?5:2.6,c:i%7===0?C.g:C.s})}
+  S.ring=g;S.pitch=pitch();
+  S.mark=[];
+  amb();set(cur,true);rpu()}
+function amb(){part.forEach(p=>{p.hx=rnd()*W;p.hy=rnd()*H})}
+function set(n,snap){cur=n;pts=S[n]||[];part.forEach((p,i)=>{const t=pts[i];if(t){p.tx=t.x;p.ty=t.y;p.tr=t.r;p.tc=t.c;p.ta=1;p.on=1}else{p.tx=p.hx;p.ty=p.hy;p.tr=1.4+(i%3)*.7;p.tc=C.s;p.ta=.28;p.on=0}
+  if(calm){p.x=p.tx;p.y=p.ty;p.r=p.tr;p.c=[...p.tc];p.a=p.ta}})}
+let t0=0;
+function frame(t){
+  cx.clearRect(0,0,W,H);
+  for(const p of part){
+    const w=p.on?1.2:10,tx=p.tx+Math.sin(t*.0007+p.k*90)*w,ty=p.ty+Math.cos(t*.0006+p.k*70)*w;
+    if(!calm){p.vx=(p.vx+(tx-p.x)*p.k)*.82;p.vy=(p.vy+(ty-p.y)*p.k)*.82;
+      const dx=p.x-mx,dy=p.y-my,d=Math.hypot(dx,dy);if(d<130&&d>.1){const f=Math.pow(1-d/130,2)*7;p.vx+=dx/d*f;p.vy+=dy/d*f}
+      p.x+=p.vx;p.y+=p.vy;p.r+=(p.tr-p.r)*.1;p.a+=(p.ta-p.a)*.08;for(let i=0;i<3;i++)p.c[i]+=(p.tc[i]-p.c[i])*.1}
+    const col="rgb("+(p.c[0]|0)+","+(p.c[1]|0)+","+(p.c[2]|0)+")";
+    if(p.c[1]>200&&p.c[0]<120&&p.a>.5){cx.globalAlpha=.13;cx.fillStyle=col;cx.beginPath();cx.arc(p.x,p.y,p.r*2.2,0,7);cx.fill()}
+    cx.globalAlpha=p.a;cx.fillStyle=col;cx.beginPath();cx.arc(p.x,p.y,Math.max(p.r,.5),0,7);cx.fill()}
+  cx.lineWidth=1;cx.strokeStyle="#4ade80";
+  for(let i=0;i<N;i++){const p=part[i];if(Math.abs(p.vx)+Math.abs(p.vy)<1.4)continue;
+    for(let j=i+1;j<N;j++){const q=part[j],dx=p.x-q.x;if(dx>75||dx<-75)continue;const dy=p.y-q.y,d=dx*dx+dy*dy;if(d<5600){cx.globalAlpha=(1-d/5600)*.35*Math.min(p.a,q.a);cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y);cx.stroke()}}}
+  if(mx>0&&!calm){const g=cx.createRadialGradient(mx,my,0,mx,my,160);g.addColorStop(0,"rgba(74,222,128,.14)");g.addColorStop(1,"rgba(74,222,128,0)");cx.globalAlpha=1;cx.fillStyle=g;cx.fillRect(mx-160,my-160,320,320)}
+  requestAnimationFrame(frame)}
+/* input */
+addEventListener("pointermove",e=>{mx=e.clientX;my=e.clientY});
+addEventListener("pointerleave",()=>{mx=my=-999});
+addEventListener("touchmove",e=>{mx=e.touches[0].clientX;my=e.touches[0].clientY},{passive:true});
+addEventListener("touchend",()=>{mx=my=-999});
+addEventListener("pointerdown",e=>{if(e.target.closest("a,button,summary,details"))return;if(cur==="roster"){let bi=-1,bd=28;pts.forEach((q,i)=>{if(q.m){const d=Math.hypot(q.x-e.clientX,q.y-e.clientY);if(d<bd){bd=d;bi=i}}});if(bi>=0){tog(pts[bi].m);return}}part.forEach(p=>{const dx=p.x-e.clientX,dy=p.y-e.clientY,d=Math.hypot(dx,dy)||1;if(d<320){const f=(1-d/320)*26;p.vx+=dx/d*f;p.vy+=dy/d*f}})});
+/* scroll */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const n=e.target.dataset.shape;document.querySelectorAll(".fx").forEach(x=>x.classList.toggle("on",x===e.target));if(n!==cur)set(n);app(n)}}),{rootMargin:"-50% 0px -50% 0px"});
+document.querySelectorAll("[data-shape]").forEach(s=>{s.classList.add("rv");io.observe(s)});
+const fm=document.getElementById("fm");fm.onclick=()=>{F=(F+1)%3;S.pitch=pitch();set("pitch");fm.textContent="Ustawienie: "+FN[F]};
+let ls=0;addEventListener("scroll",()=>{const d=document.documentElement,dv=scrollY-ls;ls=scrollY;if(!calm)part.forEach(p=>{p.vy-=Math.max(-40,Math.min(40,dv))*.06*(.4+p.k*8)});document.getElementById("rd").style.top=(scrollY/(d.scrollHeight-innerHeight))*(innerHeight-100)+"px"},{passive:true});
+let cr,cd=0;function count(){if(cd||calm)return;cd=1;const b=document.getElementById("big"),a=performance.now();(function f(t){const k=Math.min((t-a)/1200,1);b.textContent=Math.round(81*(1-Math.pow(1-k,3)))+"%";if(k<1)cr=requestAnimationFrame(f)})(a)}
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(build,200)});
+/* app phone */
+const $=id=>document.getElementById(id),stg=$("stg");
+const PL=[["Antoni Adamski","2018, pomocnik"],["Bruno Bielski","2020, napastnik"],["Czarek Cichy","2020, pomocnik"],["Dawid Dąbrowski","2021, bramkarz"],["Filip Fijał","2020, napastnik"],["Gabriel Górecki","2019, obrońca"],["Hubert Hajduk","2020, pomocnik"]];
+$("rl").innerHTML=PL.map((p,i)=>'<div class="rw"><span class="lp">'+(i+1)+'</span><div class="nm"><b>'+p[0]+'</b><small>'+p[1]+'</small></div><div class="dts">'+att[i].map((v,j)=>'<button type="button" class="d" data-i="'+i+'" data-j="'+j+'" aria-pressed="false" aria-label="'+p[0]+', trening '+(j+1)+': nieobecny"></button>').join("")+'</div></div>').join("");
+const rows=[...document.querySelectorAll(".rw")],ds=[...document.querySelectorAll(".d")];let tm=[];
+function sd(b,on){b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("aria-label",PL[b.dataset.i][0]+", trening "+(+b.dataset.j+1)+": "+(on?"obecny":"nieobecny"))}
+function lw(){rows.forEach((r,i)=>r.classList.toggle("low",low(i)))}
+function rAnim(){tm.forEach(clearTimeout);tm=[];rows.forEach(r=>r.classList.remove("in"));ds.forEach(b=>sd(b,0));rpu();
+  const T=(f,ms)=>calm?f():tm.push(setTimeout(f,ms));
+  rows.forEach((r,i)=>T(()=>r.classList.add("in"),120+i*70));
+  ds.forEach(b=>T(()=>{sd(b,att[b.dataset.i][b.dataset.j]);lw();rpu()},500+(+b.dataset.i*4+ +b.dataset.j)*45))}
+$("rl").addEventListener("click",e=>{const b=e.target.closest(".d");if(!b)return;const a=att[b.dataset.i];a[b.dataset.j]^=1;sd(b,a[b.dataset.j]);lw();rpu()});
+let ch="";for(let k=0;k<35;k++){const d=k-0;let n=k===0?30:k<=31?k:k-31,o=k===0||k>31,e="";
+  if(!o){const w=n%7;if((w===1||w===3)&&n<=23)e="g";else if(w===5&&n%7===5&&[5,12,19].includes(n))e="y";else if(n===20)e="b"}
+  ch+='<span class="c'+(o?" o":"")+(n===3&&!o?" t":"")+'" style="--i:'+k+'">'+n+(e?'<i class="'+e+'" style="--i:'+k+'"></i>':"")+"</span>"}
+$("cg").innerHTML=ch;
+function cAnim(){const e=$("s1");e.classList.remove("in");setTimeout(()=>e.classList.add("in"),60)}
+const MB=[["cze",62],["lip",70],["sie",66],["wrz",78],["paź",85],["lis",81]];
+$("bars").innerHTML=MB.map((m,i)=>'<i style="--h:'+m[1]+';--i:'+i+'"></i>').join("");$("lab").innerHTML=MB.map(m=>"<span>"+m[0]+"</span>").join("");
+function sAnim(){const e=$("s2");e.classList.remove("in");$("avg").textContent="0%";setTimeout(()=>e.classList.add("in"),60);
+  if(calm){$("avg").textContent="81%";return}const a=performance.now();(function f(t){const k=Math.min((t-a)/1200,1);$("avg").textContent=Math.round(81*(1-Math.pow(1-k,3)))+"%";if(k<1)requestAnimationFrame(f)})(a)}
+const MP={roster:0,cal:1,stats:2},TT=["Kadra","Kalendarz","Statystyki"],tabs=[...document.querySelectorAll(".tb span")];
+function app(n){const k=MP[n];stg.classList.toggle("on",k!==undefined);if(k===undefined)return;
+  [0,1,2].forEach(i=>$("s"+i).classList.toggle("on",i===k));tabs.forEach((t,i)=>t.classList.toggle("a",i===k+1));$("ttl").textContent=TT[k];[rAnim,cAnim,sAnim][k]()}
+/* intro */
+const ONCE=false;let go;const ready=new Promise(x=>go=x);
+(function(){const el=$("intro"),B=document.body;
+  function end(){el.remove();B.classList.remove("intro");go()}
+  if(calm||(ONCE&&sessionStorage.getItem("ti"))){end();return}
+  try{sessionStorage.setItem("ti","1")}catch(e){}
+  let tt=[],done=0;
+  const T=(f,ms)=>tt.push(setTimeout(f,ms));
+  function open(){if(done)return;done=1;tt.forEach(clearTimeout);el.classList.add("open");B.classList.remove("intro");go();setTimeout(()=>el.remove(),1600)}
+  T(open,2900);
+  $("skip").onclick=open;
+})();
+mk();
+(document.fonts?document.fonts.load("800 100px Inter").catch(()=>{}):Promise.resolve()).then(()=>{build();part.forEach(p=>{p.x=W/2;p.y=H/2});ready.then(()=>requestAnimationFrame(frame))});
+</script>
+</body>
+</html>
