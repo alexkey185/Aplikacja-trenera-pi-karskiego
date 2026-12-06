@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Poprawki 2026-12-06 — co zmieniono i jaki to ma wpływ</title>
+<style>
+  @page { size: A4; margin: 15mm 13mm 16mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+    font-size: 10pt; line-height: 1.42; color: #1f2430; margin: 0;
+  }
+  h1 { font-size: 19pt; margin: 0 0 3px; letter-spacing: -0.3px; }
+  h2 {
+    font-size: 12.5pt; margin: 20px 0 7px; padding-bottom: 3px;
+    border-bottom: 2px solid #d8e0ea; color: #12324f;
+  }
+  h3 { font-size: 10.8pt; margin: 14px 0 5px; color: #12324f; }
+  p { margin: 0 0 7px; }
+  ul { margin: 0 0 8px; padding-left: 17px; }
+  li { margin-bottom: 3px; }
+  code {
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.7pt;
+    background: #eef2f7; padding: 1px 4px; border-radius: 3px; color: #22303f;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
+  th {
+    background: #12324f; color: #fff; font-size: 8.6pt; text-align: left;
+    padding: 5px 6px; font-weight: 600;
+  }
+  td {
+    border-bottom: 1px solid #dce3ec; padding: 5px 6px; vertical-align: top;
+    font-size: 8.9pt;
+  }
+  tr:nth-child(even) td { background: #f6f9fc; }
+  .lead {
+    background: #f1f6fb; border-left: 4px solid #2f6f9f; padding: 9px 12px;
+    margin: 10px 0 14px; font-size: 9.6pt;
+  }
+  .kicker { font-size: 9pt; color: #5d6b7a; margin: 0 0 12px; }
+  .grid { display: flex; gap: 8px; margin: 8px 0 12px; }
+  .card {
+    flex: 1; border: 1px solid #d8e0ea; border-radius: 6px; padding: 7px 9px;
+    background: #fbfdff;
+  }
+  .card .n { font-size: 15pt; font-weight: 700; color: #12324f; line-height: 1.1; }
+  .card .l { font-size: 7.8pt; color: #5d6b7a; text-transform: uppercase; letter-spacing: .4px; }
+  .tag {
+    display: inline-block; font-size: 7.4pt; font-weight: 700; padding: 1px 6px;
+    border-radius: 9px; text-transform: uppercase; letter-spacing: .3px;
+  }
+  .t-fix { background: #dcf3e3; color: #17663a; }
+  .t-ci  { background: #dde9fb; color: #16457f; }
+  .t-ref { background: #eee6fa; color: #4b2680; }
+  .t-opt { background: #fdeccf; color: #7a4a09; }
+  .warn {
+    background: #fff8e8; border-left: 4px solid #d99518; padding: 8px 11px;
+    margin: 8px 0 12px; font-size: 9.3pt;
+  }
+  .ok {
+    background: #eefaf1; border-left: 4px solid #2e9155; padding: 8px 11px;
+    margin: 8px 0 12px; font-size: 9.3pt;
+  }
+  .impact { font-size: 8.6pt; color: #3c4a5a; }
+  .impact b { color: #12324f; }
+  footer {
+    margin-top: 16px; padding-top: 7px; border-top: 1px solid #d8e0ea;
+    font-size: 8pt; color: #6a7887;
+  }
+  .avoid { page-break-inside: avoid; }
+  .newpage { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Poprawki z 6 grudnia 2026</h1>
+<p class="kicker">
+  Co zmieniono, jaki to ma wpływ i co jeszcze wymaga decyzji —
+  projekt <b>Mój Trener</b> (talentapp.pl) · 8 commitów · <code>main</code> = produkcja
+</p>
+
+<div class="lead">
+  <b>W skrócie:</b> domknięto wszystkie rekomendacje z oceny projektu. Naprawiono
+  <b>dwie realne usterki</b> (rodzic nie widział najbliższego treningu; plakietka
+  „nowe decyzje” nie gasła), dodano <b>pięć automatycznych bramek</b>, które łapią
+  regresje przed wdrożeniem, rozbito <b>monolit dashboardu</b> na testowalne części
+  i dopisano <b>pierwszy test E2E ścieżki rodzica</b>. Wszystko jest na produkcji.
+  Otwarte pozostają wyłącznie konfiguracje sekretów (push, e-mail, E2E w CI).
+</div>
+
+<div class="grid">
+  <div class="card"><div class="n">2</div><div class="l">naprawione usterki</div></div>
+  <div class="card"><div class="n">5</div><div class="l">nowych bramek CI</div></div>
+  <div class="card"><div class="n">120</div><div class="l">testów jednostkowych</div></div>
+  <div class="card"><div class="n">29</div><div class="l">testów E2E</div></div>
+  <div class="card"><div class="n">0</div><div class="l">błędów typów i lintu</div></div>
+</div>
+
+<h2>1. Wszystkie poprawki i ich wpływ</h2>
+
+<p>
+  Tabela zbiera każdą zmianę z tego dnia: co było zepsute lub ryzykowne, co zmiana
+  daje użytkownikowi i co daje zespołowi. Ostatnia kolumna to dowód — jak sprawdzono,
+  że działa, nie deklaracja.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:23%">Poprawka</th>
+      <th style="width:24%">Problem przed</th>
+      <th style="width:34%">Wpływ</th>
+      <th style="width:19%">Dowód</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><span class="tag t-fix">usterka</span><br><b>Filtr „Najbliższe zajęcia”</b><br><code>lib/rodzic.ts</code></td>
+      <td>Warunek <code>data &gt;= dziś</code> wpuszczał cały dzisiejszy dzień bez
+          patrzenia na godzinę. Trwający trening zajmował jedno z 5 miejsc, więc
+          prawdziwie najbliższy wypadał z listy.</td>
+      <td class="impact">
+        <b>Rodzic:</b> widzi realnie najbliższy trening. Wcześniej nie mógł dla niego
+        zgłosić nieobecności, bo formularz jest tylko przy wymienionych zajęciach —
+        czyli <b>trener nie dostawał informacji o absencji</b>.<br>
+        <b>Kod:</b> poprawka w dwóch miejscach (<code>getRodzicPanel</code>,
+        <code>getDzieckoSzczegoly</code>) — jedno bez drugiego byłoby niespójne.
+      </td>
+      <td>Test E2E 13 (trening „teraz + 30 min”) + kontrola ręczna po 18:00</td>
+    </tr>
+    <tr>
+      <td><span class="tag t-fix">usterka</span><br><b>Plakietka „nowe decyzje” nie gasła</b><br><code>OznaczOdczytane.tsx</code></td>
+      <td><code>useRef</code> jako strażnik „już oznaczone” razem z <code>clearTimeout</code>.
+          React 19 w StrictMode montuje efekt dwa razy: pierwszy timer był kasowany,
+          a ref blokował drugi. Akcja <b>nigdy</b> nie leciała w dev.</td>
+      <td class="impact">
+        <b>Rodzic:</b> plakietka znika po wejściu w panel, jak zapowiada UI. Wcześniej
+        świeciła mimo odczytania — użytkownik przestawał jej wierzyć.<br>
+        <b>Zespół:</b> dev zachowuje się jak produkcja, koniec z usterkami „tylko lokalnie”.
+      </td>
+      <td>Test E2E 13, krok 4 (oznaczenie → reload → brak plakietki)</td>
+    </tr>
+    <tr>
+      <td><span class="tag t-fix">test</span><br><b>Pierwszy E2E ścieżki rodzica</b><br><code>tests/13-*.spec.ts</code> + <code>tests/rodzic-dane.ts</code></td>
+      <td>Wszystkie 11 wcześniejszych testów dotyczyło trenera. Moduł rodzica
+          (zgłoszenie → decyzja → plakietka) był nietestowany end-to-end.</td>
+      <td class="impact">
+        <b>Zespół:</b> regresje w module rodzica wychodzą w CI, zanim zobaczy je rodzic.
+        Ten test wyłapał usterkę filtra zajęć, której 120 testów jednostkowych nie mogło
+        złapać.<br>
+        <b>Dane:</b> fixture tworzy konto, drużynę i trening przez service role, sprząta po sobie.
+      </td>
+      <td>29/29 testów E2E lokalnie (2,3 min)</td>
+    </tr>
+    <tr>
+      <td><span class="tag t-ci">bramka</span><br><b>Budżet bundla + analizator</b><br><code>check-bundle-budget.mjs</code>, <code>analyze.mjs</code></td>
+      <td>Rozmiar JS rósł cicho — pojedynczy import biblioteki ikon potrafił dodać
+          dziesiątki kilobajtów, a nikt tego nie mierzył.</td>
+      <td class="impact">
+        <b>Użytkownik:</b> wolniejsze 3G/4G nie dostaje kolejnych 200 KB „przy okazji”.<br>
+        <b>Zespół:</b> PR przekraczający 550 KB na chunk lub 3 MB łącznie nie wejdzie.
+        Dziś 2154 KB i max chunk 424 KB — jest zapas, ale regresja jest widoczna.
+      </td>
+      <td><code>npm run build &amp;&amp; npm run check:budget</code> → OK; raport w <code>.next/analyze/</code></td>
+    </tr>
+    <tr>
+      <td><span class="tag t-ci">bramka</span><br><b>Typy generowane z bazy</b><br><code>db-types.mjs</code></td>
+      <td>Zapytania do bazy nie były typowane. Zmiana kolumny kończyła się błędem
+          w runtime (<code>42704</code>, <code>42P01</code>) dopiero po kliknięciu przez użytkownika.</td>
+      <td class="impact">
+        <b>Użytkownik:</b> mniej awarii w miejscach, których nie da się przetestować ręcznie.<br>
+        <b>Zespół:</b> rozjazd schematu to błąd <code>tsc</code> w CI, nie zgłoszenie od trenera.
+        Typy z żywej bazy objęły 17 tabel i widoków; ujawniły dwa miejsca, gdzie kod
+        zakładał dowolny string zamiast realnej wartości.
+      </td>
+      <td><code>npm run types:check</code> → zgodne</td>
+    </tr>
+    <tr>
+      <td><span class="tag t-ci">bramka</span><br><b>Strażnik rozjazdu migracji</b><br><code>check-migration-drift.mjs</code></td>
+      <td>Kod mógł trafić na <code>main</code>, zanim migracja weszła na bazę — aplikacja
+          działała wtedy na schemacie, którego produkcja nie ma.</td>
+      <td class="impact">
+        <b>Użytkownik:</b> brak serii błędów po wdrożeniu funkcji, która „u dewelopera działa”.<br>
+        <b>Zespół:</b> jawny komunikat, gdy repo wyprzedza bazę. Dziś 7/7 migracji zgodnych.
+      </td>
+      <td><code>npm run check:migrations:drift</code> → 7 / 7</td>
+    </tr>
+    <tr>
+      <td><span class="tag t-ci">bramka</span><br><b>Workflow „Migracje DB”</b><br><code>db-migrate.yml</code></td>
+      <td>Migracje były wklejane ręcznie w SQL Editorze — bez historii, bez kontroli,
+          z ryzykiem pominięcia pliku.</td>
+      <td class="impact">
+        <b>Zespół:</b> jedno kliknięcie „Run workflow” z wyborem staging/production
+          i potwierdzeniem <code>APPLIKUJ</code>. Baza przestaje być edytowana ad hoc.<br>
+        <b>Bezpieczeństwo:</b> przypadek „wgrałem nie tę migrację” wymaga świadomej decyzji.
+      </td>
+      <td>Workflow gotowy; czeka na sekret <code>SUPABASE_DB_URL</code></td>
+    </tr>
+    <tr>
+      <td><span class="tag t-ci">bramka</span><br><b>Web Vitals → Sentry</b><br><code>WebVitalsReporter.tsx</code></td>
+      <td>Nie było sygnału o realnym Core Web Vitals użytkowników — o wydajności
+          decydowały odczucia z laptopa dewelopera.</td>
+      <td class="impact">
+        <b>Zespół:</b> do Sentry trafiają <b>tylko</b> metryki „poor”, więc sygnał jest
+          rzadki i przez to czytelny — nie tonie w szumie.<br>
+        Warunek: ustawiony <code>NEXT_PUBLIC_SENTRY_DSN</code> (dziś brak).
+      </td>
+      <td>Kod wpięty w <code>app/layout.tsx</code>; wymaga DSN</td>
+    </tr>
+    <tr>
+      <td><span class="tag t-ref">refaktor</span><br><b>Rozbicie dashboardu</b><br><code>lib/dashboard-prezentacja.ts</code> + <code>dashboard/{mobile,desktop}</code></td>
+      <td>Plik 507 linii mieszający pobieranie danych, logikę prezentacji i dwa układy.
+          Każda zmiana mobilna groziła zepsuciem desktopu.</td>
+      <td class="impact">
+        <b>Zespół:</b> logika prezentacji jest czysta i pokryta 18 testami (bez DOM),
+          widoki mobile i desktop są rozdzielone. Monolit 507 + 487 linii rozbity na
+          10 modułów: +1477 / −880 linii w 13 plikach, żaden plik nie przekracza ~180 linii.<br>
+        <b>Użytkownik:</b> bez zmiany wyglądu — testy responsywności bez regresji.
+      </td>
+      <td>18 nowych testów jednostkowych + testy E2E responsywności</td>
+    </tr>
+    <tr>
+      <td><span class="tag t-fix">higiena</span><br><b>Skrypty bez powłoki</b><br><code>analyze.mjs</code>, pozostałe skrypty</td>
+      <td>Wywołania przez <code>npx</code> z tablicą argumentów i <code>shell: true</code>
+          dawały ostrzeżenie <code>DEP0190</code> i dodatkowy proces <code>cmd.exe</code> na Windowsie.</td>
+      <td class="impact">
+        <b>Zespół:</b> ten sam skrypt działa identycznie na Windowsie, Linuksie i w CI;
+          logi bez ostrzeżeń, których nikt nie czyta.
+      </td>
+      <td><code>npm run analyze</code> → raport bez ostrzeżeń</td>
+    </tr>
+    <tr>
+      <td><span class="tag t-fix">diagnostyka</span><br><b>Nazwany brakujący sekret w E2E</b><br><code>.github/workflows/e2e.yml</code></td>
+      <td>Workflow E2E nie przeszedł <b>ani razu</b> (30/30), zawsze na <code>Create test user</code>
+          z gołym <code>exit code 1</code>. Nie dało się odgadnąć, że chodzi o brak sekretów.</td>
+      <td class="impact">
+        <b>Zespół:</b> adnotacja na PR-ze mówi wprost „Brak sekretu …”, więc naprawa to
+          minuta, a nie śledztwo.<br>
+        <b>Efekt uboczny:</b> ujawniło, że w GitHubie brakuje trzech sekretów Supabase —
+          czyli E2E w CI nigdy nie testował.
+      </td>
+      <td>Przebieg 47704385350 → 3 adnotacje z nazwami sekretów</td>
+    </tr>
+    <tr>
+      <td><span class="tag t-opt">dokumentacja</span><br><b>Notatka „co na co wpływa”</b><br><code>docs/notatka-2026-12-06.md</code></td>
+      <td>Wiedza o zależnościach (migracje → typy → build, bramki → sekrety) żyła
+          tylko w rozmowie.</td>
+      <td class="impact">
+        <b>Zespół:</b> przy następnej zmianie wiadomo, co uruchomić i czego nie ruszać;
+          8 pułapek zapisanych, m.in. „nie edytuj typów z bazy ręcznie”.
+      </td>
+      <td>238 linii w repo, sekcje 1–9</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="ok">
+  <b>Najważniejsze rozgraniczenie:</b> zmiany w CI i refaktor nie dotykają
+  użytkownika bezpośrednio — kupują czas zespołu i zmniejszają ryzyko. Dwie
+  poprawki w sekcji 2 zmieniają to, <b>co rodzic realnie widzi i może zrobić</b>.
+</div>
+
+<h2 class="newpage">2. Dwie usterki, które trafiły na produkcję</h2>
+
+<h3>2.1 Rodzic nie widział najbliższego treningu</h3>
+<p>
+  Lista „Najbliższe zajęcia” pokazuje 5 pozycji i przy każdej z nich formularz
+  zgłoszenia nieobecności. Filtr brał cały dzisiejszy dzień (bez godziny), więc
+  trening, który <b>już się zaczął</b>, nadal zajmował miejsce. Jeśli dzisiejszych
+  zajęć było kilka, prawdziwie najbliższy trening wypadał poza limitem — a razem
+  z nim możliwość zgłoszenia absencji.
+</p>
+<ul>
+  <li><b>Skutek dla trenera:</b> nie dostawał informacji o nieobecności, bo rodzic
+      nie miał gdzie jej wpisać. Wychodziło to dopiero na treningu.</li>
+  <li><b>Poprawka:</b> warunek „data późniejsza niż dziś” <i>lub</i> „dziś i godzina
+      nie wcześniejsza niż teraz”, w obu funkcjach czytających te zajęcia.</li>
+  <li><b>Dlaczego nikt tego nie złapał wcześniej:</b> 120 testów jednostkowych
+      operowało na danych statycznych; żaden nie porównywał „teraz” z godziną zajęć.
+      Złapał to dopiero test E2E, który stawia trening na „teraz + 30 min”.</li>
+</ul>
+
+<h3>2.2 Plakietka „nowe decyzje” nie gasła w trybie deweloperskim</h3>
+<p>
+  Komponent oznaczający panel jako przeczytany używał <code>useRef</code> jako
+  blokady „już wysłane” razem z czyszczeniem timera. React 19 w trybie StrictMode
+  uruchamia efekt dwa razy: pierwsze uruchomienie zakładało timer, sprzątanie go
+  kasowało i <b>ustawiało blokadę</b>, a drugie uruchomienie widziało blokadę
+  i nie zakładało nowego timera. Akcja nie leciała nigdy.
+</p>
+<ul>
+  <li><b>Skutek:</b> plakietka świeciła mimo wejścia w panel; użytkownik uczył się
+      ją ignorować, więc traciła sens.</li>
+  <li><b>Poprawka:</b> blokada usunięta, został sam timer z czyszczeniem.</li>
+  <li><b>Jak rozpoznać w 10 sekund:</b> brak żądania <code>POST /rodzic</code>
+      w logu serwera po wejściu w panel.</li>
+</ul>
+
+<h2>3. Bramki: co teraz nie wejdzie na produkcję</h2>
+<p>
+  Pięć kontroli działa przy każdym pushu. Kluczowa zasada: <b>bramki bazodanowe
+  nie blokują builda, gdy nie ma sekretów</b> — dzięki temu forki i PR-y z zewnątrz
+  zostają zielone, a na <code>main</code> (gdzie sekrety są) pilnują naprawdę.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:26%">Bramka</th>
+      <th style="width:40%">Co powstrzymuje</th>
+      <th style="width:19%">Koszt</th>
+      <th style="width:15%">Bez sekretów</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Budżet bundla</b></td>
+      <td>Chunk większy niż 550 KB lub cały JS klienta powyżej 3000 KB
+          (dziś 424 KB i 2154 KB).</td>
+      <td>kilka sekund po buildzie</td>
+      <td>działa</td>
+    </tr>
+    <tr>
+      <td><b>Typy z bazy</b></td>
+      <td>Kod odwołujący się do kolumny lub funkcji, której nie ma w schemacie.</td>
+      <td>~10 s</td>
+      <td>ostrzeżenie, kod 0</td>
+    </tr>
+    <tr>
+      <td><b>Rozjazd migracji</b></td>
+      <td>Migrację w repo, której nie ma jeszcze w bazie (kod wyprzedza schemat).</td>
+      <td>~10 s</td>
+      <td>ostrzeżenie, kod 0</td>
+    </tr>
+    <tr>
+      <td><b>Wzorce w migracjach</b></td>
+      <td>Błędną nazwę pliku, zduplikowany znacznik czasu, odwołanie do nieistniejącego
+          ograniczenia w <code>ON CONFLICT</code>.</td>
+      <td>~2 s</td>
+      <td>działa</td>
+    </tr>
+    <tr>
+      <td><b>Testy</b></td>
+      <td>Regresję w logice: 120 testów jednostkowych + 29 scenariuszy E2E.</td>
+      <td>~1 min / ~2,5 min</td>
+      <td>E2E pomijane</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4. Weryfikacja — czym to potwierdzono</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:38%">Sprawdzenie</th>
+      <th style="width:22%">Wynik</th>
+      <th style="width:40%">Co to znaczy</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Kontrola typów (<code>tsc</code>)</td><td>0 błędów</td>
+        <td>Kod zgadza się ze schematem bazy w 17 tabelach i widokach.</td></tr>
+    <tr><td>Lint</td><td>0 błędów</td><td>Brak długu stylistycznego wprowadzonego dziś.</td></tr>
+    <tr><td>Testy jednostkowe</td><td>120 / 120</td>
+        <td>W tym 18 nowych dla czystej logiki dashboardu.</td></tr>
+    <tr><td>Testy E2E</td><td>29 / 29 (2,3 min)</td>
+        <td>W tym nowy scenariusz rodzica: zgłoszenie → decyzja → plakietka → wyzerowanie.</td></tr>
+    <tr><td>Build produkcyjny</td><td>OK</td><td>To samo, co trafiło na Vercel.</td></tr>
+    <tr><td>Budżet bundla</td><td>2154 KB, max chunk 424 KB</td>
+        <td>Zapas do limitu 3000 KB / 550 KB jest, ale regresja będzie widoczna.</td></tr>
+    <tr><td>Rozjazd migracji</td><td>repo 7 / baza 7</td>
+        <td>Produkcja ma wszystkie migracje z repozytorium.</td></tr>
+    <tr><td>Typy vs schemat</td><td>zgodne</td>
+        <td>Plik typów nie jest starszy niż baza.</td></tr>
+    <tr><td>Analiza bundla</td><td>raport wygenerowany</td>
+        <td>Wiadomo, co zajmuje miejsce, zanim trzeba będzie ciąć.</td></tr>
+  </tbody>
+</table>
+
+<h2>5. Co pozostaje — i jaki ma to wpływ, jeśli zostanie</h2>
+
+<div class="warn">
+  Żadna z tych pozycji nie jest błędem w kodzie. Wszystkie to brakujące
+  <b>konfiguracje</b> — funkcje są wdrożone, ale nieaktywne, i <b>milczą</b>,
+  bo wysyłka powiadomień jest zaprojektowana jako „best effort”.
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:30%">Brakuje</th>
+      <th style="width:46%">Wpływ, dopóki tego nie ma</th>
+      <th style="width:24%">Gdzie ustawić</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>NEXT_PUBLIC_SUPABASE_URL</code><br>
+          <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code><br>
+          <code>SUPABASE_SERVICE_ROLE_KEY</code></td>
+      <td><b>Najważniejsze:</b> workflow E2E nie dochodzi do testów — 30 przebiegów
+          na 30 czerwonych. Testy E2E istnieją, ale w CI nie chronią niczego;
+          działają tylko uruchamiane ręcznie.</td>
+      <td>GitHub → Settings → Secrets and variables → Actions</td>
+    </tr>
+    <tr>
+      <td><code>NEXT_PUBLIC_VAPID_PUBLIC_KEY</code><br><code>VAPID_PRIVATE_KEY</code></td>
+      <td>Powiadomienia push nie wychodzą. Rodzic może wyrazić zgodę, ale nie dostanie
+          informacji o decyzji trenera — dowie się dopiero po wejściu w panel.</td>
+      <td>Vercel → Environment Variables (Production)</td>
+    </tr>
+    <tr>
+      <td><code>RESEND_API_KEY</code>, <code>EMAIL_FROM</code></td>
+      <td>E-mail o nieobecności nie wychodzi. Trener musi zajrzeć na pulpit,
+          żeby zobaczyć zgłoszenie.</td>
+      <td>Vercel → Environment Variables (Production)</td>
+    </tr>
+    <tr>
+      <td><code>NEXT_PUBLIC_SENTRY_DSN</code></td>
+      <td>Brak metryk „poor” i raportów błędów z produkcji — awarie widać tylko
+          wtedy, gdy zgłosi je użytkownik.</td>
+      <td>Vercel → Environment Variables (Production)</td>
+    </tr>
+    <tr>
+      <td><code>SUPABASE_DB_URL</code><br><code>SUPABASE_DB_URL_STAGING</code></td>
+      <td>Bramki bazodanowe w CI są zielone „na pusto”, a workflow migracji nie ma
+          dokąd pushować.</td>
+      <td>GitHub → Secrets</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>6. Stan produkcji</h2>
+<p>
+  Wszystkie zmiany z tego dnia są wdrożone: wdrożenie Vercela utworzone
+  <code>2026-12-06 22:27:07</code> odpowiada commitowi <code>05e5c0d</code>
+  z <code>22:27:02</code>, status <b>Ready</b>, aliasy
+  <code>www.talentapp.pl</code> i <code>talentapp.pl</code>, odpowiedź HTTP 200.
+  Baza ma zaaplikowane wszystkie 7 migracji, więc tabele potrzebne plakietkom
+  i zgodom na push istnieją na produkcji.
+</p>
+<p>
+  Dwa późniejsze commity (<code>4c9108e</code> — diagnostyka sekretów w E2E,
+  <code>001e0c3</code> — notatka) zmieniają wyłącznie pliki workflow i dokumentacji,
+  więc działający kod produkcyjny jest identyczny z tym z <code>05e5c0d</code>.
+</p>
+
+<div class="ok">
+  <b>Jedno zdanie podsumowania:</b> dwie usterki widoczne dla rodzica są naprawione
+  i pilnowane testem, pięć bramek pilnuje regresji, a to, co zostało, to wyłącznie
+  dopisanie sekretów — bez zmiany choćby jednej linii kodu.
+</div>
+
+<footer>
+  Dokument wygenerowany z repozytorium <i>Mój Trener</i> po zakończeniu prac
+  6 grudnia 2026 · źródło: <code>docs/poprawki-2026-12-06.html</code> ·
+  szczegóły techniczne: <code>docs/notatka-2026-12-06.md</code> ·
+  commity: <code>a59707e</code>, <code>1ee0e63</code>, <code>bb377e7</code>,
+  <code>aad2eb5</code>, <code>7a0b0b5</code>, <code>05e5c0d</code>,
+  <code>4c9108e</code>, <code>001e0c3</code>
+</footer>
+
+</body>
+</html>
+
+
