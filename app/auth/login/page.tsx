@@ -17,6 +17,13 @@ function LoginPageContent() {
   const searchParams = useSearchParams();
   const invitedEmail = searchParams.get('email')?.trim().toLowerCase() ?? '';
   const effectiveEmail = invitedEmail || email;
+  // `existing=1` ustawia strona rejestracji, gdy adres ma już konto — Supabase
+  // nie wysyła wtedy ponownego maila potwierdzającego, więc zamiast
+  // "sprawdź skrzynkę" pokazujemy jasną instrukcję logowania.
+  const existingAccount = searchParams.get('existing') === '1';
+  const resetUrl = `/auth/forgot-password${
+    invitedEmail ? `?email=${encodeURIComponent(invitedEmail)}` : ''
+  }`;
   
   const supabase = createClient();
 
@@ -70,7 +77,9 @@ function LoginPageContent() {
     input: { width: '100%', backgroundColor: 'var(--color-overlay-1)', border: '1px solid var(--color-line-strong)', borderRadius: '0.75rem', padding: '0.5rem 0.75rem', color: 'var(--color-fg)', outline: 'none', boxSizing: 'border-box' as const },
     submitBtn: { width: '100%', backgroundColor: '#22c55e', color: 'var(--color-fg)', fontWeight: 'bold', padding: '0.75rem', borderRadius: '0.75rem', border: 'none', cursor: 'pointer', marginTop: '0.5rem' },
     footer: { textAlign: 'center' as const, fontSize: '0.875rem', color: 'var(--color-fg-muted)', marginTop: '1.5rem' },
-    link: { color: 'var(--color-ok)', fontWeight: 600, textDecoration: 'none' }
+    link: { color: 'var(--color-ok)', fontWeight: 600, textDecoration: 'none' },
+    banner: { backgroundColor: 'rgba(34,197,94,0.12)', border: '1px solid var(--color-ok)', borderRadius: '0.75rem', padding: '0.75rem', marginBottom: '1.5rem', fontSize: '0.8125rem', lineHeight: 1.5, color: 'var(--color-fg-soft)' },
+    bannerLink: { display: 'inline-block', marginTop: '0.5rem', color: 'var(--color-ok)', fontWeight: 600, textDecoration: 'none' },
   };
 
   return (
@@ -78,6 +87,17 @@ function LoginPageContent() {
       <div style={styles.card}>
         <h1 style={styles.heading}>Zaloguj się</h1>
         <p style={styles.subheading}>Wróć do zarządzania drużyną</p>
+        {existingAccount && (
+          <div style={styles.banner} role="status">
+            <p style={{ margin: 0 }}>
+              Ten adres e-mail ma już konto — nie wysyłamy ponownego maila
+              potwierdzającego. Zaloguj się hasłem ustawionym przy rejestracji.
+            </p>
+            <Link href={resetUrl} style={styles.bannerLink}>
+              Nie pamiętam hasła
+            </Link>
+          </div>
+        )}
         {invitedEmail && (
           <p style={{ ...styles.subheading, marginBottom: '1.5rem', color: 'var(--color-ok-strong)' }}>
             Zaproszenie jest przypisane do: {invitedEmail}

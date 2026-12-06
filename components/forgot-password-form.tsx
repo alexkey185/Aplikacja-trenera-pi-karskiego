@@ -9,8 +9,8 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { forgotPasswordSchema, zodToFieldErrors } from '@/lib/schemas';
 import { getErrorMessage } from '@/lib/errors';
 
-export function ForgotPasswordForm() {
-  const [email, setEmail] = useState('');
+export function ForgotPasswordForm({ initialEmail = '' }: { initialEmail?: string }) {
+  const [email, setEmail] = useState(initialEmail);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string }>({});
   const [success, setSuccess] = useState(false);

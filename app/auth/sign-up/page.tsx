@@ -55,6 +55,20 @@ function SignUpPageContent() {
       return;
     }
 
+    // Supabase nie wysyła ponownie maila potwierdzającego, gdy konto z tym
+    // adresem już istnieje (ochrona przed enumeracją kont) — wtedy zwraca
+    // użytkownika z pustą listą tożsamości i bez sesji. Zamiast ekranu
+    // "sprawdź maila" kierujemy na logowanie.
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      const next = getNextPath();
+      router.push(
+        `/auth/login?email=${encodeURIComponent(effectiveEmail)}&existing=1${
+          next !== '/dashboard' ? `&next=${encodeURIComponent(next)}` : ''
+        }`,
+      );
+      return;
+    }
+
     if (data.session) {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) {

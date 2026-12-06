@@ -2,7 +2,16 @@ import Link from 'next/link';
 import { ForgotPasswordForm } from '@/components/forgot-password-form';
 import { ArrowLeft } from 'lucide-react';
 
-export default function ForgotPasswordPage() {
+export default async function ForgotPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string }>;
+}) {
+  const params = await searchParams;
+  // Prefill z linku „Nie pamiętam hasła" na stronie logowania.
+  const initialEmail =
+    typeof params.email === 'string' ? params.email.trim().toLowerCase() : '';
+
   return (
     <>
       <Link
@@ -13,7 +22,7 @@ export default function ForgotPasswordPage() {
         <ArrowLeft className="w-5 h-5" />
       </Link>
 
-      <ForgotPasswordForm />
+      <ForgotPasswordForm initialEmail={initialEmail} />
     </>
   );
 }

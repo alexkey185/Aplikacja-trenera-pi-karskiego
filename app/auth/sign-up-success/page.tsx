@@ -23,7 +23,9 @@ export default async function SignUpSuccessPage({
         skrzynkę i kliknij link, aby aktywować konto.
       </p>
       <p className="text-xs text-fg-faint mb-6">
-        Nie widzisz maila? Sprawdź folder spam.
+        Nie widzisz maila? Sprawdź folder spam. Jeśli masz już konto z tym
+        adresem, mail nie zostanie wysłany — wróć do logowania i użyj swojego
+        hasła.
       </p>
       <Link
         href={`/auth/login?next=${encodeURIComponent(nextPath)}`}
