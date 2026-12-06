@@ -74,7 +74,7 @@ export default async function UstawieniaPage() {
             initialImie={imie} 
             initialNazwisko={nazwisko} 
             email={user?.email || 'Brak danych'} 
-            rola={activeDruzyna?.rola ?? null}
+            rola={activeDruzyna && activeDruzyna.rola !== 'rodzic' ? activeDruzyna.rola : null}
           />
         </div>
 

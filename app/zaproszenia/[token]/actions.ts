@@ -91,6 +91,18 @@ export async function acceptTeamInvite(
     return { error: 'Nie udało się przyjąć zaproszenia.' };
   }
 
+  // Rola decyduje o miejscu docelowym: rodzic trafia do swojego panelu,
+  // kadra do pulpitu trenera. Cookie aktywnej drużyny ustawiamy w obu
+  // przypadkach (przydaje się, gdy rodzic jest też trenerem).
+  const { data: membership } = await supabase
+    .from('druzyna_czlonkowie')
+    .select('rola')
+    .eq('druzyna_id', druzynaId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  const destination = membership?.rola === 'rodzic' ? '/rodzic' : '/dashboard';
+
   const cookieStore = await cookies();
   cookieStore.set(ACTIVE_DRUZYNA_COOKIE, druzynaId, {
     httpOnly: true,
@@ -101,5 +113,5 @@ export async function acceptTeamInvite(
   });
 
   revalidatePath('/', 'layout');
-  redirect('/dashboard');
+  redirect(destination);
 }

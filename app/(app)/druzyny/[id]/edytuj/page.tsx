@@ -58,6 +58,7 @@ export default async function EdytujDruzyna({
         .from('druzyna_zaproszenia')
         .select('id, email, expires_at, rola')
         .eq('druzyna_id', id)
+        .in('rola', ['admin', 'trener'])
         .is('accepted_at', null)
         .is('revoked_at', null)
         .gt('expires_at', new Date().toISOString())

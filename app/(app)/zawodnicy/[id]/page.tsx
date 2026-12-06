@@ -1,8 +1,10 @@
 ﻿import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { DeleteButton } from './edytuj/DeleteButton';
+import { OpiekunowieManager } from './OpiekunowieManager';
 import {
   ArrowLeft, CheckCircle2, XCircle, FileText, Pencil, Phone, Calendar, Trophy, Target, TrendingUp, Activity, ChevronDown, Clock, FileCheck2,
 } from 'lucide-react';
@@ -56,6 +58,57 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
 
   const obecniRazem = stats.obecny + stats.spozniony;
   const procent = stats.total > 0 ? Math.round((obecniRazem / stats.total) * 100) : 0;
+
+  // ── Opiekunowie (moduł rodzica) ────────────────────────────────
+  const [
+    { data: powiazania, error: powiazaniaError },
+    { data: zaproszeniaRodzicow, error: zaproszeniaError },
+  ] = await Promise.all([
+    supabase
+      .from('zawodnik_opiekunowie')
+      .select('user_id, created_at')
+      .eq('zawodnik_id', idNum)
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('druzyna_zaproszenia')
+      .select('id, email, expires_at')
+      .eq('zawodnik_id', idNum)
+      .eq('rola', 'rodzic')
+      .is('accepted_at', null)
+      .is('revoked_at', null)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false }),
+  ]);
+
+  if (powiazaniaError) {
+    throw new Error(`Nie udało się pobrać opiekunów: ${powiazaniaError.message}`);
+  }
+  if (zaproszeniaError) {
+    throw new Error(`Nie udało się pobrać zaproszeń dla rodziców: ${zaproszeniaError.message}`);
+  }
+
+  const admin = createAdminClient();
+  const opiekunowie = await Promise.all(
+    (powiazania ?? []).map(async (powiazanie) => {
+      const { data, error: userError } = await admin.auth.admin.getUserById(powiazanie.user_id);
+      if (userError || !data.user) {
+        return { id: powiazanie.user_id, email: null, name: null, created_at: powiazanie.created_at };
+      }
+
+      const metadata = data.user.user_metadata as Record<string, unknown>;
+      const imie = typeof metadata.imie === 'string' ? metadata.imie.trim() : '';
+      const nazwisko = typeof metadata.nazwisko === 'string' ? metadata.nazwisko.trim() : '';
+      const fullName = typeof metadata.full_name === 'string' ? metadata.full_name.trim() : '';
+      const name = [imie, nazwisko].filter(Boolean).join(' ') || fullName || null;
+
+      return {
+        id: powiazanie.user_id,
+        email: data.user.email ?? null,
+        name,
+        created_at: powiazanie.created_at,
+      };
+    }),
+  );
 
   const wpisyZGrupowane: WpisZTreningiem[] = wpisyLista
     .map((w) => ({ status: w.status, trening_id: w.trening_id, trening: w.trening }))
@@ -221,6 +274,14 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
           <div className="text-sm whitespace-pre-wrap text-fg/90 leading-relaxed">{zawodnik.notatki}</div>
         </div>
       )}
+
+      <div className="mt-4">
+        <OpiekunowieManager
+          zawodnikId={idNum}
+          opiekunowie={opiekunowie}
+          zaproszenia={zaproszeniaRodzicow ?? []}
+        />
+      </div>
     </div>
   );
 }

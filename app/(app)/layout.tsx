@@ -1,15 +1,22 @@
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 import { AppBackground } from '@/components/AppBackground';
 import { BottomNav } from '@/components/BottomNav';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
+import { isParentOnly } from '@/lib/druzyny';
 
-export default function AppLayout({
+export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Rodzic nie ma dostępu do danych drużyny (RLS nie wpuści go do kadry,
+  // statystyk ani kalendarza). Cały panel trenera przekierowujemy do /rodzic,
+  // żeby nie pokazywać mu pustych/„zepsutych” ekranów.
+  if (await isParentOnly()) redirect('/rodzic');
+
   return (
     <div className="min-h-screen w-full bg-surface-0 flex flex-col">
       <AppBackground />

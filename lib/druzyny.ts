@@ -4,8 +4,10 @@ import { createClient } from '@/lib/supabase/server';
 import { getAuthUserId } from '@/lib/auth';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 import type { Druzyna } from './druzyny-types';
+import { resolveDruzynaRola } from './druzyny-role';
 
 export type { Druzyna };
+
 
 // 1. Szybka ścieżka: pobiera ID drużyny prosto z cookie (bez odpytywania bazy)
 export const getActiveDruzynaIdFast = cache(async (): Promise<string | null> => {
@@ -85,13 +87,23 @@ export const getDruzyny = cache(async (): Promise<Druzyna[]> => {
 
   return (teams ?? []).map(({ user_id, ...team }) => ({
     ...team,
-    rola: user_id === userId
-      ? 'admin'
-      : memberRoles.get(team.id) === 'admin'
-        ? 'admin'
-        : 'trener',
+    rola: resolveDruzynaRola(user_id === userId, memberRoles.get(team.id)),
   }));
 });
+
+
+/**
+ * Czy użytkownik jest WYŁĄCZNIE rodzicem (ma drużyny, ale w każdej tylko rolę
+ * 'rodzic'). Tacy użytkownicy nie mają dostępu do panelu trenera i trafiają do
+ * /rodzic. Użytkownik bez żadnej drużyny nie jest tu łapany — on ma zobaczyć
+ * ekran tworzenia pierwszej drużyny.
+ */
+export const isParentOnly = cache(async (): Promise<boolean> => {
+  const druzyny = await getDruzyny();
+  return druzyny.length > 0 && druzyny.every((druzyna) => druzyna.rola === 'rodzic');
+});
+
+
 
 // 5. Zlicza zawodników w drużynach (używane w niektórych widżetach)
 export const getZawodnicyCounts = cache(async (): Promise<Record<string, number>> => {

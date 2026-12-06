@@ -1,0 +1,181 @@
+import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react';
+import { getAuthUser } from '@/lib/auth';
+import { getRodzicPanel } from '@/lib/rodzic';
+import { formatDataKrotka } from '@/lib/dates';
+
+const KOLORY: Record<string, string> = {
+  green: 'from-green-400 to-green-700',
+  blue: 'from-blue-400 to-blue-700',
+  purple: 'from-purple-400 to-purple-700',
+  orange: 'from-orange-400 to-orange-700',
+  red: 'from-red-400 to-red-700',
+  yellow: 'from-yellow-400 to-yellow-700',
+  pink: 'from-pink-400 to-pink-700',
+  slate: 'from-fg-muted to-surface-3',
+};
+
+const TYP_LABEL: Record<string, string> = {
+  trening: 'Trening',
+  mecz: 'Mecz',
+  sparing: 'Sparing',
+  turniej: 'Turniej',
+};
+
+export default async function RodzicPage() {
+  const [user, panel] = await Promise.all([getAuthUser(), getRodzicPanel()]);
+  const imie = typeof user?.user_metadata.imie === 'string' ? user.user_metadata.imie.trim() : '';
+  const { dzieci, wydarzenia } = panel;
+
+  return (
+    <div className="w-full">
+      <div className="mb-6 animate-fadeIn">
+        <h1 className="text-2xl font-bold leading-tight text-fg drop-shadow-lg md:text-3xl">
+          Cześć{imie ? `, ${imie}` : ''}!
+        </h1>
+        <p className="mt-1 text-sm text-fg-muted">
+          Tu zobaczysz swoje dzieci, ich frekwencję i najbliższe wydarzenia.
+        </p>
+      </div>
+
+      {dzieci.length === 0 ? (
+        <section className="relative overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-8 text-center shadow-2xl shadow-black/60 animate-fadeIn">
+          <div className="absolute top-0 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-green-500/20 blur-3xl" />
+          <div className="relative">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl border border-line bg-surface-2/70">
+              <Users className="h-8 w-8 text-ok" strokeWidth={1.5} />
+            </div>
+            <h2 className="mb-2 text-lg font-bold text-fg">Brak powiązanych dzieci</h2>
+            <p className="mx-auto max-w-sm text-sm leading-relaxed text-fg-muted">
+              Poproś trenera o link zaproszenia dla rodzica. Po jego otwarciu i zalogowaniu
+              konto zostanie automatycznie powiązane z kartą zawodnika.
+            </p>
+          </div>
+        </section>
+      ) : (
+        <>
+          <section className="mb-6 animate-fadeIn">
+            <div className="mb-3 flex items-center gap-2">
+              <Sparkles className="h-3.5 w-3.5 text-ok" />
+              <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
+                {dzieci.length === 1 ? 'Twoje dziecko' : 'Twoje dzieci'}
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {dzieci.map((dziecko) => {
+                const gradient = KOLORY[dziecko.druzynaKolor] ?? KOLORY.green;
+                const frekwencja = dziecko.frekwencja;
+                return (
+                  <article
+                    key={dziecko.id}
+                    className="relative overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-5 shadow-2xl shadow-black/60 backdrop-blur-md"
+                  >
+                    <div className="absolute right-0 top-0 h-32 w-32 translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500/20 blur-3xl" />
+                    <div className="relative flex items-start gap-4">
+                      <div className="relative flex-shrink-0">
+                        <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${gradient} opacity-60 blur-lg`} />
+                        <div className={`relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-xl font-bold text-fg shadow-2xl`}>
+                          {dziecko.numer ?? '—'}
+                        </div>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-lg font-bold leading-tight text-fg">
+                          {dziecko.imie} {dziecko.nazwisko}
+                        </h3>
+                        <p className="mt-1 truncate text-xs text-fg-muted">{dziecko.druzynaNazwa}</p>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          {dziecko.pozycja && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-green-400/40 bg-green-500/20 px-2 py-0.5 text-[10px] font-medium text-ok-soft">
+                              <Activity className="h-3 w-3" /> {dziecko.pozycja}
+                            </span>
+                          )}
+                          {dziecko.rocznik && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-yellow-400/40 bg-yellow-500/20 px-2 py-0.5 text-[10px] font-medium text-warn-soft">
+                              <Trophy className="h-3 w-3" /> {dziecko.rocznik}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="relative mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-overlay-1 px-3 py-2.5">
+                      <div className="min-w-0">
+                        <div className="text-[10px] uppercase tracking-widest text-fg-muted">Frekwencja</div>
+                        <div className="text-sm text-fg-soft">
+                          {frekwencja.total > 0
+                            ? `${frekwencja.obecny + frekwencja.spozniony} z ${frekwencja.total} zajęć`
+                            : 'Brak danych'}
+                        </div>
+                      </div>
+                      <div
+                        className={`text-2xl font-bold ${
+                          frekwencja.procent >= 80
+                            ? 'text-ok'
+                            : frekwencja.procent >= 60
+                              ? 'text-warn'
+                              : 'text-danger'
+                        }`}
+                      >
+                        {frekwencja.total > 0 ? `${frekwencja.procent}%` : '—'}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+          <section className="animate-fadeIn">
+            <div className="mb-3 flex items-center gap-2">
+              <CalendarDays className="h-3.5 w-3.5 text-ok" />
+              <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
+                Najbliższe wydarzenia
+              </h2>
+            </div>
+            {wydarzenia.length === 0 ? (
+              <p className="rounded-2xl border border-line bg-surface-1/60 px-4 py-5 text-sm text-fg-muted">
+                Trener nie zaplanował jeszcze żadnych zajęć.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {wydarzenia.map((wydarzenie) => (
+                  <li
+                    key={wydarzenie.id}
+                    className="flex items-center gap-3 rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30"
+                  >
+                    <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
+                      <span className="text-[10px] font-bold uppercase text-ok">
+                        {(TYP_LABEL[wydarzenie.typ] ?? 'Wyd').slice(0, 3)}
+                      </span>
+                      <span className="text-[10px] text-fg-muted">
+                        {wydarzenie.godzina.slice(0, 5)}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-fg">
+                        {TYP_LABEL[wydarzenie.typ] ?? wydarzenie.typ}
+                        {wydarzenie.przeciwnik && (
+                          <span className="font-normal text-fg-muted"> vs {wydarzenie.przeciwnik}</span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
+                        <span className="capitalize">{formatDataKrotka(wydarzenie.data)}</span>
+                        {wydarzenie.miejsce && (
+                          <span className="inline-flex min-w-0 items-center gap-1">
+                            <MapPin className="h-3 w-3 flex-shrink-0" />
+                            <span className="truncate">{wydarzenie.miejsce}</span>
+                          </span>
+                        )}
+                        <span className="truncate text-fg-faint">{wydarzenie.druzynaNazwa}</span>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+
+        </>
+      )}
+    </div>
+  );
+}

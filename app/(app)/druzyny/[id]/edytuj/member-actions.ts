@@ -61,7 +61,7 @@ export async function createTeamInvite(
 
   const { data: existingMember, error: memberError } = await supabase
     .from('druzyna_czlonkowie')
-    .select('id')
+    .select('id, rola')
     .eq('druzyna_id', druzynaId)
     .eq('email', email)
     .maybeSingle();
@@ -69,7 +69,9 @@ export async function createTeamInvite(
   if (memberError) {
     throw new Error(`Nie udało się sprawdzić członków drużyny: ${memberError.message}`);
   }
-  if (existingMember) {
+  // Rodzic może zostać dodatkowo zaproszony do kadry (awans roli), dlatego
+  // blokujemy tylko konta, które już mają rolę trenera lub kierownika.
+  if (existingMember && existingMember.rola !== 'rodzic') {
     return { error: 'Ten adres e-mail należy już do członka drużyny.' };
   }
 

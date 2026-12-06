@@ -28,6 +28,11 @@ export default async function TeamInvitePage({
   const invite = activeInvites?.[0] ?? null;
   const teamName = invite?.team_name ?? null;
   const isActive = Boolean(invite);
+  const rola = invite?.rola ?? null;
+  const isParentInvite = rola === 'rodzic';
+  const dziecko = invite?.zawodnik_imie
+    ? `${invite.zawodnik_imie} ${invite.zawodnik_nazwisko ?? ''}`.trim()
+    : null;
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -65,8 +70,17 @@ export default async function TeamInvitePage({
         ) : (
           <>
             <p className="mt-3 text-sm leading-relaxed text-fg-muted">
-              Zaproszono Cię do drużyny <strong className="text-fg">{teamName}</strong> jako{' '}
-              {invite?.rola === 'admin' ? 'kierownik' : 'trener'}.
+              {isParentInvite && dziecko ? (
+                <>
+                  Zaproszono Cię do drużyny <strong className="text-fg">{teamName}</strong> jako
+                  opiekuna zawodnika <strong className="text-fg">{dziecko}</strong>.{' '}
+                </>
+              ) : (
+                <>
+                  Zaproszono Cię do drużyny <strong className="text-fg">{teamName}</strong> jako{' '}
+                  {rola === 'admin' ? 'kierownik' : 'trener'}.{' '}
+                </>
+              )}
               Link jest przypisany do adresu <strong className="text-fg">{invite?.email}</strong>.
             </p>
 
@@ -118,6 +132,7 @@ export default async function TeamInvitePage({
                   token={token}
                   requiresConsent={requiresConsent}
                   autoSubmit={!requiresConsent}
+                  isParent={isParentInvite}
                 />
               </div>
             )}

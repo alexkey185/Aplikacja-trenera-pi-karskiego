@@ -10,10 +10,12 @@ export function AcceptInviteForm({
   token,
   requiresConsent,
   autoSubmit = false,
+  isParent = false,
 }: {
   token: string;
   requiresConsent: boolean;
   autoSubmit?: boolean;
+  isParent?: boolean;
 }) {
   const action = acceptTeamInvite.bind(null, token);
   const [state, formAction, isPending] = useActionState<AcceptInviteState, FormData>(
@@ -56,7 +58,7 @@ export function AcceptInviteForm({
       {state?.error && <p role="alert" className="text-sm text-danger-strong">{state.error}</p>}
       {autoSubmit && isPending && (
         <p role="status" className="text-sm text-fg-muted">
-          Przypisujemy konto do drużyny…
+          {isParent ? 'Łączymy konto z kartą zawodnika…' : 'Przypisujemy konto do drużyny…'}
         </p>
       )}
 
@@ -66,7 +68,13 @@ export function AcceptInviteForm({
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-3 text-sm font-bold text-fg transition-colors hover:bg-green-400 disabled:opacity-50"
       >
         {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-        {isPending ? 'Dołączanie do drużyny…' : 'Dołącz do drużyny'}
+        {isParent
+          ? isPending
+            ? 'Łączenie z dzieckiem…'
+            : 'Połącz z kontem dziecka'
+          : isPending
+            ? 'Dołączanie do drużyny…'
+            : 'Dołącz do drużyny'}
       </button>
     </form>
   );
