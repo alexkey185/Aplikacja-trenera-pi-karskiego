@@ -28,13 +28,13 @@ export default function Regulamin() {
             <p className="mb-3">
               Niniejszy Regulamin określa zasady korzystania z aplikacji
               internetowej <strong className="text-white">Talent</strong>{' '}
-              (dalej: „Aplikacja"), dostępnej pod adresem{' '}
+              (dalej: „Aplikacja”), dostępnej pod adresem{' '}
               <strong className="text-white">https://talentapp.pl.pl</strong>,
               służącej trenerom piłki nożnej do zarządzania drużyną, planowania
               treningów oraz prowadzenia ewidencji obecności.
             </p>
             <p className="mb-3">
-              Operatorem i właścicielem Aplikacji (dalej: „Operator") jest:
+              Operatorem i właścicielem Aplikacji (dalej: „Operator”) jest:
             </p>
             <ul className="list-disc pl-5 space-y-1">
               <li>
@@ -56,7 +56,7 @@ export default function Regulamin() {
             <ul className="list-disc pl-5 space-y-1">
               <li>
                 <strong className="text-white">Aplikacja</strong> - serwis
-                internetowy „Talent" działający pod adresem wskazanym w pkt 1.
+                internetowy „Talent” działający pod adresem wskazanym w pkt 1.
               </li>
               <li>
                 <strong className="text-white">Użytkownik</strong> - osoba

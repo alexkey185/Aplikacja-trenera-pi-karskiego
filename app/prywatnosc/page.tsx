@@ -29,12 +29,12 @@ export default function PolitykaPrywatnosci() {
               Niniejsza Polityka prywatności opisuje zasady przetwarzania danych
               osobowych w aplikacji internetowej{' '}
               <strong className="text-white">Talent</strong> (dalej:
-              „Aplikacja"), dostępnej pod adresem{' '}
+              „Aplikacja”), dostępnej pod adresem{' '}
               <strong className="text-white">https://talentapp.pl.pl</strong>,
               służącej do zarządzania drużyną piłkarską - planowania treningów,
               meczów oraz prowadzenia ewidencji obecności zawodników.
             </p>
-            <p>Administratorem danych osobowych (dalej: „Administrator") jest:</p>
+            <p>Administratorem danych osobowych (dalej: „Administrator”) jest:</p>
             <ul className="list-disc pl-5 space-y-1 mt-2">
               <li>
                 <strong className="text-white">Adam Pilny</strong>
@@ -215,7 +215,7 @@ export default function PolitykaPrywatnosci() {
             <ul className="list-disc pl-5 space-y-1">
               <li>Prawo dostępu do danych</li>
               <li>Prawo do sprostowania (poprawiania) danych</li>
-              <li>Prawo do usunięcia danych („prawo do bycia zapomnianym")</li>
+              <li>Prawo do usunięcia danych („prawo do bycia zapomnianym”)</li>
               <li>Prawo do ograniczenia przetwarzania</li>
               <li>Prawo do przenoszenia danych</li>
               <li>Prawo do wniesienia sprzeciwu wobec przetwarzania</li>

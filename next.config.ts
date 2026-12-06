@@ -29,13 +29,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: '5mb',
     },
-    optimizePackageImports: [
-      'lucide-react',
-      '@radix-ui/react-checkbox',
-      '@radix-ui/react-dropdown-menu',
-      '@radix-ui/react-label',
-      '@radix-ui/react-slot',
-    ],
+    optimizePackageImports: ['lucide-react'],
   },
   // Landing pod "/" bez iframe: dokument HTML z public/ jest serwowany
   // bezpośrednio (jedno żądanie zamiast dwóch, własne meta i og:image).
