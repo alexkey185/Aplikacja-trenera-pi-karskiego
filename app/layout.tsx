@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { AppToaster } from '@/components/AppToaster';
 import { ThemeProvider } from '@/components/ThemeProvider';
+import { WebVitalsReporter } from '@/components/WebVitalsReporter';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -38,6 +39,8 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: SKRYPT_MOTYWU }} />
         <ThemeProvider>
           {children}
+          {/* Tylko metryki „poor” trafiają do Sentry — patrz komponent. */}
+          <WebVitalsReporter />
           {/* Toaster musi być w root layoucie — toast() wołają też ekrany poza (app),
               np. /auth/login (błędne dane logowania) czy /auth/forgot-password.
               AppToaster sam dobiera jasny/ciemny wariant do motywu. */}

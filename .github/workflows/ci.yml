@@ -46,3 +46,41 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder_key
           NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: Budżet bundla
+        run: npm run check:budget
+
+  # Bramki wymagające dostępu do bazy. Oba skrypty same kończą się kodem 0,
+  # gdy nie ma sekretu — dzięki temu forki i PR-y z zewnątrz zostają zielone,
+  # a na `main` (gdzie sekrety są ustawione) bramka naprawdę pilnuje.
+  baza:
+    name: Baza (migracje + typy)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Migracje w repo są wgrane na bazę
+        run: npm run check:migrations:drift
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+      - name: Typy bazy zgodne z repozytorium
+        run: npm run types:check
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

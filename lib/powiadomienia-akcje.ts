@@ -141,9 +141,17 @@ export async function oznaczPanelOdczytany(obszar: 'rodzic' | 'trener'): Promise
   const teraz = new Date().toISOString();
   const supabase = await createClient();
 
+  // Klucz kolumny jest dynamiczny, więc budujemy jawny wariant zamiast
+  // obiektu z index signature — dzięki temu generowane typy z bazy pilnują,
+  // że obie nazwy kolumn nadal istnieją w `panel_odczyty`.
+  const znacznikOdczytu =
+    kolumna === 'rodzic_panel_at'
+      ? { rodzic_panel_at: teraz }
+      : { trener_panel_at: teraz };
+
   const { data, error } = await supabase
     .from('panel_odczyty')
-    .update({ [kolumna]: teraz })
+    .update(znacznikOdczytu)
     .eq('user_id', userId)
     .select('user_id');
 
@@ -156,7 +164,7 @@ export async function oznaczPanelOdczytany(obszar: 'rodzic' | 'trener'): Promise
 
   const { error: insertError } = await supabase
     .from('panel_odczyty')
-    .insert({ user_id: userId, [kolumna]: teraz });
+    .insert({ user_id: userId, ...znacznikOdczytu });
 
   // Wyścig dwóch kart przeglądarki: drugi INSERT trafi w PK i to jest OK.
   if (insertError && insertError.code !== '23505') {

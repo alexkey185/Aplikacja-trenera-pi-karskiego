@@ -1,0 +1,81 @@
+name: Migracje DB
+
+# Wgrywanie migracji z repo do bazy — świadomie RĘCZNE.
+#
+# Dlaczego nie automat przy merge: `supabase db push` zmienia produkcję.
+# Historia migracji tej bazy była już raz rozjechana (zmiany z SQL Editora
+# omijały repo), więc decyzję „wjeżdżamy na produkcję” podejmuje człowiek.
+#
+# Wymagane sekrety repozytorium:
+#   SUPABASE_DB_URL            — connection string do bazy produkcyjnej
+#   SUPABASE_DB_URL_STAGING    — (opcjonalnie) connection string do stagingu
+#   SUPABASE_ACCESS_TOKEN      — tylko gdy używasz `supabase link`
+on:
+  workflow_dispatch:
+    inputs:
+      srodowisko:
+        description: 'Gdzie wgrać migracje'
+        type: choice
+        options: [staging, production]
+        default: staging
+      potwierdzenie:
+        description: 'Dla production wpisz APPLIKUJ'
+        required: false
+        default: ''
+
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
+jobs:
+  push:
+    name: db push (${{ inputs.srodowisko }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.srodowisko }}
+    env:
+      DB_URL_PRODUCTION: ${{ secrets.SUPABASE_DB_URL }}
+      DB_URL_STAGING: ${{ secrets.SUPABASE_DB_URL_STAGING }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Wybierz bazę docelową
+        id: target
+        run: |
+          if [ "${{ inputs.srodowisko }}" = "production" ]; then
+            if [ "${{ inputs.potwierdzenie }}" != "APPLIKUJ" ]; then
+              echo "::error::Brak potwierdzenia. Wpisz APPLIKUJ, żeby ruszyć produkcję."
+              exit 1
+            fi
+            if [ -z "$DB_URL_PRODUCTION" ]; then
+              echo "::error::Brak sekretu SUPABASE_DB_URL."
+              exit 1
+            fi
+            echo "url=$DB_URL_PRODUCTION" >> "$GITHUB_OUTPUT"
+          else
+            if [ -z "$DB_URL_STAGING" ]; then
+              echo "::error::Brak sekretu SUPABASE_DB_URL_STAGING — nie ma gdzie wgrać migracji."
+              exit 1
+            fi
+            echo "url=$DB_URL_STAGING" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Historia przed wgraniem
+        run: supabase migration list --db-url "${{ steps.target.outputs.url }}"
+
+      - name: db push
+        run: supabase db push --db-url "${{ steps.target.outputs.url }}"
+
+      - name: Historia po wgraniu
+        run: supabase migration list --db-url "${{ steps.target.outputs.url }}"
+
+      - name: Ostrzeżenie po wgraniu na produkcję
+        if: inputs.srodowisko == 'production'
+        run: |
+          echo "::warning::Migracje wgrane na produkcję. Uruchom ponownie CI — bramka 'Migracje w repo są wgrane na bazę' powinna teraz przejść."

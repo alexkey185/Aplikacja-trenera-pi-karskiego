@@ -16,8 +16,13 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261206140000_accept_invite_bez_nazw_constraintow.sql` | `accept_team_invite` z `ON CONFLICT (kolumny)` zamiast `ON CONFLICT ON CONSTRAINT nazwa`. Naprawia `42704` („Połącz z kontem dziecka” nie działało), gdy unikalność istnieje pod nazwą domyślną `druzyna_czlonkowie_druzyna_id_user_id_key`. |
 | `20261206180000_powiadomienia.sql` | Powiadomienia: `push_subscriptions` (subskrypcje web push, RLS „tylko własne”) i `panel_odczyty` (znacznik ostatniego otwarcia panelu rodzica — podstawa plakietki „nowe decyzje”). |
 
-**Stan na 2026-12-06 (produkcja):** migracja `20261206120000` zaaplikowana,
-a z `20261206140000` wykonana **część 1** — `RENAME CONSTRAINT` na
+**Stan na 2026-12-06 (produkcja):** wszystkie 7 migracji z repo jest w bazie —
+`supabase migration list` pokazuje 7/7, a `npm run check:migrations:drift`
+przechodzi. Migracja `20261206120000` (moduł rodzica) i `20261206180000`
+(powiadomienia: `push_subscriptions`, `panel_odczyty`) są zaaplikowane; plakietki
+i zapis zgód na push działają na żywej bazie.
+
+Z `20261206140000` wykonana została **część 1** — `RENAME CONSTRAINT` na
 `druzyna_czlonkowie_druzyna_id_user_id_key` → `druzyna_czlonkowie_team_user_key`
 (czyli nazwa zgodna z `20261204152000`). Przyjmowanie zaproszeń działa i zostało
 zweryfikowane end-to-end na żywej bazie (rodzic: rola `rodzic` + wpis w
@@ -29,13 +34,6 @@ constraintu) to opcjonalne utwardzenie na przyszłość — można ją puścić 
 Editor w dowolnym momencie, jest idempotentna. Aplikacja świadomie **nie**
 obchodzi już błędów schematu w kodzie: przy rozjeździe dostajesz komunikat
 o niespójnej bazie zamiast cichego obejścia.
-
-**Powiadomienia (`20261206180000_powiadomienia.sql`) — do zaaplikowania.**
-Dopóki tej migracji nie ma w bazie, aplikacja działa normalnie: brakuje tylko
-plakietki „nowe decyzje” i zapisu zgód na web push (kod traktuje brak tabeli
-jako „nic nie odczytano”, nic się nie wywala). Po wklejeniu pliku w SQL Editor
-powiadomienia w aplikacji, e-mail (Resend) i push (VAPID) zaczynają działać
-bez deploya — kod już jest na produkcji.
 
 Baseline powstał z `pg_dump --schema public` i został znormalizowany:
 usunięto meta-komendy psql `\restrict` / `\unrestrict`, które dokłada pg_dump
@@ -91,6 +89,58 @@ Skrypt `scripts/check-migrations.mjs` blokuje merge, gdy:
   pierwszym wywołaniu funkcji, więc build i deploy były zielone.
 
 W nowym kodzie używaj **celu kolumnowego**: `ON CONFLICT (kolumna1, kolumna2)`.
+
+## Kontrola rozjazdu: repo ↔ baza
+
+`check:migrations` czyta tylko pliki. Nie wie, czy migracja z `main` została
+w ogóle wykonana na bazie — a to jest realne ryzyko: kod zakłada tabelę, której
+w bazie nie ma, i użytkownik dostaje `42P01`/`42704` dopiero po kliknięciu.
+
+```bash
+npm run check:migrations:drift
+```
+
+Skrypt (`scripts/check-migration-drift.mjs`) woła `supabase migration list` i:
+
+- **błąd** (exit 1), gdy wersja jest w repo, a nie ma jej w bazie — czyli kod
+  wyprzedził bazę. Naprawa: `supabase db push` albo workflow „Migracje DB”.
+- **ostrzeżenie** (exit 0), gdy wersja jest w bazie, a nie ma jej w repo —
+  zmiana zrobiona ręcznie w SQL Editorze. Uzgodnij historię:
+  `supabase migration repair --status reverted <wersja>`.
+- **exit 0 z komunikatem „pomijam”**, gdy nie ma `SUPABASE_DB_URL` ani
+  podłączonego projektu (`supabase link`). Dzięki temu forki bez sekretów mają
+  zielone CI.
+
+To samo dotyczy typów: `npm run types:check` porównuje `lib/supabase/database.types.ts`
+z żywym schematem i wywala się, gdy plik w repo jest starszy niż baza.
+
+## Typy bazy (generowane)
+
+```bash
+npm run types:db     # zapisz świeże typy → lib/supabase/database.types.ts (commit)
+npm run types:check  # tylko sprawdź (CI); exit 0 bez dostępu do bazy
+```
+
+Plik jest generowany przez `supabase gen types typescript --schema public`
+(źródło: `--linked` lokalnie, `SUPABASE_DB_URL` w CI). Nagłówek pliku jest
+doklejany przez `scripts/db-types.mjs` — nie edytuj pliku ręcznie, bo zmiana
+zostanie nadpisana i wywali bramkę. Typy wierszy bierz z `Database['public']['Tables'][…]['Row']`,
+zamiast rzutować `as unknown as Wiersz[]` — wtedy brak kolumny to błąd `tsc`,
+a nie wyjątek w produkcji.
+
+## Ręczne wgranie migracji (workflow)
+
+`.github/workflows/db-migrate.yml` → **Actions → Migracje DB → Run workflow**:
+
+1. wybierz środowisko (`staging` albo `production`),
+2. wpisz `APPLIKUJ` w polu potwierdzenia (zabezpieczenie przed „klik w ciemno”),
+3. workflow pokaże `supabase migration list`, wykona `supabase db push`
+   i wypisze listę po zmianie.
+
+Wymaga sekretów: `SUPABASE_DB_URL` (produkcja) i `SUPABASE_DB_URL_STAGING`
+(staging, może wskazywać osobny projekt/branch). Ten sam `SUPABASE_DB_URL`
+używa job `baza` w `ci.yml` (dry-run dryfem: drift + types), więc rozjazd jest
+widoczny już na PR.
 
 ## Podłączenie istniejącej (produkcyjnej) bazy
 

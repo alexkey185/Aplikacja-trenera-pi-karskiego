@@ -27,6 +27,10 @@ type Invitation = {
   rola: DruzynaRola;
 };
 
+// Eksport dla strony, która mapuje surowe wiersze z bazy (kolumny nullable)
+// na widok — bez tego typy rozjeżdżają się przy zmianach schematu.
+export type { TeamMember, Invitation };
+
 export function DruzynaMembersManager({
   druzynaId,
   members,

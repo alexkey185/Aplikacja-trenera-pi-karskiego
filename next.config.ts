@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import bundleAnalyzer from '@next/bundle-analyzer';
 import { withSentryConfig } from '@sentry/nextjs/config';
 
 // Automatycznie wyciągamy adres Supabase ze zmiennych środowiskowych
@@ -116,7 +117,13 @@ const nextConfig: NextConfig = {
 // Sentry: plugin dokłada wyłącznie instrumentation (błędy serwerowe/klienckie)
 // i upload source map. Bez SENTRY_AUTH_TOKEN nic nie wysyła na zewnątrz,
 // więc build lokalny i na Vercelu bez Sentry zachowuje się jak dotąd.
-export default withSentryConfig(nextConfig, {
+//
+// Bundle analyzer włącza się tylko przy `npm run analyze` (ANALYZE=true) —
+// `@next/bundle-analyzer` był w devDependencies, ale nigdzie niepodłączony,
+// więc nie dało się zobaczyć, co siedzi w 424 KB największego chunka.
+const withAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === 'true' });
+
+export default withSentryConfig(withAnalyzer(nextConfig), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,

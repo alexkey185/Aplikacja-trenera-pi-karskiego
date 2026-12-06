@@ -6,6 +6,7 @@ import { getDruzyny } from '@/lib/druzyny';
 import { getAuthUserId } from '@/lib/auth';
 import { DruzynaDangerZone, EdytujDruzynaForm } from './EdytujDruzynaForm';
 import { DruzynaMembersManager } from './DruzynaMembersManager';
+import type { Invitation, TeamMember } from './DruzynaMembersManager';
 import { ArrowLeft, Pencil } from 'lucide-react';
 
 export default async function EdytujDruzyna({
@@ -73,6 +74,7 @@ export default async function EdytujDruzyna({
   }
 
   const teamMembers = (members ?? [])
+    .filter((member): member is typeof member & { user_id: string } => member.user_id !== null)
     .filter((member) => member.user_id !== druzyna.user_id)
     .filter((member) => member.rola === 'admin' || member.rola === 'trener');
   const admin = createAdminClient();
@@ -92,6 +94,24 @@ export default async function EdytujDruzyna({
       return { ...member, name };
     }),
   );
+
+  // Rola w bazie to `text` (nullable), a lista trenerów jest już odfiltrowana
+  // do 'admin'/'trener' — zawężamy typ jawnie, żeby widok nie przyjmował
+  // dowolnego stringa (generowane typy z bazy robią z tej kolumny `string | null`).
+  const membersDoWidoku: TeamMember[] = membersWithNames.map((member) => ({
+    id: member.id,
+    email: member.email,
+    name: member.name,
+    rola: member.rola === 'admin' ? 'admin' : 'trener',
+    created_at: member.created_at,
+  }));
+
+  const zaproszeniaDoWidoku: Invitation[] = (invitations ?? []).map((zaproszenie) => ({
+    id: zaproszenie.id,
+    email: zaproszenie.email,
+    expires_at: zaproszenie.expires_at,
+    rola: zaproszenie.rola === 'admin' ? 'admin' : 'trener',
+  }));
 
   return (
     <div className="max-w-6xl">
@@ -122,14 +142,8 @@ export default async function EdytujDruzyna({
         <DruzynaMembersManager
           druzynaId={druzyna.id}
           canInviteManagers={userId === druzyna.user_id}
-          members={membersWithNames.map((member) => ({
-              id: member.id,
-              email: member.email,
-              rola: member.rola,
-              created_at: member.created_at,
-              name: member.name,
-            }))}
-          invitations={invitations ?? []}
+          members={membersDoWidoku}
+          invitations={zaproszeniaDoWidoku}
         />
         <div className="xl:col-span-2">
           <DruzynaDangerZone

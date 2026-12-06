@@ -171,7 +171,7 @@ Zgłoszenie nieobecności i decyzja trenera są komunikowane trzema kanałami. K
 
 | Poziom | Co robi | Wymaga |
 | --- | --- | --- |
-| 1. W aplikacji | Plakietka „nowe decyzje” przy **Panel** w `/rodzic`, plakietka „do decyzji” przy **Pulpit** w panelu trenera, sekcja **Decyzje trenera** na `/rodzic` | migracji `20261206180000_powiadomienia.sql` |
+| 1. W aplikacji | Plakietka „nowe decyzje” przy **Panel** w `/rodzic`, plakietka „do decyzji” przy **Pulpit** w panelu trenera, sekcja **Decyzje trenera** na `/rodzic` | migracja `20261206180000_powiadomienia.sql` (zaaplikowana 2026-12-06) |
 | 2. E-mail | Do opiekunów, gdy trener zaakceptuje/odrzuci zgłoszenie | `RESEND_API_KEY` (opcjonalnie `EMAIL_FROM`) |
 | 3. Web Push | Alert systemowy na telefonie/desktopie: rodzic o decyzji, trener o nowym zgłoszeniu | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 
@@ -191,5 +191,37 @@ Jak to działa:
 - Wysyłka jest „best effort”: decyzja jest już w bazie, więc awaria pusha/Resenda nie pokazuje użytkownikowi błędu.
 - Plakietka rodzica zeruje się po wejściu w `/rodzic` (`panel_odczyty.rodzic_panel_at`), plakietka trenera — dopiero po decyzji.
 - Na iPhone push działa **tylko** po dodaniu aplikacji do ekranu początkowego (iOS 16.4+); komponent `PushToggle` pokazuje wtedy instrukcję zamiast martwego przycisku.
+
+## Bramki jakości
+
+Poza `npm run lint`, `npm test` (Vitest), `npm run build` i Playwrightem CI uruchamia bramki, które łapią rzeczy niewidoczne dla testów jednostkowych:
+
+```bash
+npm run check:migrations          # wzorce w SQL (format nazw, ON CONFLICT ON CONSTRAINT …)
+npm run check:migrations:drift    # pliki migracji w repo ↔ historia migracji w żywej bazie
+npm run types:check               # lib/supabase/database.types.ts nadąża za schematem
+npm run check:budget              # tonaż JS klienta po `npm run build`
+```
+
+| Bramka | Co łapie | Zachowanie bez dostępu do bazy |
+| --- | --- | --- |
+| `check:migrations` | nazwy plików, zduplikowane znaczniki czasu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu | działa zawsze (tylko pliki) |
+| `check:migrations:drift` | migracja w repo, której nie wykonano na bazie (kod już na `main`, baza jeszcze nie) | ostrzega i kończy się kodem 0 — forki bez sekretów nie są blokowane |
+| `types:check` | rozjazd `database.types.ts` ze schematem (`select` kolumny, której nie ma) | jak wyżej |
+| `check:budget` | chunk > 550 KB lub cały JS klienta > 3000 KB | działa zawsze (czyta `.next/`) |
+
+Typy bazy generuje się z żywej bazy, nie pisze ręcznie:
+
+```bash
+npm run types:db   # supabase gen types typescript → lib/supabase/database.types.ts (commit)
+```
+
+Do oglądania, co zjada budżet:
+
+```bash
+npm run analyze    # bundle-analyzer; raport w .next/analyze/*.html
+```
+
+**Workflow „Migracje DB”** (`.github/workflows/db-migrate.yml`) to ręczne `db push` z `workflow_dispatch`: wybierasz środowisko (`staging`/`production`), wpisujesz `APPLIKUJ` jako potwierdzenie, a workflow robi `supabase migration list`, wgrywa brakujące pliki i pokazuje listę po zmianie. Wymaga sekretów `SUPABASE_DB_URL` (produkcja) i `SUPABASE_DB_URL_STAGING`. Bramka `baza` w `ci.yml` używa tego samego `SUPABASE_DB_URL`, żeby wykryć rozjazd przed merge.
 
 
