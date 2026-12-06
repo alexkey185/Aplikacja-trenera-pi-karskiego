@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { login, waitForPage, TEST_ZAWODNIK } from './helpers';
+import { dodajZawodnika, login, waitForPage } from './helpers';
 
 test.describe('Kadra', () => {
   test.beforeEach(async ({ page }) => {
@@ -10,29 +10,14 @@ test.describe('Kadra', () => {
     await page.goto('/kadra');
     await waitForPage(page);
 
+    // Nagłówek strony to <h1>Kadra</h1> z PageHeader (widoczny od breakpointu md)
     await expect(
-      page.locator('h1:has-text("LISTA ZAWODNIKÓW")')
+      page.locator('h1', { hasText: 'Kadra' }).first()
     ).toBeVisible({ timeout: 10000 });
   });
 
   test('można dodać zawodnika', async ({ page }) => {
-    await page.goto('/zawodnicy/nowy');
-    await waitForPage(page);
-
-    // Unikalne dane przy każdym uruchomieniu (unikamy konfliktu UNIQUE)
-    const timestamp = Date.now();
-    const unikalneNazwisko = `Testowy${timestamp}`;
-    const unikalnyNumer = (timestamp % 98) + 1; // 1-99, unikalny per run
-
-    await page.fill('input[name="imie"]', TEST_ZAWODNIK.imie);
-    await page.fill('input[name="nazwisko"]', unikalneNazwisko);
-    await page.fill('input[name="rocznik"]', TEST_ZAWODNIK.rocznik);
-    await page.fill('input[name="numer"]', String(unikalnyNumer));
-
-    await page.click('button[type="submit"]');
-
-    // Czekaj na przekierowanie na /kadra
-    await page.waitForURL('/kadra', { timeout: 15000 });
+    const unikalneNazwisko = await dodajZawodnika(page);
 
     // Toast „Zawodnik dodany"
     await expect(page.locator('text=Zawodnik dodany')).toBeVisible({
@@ -46,23 +31,62 @@ test.describe('Kadra', () => {
   });
 
   test('wyszukiwarka filtruje zawodników', async ({ page }) => {
+    // Wyszukiwarka filtruje po stronie klienta i renderuje się tylko wtedy,
+    // gdy kadra nie jest pusta — dlatego najpierw dodajemy zawodnika.
+    await dodajZawodnika(page);
     await page.goto('/kadra');
     await waitForPage(page);
 
-    await page.fill('input[name="q"]', 'Test');
-    await page.press('input[name="q"]', 'Enter');
-    await waitForPage(page);
+    const wyszukiwarka = page.getByPlaceholder('Szukaj zawodnika...');
+    await expect(wyszukiwarka).toBeVisible();
 
-    await expect(page).toHaveURL(/q=Test/);
+    // Zapytanie bez trafień pokazuje komunikat o braku wyników
+    await wyszukiwarka.fill('nie-ma-takiego-zawodnika-xyz');
+    await expect(page.locator('#kadra-empty-search')).toBeVisible({
+      timeout: 5000,
+    });
+
+    // Filtr nie zmienia URL-a (działa lokalnie)
+    await expect(page).toHaveURL(/\/kadra/);
+
+    // Wyczyszczenie filtra przywraca listę
+    await wyszukiwarka.fill('');
+    await expect(page.locator('#kadra-empty-search')).toBeHidden();
   });
 
   test('sortowanie działa', async ({ page }) => {
     await page.goto('/kadra');
     await waitForPage(page);
 
-    await page.click('a:has-text("Rocznik")');
-    await waitForPage(page);
+    const pozycje = page.locator('li[data-search]');
+    if ((await pozycje.count()) < 2) {
+      test.skip(true, 'Za mało zawodników w bazie, żeby sprawdzić sortowanie');
+    }
 
-    await expect(page).toHaveURL(/sort=rocznik/);
+    // Sortowanie jest przyciskami w toolbarze (bez zmiany URL-a)
+    await page.getByRole('button', { name: 'Rocznik', exact: true }).click();
+
+    // Po sortowaniu po roczniku lista jest uporządkowana malejąco
+    await expect
+      .poll(
+        async () =>
+          await pozycje.evaluateAll((els) =>
+            els.map((el) => Number((el as HTMLElement).dataset.rocznik ?? 0)),
+          ),
+        { timeout: 5000 },
+      )
+      .toEqual(
+        await pozycje.evaluateAll((els) =>
+          els
+            .map((el) => Number((el as HTMLElement).dataset.rocznik ?? 0))
+            .sort((a, b) => b - a),
+        ),
+      );
+
+    // Dla pewności: pierwszy zawodnik ma najwyższy rocznik z listy
+    const roczniki = await pozycje.evaluateAll((els) =>
+      els.map((el) => Number((el as HTMLElement).dataset.rocznik ?? 0)),
+    );
+    expect(roczniki[0]).toBe(Math.max(...roczniki));
   });
 });

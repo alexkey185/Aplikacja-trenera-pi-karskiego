@@ -10,13 +10,15 @@
 <meta property="og:title" content="talent. – Każda kropka to zawodnik.">
 <meta property="og:description" content="Kadra, kalendarz, frekwencja i statystyki w jednym miejscu.">
 <meta property="og:image" content="https://www.talentapp.pl/opengraph-image.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Font nie blokuje pierwszego renderu (media="print" → onload przełącza na all).
-     Do czasu pobrania Inter przeglądarka używa systemowego sans-serif z body. -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet"></noscript>
+<!-- Inter hostowany lokalnie (dwa pliki zmienne, wght 100-900, subset latin + latin-ext).
+     Wcześniej CSS fontu leciał z Google przez media="print" + onload, więc @font-face
+     był znany dopiero po ~1,5 s i tekst LCP przemalowywał się w ~4 s na 4G.
+     Teraz reguły są w tym dokumencie, a pliki startują równolegle z HTML-em. -->
+<link rel="preload" href="/fonts/inter-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-ext-v1.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-latin-ext-v1.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-latin-v1.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{--bg:#0A0A0A;--g:#4ade80;--m:#a1a1aa;--l:rgba(255,255,255,.1)}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
@@ -107,7 +109,11 @@ h1 .ln{display:block;overflow:hidden;padding-bottom:.1em}h1 .ln span{display:inl
 .lab{display:flex;gap:8px;font-size:10px;color:#64748b;margin-top:3px}.lab span{flex:1;text-align:center}
 .rk{display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0}.rk b{width:96px;font-weight:600;color:#e2e8f0}.rk .br{flex:1;height:6px;background:#1e293b;border-radius:6px;overflow:hidden}.rk .br u{display:block;height:100%;width:0;background:var(--g);transition:width .9s .5s}.in .rk .br u{width:var(--w)}.rk.w2 b{color:var(--y)}.rk.w2 .br u{background:var(--y)}.rk span{width:30px;text-align:right;color:#94a3b8}
 body.intro{overflow:hidden;height:100svh}
-body.intro .fx .t{opacity:0!important;transform:translateY(28px)!important}
+/* Hero NIE jest ukrywane pod intro: panele #intro są w 100% nieprzezroczyste
+   (dwa bloki #0A0A0A po 50.3% wysokości), więc użytkownik i tak widzi intro.
+   Wcześniej było tu `body.intro .fx .t{opacity:0!important}` — treść malowała
+   się dopiero po 2.9 s (koniec intra), co podnosiło LCP do ~3.9 s na 4G.
+   Teraz tekst jest namalowany od razu, a panele tylko go zasłaniają. */
 body.intro h1 .ln span,body.intro .mk span{animation-play-state:paused}
 #intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center}
 #intro .pn{position:absolute;left:0;right:0;height:50.3%;background:#0A0A0A;transition:transform 1s cubic-bezier(.76,0,.24,1) .3s}
@@ -131,9 +137,15 @@ body.intro h1 .ln span,body.intro .mk span{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#intro{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fx.rv .t{opacity:1;transform:none;transition:none}h1 .ln span,.mk span{transform:none;animation:none}.stg,.rw,.scr,.c i,.bars i,.rk .br u{transition:none}.c i{transform:scale(1)}.bars i{transform:none}.rw{opacity:1;transform:none}.rk .br u{width:var(--w)}}
 </style>
-<noscript><style>#intro{display:none!important}body.intro .fx .t{opacity:1!important;transform:none!important}</style></noscript>
+<noscript><style>#intro{display:none!important}/* Klasa "intro" jest na sztywno w <body>, a body.intro blokuje scroll
+     (overflow:hidden; height:100svh). Bez JS zdejmujemy więc i tę blokadę. */body.intro{overflow:auto!important;height:auto!important}</style></noscript>
 </head>
 <body class="intro">
+<script>/* Awaryjne odblokowanie strony: gdyby skrypt intra rzucił błędem przed
+   zdjęciem klasy "intro" (np. brak canvasu/WebGL), użytkownik zostałby
+   z nieprzezroczystym intro i bez scrolla, czyli z pustą stroną.
+   Normalnie intro zamyka się po 2,9 s i ten timer nic nie robi. */
+setTimeout(function(){if(!document.body.classList.contains('intro'))return;var el=document.getElementById('intro');if(el)el.classList.add('open');document.body.classList.remove('intro');setTimeout(function(){if(el&&el.parentNode)el.parentNode.removeChild(el)},1600)},4500);</script>
 <div id="intro" role="dialog" aria-label="Wprowadzenie">
   <i class="pn t"></i><i class="pn b"></i><i class="rg"></i><i class="ln0"></i>
   <div class="ic"><div class="iw" aria-label="talent."><span style="--d:0">t</span><span style="--d:1">a</span><span style="--d:2">l</span><span style="--d:3">e</span><span style="--d:4">n</span><span style="--d:5">t</span><span class="g" style="--d:6">.</span></div></div>

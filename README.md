@@ -130,3 +130,17 @@ npm run dev:local
 Polecenie uruchamia Supabase Auth, bazę, API i Storage, aplikuje lokalny zestaw schematu oraz uruchamia Next.js z lokalnymi kluczami. Pierwszy start pobiera obrazy kontenerów i może potrwać kilka minut. Aplikacja będzie dostępna pod `http://localhost:3000`, Studio pod `http://127.0.0.1:54323`, a lokalna skrzynka testowa pod `http://127.0.0.1:54324`.
 
 Rejestracja e-mail nie wymaga potwierdzenia w lokalnym Supabase. Google OAuth nie jest skonfigurowany lokalnie. Otwórz `/demo`, aby utworzyć fikcyjne konto i dane demonstracyjne. Aby wyczyścić lokalną bazę i zastosować migracje od początku, użyj `npm run db:local:reset`.
+
+## Wydajność landingu
+
+Landing (`public/talent-landing-v10-intro.html`) mierzymy na emulacji Slow 4G z 4x spowolnieniem CPU, bo tak wygląda pierwsze wejście z telefonu w słabym zasięgu.
+
+```bash
+npm run build
+npm start            # w osobnym terminalu
+npm run perf:landing # domyślnie http://localhost:3000/
+```
+
+Skrypt (`scripts/measure-landing-perf.mjs`) wypisuje FCP, LCP wraz ze wszystkimi kandydatami, CLS, tonaż transferu i moment dotarcia fontów. Przekroczenie budżetów (`LCP_BUDGET_MS` domyślnie 2500 ms, `CLS_BUDGET` domyślnie 0.1) kończy się kodem wyjścia 1, więc nadaje się na bramkę regresji. `CPU_RATE=1` wyłącza throttling CPU, a `RUNS` ustawia liczbę przebiegów.
+
+Aktualny wynik referencyjny: FCP/LCP ≈ 0,6–0,8 s, CLS ≈ 0,02, 143 KB w 2 żądaniach (HTML + dwa pliki fontów).

@@ -13,6 +13,12 @@ test.describe('Zarządzanie wydarzeniami (Treningi)', () => {
 
     const unikalneMiejsce = `Boisko Testowe ${Date.now()}`;
 
+    // Pole „Przeciwnik” renderuje się tylko dla meczu/sparingu,
+    // więc najpierw przestawiamy typ wydarzenia (custom Select —
+    // jego przycisk ma nazwę dostępną z etykiety: „Typ wydarzenia*”).
+    await page.getByRole('button', { name: /Typ wydarzenia/ }).click();
+    await page.getByRole('button', { name: 'Mecz', exact: true }).click();
+
     await page.fill('input[name="miejsce"]', unikalneMiejsce);
     await page.fill('input[name="przeciwnik"]', 'Testowy Przeciwnik');
     

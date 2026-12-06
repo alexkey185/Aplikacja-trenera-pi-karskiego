@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 // Automatycznie wyciągamy adres Supabase ze zmiennych środowiskowych
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -61,6 +62,19 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Pliki fontów landingu — niezmienne. Nazwy mają sufiks wersji (`-v1`),
+      // bo i tak trafiają do cache na rok (przeglądarka) i do cache-first
+      // w service workerze; podmiana bez zmiany nazwy byłaby dla użytkownika
+      // niewidoczna. Zmieniasz font? Podbij sufiks w HTML-u i CACHE_NAME w sw.js.
+      {
+        source: '/fonts/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
       // Service worker — bez cache, scope na całą appkę
       {
         source: '/sw.js',
@@ -99,4 +113,14 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry: plugin dokłada wyłącznie instrumentation (błędy serwerowe/klienckie)
+// i upload source map. Bez SENTRY_AUTH_TOKEN nic nie wysyła na zewnątrz,
+// więc build lokalny i na Vercelu bez Sentry zachowuje się jak dotąd.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  widenClientFileUpload: false,
+  sourcemaps: { deleteSourcemapsAfterUpload: true },
+});

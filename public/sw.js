@@ -1,4 +1,4 @@
-const CACHE_NAME = 'talent-static-v6';
+const CACHE_NAME = 'talent-static-v7';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',

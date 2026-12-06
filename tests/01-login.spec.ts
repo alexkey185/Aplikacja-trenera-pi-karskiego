@@ -8,10 +8,11 @@ test.describe('Logowanie', () => {
     await page.fill('input[type="password"]', 'ZleHaslo123!');
     await page.click('button[type="submit"]');
 
-    // POPRAWKA: Filtrujemy alerty, aby upewnić się, że wybieramy ten z naszym tekstem.
-    const alertBlad = page.getByRole('alert').filter({ hasText: /nieprawidłowy/i });
-    
-    await expect(alertBlad).toBeVisible({ timeout: 20000 });
+    // Błąd logowania jest dziś pokazywany jako toast (sonner), a nie jako
+    // element z role="alert" — dlatego szukamy po treści komunikatu.
+    await expect(page.getByText('Nieprawidłowy e-mail lub hasło.')).toBeVisible({
+      timeout: 20000,
+    });
   });
 
   test('poprawne logowanie przenosi na dashboard', async ({ page }) => {
@@ -23,7 +24,10 @@ test.describe('Logowanie', () => {
     await page.waitForURL(/(dashboard|druzyny\/nowa)/, { timeout: 20000 });
     
     if (page.url().includes('/dashboard')) {
-      await expect(page.locator('h1', { hasText: 'Dzisiaj' })).toBeVisible({ timeout: 10000 });
+      // Dashboard nie ma <h1> — sekcję „na dziś” opisuje akapit „Dzisiaj”.
+      await expect(
+        page.getByText('Dzisiaj', { exact: true }).first()
+      ).toBeVisible({ timeout: 10000 });
     }
   });
 });

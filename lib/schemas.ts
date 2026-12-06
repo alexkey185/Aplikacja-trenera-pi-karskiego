@@ -16,6 +16,11 @@ const optionalString = (max: number) =>
 const optionalNumber = (min: number, max: number) =>
   z
     .union([z.string(), z.number(), z.null(), z.undefined()])
+    // .optional() MUSI być przed .transform(): w Zod v4 transform produkuje
+    // schemat „nonoptional”, więc brak klucza w FormData (pole disabled albo
+    // nieobecne) kończył się błędem "expected nonoptional, received undefined"
+    // zamiast wartości null.
+    .optional()
     .transform((v) => {
       if (v === '' || v === null || v === undefined) return null;
       const n = typeof v === 'string' ? parseInt(v, 10) : v;
@@ -127,6 +132,9 @@ export const dodajZawodnikaSchema = z.object({
   rocznik: optionalNumber(1900, 2100),
   pozycja: z
     .union([z.enum(POZYCJE), z.literal(''), z.undefined()])
+    // .optional() przed .transform() — inaczej brak pola w FormData daje
+    // "expected nonoptional, received undefined" (Zod v4).
+    .optional()
     .transform((v) => (v === '' || v === undefined ? null : v)),
   numer: optionalNumber(1, 99),
   kontakt_rodzica: optionalString(20),

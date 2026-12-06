@@ -7,9 +7,12 @@
         "dev:local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-local.ps1",
         "db:local:reset": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-local.ps1 -Reset -SkipDevServer",
         "build": "next build --webpack",
+        "test": "vitest run",
+        "test:watch": "vitest",
         "test:e2e": "playwright test",
         "test:e2e:ui": "playwright test --ui",
         "test:e2e:report": "playwright show-report",
+        "perf:landing": "node scripts/measure-landing-perf.mjs",
         "start": "next start",
         "lint": "eslint ."
     },
@@ -37,7 +40,8 @@
         "eslint-config-next": "16.3.6",
         "postcss": "^8.5.34",
         "tailwindcss": "^4.0.0",
-        "typescript": "^5.7.2"
+        "typescript": "^5.7.2",
+        "vitest": "^5.1.2"
     },
     "engines": {
         "node": "24.x"

@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import { Toaster } from 'sonner';
 import { AppBackground } from '@/components/AppBackground';
 import { BottomNav } from '@/components/BottomNav';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
@@ -27,9 +26,8 @@ export default function AppLayout({
         </div>
       </main>
 
-      {/* Toaster musi być zamontowany globalnie — toast() jest wołany z wielu ekranów. */}
-      <Toaster position="top-center" richColors />
-      {/* ToastListener czyta ?toast= z URL (useSearchParams wymaga Suspense). */}
+      {/* ToastListener czyta ?toast= z URL (useSearchParams wymaga Suspense).
+          Sam <Toaster /> jest w root layoucie (app/layout.tsx). */}
       <Suspense fallback={null}>
         <ToastListener />
       </Suspense>

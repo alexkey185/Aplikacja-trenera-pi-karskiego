@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test';
+import { Page } from '@playwright/test';
 
 export const TEST_USER = {
   email: 'test@test.pl',
@@ -29,4 +29,25 @@ export async function login(page: Page) {
  */
 export async function waitForPage(page: Page) {
   await page.waitForLoadState('networkidle');
+}
+
+/**
+ * Dodaje unikalnego zawodnika przez UI i czeka na powrót do /kadra.
+ * Dzięki unikalnym danym testy nie kolidują z UNIQUE (numer) przy kolejnych
+ * uruchomieniach. Zwraca nazwisko, żeby test mógł znaleźć zawodnika na liście.
+ */
+export async function dodajZawodnika(page: Page): Promise<string> {
+  const timestamp = Date.now();
+  const nazwisko = `Testowy${timestamp}`;
+  const numer = String((timestamp % 98) + 1); // 1-99, unikalny per run
+
+  await page.goto('/zawodnicy/nowy');
+  await page.fill('input[name="imie"]', TEST_ZAWODNIK.imie);
+  await page.fill('input[name="nazwisko"]', nazwisko);
+  await page.fill('input[name="rocznik"]', TEST_ZAWODNIK.rocznik);
+  await page.fill('input[name="numer"]', numer);
+  await page.click('button[type="submit"]');
+  await page.waitForURL('/kadra', { timeout: 15000 });
+
+  return nazwisko;
 }
