@@ -34,12 +34,36 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Create .env.local
+        env:
+          URL_BAZY: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          KLUCZ_PUBLIKOWALNY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          KLUCZ_SERVICE: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          cat > .env.local <<EOF
-          NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          EOF
+          # Pusty sekret daje gołe `exit 1` w losowym kroku — a winny jest brak
+          # konfiguracji, nie test. Nazywamy brakujący sekret wprost, żeby
+          # adnotacja na PR-ze mówiła co dopisać w Settings → Secrets.
+          brak=0
+          if [ -z "$URL_BAZY" ]; then
+            echo "::error::Brak sekretu NEXT_PUBLIC_SUPABASE_URL (Settings → Secrets and variables → Actions)."
+            brak=1
+          fi
+          if [ -z "$KLUCZ_PUBLIKOWALNY" ]; then
+            echo "::error::Brak sekretu NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY."
+            brak=1
+          fi
+          if [ -z "$KLUCZ_SERVICE" ]; then
+            echo "::error::Brak sekretu SUPABASE_SERVICE_ROLE_KEY — bez niego nie powstanie konto testowe."
+            brak=1
+          fi
+          if [ "$brak" -ne 0 ]; then
+            exit 1
+          fi
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$URL_BAZY"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$KLUCZ_PUBLIKOWALNY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$KLUCZ_SERVICE"
+          } > .env.local
+          echo "✅ .env.local utworzone (3 klucze)."
 
       - name: Create test user
         run: node scripts/create-test-user.mjs
