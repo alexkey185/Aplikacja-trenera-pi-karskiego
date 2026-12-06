@@ -15,13 +15,19 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261206120000_parent_module.sql` | Moduł rodzica (F0): `zawodnik_opiekunowie`, `zgloszenia_nieobecnosci`, rola `rodzic` w zaproszeniach, funkcje `is_parent_of` / `parent_has_team` / `is_player_team_coach` i wąskie polityki `*_parent` (rodzic widzi tylko swoje dzieci). |
 | `20261206140000_accept_invite_bez_nazw_constraintow.sql` | `accept_team_invite` z `ON CONFLICT (kolumny)` zamiast `ON CONFLICT ON CONSTRAINT nazwa`. Naprawia `42704` („Połącz z kontem dziecka” nie działało), gdy unikalność istnieje pod nazwą domyślną `druzyna_czlonkowie_druzyna_id_user_id_key`. |
 
-Migracja `20261206120000` jest zaaplikowana. Migrację `20261206140000` trzeba
-wkleić w SQL Editor **raz** (cały plik, Ctrl+A → wklej → Run). Robi dwie rzeczy:
-wyrównuje nazwę constraintu unikalności (`RENAME`, bez duplikowania indeksu) i
-podmienia `accept_team_invite` na wersję z `ON CONFLICT (kolumny)`. Dopóki tego
-nie zrobisz, przyjmowanie zaproszeń zwraca komunikat o niespójnej bazie
-(aplikacja świadomie nie obchodzi już tego błędu w kodzie). Skrypt jest
-idempotentny.
+**Stan na 2026-12-06 (produkcja):** migracja `20261206120000` zaaplikowana,
+a z `20261206140000` wykonana **część 1** — `RENAME CONSTRAINT` na
+`druzyna_czlonkowie_druzyna_id_user_id_key` → `druzyna_czlonkowie_team_user_key`
+(czyli nazwa zgodna z `20261204152000`). Przyjmowanie zaproszeń działa i zostało
+zweryfikowane end-to-end na żywej bazie (rodzic: rola `rodzic` + wpis w
+`zawodnik_opiekunowie`; RLS: widzi tylko swoje dziecko, nie pisze `obecnosc`;
+trener: widzi zgłoszenie i zapisuje `usprawiedliwiony`).
+
+**Część 2** tego pliku (funkcja z `ON CONFLICT (kolumny)` zamiast nazwy
+constraintu) to opcjonalne utwardzenie na przyszłość — można ją puścić w SQL
+Editor w dowolnym momencie, jest idempotentna. Aplikacja świadomie **nie**
+obchodzi już błędów schematu w kodzie: przy rozjeździe dostajesz komunikat
+o niespójnej bazie zamiast cichego obejścia.
 
 Baseline powstał z `pg_dump --schema public` i został znormalizowany:
 usunięto meta-komendy psql `\restrict` / `\unrestrict`, które dokłada pg_dump
