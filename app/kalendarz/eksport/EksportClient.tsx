@@ -50,19 +50,19 @@ export function EksportClient({
     <main className="eksport-shell">
       <div className="no-print eksport-toolbar" style={{ padding: '16px', paddingTop: 'max(16px, env(safe-area-inset-top, 16px))', maxWidth: '900px', margin: '0 auto' }}>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-          <Link href="/kalendarz" className="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-sm font-semibold transition-all w-full sm:w-auto">
+          <Link href="/kalendarz" className="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-xl bg-overlay-1 hover:bg-overlay-2 border border-line text-fg text-sm font-semibold transition-all w-full sm:w-auto">
             <ArrowLeft className="w-4 h-4 flex-shrink-0" /> Wróć do kalendarza
           </Link>
-          <button onClick={handlePrint} className="inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-xl bg-gradient-to-br from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white text-sm font-bold transition-all shadow-lg shadow-red-500/30 w-full sm:w-auto">
+          <button onClick={handlePrint} className="inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-xl bg-gradient-to-br from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-fg text-sm font-bold transition-all shadow-lg shadow-red-500/30 w-full sm:w-auto">
             <Printer className="w-4 h-4 flex-shrink-0" /> Drukuj / Zapisz PDF
           </button>
         </div>
-        <div className="bg-slate-900 border border-white/10 rounded-2xl p-4 mb-5 text-xs text-white/60">
-          <div className="font-bold text-white mb-2">Jak zapisać jako PDF:</div>
+        <div className="bg-surface-1 border border-line rounded-2xl p-4 mb-5 text-xs text-fg-muted">
+          <div className="font-bold text-fg mb-2">Jak zapisać jako PDF:</div>
           <ol className="list-decimal pl-5 space-y-1">
-            <li>Kliknij <strong className="text-white">Drukuj / Zapisz PDF</strong></li>
-            <li>W oknie druku wybierz <strong className="text-white">Zapisz jako PDF</strong></li>
-            <li>Format: <strong className="text-white">A4</strong>, orientacja: <strong className="text-white">pionowa</strong></li>
+            <li>Kliknij <strong className="text-fg">Drukuj / Zapisz PDF</strong></li>
+            <li>W oknie druku wybierz <strong className="text-fg">Zapisz jako PDF</strong></li>
+            <li>Format: <strong className="text-fg">A4</strong>, orientacja: <strong className="text-fg">pionowa</strong></li>
           </ol>
         </div>
       </div>

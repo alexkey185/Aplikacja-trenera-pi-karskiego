@@ -8,7 +8,7 @@ export function AppBackground() {
       
       {/* Warstwa przyciemniająca (zawsze na dole) */}
       <div
-        className="fixed inset-0 z-0 pointer-events-none bg-[#020617]"
+        className="fixed inset-0 z-0 pointer-events-none bg-surface-0"
         aria-hidden="true"
       />
     </>

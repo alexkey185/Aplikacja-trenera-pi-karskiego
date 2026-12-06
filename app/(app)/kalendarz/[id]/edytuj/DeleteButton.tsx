@@ -53,7 +53,7 @@ export function DeleteButton({
         type="button"
         onClick={() => setOpen(true)}
         disabled={isPending}
-        className="group flex items-center justify-center gap-2 bg-gradient-to-br from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white font-bold px-6 py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-red-500/50 hover:-translate-y-0.5 border border-white/20 disabled:opacity-70 disabled:cursor-wait"
+        className="group flex items-center justify-center gap-2 bg-gradient-to-br from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-fg font-bold px-6 py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-red-500/50 hover:-translate-y-0.5 border border-line-strong disabled:opacity-70 disabled:cursor-wait"
       >
         <Trash2 className="w-4 h-4 group-hover:scale-110 transition-transform" />
         {isPending ? 'Usuwanie...' : 'Usuń'}
@@ -72,7 +72,7 @@ export function DeleteButton({
           isCyclic ? (
             <div className="space-y-3">
               <p className="text-sm">
-                Ten trening jest częścią <span className="font-bold text-white">cyklu</span>. Co chcesz usunąć?
+                Ten trening jest częścią <span className="font-bold text-fg">cyklu</span>. Co chcesz usunąć?
               </p>
 
               <div className="grid grid-cols-2 gap-2 mt-3">
@@ -82,14 +82,14 @@ export function DeleteButton({
                   className={`p-3 rounded-xl border text-left transition-all ${
                     scope === 'single'
                       ? 'bg-blue-500/15 border-blue-400/60 ring-1 ring-blue-400/30'
-                      : 'bg-white/5 border-white/10 hover:border-white/30'
+                      : 'bg-overlay-1 border-line hover:border-line-strong'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 mb-1">
-                    <Calendar className="w-3.5 h-3.5 text-blue-400" />
-                    <div className="text-xs font-bold text-white">Tylko ten dzień</div>
+                    <Calendar className="w-3.5 h-3.5 text-info" />
+                    <div className="text-xs font-bold text-fg">Tylko ten dzień</div>
                   </div>
-                  <div className="text-[10px] text-white/60 leading-tight">
+                  <div className="text-[10px] text-fg-muted leading-tight">
                     Usuwa wybrany trening
                   </div>
                 </button>
@@ -100,20 +100,20 @@ export function DeleteButton({
                   className={`p-3 rounded-xl border text-left transition-all ${
                     scope === 'all'
                       ? 'bg-purple-500/15 border-purple-400/60 ring-1 ring-purple-400/30'
-                      : 'bg-white/5 border-white/10 hover:border-white/30'
+                      : 'bg-overlay-1 border-line hover:border-line-strong'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 mb-1">
-                    <Repeat className="w-3.5 h-3.5 text-purple-400" />
-                    <div className="text-xs font-bold text-white">Cała seria</div>
+                    <Repeat className="w-3.5 h-3.5 text-fun" />
+                    <div className="text-xs font-bold text-fg">Cała seria</div>
                   </div>
-                  <div className="text-[10px] text-white/60 leading-tight">
+                  <div className="text-[10px] text-fg-muted leading-tight">
                     Usuwa wszystkie z cyklu
                   </div>
                 </button>
               </div>
 
-              <div className="bg-red-500/10 border border-red-400/30 rounded-lg p-2 text-xs text-red-200">
+              <div className="bg-red-500/10 border border-red-400/30 rounded-lg p-2 text-xs text-danger-soft">
                 ⚠️ Zostaną usunięte też wpisy obecności.{' '}
                 <strong>Tej operacji nie można cofnąć.</strong>
               </div>
@@ -121,7 +121,7 @@ export function DeleteButton({
           ) : (
              <p className="text-sm">
               Czy na pewno chcesz usunąć to wydarzenie? Zostaną usunięte też wpisy obecności.{' '}
-              <strong className="text-red-400">Tej operacji nie można cofnąć.</strong>
+              <strong className="text-danger">Tej operacji nie można cofnąć.</strong>
             </p>
           )
         }

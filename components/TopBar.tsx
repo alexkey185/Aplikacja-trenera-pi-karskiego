@@ -67,8 +67,8 @@ export function TopBar({
           top: `${coords.top}px`,
           right: `${coords.right}px`,
           width: '260px',
-          backgroundColor: '#0f172a',
-          border: '1px solid #334155',
+          backgroundColor: 'var(--color-surface-1)',
+          border: '1px solid var(--color-surface-3)',
           borderRadius: '12px',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8)',
           zIndex: 9999,
@@ -77,7 +77,7 @@ export function TopBar({
       >
         <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
           {druzyny.length === 0 ? (
-            <div style={{ padding: '16px', textAlign: 'center', color: '#94a3b8', fontSize: '14px' }}>
+            <div style={{ padding: '16px', textAlign: 'center', color: 'var(--color-fg-muted)', fontSize: '14px' }}>
               Brak drużyn w bazie
             </div>
           ) : (
@@ -93,8 +93,8 @@ export function TopBar({
                   width: '100%',
                   padding: '12px 16px',
                   fontSize: '14px',
-                  color: d.id === activeId ? '#4ade80' : '#ffffff',
-                  backgroundColor: d.id === activeId ? '#1e293b' : 'transparent',
+                  color: d.id === activeId ? 'var(--color-ok)' : 'var(--color-fg)',
+                  backgroundColor: d.id === activeId ? 'var(--color-surface-2)' : 'transparent',
                   border: 'none',
                   cursor: isPending ? 'wait' : 'pointer',
                   textAlign: 'left',
@@ -110,7 +110,7 @@ export function TopBar({
           )}
         </div>
         
-        <div style={{ borderTop: '1px solid #334155', padding: '8px', backgroundColor: '#1e293b' }}>
+        <div style={{ borderTop: '1px solid var(--color-surface-3)', padding: '8px', backgroundColor: 'var(--color-surface-2)' }}>
           <Link
             href="/druzyny"
             onClick={() => setIsOpen(false)}
@@ -122,7 +122,7 @@ export function TopBar({
               width: '100%',
               padding: '10px',
               backgroundColor: '#22c55e',
-              color: '#ffffff',
+              color: 'var(--color-fg)',
               fontSize: '14px',
               fontWeight: 'bold',
               borderRadius: '8px',
@@ -142,9 +142,9 @@ export function TopBar({
         ref={buttonRef}
         onClick={toggleMenu}
         disabled={isPending}
-        className="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white hover:bg-slate-700 transition-colors disabled:opacity-50 md:gap-2 md:px-4"
+        className="flex items-center gap-1.5 bg-surface-2 border border-surface-3 rounded-xl px-3 py-2 text-sm text-fg hover:bg-surface-3 transition-colors disabled:opacity-50 md:gap-2 md:px-4"
       >
-        <Users className="w-4 h-4 text-green-400 flex-shrink-0" />
+        <Users className="w-4 h-4 text-ok flex-shrink-0" />
         <span className="font-semibold max-w-[120px] truncate md:max-w-[150px]">
             {isPending ? 'Zmienianie...' : (activeDruzyna?.nazwa ?? 'Wybierz drużynę')}
         </span>

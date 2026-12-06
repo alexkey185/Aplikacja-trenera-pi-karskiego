@@ -63,7 +63,7 @@ export function NowyTreningForm({
   }, [cyklDostepny, cykl, data, dataDo]);
 
   return (
-    <form action={dodajTrening} className="bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl">
+    <form action={dodajTrening} className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl">
       <input type="hidden" name="is_home" value={isHome ? 'true' : 'false'} />
       
       <div className="grid grid-cols-2 gap-4">
@@ -97,21 +97,21 @@ export function NowyTreningForm({
         <div className="space-y-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <MapPin className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Miejsce rozgrywki</span>
+              <MapPin className="w-3.5 h-3.5 text-fg-muted" />
+              <span className="text-xs font-semibold text-fg-muted uppercase tracking-wider">Miejsce rozgrywki</span>
             </div>
-            <div className="flex bg-slate-800/50 border border-slate-700 rounded-xl p-1">
+            <div className="flex bg-surface-2/50 border border-surface-3 rounded-xl p-1">
               <button
                 type="button"
                 onClick={() => setIsHome(true)}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-lg transition-all ${isHome ? 'bg-green-500 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-lg transition-all ${isHome ? 'bg-green-500 text-fg shadow-lg' : 'text-fg-muted hover:text-fg'}`}
               >
                 <Home className="w-4 h-4" /> U Siebie (Dom)
               </button>
               <button
                 type="button"
                 onClick={() => setIsHome(false)}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-lg transition-all ${!isHome ? 'bg-orange-500 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-lg transition-all ${!isHome ? 'bg-orange-500 text-fg shadow-lg' : 'text-fg-muted hover:text-fg'}`}
               >
                 <Plane className="w-4 h-4" /> Na Wyjeździe
               </button>
@@ -129,10 +129,10 @@ export function NowyTreningForm({
             placeholder="np. Boisko Orlik"
             autoComplete="off" // Zmieniono z new-password na off, aby zablokować autouzupełnianie
             spellCheck={false}
-            className="flex-1 bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 min-w-0"
+            className="flex-1 bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 min-w-0"
           />
           {mapsUrl && (
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-lg bg-white/5 hover:bg-green-500/20 border border-white/10 flex items-center justify-center text-white/50 hover:text-green-400 transition-all flex-shrink-0">
+            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-lg bg-overlay-1 hover:bg-green-500/20 border border-line flex items-center justify-center text-fg-muted hover:text-ok transition-all flex-shrink-0">
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
@@ -147,7 +147,7 @@ export function NowyTreningForm({
             placeholder="np. Orzeł Warszawa" 
             autoComplete="off" 
             spellCheck={false} 
-            className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2" 
+            className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2" 
           />
         </FormField>
       )}
@@ -158,16 +158,16 @@ export function NowyTreningForm({
           rows={3} 
           placeholder="np. Zbiórka 17:30" 
           spellCheck={false} 
-          className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 resize-none" 
+          className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 resize-none" 
         />
       </FormField>
 
       {cyklDostepny && (
-        <div className="pt-5 border-t border-slate-800 space-y-4">
+        <div className="pt-5 border-t border-surface-2 space-y-4">
           <div className="flex items-center gap-2">
-            <Repeat className="w-4 h-4 text-green-400" />
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Cykliczność</span>
-            <span className="text-[10px] text-slate-500 ml-auto">(tylko dla treningu)</span>
+            <Repeat className="w-4 h-4 text-ok" />
+            <span className="text-xs font-bold text-fg-muted uppercase tracking-widest">Cykliczność</span>
+            <span className="text-[10px] text-fg-muted ml-auto">(tylko dla treningu)</span>
           </div>
 
           <FormField icon={Repeat} label="Powtarzaj">
@@ -185,7 +185,7 @@ export function NowyTreningForm({
           )}
 
           {info && (
-            <div className={`rounded-xl px-4 py-3 text-xs flex items-start gap-2 border ${info.startsWith('Zostanie') ? 'bg-green-500/10 border-green-400/30 text-green-300' : 'bg-yellow-500/10 border-yellow-400/30 text-yellow-300'}`}>
+            <div className={`rounded-xl px-4 py-3 text-xs flex items-start gap-2 border ${info.startsWith('Zostanie') ? 'bg-green-500/10 border-green-400/30 text-ok-strong' : 'bg-yellow-500/10 border-yellow-400/30 text-warn-strong'}`}>
               <Repeat className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
               <span>{info}</span>
             </div>
@@ -198,12 +198,12 @@ export function NowyTreningForm({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base"
+            className="flex-1 flex items-center justify-center gap-2 bg-surface-2 hover:bg-surface-3 border border-surface-3 text-fg font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base"
           >
             <X className="w-4 h-4 flex-shrink-0" /> Anuluj
           </button>
         ) : (
-          <Link href="/kalendarz" className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base">
+          <Link href="/kalendarz" className="flex-1 flex items-center justify-center gap-2 bg-surface-2 hover:bg-surface-3 border border-surface-3 text-fg font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base">
             <X className="w-4 h-4 flex-shrink-0" /> Anuluj
           </Link>
         )}

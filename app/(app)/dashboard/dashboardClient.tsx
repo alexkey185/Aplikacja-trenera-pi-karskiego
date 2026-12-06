@@ -157,12 +157,12 @@ export function DashboardClient({
           className="mb-5 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-4"
         >
           <div className="flex items-start gap-3">
-            <ClipboardCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-300" />
+            <ClipboardCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-warn-strong" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-bold text-amber-100">
+              <h2 className="text-sm font-bold text-warn-soft">
                 Obecność do sprawdzenia
               </h2>
-              <p className="mt-1 text-xs text-amber-100/70">
+              <p className="mt-1 text-xs text-warn-soft/70">
                 Po terminie bez wpisów obecności: {attendanceToCheck.length}.
               </p>
             </div>
@@ -172,7 +172,7 @@ export function DashboardClient({
               <Link
                 key={event.id}
                 href={`/kalendarz/${event.id}/obecnosc`}
-                className="flex items-center justify-between gap-3 rounded-xl bg-slate-950/40 px-3 py-2.5 text-sm text-white/90 transition-colors hover:bg-slate-950/70"
+                className="flex items-center justify-between gap-3 rounded-xl bg-surface-0/40 px-3 py-2.5 text-sm text-fg/90 transition-colors hover:bg-surface-0/70"
               >
                 <span className="min-w-0 truncate">
                   {new Date(event.data + 'T00:00:00').toLocaleDateString('pl-PL', {
@@ -186,7 +186,7 @@ export function DashboardClient({
                   {event.przeciwnik && ` vs ${event.przeciwnik}`}
                   {event.druzyna_nazwa && ` · ${event.druzyna_nazwa}`}
                 </span>
-                <span className="flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-amber-300">
+                <span className="flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-warn-strong">
                   Uzupełnij
                   <ArrowRight className="h-4 w-4" />
                 </span>
@@ -199,29 +199,29 @@ export function DashboardClient({
       {jestWTygodniu && (
         <section
           aria-label="Podsumowanie dnia"
-          className="hidden md:grid md:grid-cols-[minmax(190px,0.8fr)_minmax(0,2fr)] items-start gap-5 rounded-3xl border border-slate-800 bg-[#0f172a]/90 p-5 mb-5 shadow-xl shadow-black/40"
+          className="hidden md:grid md:grid-cols-[minmax(190px,0.8fr)_minmax(0,2fr)] items-start gap-5 rounded-3xl border border-surface-2 bg-surface-1/90 p-5 mb-5 shadow-xl shadow-black/40"
         >
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-green-500/10 text-green-400">
+            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-green-500/10 text-ok">
               <CalendarDays className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-green-400">Dzisiaj</p>
-              <p className="mt-0.5 text-sm font-bold capitalize text-white">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-ok">Dzisiaj</p>
+              <p className="mt-0.5 text-sm font-bold capitalize text-fg">
                 {new Date(dzisStr + 'T00:00:00').toLocaleDateString('pl-PL', {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long',
                 })}
               </p>
-              <p className="mt-0.5 text-xs text-white/50">
+              <p className="mt-0.5 text-xs text-fg-muted">
                 {wydarzeniaDzis.length} {formatLiczbeWydarzen(wydarzeniaDzis.length)} w planie
               </p>
             </div>
           </div>
 
-          <div className="min-w-0 border-l border-white/10 pl-5">
-            <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-white/50">
+          <div className="min-w-0 border-l border-line pl-5">
+            <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-fg-muted">
               {wydarzeniaDzis.length > 0 ? 'Dzisiejsze wydarzenia' : 'Najbliższe wydarzenie'}
             </p>
             {wydarzeniaDzis.length > 0 ? (
@@ -229,26 +229,26 @@ export function DashboardClient({
                 {wydarzeniaDzis.map((wydarzenie) => (
                   <div
                     key={wydarzenie.id}
-                    className="flex items-center justify-between gap-4 rounded-xl border border-white/5 bg-white/5 px-3 py-2.5"
+                    className="flex items-center justify-between gap-4 rounded-xl border border-line-soft bg-overlay-1 px-3 py-2.5"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold capitalize text-white">
+                      <p className="truncate text-sm font-bold capitalize text-fg">
                         {wydarzenie.godzina.slice(0, 5)} · {wydarzenie.typ}
                         {wydarzenie.przeciwnik && ` vs ${wydarzenie.przeciwnik}`}
                         {wydarzenie.druzyna_nazwa && (
-                          <span className="font-medium text-white/50"> · {wydarzenie.druzyna_nazwa}</span>
+                          <span className="font-medium text-fg-muted"> · {wydarzenie.druzyna_nazwa}</span>
                         )}
                       </p>
                       {wydarzenie.miejsce && (
-                        <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-white/60">
-                          <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-red-400" />
+                        <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-fg-muted">
+                          <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-danger" />
                           {wydarzenie.miejsce}
                         </p>
                       )}
                     </div>
                     <Link
                       href={`/kalendarz/${wydarzenie.id}/obecnosc`}
-                      className="flex flex-shrink-0 items-center gap-2 rounded-lg bg-green-500/10 px-3 py-2 text-xs font-bold text-green-300 transition-colors hover:bg-green-500/20"
+                      className="flex flex-shrink-0 items-center gap-2 rounded-lg bg-green-500/10 px-3 py-2 text-xs font-bold text-ok-strong transition-colors hover:bg-green-500/20"
                       aria-label={`Obecność: ${wydarzenie.typ}, ${wydarzenie.godzina.slice(0, 5)}`}
                     >
                       <ClipboardCheck className="h-4 w-4" />
@@ -258,18 +258,18 @@ export function DashboardClient({
                 ))}
               </div>
             ) : najblizszeWydarzenie ? (
-              <div className="flex items-center justify-between gap-4 rounded-xl border border-white/5 bg-white/5 px-3 py-2.5">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-line-soft bg-overlay-1 px-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold capitalize text-white">
+                  <p className="truncate text-sm font-bold capitalize text-fg">
                     {najblizszeWydarzenie.typ}
                     {najblizszeWydarzenie.przeciwnik && ` vs ${najblizszeWydarzenie.przeciwnik}`}
                     {najblizszeWydarzenie.druzyna_nazwa && (
-                      <span className="font-medium text-white/50"> · {najblizszeWydarzenie.druzyna_nazwa}</span>
+                      <span className="font-medium text-fg-muted"> · {najblizszeWydarzenie.druzyna_nazwa}</span>
                     )}
                   </p>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
                     <span className="flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-blue-400" />
+                      <Clock className="h-3.5 w-3.5 text-info" />
                       {new Date(najblizszeWydarzenie.data + 'T00:00:00').toLocaleDateString('pl-PL', {
                         weekday: 'short',
                         day: 'numeric',
@@ -280,7 +280,7 @@ export function DashboardClient({
                     </span>
                     {najblizszeWydarzenie.miejsce && (
                       <span className="flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-red-400" />
+                        <MapPin className="h-3.5 w-3.5 text-danger" />
                         <span className="max-w-56 truncate">{najblizszeWydarzenie.miejsce}</span>
                       </span>
                     )}
@@ -288,7 +288,7 @@ export function DashboardClient({
                 </div>
                 <Link
                   href={`/kalendarz/${najblizszeWydarzenie.id}/obecnosc`}
-                  className="flex flex-shrink-0 items-center gap-2 rounded-lg bg-green-500/10 px-3 py-2 text-xs font-bold text-green-300 transition-colors hover:bg-green-500/20"
+                  className="flex flex-shrink-0 items-center gap-2 rounded-lg bg-green-500/10 px-3 py-2 text-xs font-bold text-ok-strong transition-colors hover:bg-green-500/20"
                 >
                   <ClipboardCheck className="h-4 w-4" />
                   Obecność
@@ -296,10 +296,10 @@ export function DashboardClient({
               </div>
             ) : (
               <div className="flex items-center justify-between gap-4">
-                <p className="text-sm text-white/50">Brak kolejnych wydarzeń w najbliższym planie.</p>
+                <p className="text-sm text-fg-muted">Brak kolejnych wydarzeń w najbliższym planie.</p>
                 <Link
                   href="/kalendarz"
-                  className="flex flex-shrink-0 items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white/70 transition-colors hover:bg-white/5 hover:text-white"
+                  className="flex flex-shrink-0 items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs font-bold text-fg-soft transition-colors hover:bg-overlay-1 hover:text-fg"
                 >
                   Otwórz kalendarz
                   <ArrowRight className="h-4 w-4" />
@@ -310,18 +310,18 @@ export function DashboardClient({
         </section>
       )}
 
-      <div className="bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-4 mb-5 animate-fadeIn shadow-2xl shadow-black/60">
+      <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-4 mb-5 animate-fadeIn shadow-2xl shadow-black/60">
         <div className="flex items-center justify-between mb-4">
-          <Link href={`/dashboard?w=${prevWeek}`} className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white transition-colors flex-shrink-0">
+          <Link href={`/dashboard?w=${prevWeek}`} className="w-9 h-9 rounded-xl bg-overlay-1 hover:bg-overlay-3 border border-line flex items-center justify-center text-fg transition-colors flex-shrink-0">
             <ChevronLeft className="w-4 h-4" />
           </Link>
           <div className="text-center px-2">
-            <div className="font-bold text-white text-sm capitalize">
+            <div className="font-bold text-fg text-sm capitalize">
               {new Date(poniedzialekISO + 'T00:00:00').toLocaleDateString('pl-PL', { day: '2-digit', month: 'long' })} - {new Date(niedzielaISO + 'T00:00:00').toLocaleDateString('pl-PL', { day: '2-digit', month: 'long' })}
             </div>
-            {jestWTygodniu && <div className="text-[10px] text-green-400 font-bold uppercase tracking-widest mt-0.5">Bieżący tydzień</div>}
+            {jestWTygodniu && <div className="text-[10px] text-ok font-bold uppercase tracking-widest mt-0.5">Bieżący tydzień</div>}
           </div>
-          <Link href={`/dashboard?w=${nextWeek}`} className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white transition-colors flex-shrink-0">
+          <Link href={`/dashboard?w=${nextWeek}`} className="w-9 h-9 rounded-xl bg-overlay-1 hover:bg-overlay-3 border border-line flex items-center justify-center text-fg transition-colors flex-shrink-0">
             <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
@@ -337,10 +337,10 @@ export function DashboardClient({
               <button 
                 key={i} 
                 onClick={() => handleDayClick(dataStr)} 
-                className={`relative rounded-2xl p-3 transition-all min-h-[120px] flex flex-col items-center justify-center text-left ${czyDzis ? 'bg-gradient-to-b from-green-500/20 to-green-700/5 border-2 border-green-400/50 shadow-lg shadow-green-500/20' : czyWybrany ? 'bg-gradient-to-b from-blue-500/25 to-blue-700/10 border-2 border-blue-400/60 ring-2 ring-blue-400/20 shadow-lg shadow-blue-500/20' : 'bg-slate-800/60 border border-white/10 hover:border-white/20'}`}
+                className={`relative rounded-2xl p-3 transition-all min-h-[120px] flex flex-col items-center justify-center text-left ${czyDzis ? 'bg-gradient-to-b from-green-500/20 to-green-700/5 border-2 border-green-400/50 shadow-lg shadow-green-500/20' : czyWybrany ? 'bg-gradient-to-b from-blue-500/25 to-blue-700/10 border-2 border-blue-400/60 ring-2 ring-blue-400/20 shadow-lg shadow-blue-500/20' : 'bg-surface-2/60 border border-line hover:border-line-strong'}`}
               >
-                <div className={`text-[10px] uppercase tracking-widest font-bold mb-1 ${czyDzis ? 'text-green-300' : czyWybrany ? 'text-blue-300' : 'text-white/40'}`}>{formatDzienTyg(d)}</div>
-                <div className={`text-3xl font-black leading-none ${czyDzis ? 'text-green-400' : czyWybrany ? 'text-blue-300' : 'text-white'}`}>{d.getDate()}</div>
+                <div className={`text-[10px] uppercase tracking-widest font-bold mb-1 ${czyDzis ? 'text-ok-strong' : czyWybrany ? 'text-info-strong' : 'text-fg-faint'}`}>{formatDzienTyg(d)}</div>
+                <div className={`text-3xl font-black leading-none ${czyDzis ? 'text-ok' : czyWybrany ? 'text-info-strong' : 'text-fg'}`}>{d.getDate()}</div>
                 
                 {eventy.length > 0 && (
                   <div className="flex gap-1.5 mt-3">
@@ -365,11 +365,11 @@ export function DashboardClient({
               <button 
                 key={i} 
                 onClick={() => handleDayClick(dataStr)} 
-                className={`group relative rounded-2xl p-3 transition-all hover:-translate-y-0.5 min-h-[160px] flex flex-col text-left ${czyDzis ? 'bg-gradient-to-b from-green-500/20 to-green-700/5 border-2 border-green-400/50 shadow-lg shadow-green-500/20' : czyWybrany ? 'bg-gradient-to-b from-blue-500/25 to-blue-700/10 border-2 border-blue-400/60 ring-2 ring-blue-400/20 shadow-lg shadow-blue-500/20' : 'bg-slate-800/50 border border-white/5 hover:border-white/20 hover:bg-slate-800'}`}
+                className={`group relative rounded-2xl p-3 transition-all hover:-translate-y-0.5 min-h-[160px] flex flex-col text-left ${czyDzis ? 'bg-gradient-to-b from-green-500/20 to-green-700/5 border-2 border-green-400/50 shadow-lg shadow-green-500/20' : czyWybrany ? 'bg-gradient-to-b from-blue-500/25 to-blue-700/10 border-2 border-blue-400/60 ring-2 ring-blue-400/20 shadow-lg shadow-blue-500/20' : 'bg-surface-2/50 border border-line-soft hover:border-line-strong hover:bg-surface-2'}`}
               >
                 <div className="mb-2 flex-shrink-0 w-full">
-                  <div className={`text-[10px] uppercase tracking-widest font-bold ${czyDzis ? 'text-green-300' : czyWybrany ? 'text-blue-300' : 'text-white/40'}`}>{formatDzienTyg(d)}</div>
-                  <div className={`text-2xl font-black leading-none mt-0.5 ${czyDzis ? 'text-green-400' : czyWybrany ? 'text-blue-300' : 'text-white'}`}>{d.getDate()}</div>
+                  <div className={`text-[10px] uppercase tracking-widest font-bold ${czyDzis ? 'text-ok-strong' : czyWybrany ? 'text-info-strong' : 'text-fg-faint'}`}>{formatDzienTyg(d)}</div>
+                  <div className={`text-2xl font-black leading-none mt-0.5 ${czyDzis ? 'text-ok' : czyWybrany ? 'text-info-strong' : 'text-fg'}`}>{d.getDate()}</div>
                 </div>
                 
                 {eventy.length > 0 && (
@@ -389,26 +389,26 @@ export function DashboardClient({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fadeIn">
-        <div className="hidden md:block bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-5 shadow-xl shadow-black/40">
+        <div className="hidden md:block bg-surface-1/90 border border-surface-2 rounded-3xl p-5 shadow-xl shadow-black/40">
           <div className="flex items-center gap-2 mb-4">
-            <Clock className="w-3.5 h-3.5 text-blue-400" />
-            <h2 className="text-xs font-bold text-white/70 uppercase tracking-widest">Nadchodzące</h2>
+            <Clock className="w-3.5 h-3.5 text-info" />
+            <h2 className="text-xs font-bold text-fg-soft uppercase tracking-widest">Nadchodzące</h2>
           </div>
           {(() => {
             const wszystkie = Object.values(eventMap).flat().filter((t) => t.data > dzisStr).sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina)).slice(0, 3);
-            if (wszystkie.length === 0) return <div className="text-center py-6 text-white/40 text-sm">Brak</div>;
+            if (wszystkie.length === 0) return <div className="text-center py-6 text-fg-faint text-sm">Brak</div>;
             return (
               <div className="space-y-2">
                 {wszystkie.map((t) => (
-                  <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className={`flex items-center gap-3 p-3 rounded-xl border-l-4 ${getKolorBorder(t.druzyna_kolor)} bg-white/5 hover:bg-white/10 transition-all`}>
+                  <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className={`flex items-center gap-3 p-3 rounded-xl border-l-4 ${getKolorBorder(t.druzyna_kolor)} bg-overlay-1 hover:bg-overlay-2 transition-all`}>
                     <div className="flex-shrink-0 text-center w-10">
-                      <div className="text-[10px] text-white/40 uppercase font-bold">{new Date(t.data + 'T00:00:00').toLocaleDateString('pl-PL', { month: 'short' })}</div>
-                      <div className="text-lg font-black text-white">{new Date(t.data + 'T00:00:00').getDate()}</div>
+                      <div className="text-[10px] text-fg-faint uppercase font-bold">{new Date(t.data + 'T00:00:00').toLocaleDateString('pl-PL', { month: 'short' })}</div>
+                      <div className="text-lg font-black text-fg">{new Date(t.data + 'T00:00:00').getDate()}</div>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[10px] text-slate-400 uppercase truncate mb-0.5">{t.druzyna_nazwa}</div>
-                      <div className="text-xs font-semibold text-white truncate capitalize">{t.godzina} · {t.typ}{t.przeciwnik && ` vs ${t.przeciwnik}`}</div>
-                      {t.miejsce && <div className="text-[10px] text-white/50 truncate mt-0.5">{t.miejsce}</div>}
+                      <div className="text-[10px] text-fg-muted uppercase truncate mb-0.5">{t.druzyna_nazwa}</div>
+                      <div className="text-xs font-semibold text-fg truncate capitalize">{t.godzina} · {t.typ}{t.przeciwnik && ` vs ${t.przeciwnik}`}</div>
+                      {t.miejsce && <div className="text-[10px] text-fg-muted truncate mt-0.5">{t.miejsce}</div>}
                     </div>
                   </Link>
                 ))}
@@ -417,10 +417,10 @@ export function DashboardClient({
           })()}
         </div>
 
-        <div className="bg-[#0f172a]/90 border border-slate-800 rounded-3xl p-5 shadow-xl shadow-black/40">
+        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-5 shadow-xl shadow-black/40">
           <div className="flex items-center gap-2 mb-4">
-            <BarChart3Icon className="w-3.5 h-3.5 text-green-400" />
-            <h2 className="text-xs font-bold text-white/70 uppercase tracking-widest">Frekwencja - {new Date().toLocaleDateString('pl-PL', { month: 'long' })}</h2>
+            <BarChart3Icon className="w-3.5 h-3.5 text-ok" />
+            <h2 className="text-xs font-bold text-fg-soft uppercase tracking-widest">Frekwencja - {new Date().toLocaleDateString('pl-PL', { month: 'long' })}</h2>
           </div>
           {(() => {
             const procent = frekwencjaMiesiaca.total > 0
@@ -429,17 +429,17 @@ export function DashboardClient({
             return (
               <>
                 <div className="flex items-baseline gap-2 mb-2">
-                  <span className="text-5xl font-black text-white leading-none">{procent ?? '—'}</span>
-                  {procent !== null && <span className="text-2xl text-white/40 font-bold">%</span>}
+                  <span className="text-5xl font-black text-fg leading-none">{procent ?? '—'}</span>
+                  {procent !== null && <span className="text-2xl text-fg-faint font-bold">%</span>}
                 </div>
-                <div className="w-full h-3 bg-slate-950/60 rounded-full overflow-hidden mb-3 shadow-inner">
+                <div className="w-full h-3 bg-surface-0/60 rounded-full overflow-hidden mb-3 shadow-inner">
                   <div className={`h-full rounded-full transition-all ${procent === null ? 'bg-transparent' : procent >= 80 ? 'bg-gradient-to-r from-green-500 to-green-400' : procent >= 60 ? 'bg-gradient-to-r from-yellow-500 to-yellow-400' : 'bg-gradient-to-r from-red-500 to-red-400'}`} style={{ width: `${procent ?? 0}%` }} />
                 </div>
-                <div className="flex items-center justify-between text-xs text-white/50 mb-4">
-                  <span><span className="text-green-400 font-semibold">{frekwencjaMiesiaca.obecni}</span> obecnych</span>
+                <div className="flex items-center justify-between text-xs text-fg-muted mb-4">
+                  <span><span className="text-ok font-semibold">{frekwencjaMiesiaca.obecni}</span> obecnych</span>
                   <span>{frekwencjaMiesiaca.total > 0 ? `${frekwencjaMiesiaca.total} wpisów` : 'Brak wpisów'}</span>
                 </div>
-                <Link href="/statystyki" className="w-full flex items-center justify-center gap-2 text-xs text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl py-2 transition-all">
+                <Link href="/statystyki" className="w-full flex items-center justify-center gap-2 text-xs text-fg-soft hover:text-fg bg-overlay-1 hover:bg-overlay-2 border border-line rounded-xl py-2 transition-all">
                   <BarChart3Icon className="w-3.5 h-3.5" /> Pełne statystyki
                 </Link>
               </>
@@ -453,18 +453,18 @@ export function DashboardClient({
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
           
           {/* ZMIANA: max-w-xl zamiast max-w-lg (szersze okno) */}
-          <div className="relative bg-[#0f172a] border border-slate-700 rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden animate-fadeIn">
+          <div className="relative bg-surface-1 border border-surface-3 rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden animate-fadeIn">
             
-            <div className="flex justify-between items-center p-6 border-b border-slate-800 bg-slate-800/30">
+            <div className="flex justify-between items-center p-6 border-b border-surface-2 bg-surface-2/30">
                <div>
-                  <h2 className="text-xl font-bold text-white capitalize">
+                  <h2 className="text-xl font-bold text-fg capitalize">
                     {selectedDateObj.toLocaleDateString('pl-PL', { weekday: 'long', day: '2-digit', month: 'long' })}
                   </h2>
-                  <p className="text-sm text-slate-400">Zaplanowane wydarzenia</p>
+                  <p className="text-sm text-fg-muted">Zaplanowane wydarzenia</p>
                </div>
                <button 
                  onClick={() => setIsModalOpen(false)} 
-                 className="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-full text-white transition-colors"
+                 className="p-2.5 bg-surface-2 hover:bg-surface-3 rounded-full text-fg transition-colors"
                >
                   <X className="w-5 h-5" />
                </button>
@@ -473,7 +473,7 @@ export function DashboardClient({
             {/* ZMIANA: max-h-[80vh] zamiast max-h-[65vh] (więcej miejsca w pionie) */}
             <div className="p-6 max-h-[80vh] overflow-y-auto space-y-3">
                {selectedEvents.length === 0 ? (
-                  <div className="text-center text-slate-400 py-10 text-sm">
+                  <div className="text-center text-fg-muted py-10 text-sm">
                     <CalendarIcon className="w-10 h-10 mx-auto mb-3 opacity-50" />
                     Brak wydarzeń tego dnia.
                   </div>
@@ -484,10 +484,10 @@ export function DashboardClient({
                )}
             </div>
 
-            <div className="p-5 border-t border-slate-800 bg-slate-800/30">
+            <div className="p-5 border-t border-surface-2 bg-surface-2/30">
               <Link 
                 href={`/kalendarz/nowy?data=${selectedDate}`} 
-                className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl bg-green-500 hover:bg-green-400 text-white font-bold text-sm transition-colors shadow-lg shadow-green-500/20"
+                className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl bg-green-500 hover:bg-green-400 text-fg font-bold text-sm transition-colors shadow-lg shadow-green-500/20"
               >
                 <Plus className="w-5 h-5" /> Dodaj wydarzenie
               </Link>

@@ -42,21 +42,21 @@ export function PanelMiesiaca({
   return (
     <div className="w-full">
       <div className="flex items-center justify-between mb-4 md:mb-6">
-        <button onClick={prevMonth} className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700 flex items-center justify-center text-white transition-colors">
+        <button onClick={prevMonth} className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-surface-2/50 hover:bg-surface-2 border border-surface-3 flex items-center justify-center text-fg transition-colors">
           <ChevronLeft className="w-4 h-4" />
         </button>
         <div className="text-center">
-          <div className="text-base md:text-lg font-black text-white capitalize">{viewDate.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</div>
-          <div className="text-[9px] text-green-400 font-bold uppercase tracking-widest mt-1">Bieżący miesiąc</div>
+          <div className="text-base md:text-lg font-black text-fg capitalize">{viewDate.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</div>
+          <div className="text-[9px] text-ok font-bold uppercase tracking-widest mt-1">Bieżący miesiąc</div>
         </div>
-        <button onClick={nextMonth} className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700 flex items-center justify-center text-white transition-colors">
+        <button onClick={nextMonth} className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-surface-2/50 hover:bg-surface-2 border border-surface-3 flex items-center justify-center text-fg transition-colors">
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
 
       <div className="grid grid-cols-7 gap-0.5 md:gap-1 mb-2">
         {dniTygodnia.map((d) => (
-          <div key={d} className="text-center text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest py-1 md:py-2">
+          <div key={d} className="text-center text-[9px] md:text-[10px] font-bold text-fg-muted uppercase tracking-widest py-1 md:py-2">
             {d}
           </div>
         ))}
@@ -77,17 +77,17 @@ export function PanelMiesiaca({
               onClick={() => onSelectDate(dataStr)}
               className={`aspect-square rounded-lg md:rounded-2xl flex flex-col items-center justify-center p-1 transition-all relative border ${
                 czyWybrany
-                  ? 'bg-blue-500/20 border-blue-400/50 shadow-[0_0_15px_rgba(59,130,246,0.3)] text-blue-300'
+                  ? 'bg-blue-500/20 border-blue-400/50 shadow-[0_0_15px_rgba(59,130,246,0.3)] text-info-strong'
                   : czyDzis
-                  ? 'bg-green-500/20 border-green-400/50 shadow-[0_0_15px_rgba(34,197,94,0.3)] text-green-300'
-                  : 'bg-slate-800/30 border-transparent hover:bg-white/5 text-white/80'
+                  ? 'bg-green-500/20 border-green-400/50 shadow-[0_0_15px_rgba(34,197,94,0.3)] text-ok-strong'
+                  : 'bg-surface-2/30 border-transparent hover:bg-overlay-1 text-fg/80'
               }`}
             >
-              <span className={`text-xs md:text-base font-bold ${czyWybrany ? 'text-blue-400' : czyDzis ? 'text-green-400' : ''}`}>
+              <span className={`text-xs md:text-base font-bold ${czyWybrany ? 'text-info' : czyDzis ? 'text-ok' : ''}`}>
                 {d.getDate()}
               </span>
               
-              {czyDzis && <div className="text-[7px] md:text-[8px] font-bold text-green-400 uppercase mt-0.5 leading-none">Dziś</div>}
+              {czyDzis && <div className="text-[7px] md:text-[8px] font-bold text-ok uppercase mt-0.5 leading-none">Dziś</div>}
               
               {/* ZMIANA: Używamy koloru przypisanego do drużyny */}
               {eventy.length > 0 && (
@@ -102,7 +102,7 @@ export function PanelMiesiaca({
         })}
       </div>
       
-      <div className="hidden md:flex items-center justify-center gap-6 mt-8 pt-6 border-t border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+      <div className="hidden md:flex items-center justify-center gap-6 mt-8 pt-6 border-t border-surface-2 text-[10px] font-bold text-fg-muted uppercase tracking-widest">
         <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-blue-500" /> Kropki oznaczają kolor drużyny</div>
       </div>
     </div>

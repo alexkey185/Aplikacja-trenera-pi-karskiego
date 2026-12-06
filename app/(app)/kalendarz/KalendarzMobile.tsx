@@ -77,13 +77,13 @@ export function KalendarzMobile({
         <Link
           href={`?w=${prevMonday}`}
           aria-label="Poprzedni tydzień"
-          className="w-11 h-11 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-white/70 active:bg-slate-700"
+          className="w-11 h-11 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-fg-soft active:bg-surface-3"
         >
           <ChevronLeft className="w-5 h-5" />
         </Link>
 
         <div className="flex-1 text-center">
-          <div className="text-base font-bold text-white leading-tight">
+          <div className="text-base font-bold text-fg leading-tight">
             {monday.toLocaleDateString('pl-PL', {
               day: '2-digit',
               month: 'short',
@@ -99,7 +99,7 @@ export function KalendarzMobile({
           {currentMonday !== thisMonday && (
             <Link
               href={`?w=${thisMonday}`}
-              className="text-xs text-green-400 font-semibold"
+              className="text-xs text-ok font-semibold"
             >
               Wróć do tego tygodnia
             </Link>
@@ -109,7 +109,7 @@ export function KalendarzMobile({
         <Link
           href={`?w=${nextMonday}`}
           aria-label="Następny tydzień"
-          className="w-11 h-11 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-white/70 active:bg-slate-700"
+          className="w-11 h-11 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-fg-soft active:bg-surface-3"
         >
           <ChevronRight className="w-5 h-5" />
         </Link>
@@ -120,7 +120,7 @@ export function KalendarzMobile({
         <section className="mb-5 rounded-2xl bg-green-500/10 border border-green-500/30 p-3">
           <div className="flex items-center gap-2 mb-2">
             <span className="w-2 h-2 rounded-full bg-green-400" />
-            <span className="text-[11px] font-bold text-green-400 uppercase tracking-widest">
+            <span className="text-[11px] font-bold text-ok uppercase tracking-widest">
               Dziś
             </span>
           </div>
@@ -131,22 +131,22 @@ export function KalendarzMobile({
                 <Link
                   key={t.id}
                   href={`/kalendarz/${t.id}/obecnosc`}
-                  className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/70 border border-green-500/20 active:bg-slate-800"
+                  className="flex items-center gap-3 p-3 rounded-xl bg-surface-1/70 border border-green-500/20 active:bg-surface-2"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-green-500/15 border border-green-500/30 flex items-center justify-center text-green-400 flex-shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-green-500/15 border border-green-500/30 flex items-center justify-center text-ok flex-shrink-0">
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-white capitalize truncate">
+                    <div className="text-sm font-bold text-fg capitalize truncate">
                       {t.typ}
                       {t.przeciwnik ? ` vs ${t.przeciwnik}` : ''}
                     </div>
-                    <div className="text-xs text-slate-400 truncate">
+                    <div className="text-xs text-fg-muted truncate">
                       {t.godzina}
                       {t.miejsce ? ` · ${t.miejsce}` : ''}
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-fg-muted flex-shrink-0" />
                 </Link>
               );
             })}
@@ -164,8 +164,8 @@ export function KalendarzMobile({
               key={day.iso}
               className={`rounded-2xl border ${
                 isToday
-                  ? 'bg-slate-900/90 border-green-500/40'
-                  : 'bg-slate-900/50 border-white/10'
+                  ? 'bg-surface-1/90 border-green-500/40'
+                  : 'bg-surface-1/50 border-line'
               }`}
             >
               {/* Nagłówek dnia */}
@@ -173,10 +173,10 @@ export function KalendarzMobile({
                 <div
                   className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center flex-shrink-0 ${
                     isToday
-                      ? 'bg-green-500 text-white shadow-lg shadow-green-500/40'
+                      ? 'bg-green-500 text-fg shadow-lg shadow-green-500/40'
                       : isPast
-                      ? 'bg-slate-800/60 text-slate-500'
-                      : 'bg-slate-800 text-slate-300'
+                      ? 'bg-surface-2/60 text-fg-muted'
+                      : 'bg-surface-2 text-fg-soft'
                   }`}
                 >
                   <span className="text-[9px] font-bold uppercase leading-none tracking-wider">
@@ -188,13 +188,13 @@ export function KalendarzMobile({
                 </div>
                 <div className="flex-1 min-w-0">
                   {isToday && (
-                    <div className="text-[10px] font-bold text-green-400 uppercase tracking-widest">
+                    <div className="text-[10px] font-bold text-ok uppercase tracking-widest">
                       Dziś
                     </div>
                   )}
                   <div
                     className={`text-sm ${
-                      isPast ? 'text-slate-500' : 'text-slate-300'
+                      isPast ? 'text-fg-muted' : 'text-fg-soft'
                     }`}
                   >
                     {day.events.length === 0
@@ -217,22 +217,22 @@ export function KalendarzMobile({
                       <Link
                         key={t.id}
                         href={`/kalendarz/${t.id}/obecnosc`}
-                        className={`flex items-center gap-3 p-3 rounded-xl bg-slate-950/60 active:bg-slate-800 border-l-4 ${getKolorBorder(
+                        className={`flex items-center gap-3 p-3 rounded-xl bg-surface-0/60 active:bg-surface-2 border-l-4 ${getKolorBorder(
                           t.druzyna_kolor,
                         )}`}
                       >
-                        <Icon className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                        <Icon className="w-4 h-4 text-fg-muted flex-shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <div className="text-sm font-semibold text-white capitalize truncate">
+                          <div className="text-sm font-semibold text-fg capitalize truncate">
                             {t.typ}
                             {t.przeciwnik ? ` vs ${t.przeciwnik}` : ''}
                           </div>
-                          <div className="text-xs text-slate-400 truncate">
+                          <div className="text-xs text-fg-muted truncate">
                             {t.godzina}
                             {t.miejsce ? ` · ${t.miejsce}` : ''}
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-fg-muted flex-shrink-0" />
                       </Link>
                     );
                   })}
@@ -247,7 +247,7 @@ export function KalendarzMobile({
       <Link
         href={`/kalendarz/nowy?data=${dzisStr}`}
         aria-label="Dodaj wydarzenie"
-        className="fixed bottom-24 right-5 z-40 w-14 h-14 rounded-full bg-green-500 hover:bg-green-400 flex items-center justify-center text-white shadow-2xl shadow-green-500/50 active:scale-95"
+        className="fixed bottom-24 right-5 z-40 w-14 h-14 rounded-full bg-green-500 hover:bg-green-400 flex items-center justify-center text-fg shadow-2xl shadow-green-500/50 active:scale-95"
       >
         <Plus className="w-6 h-6" strokeWidth={3} />
       </Link>

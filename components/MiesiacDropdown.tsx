@@ -55,8 +55,8 @@ export function MiesiacDropdown({
         onClick={() => setOpen((v) => !v)}
         className={`px-3 md:px-4 py-2 rounded-xl border text-xs md:text-sm font-semibold transition-all flex items-center gap-1.5 ${
           isActive
-            ? 'bg-green-500/15 border-green-400/50 text-green-400'
-            : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10 hover:border-white/25'
+            ? 'bg-green-500/15 border-green-400/50 text-ok'
+            : 'bg-overlay-1 border-line text-fg-soft hover:bg-overlay-2 hover:border-line-strong'
         }`}
       >
         <CalendarIcon className="w-3.5 h-3.5" />
@@ -67,15 +67,15 @@ export function MiesiacDropdown({
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 mt-2 w-72 bg-slate-900 border border-white/15 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden z-50">
-          <div className="px-3 py-2 border-b border-white/10">
-            <div className="text-[10px] uppercase tracking-widest font-bold text-white/40">
+        <div className="absolute top-full left-0 mt-2 w-72 bg-surface-1 border border-line rounded-2xl shadow-2xl shadow-black/80 overflow-hidden z-50">
+          <div className="px-3 py-2 border-b border-line">
+            <div className="text-[10px] uppercase tracking-widest font-bold text-fg-faint">
               Wybierz miesiąc
             </div>
           </div>
           <div className="max-h-72 overflow-y-auto">
             {miesiace.length === 0 ? (
-              <div className="px-3 py-4 text-xs text-white/40 text-center">
+              <div className="px-3 py-4 text-xs text-fg-faint text-center">
                 Brak treningów w historii
               </div>
             ) : (
@@ -89,25 +89,25 @@ export function MiesiacDropdown({
                     className={`flex items-center gap-3 px-3 py-2.5 transition-colors text-left ${
                       isActiveItem
                         ? 'bg-green-500/10 border-l-2 border-green-500'
-                        : 'hover:bg-white/5'
+                        : 'hover:bg-overlay-1'
                     }`}
                   >
                     <div className="flex-1 min-w-0">
                       <div
                         className={`text-sm font-semibold truncate ${
-                          isActiveItem ? 'text-green-400' : 'text-white/90'
+                          isActiveItem ? 'text-ok' : 'text-fg/90'
                         }`}
                       >
                         {mm.label}
                       </div>
-                      <div className="text-[10px] text-white/40">
+                      <div className="text-[10px] text-fg-faint">
                         {mm.treningi}{' '}
                         {mm.treningi === 1 ? 'trening' : 'treningów'} ·{' '}
                         {mm.procent}% frekwencji
                       </div>
                     </div>
                     {isActiveItem && (
-                      <CheckCircle2 className="w-4 h-4 text-green-400 flex-shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-ok flex-shrink-0" />
                     )}
                   </Link>
                 );

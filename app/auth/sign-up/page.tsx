@@ -106,19 +106,19 @@ function SignUpPageContent() {
 
   // Style zapisane w obiektach (zabezpieczenie przed brakiem Tailwinda)
   const styles = {
-    container: { minHeight: '100vh', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#020617', padding: '1rem', fontFamily: 'system-ui, sans-serif' },
-    card: { width: '100%', maxWidth: '400px', backgroundColor: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '1.5rem', padding: '2rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)' },
-    heading: { fontSize: '1.5rem', fontWeight: 'bold', color: '#ffffff', textAlign: 'center' as const, marginBottom: '0.5rem', marginTop: 0 },
-    subheading: { fontSize: '0.875rem', color: 'rgba(255,255,255,0.5)', textAlign: 'center' as const, marginBottom: '2rem', marginTop: 0 },
+    container: { minHeight: '100vh', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--color-surface-0)', padding: '1rem', fontFamily: 'system-ui, sans-serif' },
+    card: { width: '100%', maxWidth: '400px', backgroundColor: 'var(--color-surface-1)', border: '1px solid var(--color-line)', borderRadius: '1.5rem', padding: '2rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)' },
+    heading: { fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-fg)', textAlign: 'center' as const, marginBottom: '0.5rem', marginTop: 0 },
+    subheading: { fontSize: '0.875rem', color: 'var(--color-fg-muted)', textAlign: 'center' as const, marginBottom: '2rem', marginTop: 0 },
     googleBtn: { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', backgroundColor: '#ffffff', color: '#000000', fontWeight: 'bold', padding: '0.75rem', borderRadius: '0.75rem', border: 'none', cursor: 'pointer', marginBottom: '1.5rem' },
     dividerWrapper: { position: 'relative' as const, marginBottom: '1.5rem', textAlign: 'center' as const },
-    dividerLine: { position: 'absolute' as const, top: '50%', left: 0, right: 0, borderTop: '1px solid rgba(255,255,255,0.1)' },
-    dividerText: { position: 'relative' as const, backgroundColor: '#0f172a', padding: '0 0.5rem', fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase' as const },
-    label: { display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' as const, marginBottom: '0.375rem' },
-    input: { width: '100%', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '0.75rem', padding: '0.5rem 0.75rem', color: '#ffffff', outline: 'none', boxSizing: 'border-box' as const },
-    submitBtn: { width: '100%', backgroundColor: '#22c55e', color: '#ffffff', fontWeight: 'bold', padding: '0.75rem', borderRadius: '0.75rem', border: 'none', cursor: 'pointer', marginTop: '0.5rem' },
-    footer: { textAlign: 'center' as const, fontSize: '0.875rem', color: 'rgba(255,255,255,0.5)', marginTop: '1.5rem' },
-    link: { color: '#4ade80', fontWeight: 600, textDecoration: 'none' },
+    dividerLine: { position: 'absolute' as const, top: '50%', left: 0, right: 0, borderTop: '1px solid var(--color-line)' },
+    dividerText: { position: 'relative' as const, backgroundColor: 'var(--color-surface-1)', padding: '0 0.5rem', fontSize: '0.75rem', color: 'var(--color-fg-faint)', textTransform: 'uppercase' as const },
+    label: { display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-fg-soft)', textTransform: 'uppercase' as const, marginBottom: '0.375rem' },
+    input: { width: '100%', backgroundColor: 'var(--color-overlay-1)', border: '1px solid var(--color-line-strong)', borderRadius: '0.75rem', padding: '0.5rem 0.75rem', color: 'var(--color-fg)', outline: 'none', boxSizing: 'border-box' as const },
+    submitBtn: { width: '100%', backgroundColor: '#22c55e', color: 'var(--color-fg)', fontWeight: 'bold', padding: '0.75rem', borderRadius: '0.75rem', border: 'none', cursor: 'pointer', marginTop: '0.5rem' },
+    footer: { textAlign: 'center' as const, fontSize: '0.875rem', color: 'var(--color-fg-muted)', marginTop: '1.5rem' },
+    link: { color: 'var(--color-ok)', fontWeight: 600, textDecoration: 'none' },
   };
 
   return (
@@ -127,7 +127,7 @@ function SignUpPageContent() {
         <h1 style={styles.heading}>Zarejestruj się</h1>
         <p style={styles.subheading}>Utwórz nowe konto trenera</p>
         {invitedEmail && (
-          <p style={{ ...styles.subheading, marginBottom: '1.5rem', color: '#86efac' }}>
+          <p style={{ ...styles.subheading, marginBottom: '1.5rem', color: 'var(--color-ok-strong)' }}>
             Po rejestracji uzyskasz dostęp do zaproszonej drużyny
           </p>
         )}
@@ -197,7 +197,7 @@ function SignUpPageContent() {
             />
           </div>
 
-          <label className="flex items-start gap-3 text-xs leading-relaxed text-white/60">
+          <label className="flex items-start gap-3 text-xs leading-relaxed text-fg-muted">
             <input
               type="checkbox"
               checked={acceptedTerms}
@@ -207,11 +207,11 @@ function SignUpPageContent() {
             />
             <span>
               Akceptuję{' '}
-              <Link href="/regulamin" className="font-semibold text-green-400 underline underline-offset-2">
+              <Link href="/regulamin" className="font-semibold text-ok underline underline-offset-2">
                 Regulamin
               </Link>{' '}
               i{' '}
-              <Link href="/prywatnosc" className="font-semibold text-green-400 underline underline-offset-2">
+              <Link href="/prywatnosc" className="font-semibold text-ok underline underline-offset-2">
                 Politykę prywatności
               </Link>
               , a jako trener zobowiązuję się przetwarzać dane zawodników zgodnie z RODO.
@@ -219,7 +219,7 @@ function SignUpPageContent() {
           </label>
 
           {errorMessage && (
-            <p role="alert" className="text-sm text-red-300">
+            <p role="alert" className="text-sm text-danger-strong">
               {errorMessage}
             </p>
           )}

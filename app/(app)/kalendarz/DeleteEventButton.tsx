@@ -26,10 +26,10 @@ export function DeleteEventButton({
 
   const btnClass =
     variant === 'tile'
-      ? 'inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-red-500/5 hover:bg-red-500/15 border border-red-400/25 hover:border-red-400/50 text-red-300/80 hover:text-red-200 text-xs font-semibold transition-all disabled:opacity-50'
+      ? 'inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-red-500/5 hover:bg-red-500/15 border border-red-400/25 hover:border-red-400/50 text-danger-strong/80 hover:text-danger-soft text-xs font-semibold transition-all disabled:opacity-50'
       : size === 'md'
-      ? 'w-9 h-9 rounded-xl bg-red-500/5 hover:bg-red-500/20 border border-red-400/20 hover:border-red-400/50 flex items-center justify-center text-red-400/60 hover:text-red-300 transition-all disabled:opacity-50'
-      : 'w-8 h-8 rounded-lg bg-red-500/5 hover:bg-red-500/20 border border-red-400/20 hover:border-red-400/50 flex items-center justify-center text-red-400/60 hover:text-red-300 transition-all disabled:opacity-50';
+      ? 'w-9 h-9 rounded-xl bg-red-500/5 hover:bg-red-500/20 border border-red-400/20 hover:border-red-400/50 flex items-center justify-center text-danger/60 hover:text-danger-strong transition-all disabled:opacity-50'
+      : 'w-8 h-8 rounded-lg bg-red-500/5 hover:bg-red-500/20 border border-red-400/20 hover:border-red-400/50 flex items-center justify-center text-danger/60 hover:text-danger-strong transition-all disabled:opacity-50';
 
   const iconClass =
     variant === 'tile' ? 'w-3.5 h-3.5' : size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
@@ -100,7 +100,7 @@ export function DeleteEventButton({
           isCyclic ? (
             <div className="space-y-3">
               <p className="text-sm">
-                Ten trening jest częścią <span className="font-bold text-white">cyklu</span>. Co
+                Ten trening jest częścią <span className="font-bold text-fg">cyklu</span>. Co
                 chcesz usunąć?
               </p>
               <div className="grid grid-cols-2 gap-2 mt-3">
@@ -110,14 +110,14 @@ export function DeleteEventButton({
                   className={`p-3 rounded-xl border text-left transition-all ${
                     scope === 'single'
                       ? 'bg-blue-500/15 border-blue-400/60 ring-1 ring-blue-400/30'
-                      : 'bg-white/5 border-white/10 hover:border-white/30'
+                      : 'bg-overlay-1 border-line hover:border-line-strong'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 mb-1">
-                    <Calendar className="w-3.5 h-3.5 text-blue-400" />
-                    <div className="text-xs font-bold text-white">Tylko ten dzień</div>
+                    <Calendar className="w-3.5 h-3.5 text-info" />
+                    <div className="text-xs font-bold text-fg">Tylko ten dzień</div>
                   </div>
-                  <div className="text-[10px] text-white/60 leading-tight">
+                  <div className="text-[10px] text-fg-muted leading-tight">
                     Usuwa wybrany trening
                   </div>
                 </button>
@@ -127,19 +127,19 @@ export function DeleteEventButton({
                   className={`p-3 rounded-xl border text-left transition-all ${
                     scope === 'all'
                       ? 'bg-purple-500/15 border-purple-400/60 ring-1 ring-purple-400/30'
-                      : 'bg-white/5 border-white/10 hover:border-white/30'
+                      : 'bg-overlay-1 border-line hover:border-line-strong'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 mb-1">
-                    <Repeat className="w-3.5 h-3.5 text-purple-400" />
-                    <div className="text-xs font-bold text-white">Cała seria</div>
+                    <Repeat className="w-3.5 h-3.5 text-fun" />
+                    <div className="text-xs font-bold text-fg">Cała seria</div>
                   </div>
-                  <div className="text-[10px] text-white/60 leading-tight">
+                  <div className="text-[10px] text-fg-muted leading-tight">
                     Usuwa wszystkie z cyklu
                   </div>
                 </button>
               </div>
-              <div className="bg-red-500/10 border border-red-400/30 rounded-lg p-2 text-xs text-red-200">
+              <div className="bg-red-500/10 border border-red-400/30 rounded-lg p-2 text-xs text-danger-soft">
                 ⚠️ Zostaną usunięte też wpisy obecności.{' '}
                 <strong>Tej operacji nie można cofnąć.</strong>
               </div>
@@ -149,7 +149,7 @@ export function DeleteEventButton({
               Usuną się też wszystkie wpisy obecności dla tego treningu.
               <br />
               <br />
-              <span style={{ color: '#f87171' }}>Tej operacji nie można cofnąć.</span>
+              <span style={{ color: 'var(--color-danger)' }}>Tej operacji nie można cofnąć.</span>
             </>
           )
         }

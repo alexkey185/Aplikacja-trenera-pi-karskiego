@@ -14,7 +14,7 @@ export const DeleteEventButtonLazy = dynamic(
       <button
         type="button"
         disabled
-        className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/20"
+        className="w-8 h-8 rounded-lg bg-overlay-1 border border-line flex items-center justify-center text-fg-faint"
         title="Usuń wydarzenie"
       >
         <Trash2 className="w-3.5 h-3.5" />

@@ -50,26 +50,26 @@ export function OkresDropdown({
         onClick={() => setOpen((v) => !v)}
         className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border transition-all ${
           open
-            ? 'bg-white/10 border-white/25 ring-2 ring-green-400/30'
-            : 'bg-white/5 border-white/10 hover:border-white/20'
+            ? 'bg-overlay-2 border-line-strong ring-2 ring-green-400/30'
+            : 'bg-overlay-1 border-line hover:border-line-strong'
         }`}
       >
-        <CalendarIcon className="w-4 h-4 text-green-400 flex-shrink-0" />
-        <span className="text-xs font-bold text-white flex-1 text-left truncate">
+        <CalendarIcon className="w-4 h-4 text-ok flex-shrink-0" />
+        <span className="text-xs font-bold text-fg flex-1 text-left truncate">
           {displayLabel}
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-white/50 flex-shrink-0 transition-transform ${
+          className={`w-3.5 h-3.5 text-fg-muted flex-shrink-0 transition-transform ${
             open ? 'rotate-180' : ''
           }`}
         />
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-slate-900 border border-white/15 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden z-50">
+        <div className="absolute top-full left-0 right-0 mt-2 bg-surface-1 border border-line rounded-2xl shadow-2xl shadow-black/80 overflow-hidden z-50">
           {/* Szybkie presety */}
-          <div className="px-3 py-2 border-b border-white/10 bg-slate-950/40">
-            <div className="text-[10px] uppercase tracking-widest font-bold text-white/40">
+          <div className="px-3 py-2 border-b border-line bg-surface-0/40">
+            <div className="text-[10px] uppercase tracking-widest font-bold text-fg-faint">
               Szybkie
             </div>
           </div>
@@ -84,18 +84,18 @@ export function OkresDropdown({
                   className={`flex items-center gap-3 px-3 py-2.5 transition-colors text-left ${
                     isActive
                       ? 'bg-green-500/10 border-l-2 border-green-500'
-                      : 'hover:bg-white/5'
+                      : 'hover:bg-overlay-1'
                   }`}
                 >
                   <span
                     className={`flex-1 text-sm font-semibold ${
-                      isActive ? 'text-green-400' : 'text-white/90'
+                      isActive ? 'text-ok' : 'text-fg/90'
                     }`}
                   >
                     {p.label}
                   </span>
                   {isActive && (
-                    <Check className="w-4 h-4 text-green-400 flex-shrink-0" strokeWidth={3} />
+                    <Check className="w-4 h-4 text-ok flex-shrink-0" strokeWidth={3} />
                   )}
                 </Link>
               );
@@ -105,8 +105,8 @@ export function OkresDropdown({
           {/* Konkretne miesiące */}
           {miesiace.length > 0 && (
             <>
-              <div className="px-3 py-2 border-y border-white/10 bg-slate-950/40">
-                <div className="text-[10px] uppercase tracking-widest font-bold text-white/40">
+              <div className="px-3 py-2 border-y border-line bg-surface-0/40">
+                <div className="text-[10px] uppercase tracking-widest font-bold text-fg-faint">
                   Konkretny miesiąc
                 </div>
               </div>
@@ -121,25 +121,25 @@ export function OkresDropdown({
                       className={`flex items-center gap-3 px-3 py-2.5 transition-colors text-left ${
                         isActive
                           ? 'bg-green-500/10 border-l-2 border-green-500'
-                          : 'hover:bg-white/5'
+                          : 'hover:bg-overlay-1'
                       }`}
                     >
                       <div className="flex-1 min-w-0">
                         <div
                           className={`text-sm font-semibold truncate ${
-                            isActive ? 'text-green-400' : 'text-white/90'
+                            isActive ? 'text-ok' : 'text-fg/90'
                           }`}
                         >
                           {mm.label}
                         </div>
-                        <div className="text-[10px] text-white/40">
+                        <div className="text-[10px] text-fg-faint">
                           {mm.treningi}{' '}
                           {mm.treningi === 1 ? 'trening' : 'treningów'} · {mm.procent}%
                         </div>
                       </div>
                       {isActive && (
                         <Check
-                          className="w-4 h-4 text-green-400 flex-shrink-0"
+                          className="w-4 h-4 text-ok flex-shrink-0"
                           strokeWidth={3}
                         />
                       )}

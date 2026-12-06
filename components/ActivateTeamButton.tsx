@@ -30,7 +30,7 @@ export function ActivateTeamButton({ teamId }: { teamId: string }) {
       type="button"
       onClick={activate}
       disabled={isPending}
-      className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-green-400/20 bg-green-500/10 px-3 py-2.5 text-xs font-bold text-green-300 transition-colors hover:bg-green-500/20 disabled:cursor-wait disabled:opacity-60 md:hidden"
+      className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-green-400/20 bg-green-500/10 px-3 py-2.5 text-xs font-bold text-ok-strong transition-colors hover:bg-green-500/20 disabled:cursor-wait disabled:opacity-60 md:hidden"
     >
       {isPending ? (
         <>

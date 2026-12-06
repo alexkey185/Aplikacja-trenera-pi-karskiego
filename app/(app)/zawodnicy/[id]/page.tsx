@@ -75,49 +75,49 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
   const grupy = Array.from(grupyMap.values());
 
   const statusInfo = (s: string) => {
-    if (s === 'obecny') return { icon: CheckCircle2, color: 'text-green-400', label: 'Obecny', bg: 'from-green-400 to-green-600' };
-    if (s === 'spozniony') return { icon: Clock, color: 'text-yellow-400', label: 'Spóźniony', bg: 'from-yellow-400 to-yellow-600' };
-    if (s === 'usprawiedliwiony') return { icon: FileCheck2, color: 'text-orange-400', label: 'Usprawiedliwiony', bg: 'from-orange-400 to-orange-600' };
-    return { icon: XCircle, color: 'text-red-400', label: 'Nieobecny', bg: 'from-red-400 to-red-600' };
+    if (s === 'obecny') return { icon: CheckCircle2, color: 'text-ok', label: 'Obecny', bg: 'from-green-400 to-green-600' };
+    if (s === 'spozniony') return { icon: Clock, color: 'text-warn', label: 'Spóźniony', bg: 'from-yellow-400 to-yellow-600' };
+    if (s === 'usprawiedliwiony') return { icon: FileCheck2, color: 'text-warn', label: 'Usprawiedliwiony', bg: 'from-orange-400 to-orange-600' };
+    return { icon: XCircle, color: 'text-danger', label: 'Nieobecny', bg: 'from-red-400 to-red-600' };
   };
 
   const kolorMiesiaca = (proc: number) => {
-    if (proc >= 80) return { bg: 'bg-green-500/15', border: 'border-green-400/40', text: 'text-green-400' };
-    if (proc >= 60) return { bg: 'bg-amber-500/15', border: 'border-amber-400/40', text: 'text-amber-400' };
-    return { bg: 'bg-red-500/15', border: 'border-red-400/40', text: 'text-red-400' };
+    if (proc >= 80) return { bg: 'bg-green-500/15', border: 'border-green-400/40', text: 'text-ok' };
+    if (proc >= 60) return { bg: 'bg-amber-500/15', border: 'border-amber-400/40', text: 'text-warn' };
+    return { bg: 'bg-red-500/15', border: 'border-red-400/40', text: 'text-danger' };
   };
 
   return (
     <div className="w-full max-w-screen-2xl">
       <header className="mb-6 flex items-center gap-3 animate-fadeIn">
-        <Link href="/kadra" className="w-10 h-10 rounded-xl bg-slate-900/70 hover:bg-slate-900 backdrop-blur-md border border-white/10 flex items-center justify-center text-white transition-colors">
+        <Link href="/kadra" className="w-10 h-10 rounded-xl bg-surface-1/70 hover:bg-surface-1 backdrop-blur-md border border-line flex items-center justify-center text-fg transition-colors">
           <ArrowLeft className="w-5 h-5" />
         </Link>
-        <h1 className="text-xl font-semibold text-white/70 drop-shadow">Karta zawodnika</h1>
+        <h1 className="text-xl font-semibold text-fg-soft drop-shadow">Karta zawodnika</h1>
       </header>
 
-      <div className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-5 md:p-6 mb-4 animate-fadeIn relative overflow-hidden shadow-2xl shadow-black/60">
+      <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-5 md:p-6 mb-4 animate-fadeIn relative overflow-hidden shadow-2xl shadow-black/60">
         <div className="absolute top-0 right-0 w-40 h-40 bg-green-500/30 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
         <div className="relative flex items-start gap-4">
           <div className="relative flex-shrink-0">
             <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-700 rounded-2xl blur-lg opacity-60" />
-            <div className="relative w-20 h-20 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-green-400 via-green-500 to-green-700 flex items-center justify-center font-bold text-3xl shadow-2xl text-white">
+            <div className="relative w-20 h-20 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-green-400 via-green-500 to-green-700 flex items-center justify-center font-bold text-3xl shadow-2xl text-fg">
               {zawodnik.numer ?? '—'}
             </div>
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="text-xl md:text-2xl font-bold text-white drop-shadow-lg leading-tight break-words">{zawodnik.imie} {zawodnik.nazwisko}</h2>
+            <h2 className="text-xl md:text-2xl font-bold text-fg drop-shadow-lg leading-tight break-words">{zawodnik.imie} {zawodnik.nazwisko}</h2>
             <div className="flex flex-wrap items-center gap-2 mt-2">
               {zawodnik.pozycja && (
-                <span className="inline-flex items-center gap-1 bg-green-500/20 border border-green-400/40 rounded-full px-2.5 py-1 text-xs font-medium text-green-200"><Target className="w-3 h-3" /> {zawodnik.pozycja}</span>
+                <span className="inline-flex items-center gap-1 bg-green-500/20 border border-green-400/40 rounded-full px-2.5 py-1 text-xs font-medium text-ok-soft"><Target className="w-3 h-3" /> {zawodnik.pozycja}</span>
               )}
               {zawodnik.rocznik && (
-                <span className="inline-flex items-center gap-1 bg-yellow-500/20 border border-yellow-400/40 rounded-full px-2.5 py-1 text-xs font-medium text-yellow-200"><Trophy className="w-3 h-3" /> {zawodnik.rocznik}</span>
+                <span className="inline-flex items-center gap-1 bg-yellow-500/20 border border-yellow-400/40 rounded-full px-2.5 py-1 text-xs font-medium text-warn-soft"><Trophy className="w-3 h-3" /> {zawodnik.rocznik}</span>
               )}
             </div>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <Link href={`/zawodnicy/${idNum}/edytuj`} className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center text-white transition-colors" title="Edytuj zawodnika">
+            <Link href={`/zawodnicy/${idNum}/edytuj`} className="w-10 h-10 rounded-xl bg-overlay-2 hover:bg-overlay-3 backdrop-blur-md border border-line-strong flex items-center justify-center text-fg transition-colors" title="Edytuj zawodnika">
               <Pencil className="w-4 h-4" />
             </Link>
             <DeleteButton id={idNum} compact />
@@ -125,75 +125,75 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
         </div>
 
         {zawodnik.kontakt_rodzica && (
-          <div className="relative mt-4 flex items-center gap-2 text-sm text-white/90 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5">
-            <Phone className="w-4 h-4 text-green-400 flex-shrink-0" />
+          <div className="relative mt-4 flex items-center gap-2 text-sm text-fg/90 bg-overlay-1 border border-line rounded-xl px-3 py-2.5">
+            <Phone className="w-4 h-4 text-ok flex-shrink-0" />
             <span className="font-medium truncate">{zawodnik.kontakt_rodzica}</span>
-            <span className="text-xs text-white/50 ml-auto flex-shrink-0">Rodzic</span>
+            <span className="text-xs text-fg-muted ml-auto flex-shrink-0">Rodzic</span>
           </div>
         )}
       </div>
 
       <div className={`grid grid-cols-1 gap-4 mb-4 ${grupy.length > 0 ? 'lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]' : ''}`}>
-        <div className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 animate-fadeIn shadow-2xl shadow-black/60">
+        <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-6 animate-fadeIn shadow-2xl shadow-black/60">
           <div className="flex items-center gap-2 mb-4">
-            <Activity className="w-3.5 h-3.5 text-green-400" />
-            <h3 className="text-xs font-bold text-white/70 uppercase tracking-widest">Frekwencja</h3>
+            <Activity className="w-3.5 h-3.5 text-ok" />
+            <h3 className="text-xs font-bold text-fg-soft uppercase tracking-widest">Frekwencja</h3>
           </div>
           <div className="flex items-center gap-5">
             <div className="relative flex-shrink-0" style={{ width: 96, height: 96 }}>
               <svg width={96} height={96} className="-rotate-90">
-                <circle cx={48} cy={48} r={40} stroke="rgba(255,255,255,0.1)" strokeWidth={8} fill="none" />
+                <circle cx={48} cy={48} r={40} stroke="var(--color-line)" strokeWidth={8} fill="none" />
                 <circle cx={48} cy={48} r={40} stroke={procent >= 80 ? '#22c55e' : procent >= 60 ? '#eab308' : '#ef4444'} strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={2 * Math.PI * 40} strokeDashoffset={(2 * Math.PI * 40) - (procent / 100) * (2 * Math.PI * 40)} style={{ transition: 'stroke-dashoffset 1s ease-out' }} />
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
-                  <Trophy className="w-5 h-5 text-white/60" strokeWidth={2} />
+                <div className="w-12 h-12 rounded-full bg-overlay-1 border border-line flex items-center justify-center">
+                  <Trophy className="w-5 h-5 text-fg-muted" strokeWidth={2} />
                 </div>
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-4xl font-bold text-white drop-shadow">{procent}%</div>
-              <div className="text-sm text-white/70 mt-1">{obecniRazem} z {stats.total} treningów</div>
-              <div className="text-xs text-white/60 mt-1">{procent >= 80 ? 'Świetna frekwencja' : procent >= 60 ? 'Dobra frekwencja' : 'Warto poprawić'}</div>
+              <div className="text-4xl font-bold text-fg drop-shadow">{procent}%</div>
+              <div className="text-sm text-fg-soft mt-1">{obecniRazem} z {stats.total} treningów</div>
+              <div className="text-xs text-fg-muted mt-1">{procent >= 80 ? 'Świetna frekwencja' : procent >= 60 ? 'Dobra frekwencja' : 'Warto poprawić'}</div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2 mt-5">
-            <div className="flex items-center gap-3 bg-green-500/15 border border-green-400/30 rounded-xl px-3 py-2.5"><CheckCircle2 className="w-4 h-4 text-green-400 flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-white/60 truncate">Obecny</div><div className="font-bold text-white text-lg leading-tight">{stats.obecny}</div></div></div>
-            <div className="flex items-center gap-3 bg-yellow-500/15 border border-yellow-400/30 rounded-xl px-3 py-2.5"><Clock className="w-4 h-4 text-yellow-400 flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-white/60 truncate">Spóźniony</div><div className="font-bold text-white text-lg leading-tight">{stats.spozniony}</div></div></div>
-            <div className="flex items-center gap-3 bg-red-500/15 border border-red-400/30 rounded-xl px-3 py-2.5"><XCircle className="w-4 h-4 text-red-400 flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-white/60 truncate">Nieobecny</div><div className="font-bold text-white text-lg leading-tight">{stats.nieobecny}</div></div></div>
-            <div className="flex items-center gap-3 bg-orange-500/15 border border-orange-400/30 rounded-xl px-3 py-2.5"><FileCheck2 className="w-4 h-4 text-orange-400 flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-white/60 truncate">Usprawiedliwiony</div><div className="font-bold text-white text-lg leading-tight">{stats.usprawiedliwiony}</div></div></div>
+            <div className="flex items-center gap-3 bg-green-500/15 border border-green-400/30 rounded-xl px-3 py-2.5"><CheckCircle2 className="w-4 h-4 text-ok flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-fg-muted truncate">Obecny</div><div className="font-bold text-fg text-lg leading-tight">{stats.obecny}</div></div></div>
+            <div className="flex items-center gap-3 bg-yellow-500/15 border border-yellow-400/30 rounded-xl px-3 py-2.5"><Clock className="w-4 h-4 text-warn flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-fg-muted truncate">Spóźniony</div><div className="font-bold text-fg text-lg leading-tight">{stats.spozniony}</div></div></div>
+            <div className="flex items-center gap-3 bg-red-500/15 border border-red-400/30 rounded-xl px-3 py-2.5"><XCircle className="w-4 h-4 text-danger flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-fg-muted truncate">Nieobecny</div><div className="font-bold text-fg text-lg leading-tight">{stats.nieobecny}</div></div></div>
+            <div className="flex items-center gap-3 bg-orange-500/15 border border-orange-400/30 rounded-xl px-3 py-2.5"><FileCheck2 className="w-4 h-4 text-warn flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-fg-muted truncate">Usprawiedliwiony</div><div className="font-bold text-fg text-lg leading-tight">{stats.usprawiedliwiony}</div></div></div>
           </div>
 
         </div>
         {grupy.length > 0 && (
-          <div className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-5 animate-fadeIn shadow-2xl shadow-black/60">
+          <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-5 animate-fadeIn shadow-2xl shadow-black/60">
             <div className="flex items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-2"><TrendingUp className="w-3.5 h-3.5 text-green-400" /><h3 className="text-xs font-bold text-white/70 uppercase tracking-widest">Historia treningów</h3></div>
-              <span className="text-[10px] font-semibold text-white/40">{stats.total} {stats.total === 1 ? 'wpis' : 'wpisów'} · {grupy.length} {grupy.length === 1 ? 'miesiąc' : 'miesięcy'}</span>
+              <div className="flex items-center gap-2"><TrendingUp className="w-3.5 h-3.5 text-ok" /><h3 className="text-xs font-bold text-fg-soft uppercase tracking-widest">Historia treningów</h3></div>
+              <span className="text-[10px] font-semibold text-fg-faint">{stats.total} {stats.total === 1 ? 'wpis' : 'wpisów'} · {grupy.length} {grupy.length === 1 ? 'miesiąc' : 'miesięcy'}</span>
             </div>
             <div className="space-y-2">
               {grupy.map((g, idx) => {
                 const proc = g.total > 0 ? Math.round((g.obecni / g.total) * 100) : 0;
                 const kol = kolorMiesiaca(proc);
                 return (
-                  <details key={g.iso} open={idx === 0} className="group rounded-2xl overflow-hidden border border-white/10 bg-white/[0.02]">
-                    <summary className="flex items-center justify-between gap-3 p-3 cursor-pointer hover:bg-white/5 transition-colors list-none [&::-webkit-details-marker]:hidden">
+                  <details key={g.iso} open={idx === 0} className="group rounded-2xl overflow-hidden border border-line bg-overlay-1">
+                    <summary className="flex items-center justify-between gap-3 p-3 cursor-pointer hover:bg-overlay-1 transition-colors list-none [&::-webkit-details-marker]:hidden">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className={`w-10 h-10 rounded-xl ${kol.bg} border ${kol.border} flex items-center justify-center flex-shrink-0`}><span className={`text-sm font-black ${kol.text}`}>{String(g.miesiac).padStart(2, '0')}</span></div>
-                        <div className="min-w-0"><div className="text-sm font-bold text-white capitalize truncate">{g.label}</div><div className="text-[10px] text-white/50">{g.total} {g.total === 1 ? 'trening' : 'treningów'} · <span className={`font-semibold ${kol.text}`}>{proc}%</span> frekwencji</div></div>
+                        <div className="min-w-0"><div className="text-sm font-bold text-fg capitalize truncate">{g.label}</div><div className="text-[10px] text-fg-muted">{g.total} {g.total === 1 ? 'trening' : 'treningów'} · <span className={`font-semibold ${kol.text}`}>{proc}%</span> frekwencji</div></div>
                       </div>
-                      <ChevronDown className="w-4 h-4 text-white/40 flex-shrink-0 group-open:rotate-180 transition-transform" />
+                      <ChevronDown className="w-4 h-4 text-fg-faint flex-shrink-0 group-open:rotate-180 transition-transform" />
                     </summary>
-                    <div className="px-3 pb-2 pt-1 space-y-1 border-t border-white/5">
+                    <div className="px-3 pb-2 pt-1 space-y-1 border-t border-line-soft">
                       {g.wpisy.map((w, i) => {
                         const info = statusInfo(w.status);
                         const Icon = info.icon;
                         return (
-                          <div key={`${w.trening_id}-${w.status}-${i}`} className="flex items-center gap-3 py-2 px-2 rounded-lg hover:bg-white/5 transition-colors">
-                            <div className={`relative w-8 h-8 rounded-lg bg-gradient-to-br ${info.bg} flex items-center justify-center flex-shrink-0 shadow-sm`}><Icon className="w-3.5 h-3.5 text-white" strokeWidth={2.5} /></div>
+                          <div key={`${w.trening_id}-${w.status}-${i}`} className="flex items-center gap-3 py-2 px-2 rounded-lg hover:bg-overlay-1 transition-colors">
+                            <div className={`relative w-8 h-8 rounded-lg bg-gradient-to-br ${info.bg} flex items-center justify-center flex-shrink-0 shadow-sm`}><Icon className="w-3.5 h-3.5 text-fg" strokeWidth={2.5} /></div>
                             <div className="flex-1 min-w-0">
-                              <div className="text-xs font-semibold text-white truncate capitalize">{w.trening.typ}{w.trening.przeciwnik && <span className="text-white/60 font-normal"> vs {w.trening.przeciwnik}</span>}</div>
-                              <div className="text-[10px] text-white/50 flex items-center gap-1"><Calendar className="w-2.5 h-2.5" />{new Date(w.trening.data).toLocaleDateString('pl-PL', { weekday: 'short', day: '2-digit', month: '2-digit' })}{w.trening.godzina && ` · ${w.trening.godzina}`}</div>
+                              <div className="text-xs font-semibold text-fg truncate capitalize">{w.trening.typ}{w.trening.przeciwnik && <span className="text-fg-muted font-normal"> vs {w.trening.przeciwnik}</span>}</div>
+                              <div className="text-[10px] text-fg-muted flex items-center gap-1"><Calendar className="w-2.5 h-2.5" />{new Date(w.trening.data).toLocaleDateString('pl-PL', { weekday: 'short', day: '2-digit', month: '2-digit' })}{w.trening.godzina && ` · ${w.trening.godzina}`}</div>
                             </div>
                             <span className={`text-[10px] font-semibold ${info.color}`}>{info.label}</span>
                           </div>
@@ -209,9 +209,9 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
       </div>
 
       {zawodnik.notatki && (
-        <div className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 animate-fadeIn shadow-2xl shadow-black/60">
-          <div className="flex items-center gap-2 mb-3"><FileText className="w-3.5 h-3.5 text-green-400" /><h3 className="text-xs font-bold text-white/70 uppercase tracking-widest">Notatki trenera</h3></div>
-          <div className="text-sm whitespace-pre-wrap text-white/90 leading-relaxed">{zawodnik.notatki}</div>
+        <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-6 animate-fadeIn shadow-2xl shadow-black/60">
+          <div className="flex items-center gap-2 mb-3"><FileText className="w-3.5 h-3.5 text-ok" /><h3 className="text-xs font-bold text-fg-soft uppercase tracking-widest">Notatki trenera</h3></div>
+          <div className="text-sm whitespace-pre-wrap text-fg/90 leading-relaxed">{zawodnik.notatki}</div>
         </div>
       )}
     </div>

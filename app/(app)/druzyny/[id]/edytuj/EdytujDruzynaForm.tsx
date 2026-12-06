@@ -15,7 +15,7 @@ const KOLORY = [
   { value: 'red', bg: 'bg-red-500', ring: 'peer-checked:ring-red-400' },
   { value: 'yellow', bg: 'bg-yellow-500', ring: 'peer-checked:ring-yellow-400' },
   { value: 'pink', bg: 'bg-pink-500', ring: 'peer-checked:ring-pink-400' },
-  { value: 'slate', bg: 'bg-slate-500', ring: 'peer-checked:ring-slate-400' },
+  { value: 'slate', bg: 'bg-slate-500', ring: 'peer-checked:ring-fg-faint' },
 ];
 
 type Druzyna = {
@@ -34,12 +34,12 @@ export function EdytujDruzynaForm({
   return (
     <form
         action={aktualizujDruzyna.bind(null, druzyna.id)}
-        className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60"
+        className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60"
       >
-        <div className="pb-5 border-b border-white/10">
+        <div className="pb-5 border-b border-line">
           <div className="flex items-center gap-2 mb-3">
-            <Users className="w-3.5 h-3.5 text-white/50" />
-            <span className="text-xs font-semibold text-white/70 uppercase tracking-wider">
+            <Users className="w-3.5 h-3.5 text-fg-muted" />
+            <span className="text-xs font-semibold text-fg-soft uppercase tracking-wider">
               Logo drużyny
             </span>
           </div>
@@ -48,31 +48,31 @@ export function EdytujDruzynaForm({
 
         <label className="block group">
           <div className="flex items-center gap-2 mb-1.5">
-            <Users className="w-3.5 h-3.5 text-white/50 group-focus-within:text-green-400 transition-colors" />
-            <span className="text-xs font-semibold text-white/70 uppercase tracking-wider">
-              Nazwa drużyny <span className="text-green-400 ml-1">*</span>
+            <Users className="w-3.5 h-3.5 text-fg-muted group-focus-within:text-ok transition-colors" />
+            <span className="text-xs font-semibold text-fg-soft uppercase tracking-wider">
+              Nazwa drużyny <span className="text-ok ml-1">*</span>
             </span>
           </div>
-          <div className="bg-white/5 border border-white/15 focus-within:border-green-400/60 focus-within:bg-white/10 rounded-xl px-3 transition-all">
+          <div className="bg-overlay-1 border border-line focus-within:border-green-400/60 focus-within:bg-overlay-2 rounded-xl px-3 transition-all">
             <input
               name="nazwa"
               type="text"
               required
               maxLength={80}
               defaultValue={druzyna.nazwa}
-              className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2"
+              className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2"
             />
           </div>
         </label>
 
         <label className="block group">
           <div className="flex items-center gap-2 mb-1.5">
-            <Hash className="w-3.5 h-3.5 text-white/50 group-focus-within:text-green-400 transition-colors" />
-            <span className="text-xs font-semibold text-white/70 uppercase tracking-wider">
+            <Hash className="w-3.5 h-3.5 text-fg-muted group-focus-within:text-ok transition-colors" />
+            <span className="text-xs font-semibold text-fg-soft uppercase tracking-wider">
               Rocznik
             </span>
           </div>
-          <div className="bg-white/5 border border-white/15 focus-within:border-green-400/60 focus-within:bg-white/10 rounded-xl px-3 transition-all">
+          <div className="bg-overlay-1 border border-line focus-within:border-green-400/60 focus-within:bg-overlay-2 rounded-xl px-3 transition-all">
             <input
               name="rocznik"
               type="number"
@@ -80,15 +80,15 @@ export function EdytujDruzynaForm({
               max={2100}
               defaultValue={druzyna.rocznik ?? ''}
               placeholder="np. 2012"
-              className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2"
+              className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2"
             />
           </div>
         </label>
 
         <fieldset>
           <div className="flex items-center gap-2 mb-2">
-            <Palette className="w-3.5 h-3.5 text-white/50" />
-            <span className="text-xs font-semibold text-white/70 uppercase tracking-wider">
+            <Palette className="w-3.5 h-3.5 text-fg-muted" />
+            <span className="text-xs font-semibold text-fg-soft uppercase tracking-wider">
               Kolor drużyny
             </span>
           </div>
@@ -106,7 +106,7 @@ export function EdytujDruzynaForm({
                   className={`relative w-10 h-10 rounded-xl ${k.bg} transition-all peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-offset-slate-900 ${k.ring} hover:scale-105 flex items-center justify-center`}
                 >
                   <Check
-                    className="w-5 h-5 text-white opacity-0 peer-checked:opacity-100 transition-opacity"
+                    className="w-5 h-5 text-fg opacity-0 peer-checked:opacity-100 transition-opacity"
                     strokeWidth={3}
                   />
                 </div>
@@ -118,14 +118,14 @@ export function EdytujDruzynaForm({
         <div className="flex gap-2 pt-2">
           <Link
             href="/druzyny"
-            className="flex-1 flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/70 hover:text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base"
+            className="flex-1 flex items-center justify-center gap-2 bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base"
           >
             <X className="w-4 h-4 flex-shrink-0" />
             Anuluj
           </Link>
           <button
             type="submit"
-            className="group flex-1 flex items-center justify-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white font-bold py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-green-500/50 hover:-translate-y-0.5 text-sm md:text-base"
+            className="group flex-1 flex items-center justify-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-bold py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-green-500/50 hover:-translate-y-0.5 text-sm md:text-base"
           >
             <Save className="w-4 h-4 group-hover:scale-110 transition-transform flex-shrink-0" />
             <span>
@@ -154,19 +154,19 @@ export function DruzynaDangerZone({
     <>
       <section className="bg-red-500/[0.03] backdrop-blur-md border border-red-400/20 rounded-3xl p-5 animate-fadeIn shadow-2xl shadow-black/60">
         <div className="flex items-center gap-2 mb-3">
-          <AlertTriangle className="w-4 h-4 text-red-400" />
-          <h3 className="text-xs font-bold text-red-400/90 uppercase tracking-widest">
+          <AlertTriangle className="w-4 h-4 text-danger" />
+          <h3 className="text-xs font-bold text-danger/90 uppercase tracking-widest">
             Strefa niebezpieczna
           </h3>
         </div>
-        <p className="text-xs text-white/50 mb-4 leading-relaxed">
+        <p className="text-xs text-fg-muted mb-4 leading-relaxed">
           Usunięcie drużyny jest nieodwracalne. Kaskadowo usunie wszystkich jej zawodników,
           treningi i wpisy obecności.
         </p>
         <button
           type="button"
           onClick={() => setOpenDelete(true)}
-          className="w-full flex items-center justify-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-400/30 hover:border-red-400/50 text-red-300 hover:text-red-200 font-semibold py-3.5 rounded-2xl text-sm transition-all"
+          className="w-full flex items-center justify-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-400/30 hover:border-red-400/50 text-danger-strong hover:text-danger-soft font-semibold py-3.5 rounded-2xl text-sm transition-all"
         >
           <Trash2 className="w-4 h-4" />
           Usuń drużynę
@@ -186,35 +186,35 @@ export function DruzynaDangerZone({
         message={
           <div className="space-y-3">
             <p className="text-sm">
-              Drużyna <strong className="text-white">{druzyna.nazwa}</strong> zostanie usunięta nieodwracalnie.
+              Drużyna <strong className="text-fg">{druzyna.nazwa}</strong> zostanie usunięta nieodwracalnie.
             </p>
             {maDane && (
               <div className="bg-red-500/10 border border-red-400/30 rounded-xl p-3 text-xs space-y-1">
-                <div className="text-red-300 font-bold uppercase tracking-wider text-[10px]">
+                <div className="text-danger-strong font-bold uppercase tracking-wider text-[10px]">
                   Zostaną usunięte:
                 </div>
                 {liczbaZawodnikow > 0 && (
-                  <div className="flex items-center gap-2 text-white/80">
-                    <span className="text-red-400 font-bold">•</span>
+                  <div className="flex items-center gap-2 text-fg/80">
+                    <span className="text-danger font-bold">•</span>
                     <span>
-                      <strong className="text-red-300">{liczbaZawodnikow}</strong>{' '}
+                      <strong className="text-danger-strong">{liczbaZawodnikow}</strong>{' '}
                       {liczbaZawodnikow === 1 ? 'zawodnik' : 'zawodników'}{' '}
                       z całą historią obecności
                     </span>
                   </div>
                 )}
                 {liczbaTreningow > 0 && (
-                  <div className="flex items-center gap-2 text-white/80">
-                    <span className="text-red-400 font-bold">•</span>
+                  <div className="flex items-center gap-2 text-fg/80">
+                    <span className="text-danger font-bold">•</span>
                     <span>
-                      <strong className="text-red-300">{liczbaTreningow}</strong>{' '}
+                      <strong className="text-danger-strong">{liczbaTreningow}</strong>{' '}
                       {liczbaTreningow === 1 ? 'trening' : 'treningów'} i mecze
                     </span>
                   </div>
                 )}
               </div>
             )}
-            <p className="text-red-400 font-bold text-sm">
+            <p className="text-danger font-bold text-sm">
               Tej operacji nie można cofnąć.
             </p>
           </div>

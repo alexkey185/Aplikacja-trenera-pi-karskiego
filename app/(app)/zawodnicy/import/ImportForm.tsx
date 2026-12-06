@@ -78,18 +78,18 @@ export function ImportForm() {
           setWysylanie(false);
         }
       }}
-      className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 lg:p-8 space-y-5 animate-fadeIn shadow-2xl shadow-black/60"
+      className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-6 lg:p-8 space-y-5 animate-fadeIn shadow-2xl shadow-black/60"
     >
       <div>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
-          <label className="flex items-center gap-2 text-xs font-semibold text-white/70 uppercase tracking-wider">
-            <FileText className="w-3.5 h-3.5 text-green-400" />
+          <label className="flex items-center gap-2 text-xs font-semibold text-fg-soft uppercase tracking-wider">
+            <FileText className="w-3.5 h-3.5 text-ok" />
             Wklej dane lub wgraj plik CSV
           </label>
           <button
             type="button"
             onClick={downloadTemplate}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/70 hover:text-white text-[11px] font-semibold transition-all self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg text-[11px] font-semibold transition-all self-start sm:self-auto"
           >
             <Download className="w-3 h-3" />
             Pobierz szablon CSV
@@ -103,7 +103,7 @@ export function ImportForm() {
           rows={12}
           wrap="off"
           placeholder={PRZYKLAD}
-          className="w-full min-h-[240px] lg:min-h-[300px] bg-slate-950/60 border border-white/15 focus:border-green-400/60 rounded-xl px-3 md:px-4 py-3 text-xs md:text-sm text-white placeholder:text-white/30 outline-none transition-all font-mono leading-relaxed overflow-x-auto resize-y"
+          className="w-full min-h-[240px] lg:min-h-[300px] bg-surface-0/60 border border-line focus:border-green-400/60 rounded-xl px-3 md:px-4 py-3 text-xs md:text-sm text-fg placeholder:text-fg-faint outline-none transition-all font-mono leading-relaxed overflow-x-auto resize-y"
           spellCheck={false}
         />
 
@@ -118,35 +118,35 @@ export function ImportForm() {
           />
           <label
             htmlFor="csv-file"
-            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/70 hover:text-white text-xs font-semibold transition-all cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg text-xs font-semibold transition-all cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             Wgraj plik CSV
           </label>
-          <p className="text-[11px] text-white/40 leading-relaxed self-center">
+          <p className="text-[11px] text-fg-faint leading-relaxed self-center">
             Kolumny: tabulator, przecinek lub średnik. Max 200 wierszy, 100 KB.
           </p>
         </div>
 
         {fileError && (
-          <div className="mt-2 rounded-lg bg-blue-500/10 border border-blue-400/30 px-3 py-2 text-[11px] text-blue-200 flex items-start gap-2">
+          <div className="mt-2 rounded-lg bg-blue-500/10 border border-blue-400/30 px-3 py-2 text-[11px] text-info-soft flex items-start gap-2">
             <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
             <span>{fileError}</span>
           </div>
         )}
 
-        <details className="mt-3 text-[11px] text-white/50">
-          <summary className="cursor-pointer hover:text-white/70 transition-colors">
+        <details className="mt-3 text-[11px] text-fg-muted">
+          <summary className="cursor-pointer hover:text-fg-soft transition-colors">
             Jak przygotować plik z polskimi znakami?
           </summary>
           <div className="mt-2 pl-4 space-y-1 leading-relaxed">
             <p>
-              Excel często zapisuje CSV w kodowaniu <strong className="text-white/70">Windows-1250</strong>, co psuje polskie znaki (ą, ę, ł, ś, ż...).
+              Excel często zapisuje CSV w kodowaniu <strong className="text-fg-soft">Windows-1250</strong>, co psuje polskie znaki (ą, ę, ł, ś, ż...).
             </p>
             <p>Rozwiązania:</p>
             <ul className="list-disc pl-4 space-y-0.5">
-              <li>Zapisz plik jako <strong className="text-white/70">CSV UTF-8</strong> (Excel: Zapisz jako → CSV UTF-8 (rozdzielany przecinkami))</li>
-              <li>Albo po prostu <strong className="text-white/70">skopiuj dane z Excela i wklej</strong> do pola powyżej — schowek zawsze jest w UTF-8</li>
+              <li>Zapisz plik jako <strong className="text-fg-soft">CSV UTF-8</strong> (Excel: Zapisz jako → CSV UTF-8 (rozdzielany przecinkami))</li>
+              <li>Albo po prostu <strong className="text-fg-soft">skopiuj dane z Excela i wklej</strong> do pola powyżej — schowek zawsze jest w UTF-8</li>
               <li>Albo wgraj plik CSV — wykryjemy Windows-1250 i automatycznie zdekodujemy</li>
             </ul>
           </div>
@@ -155,8 +155,8 @@ export function ImportForm() {
 
       {maDane && parsed.encodingIssue && (
         <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 p-3 flex items-start gap-2">
-          <FileWarning className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-200 leading-relaxed">
+          <FileWarning className="w-4 h-4 text-warn flex-shrink-0 mt-0.5" />
+          <div className="text-xs text-warn-soft leading-relaxed">
             <strong>Wykryto możliwy problem z kodowaniem polskich znaków.</strong>
             <br />
             Prawdopodobnie plik jest w Windows-1250. Zapisz go jako <strong>CSV UTF-8</strong> albo skopiuj dane bezpośrednio z Excela.
@@ -167,16 +167,16 @@ export function ImportForm() {
       {maDane && (
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-white/70 uppercase tracking-wider">
-              <CheckCircle2 className="w-3.5 h-3.5 text-green-400" />
+            <div className="flex items-center gap-2 text-xs font-bold text-fg-soft uppercase tracking-wider">
+              <CheckCircle2 className="w-3.5 h-3.5 text-ok" />
               Podgląd importu
             </div>
             <div className="flex items-center gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 border border-green-400/30 text-green-300 font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 border border-green-400/30 text-ok-strong font-semibold">
                 ✓ {parsed.validCount} {parsed.validCount === 1 ? 'gotowy' : 'gotowych'}
               </span>
               {parsed.errorCount > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/10 border border-red-400/30 text-red-300 font-semibold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/10 border border-red-400/30 text-danger-strong font-semibold">
                   ❌ {parsed.errorCount} {parsed.errorCount === 1 ? 'błąd' : 'błędów'}
                 </span>
               )}
@@ -186,7 +186,7 @@ export function ImportForm() {
           <PreviewTable rows={parsed.rows} />
 
           {parsed.errorCount > 0 && parsed.validCount > 0 && (
-            <p className="text-[11px] text-amber-200/80">
+            <p className="text-[11px] text-warn-soft/80">
               Wiersze z błędami zostaną pominięte. Zaimportujemy tylko {parsed.validCount} poprawnych.
             </p>
           )}
@@ -194,7 +194,7 @@ export function ImportForm() {
       )}
 
       {parsed.validCount > 200 && (
-        <div className="rounded-xl bg-red-500/10 border border-red-400/30 p-3 text-xs text-red-200">
+        <div className="rounded-xl bg-red-500/10 border border-red-400/30 p-3 text-xs text-danger-soft">
           ⚠️ Za dużo zawodników naraz ({parsed.validCount}). Maksymalnie 200. Podziel na partie.
         </div>
       )}
@@ -202,7 +202,7 @@ export function ImportForm() {
       <div className="flex flex-col sm:flex-row gap-2 pt-2">
         <Link
           href="/kadra"
-          className="flex-1 flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/70 hover:text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base"
+          className="flex-1 flex items-center justify-center gap-2 bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base"
         >
           <X className="w-4 h-4 flex-shrink-0" />
           Anuluj
@@ -210,7 +210,7 @@ export function ImportForm() {
         <button
           type="submit"
           disabled={!moznaWyslac || wysylanie}
-          className="group flex-1 flex items-center justify-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white font-bold py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-green-500/50 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none text-sm md:text-base"
+          className="group flex-1 flex items-center justify-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-bold py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-green-500/50 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none text-sm md:text-base"
         >
           <Upload className="w-4 h-4 group-hover:scale-110 transition-transform flex-shrink-0" />
           {wysylanie
@@ -226,10 +226,10 @@ export function ImportForm() {
 
 function PreviewTable({ rows }: { rows: ParsedRowResult[] }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-950/40">
+    <div className="overflow-x-auto rounded-xl border border-line bg-surface-0/40">
       <table className="w-full text-[11px] md:text-xs min-w-[640px]">
-        <thead className="bg-slate-950/80 border-b border-white/10">
-          <tr className="text-left text-white/50 uppercase tracking-wider font-semibold">
+        <thead className="bg-surface-0/80 border-b border-line">
+          <tr className="text-left text-fg-muted uppercase tracking-wider font-semibold">
             <th className="px-2 py-2 w-8">#</th>
             <th className="px-2 py-2">Imię</th>
             <th className="px-2 py-2">Nazwisko</th>
@@ -245,39 +245,39 @@ function PreviewTable({ rows }: { rows: ParsedRowResult[] }) {
             return (
               <tr
                 key={r.line}
-                className={`border-b border-white/5 ${
-                  err ? 'bg-red-500/10' : 'hover:bg-white/5'
+                className={`border-b border-line-soft ${
+                  err ? 'bg-red-500/10' : 'hover:bg-overlay-1'
                 }`}
               >
-                <td className={`px-2 py-1.5 tabular-nums ${err ? 'text-red-300' : 'text-white/40'}`}>
+                <td className={`px-2 py-1.5 tabular-nums ${err ? 'text-danger-strong' : 'text-fg-faint'}`}>
                   {r.line}
                 </td>
-                <td className={`px-2 py-1.5 truncate max-w-[120px] ${err ? 'text-red-200' : 'text-white'}`}>
+                <td className={`px-2 py-1.5 truncate max-w-[120px] ${err ? 'text-danger-soft' : 'text-fg'}`}>
                   {r.displayData.imie || '—'}
                 </td>
-                <td className={`px-2 py-1.5 truncate max-w-[140px] ${err ? 'text-red-200' : 'text-white'}`}>
+                <td className={`px-2 py-1.5 truncate max-w-[140px] ${err ? 'text-danger-soft' : 'text-fg'}`}>
                   {r.displayData.nazwisko || '—'}
                 </td>
-                <td className={`px-2 py-1.5 tabular-nums ${err ? 'text-red-200' : 'text-white/70'}`}>
+                <td className={`px-2 py-1.5 tabular-nums ${err ? 'text-danger-soft' : 'text-fg-soft'}`}>
                   {r.displayData.rocznik || '—'}
                 </td>
-                <td className={`px-2 py-1.5 tabular-nums ${err ? 'text-red-200' : 'text-white/70'}`}>
+                <td className={`px-2 py-1.5 tabular-nums ${err ? 'text-danger-soft' : 'text-fg-soft'}`}>
                   {r.displayData.numer || '—'}
                 </td>
-                <td className={`px-2 py-1.5 truncate max-w-[100px] ${err ? 'text-red-200' : 'text-white/70'}`}>
+                <td className={`px-2 py-1.5 truncate max-w-[100px] ${err ? 'text-danger-soft' : 'text-fg-soft'}`}>
                   {r.displayData.pozycja || '—'}
                 </td>
                 <td className="px-2 py-1.5">
                   {err ? (
                     <span
-                      className="inline-flex items-center gap-1 text-red-300"
+                      className="inline-flex items-center gap-1 text-danger-strong"
                       title={r.messages.join('\n')}
                     >
                       <AlertTriangle className="w-3 h-3 flex-shrink-0" />
                       <span className="truncate">{r.messages[0]}</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-green-400">
+                    <span className="inline-flex items-center gap-1 text-ok">
                       <CheckCircle2 className="w-3 h-3" />
                       OK
                     </span>

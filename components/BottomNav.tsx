@@ -47,13 +47,13 @@ export function BottomNav() {
 
   return (
     <>
-      <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 z-30 flex-col bg-[#0f172a] border-r border-[#1e293b]">
+      <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 z-30 flex-col bg-surface-1 border-r border-surface-2">
         
         {/* ZMIANA: Zmieniono py-10 na pt-4 pb-8 (przesunięcie logo wyżej) */}
         <div className="px-6 pt-6 pb-8">
           <Link href="/dashboard" className="flex items-center group w-max">
-            <span className="text-5xl font-black text-white tracking-tighter">
-              talent<span className="text-green-500">.</span>
+            <span className="text-5xl font-black text-fg tracking-tighter">
+              talent<span className="text-ok">.</span>
             </span>
           </Link>
         </div>
@@ -61,7 +61,7 @@ export function BottomNav() {
         <div className="flex-1 overflow-y-auto px-4 pb-6 space-y-6">
           {NAV_GROUPS.map((group) => (
             <div key={group.title}>
-              <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 px-2">
+              <h3 className="text-[10px] font-bold text-fg-muted uppercase tracking-widest mb-2 px-2">
                 {group.title}
               </h3>
               <nav className="flex flex-col gap-1">
@@ -74,11 +74,11 @@ export function BottomNav() {
                       href={item.href}
                       className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                         active
-                          ? 'bg-green-500/10 text-green-400'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                          ? 'bg-green-500/10 text-ok'
+                          : 'text-fg-muted hover:text-fg hover:bg-surface-2/50'
                       }`}
                     >
-                      <Icon className={`w-4 h-4 flex-shrink-0 ${active ? 'text-green-400' : 'text-slate-500'}`} />
+                      <Icon className={`w-4 h-4 flex-shrink-0 ${active ? 'text-ok' : 'text-fg-muted'}`} />
                       {item.label}
                     </Link>
                   );
@@ -89,7 +89,7 @@ export function BottomNav() {
         </div>
       </aside>
 
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0f172a] border-t border-[#1e293b] pb-[env(safe-area-inset-bottom)]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-1 border-t border-surface-2 pb-[env(safe-area-inset-bottom)]">
         <ul className="grid grid-cols-5 list-none m-0 p-0">
           {[
             ITEMS.dashboard,
@@ -105,7 +105,7 @@ export function BottomNav() {
                 <Link
                   href={item.href}
                   className={`flex flex-col items-center justify-center gap-1 py-3 text-[10px] font-semibold transition-colors ${
-                    active ? 'text-green-400' : 'text-slate-500'
+                    active ? 'text-ok' : 'text-fg-muted'
                   }`}
                 >
                   <Icon className="w-5 h-5" />

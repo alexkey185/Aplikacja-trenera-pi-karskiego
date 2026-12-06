@@ -23,7 +23,7 @@ export function PageHeaderLogo({
         {logoUrl ? (
           <Image src={logoUrl} alt="Logo klubu" width={isLarge ? 64 : 48} height={isLarge ? 64 : 48} className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-110" />
         ) : (
-          <Icon className={isLarge ? 'h-7 w-7 text-white drop-shadow-md lg:h-8 lg:w-8' : 'h-5 w-5 text-white drop-shadow-md lg:h-6 lg:w-6'} strokeWidth={2.5} />
+          <Icon className={isLarge ? 'h-7 w-7 text-fg drop-shadow-md lg:h-8 lg:w-8' : 'h-5 w-5 text-fg drop-shadow-md lg:h-6 lg:w-6'} strokeWidth={2.5} />
         )}
       </div>
     </div>

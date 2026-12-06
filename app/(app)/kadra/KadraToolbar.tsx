@@ -79,7 +79,7 @@ export function KadraToolbar() {
     <>
       <div className="flex gap-2">
         <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-2.5 md:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 md:w-4 md:h-4 text-white/40" />
+          <Search className="absolute left-2.5 md:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 md:w-4 md:h-4 text-fg-faint" />
           <input
             type="search"
             value={q}
@@ -87,13 +87,13 @@ export function KadraToolbar() {
             placeholder="Szukaj zawodnika..."
             autoComplete="off"
             inputMode="search"
-            className="w-full bg-slate-900/70 border border-white/10 rounded-lg md:rounded-2xl pl-8 md:pl-11 pr-3 md:pr-4 py-2 md:py-3 text-white placeholder:text-white/40 outline-none focus:border-green-400/50 transition-colors text-base md:text-sm"
+            className="w-full bg-surface-1/70 border border-line rounded-lg md:rounded-2xl pl-8 md:pl-11 pr-3 md:pr-4 py-2 md:py-3 text-fg placeholder:text-fg-faint outline-none focus:border-green-400/50 transition-colors text-base md:text-sm"
           />
         </div>
         <div className="flex flex-shrink-0 gap-2">
           <Link
             href="/zawodnicy/nowy"
-            className="inline-flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-2xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-400/30 hover:border-blue-400/50 text-blue-300 hover:text-blue-200 text-xs md:text-sm font-semibold transition-colors"
+            className="inline-flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-2xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-400/30 hover:border-blue-400/50 text-info-strong hover:text-info-soft text-xs md:text-sm font-semibold transition-colors"
             title="Dodaj zawodnika"
             aria-label="Dodaj zawodnika"
           >
@@ -102,7 +102,7 @@ export function KadraToolbar() {
           </Link>
           <Link
             href="/zawodnicy/import"
-            className="inline-flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-2xl bg-green-500/10 hover:bg-green-500/20 border border-green-400/30 hover:border-green-400/50 text-green-300 hover:text-green-200 text-xs md:text-sm font-semibold transition-colors"
+            className="inline-flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-2xl bg-green-500/10 hover:bg-green-500/20 border border-green-400/30 hover:border-green-400/50 text-ok-strong hover:text-ok-soft text-xs md:text-sm font-semibold transition-colors"
           >
             <Upload className="w-3.5 h-3.5 md:w-4 md:h-4" />
             <span className="hidden sm:inline">Import</span>
@@ -112,8 +112,8 @@ export function KadraToolbar() {
 
       <div className="mt-3">
         <div className="flex items-center gap-2 mb-1.5">
-          <ArrowUpDown className="w-3 h-3 text-white/40" />
-          <span className="text-[10px] md:text-xs font-bold text-white/50 uppercase tracking-widest">
+          <ArrowUpDown className="w-3 h-3 text-fg-faint" />
+          <span className="text-[10px] md:text-xs font-bold text-fg-muted uppercase tracking-widest">
             Sortuj
           </span>
         </div>
@@ -127,8 +127,8 @@ export function KadraToolbar() {
                 onClick={() => setSort(key)}
                 className={`flex-shrink-0 px-3 md:px-4 py-1.5 md:py-2 rounded-full border text-[11px] md:text-xs font-semibold transition-colors ${
                   active
-                    ? 'bg-green-500/15 border-green-400/50 text-green-400'
-                    : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10 hover:border-white/20'
+                    ? 'bg-green-500/15 border-green-400/50 text-ok'
+                    : 'bg-overlay-1 border-line text-fg-soft hover:bg-overlay-2 hover:border-line-strong'
                 }`}
               >
                 {SORT_LABELS[key]}

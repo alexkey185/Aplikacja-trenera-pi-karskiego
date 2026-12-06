@@ -114,7 +114,7 @@ export default async function Statystyki({ searchParams }: { searchParams: Promi
               <Link
                 href="/kadra"
                 aria-label="Wróć do kadry"
-                className="hidden h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-slate-900/70 text-white transition-colors hover:bg-slate-900 md:flex"
+                className="hidden h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface-1/70 text-fg transition-colors hover:bg-surface-1 md:flex"
               >
                 <ArrowLeft className="h-5 w-5" />
               </Link>
@@ -124,21 +124,21 @@ export default async function Statystyki({ searchParams }: { searchParams: Promi
         />
       </header>
 
-      <div className="mb-5 bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-2xl p-3 md:p-4 relative z-30">
+      <div className="mb-5 bg-surface-1/80 backdrop-blur-md border border-line rounded-2xl p-3 md:p-4 relative z-30">
         <div className="lg:hidden">
-          <div className="flex items-center gap-2 mb-2"><CalendarIcon className="w-4 h-4 text-white/50" /><span className="text-xs font-bold text-white/60 uppercase tracking-widest">Okres</span></div>
+          <div className="flex items-center gap-2 mb-2"><CalendarIcon className="w-4 h-4 text-fg-muted" /><span className="text-xs font-bold text-fg-muted uppercase tracking-widest">Okres</span></div>
           <OkresDropdown presety={PRESETY} miesiace={miesiaceDropdown} aktywnyPreset={zakres.typ === 'month' ? null : zakres.typ} aktywnyMiesiac={zakres.typ === 'month' ? m ?? null : null} />
         </div>
         <div className="hidden lg:flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-2 flex-shrink-0"><CalendarIcon className="w-4 h-4 text-white/50" /><span className="text-xs font-bold text-white/60 uppercase tracking-widest">Okres</span></div>
+          <div className="flex items-center gap-2 flex-shrink-0"><CalendarIcon className="w-4 h-4 text-fg-muted" /><span className="text-xs font-bold text-fg-muted uppercase tracking-widest">Okres</span></div>
           <div className="flex gap-1.5 flex-wrap">
             {PRESETY.map((p) => {
               const active = zakres.typ === p.key;
-              return <Link key={p.key} href={okresUrl(p.key)} className={`px-3 md:px-4 py-2 rounded-xl border text-xs md:text-sm font-semibold transition-all ${active ? 'bg-green-500/15 border-green-400/50 text-green-400' : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10 hover:border-white/25'}`}>{p.label}</Link>;
+              return <Link key={p.key} href={okresUrl(p.key)} className={`px-3 md:px-4 py-2 rounded-xl border text-xs md:text-sm font-semibold transition-all ${active ? 'bg-green-500/15 border-green-400/50 text-ok' : 'bg-overlay-1 border-line text-fg-soft hover:bg-overlay-2 hover:border-line-strong'}`}>{p.label}</Link>;
             })}
             <MiesiacDropdown miesiace={miesiaceDropdown} aktywny={zakres.typ === 'month' ? m ?? null : null} sort="obecnosci" />
           </div>
-          <div className="ml-auto flex items-center gap-2 text-xs text-white/50"><span>Zakres: <span className="text-white/80 font-semibold">{formatZakres(zakres.od, zakres.do)}</span></span></div>
+          <div className="ml-auto flex items-center gap-2 text-xs text-fg-muted"><span>Zakres: <span className="text-fg/80 font-semibold">{formatZakres(zakres.od, zakres.do)}</span></span></div>
         </div>
       </div>
 

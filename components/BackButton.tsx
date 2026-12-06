@@ -21,7 +21,7 @@ export function BackButton({ href = '/' }: { href?: string }) {
     <button
       type="button"
       onClick={handleClick}
-      className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-8 transition cursor-pointer"
+      className="inline-flex items-center gap-2 text-sm text-fg-muted hover:text-fg mb-8 transition cursor-pointer"
     >
       <ArrowLeft className="w-4 h-4" />
       Powrót

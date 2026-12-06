@@ -23,7 +23,7 @@ export function PageHeader({
   return (
     <div className={`flex w-full min-w-0 items-center gap-3 animate-fadeIn ${className}`}>
       <PageHeaderLogo icon={icon} logoUrl={logoUrl} color={color} size="large" />
-      <h1 className="hidden min-w-0 flex-1 truncate text-xl font-bold leading-tight text-white drop-shadow-lg md:block md:text-2xl">
+      <h1 className="hidden min-w-0 flex-1 truncate text-xl font-bold leading-tight text-fg drop-shadow-lg md:block md:text-2xl">
         {title}
       </h1>
       {actions && (

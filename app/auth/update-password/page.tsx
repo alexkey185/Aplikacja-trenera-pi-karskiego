@@ -20,7 +20,7 @@ export default async function UpdatePasswordPage() {
     <>
       <Link
         href="/profil"
-        className="fixed top-6 left-6 z-30 w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center text-white transition-colors"
+        className="fixed top-6 left-6 z-30 w-10 h-10 rounded-xl bg-overlay-2 hover:bg-overlay-3 backdrop-blur-md border border-line-strong flex items-center justify-center text-fg transition-colors"
         aria-label="Powrót do profilu"
       >
         <ArrowLeft className="w-5 h-5" />

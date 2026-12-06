@@ -14,10 +14,10 @@ export function NowyZawodnikForm({ onCancel }: { onCancel?: () => void }) {
   const err = state?.fieldErrors ?? {};
 
   return (
-    <form action={formAction} className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60">
+    <form action={formAction} className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60">
       
       {state?.error && (
-        <div className="bg-red-500/15 border border-red-400/40 rounded-xl p-3 flex items-start gap-2 text-xs text-red-200">
+        <div className="bg-red-500/15 border border-red-400/40 rounded-xl p-3 flex items-start gap-2 text-xs text-danger-soft">
           <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <span>{state.error}</span>
         </div>
@@ -28,18 +28,18 @@ export function NowyZawodnikForm({ onCancel }: { onCancel?: () => void }) {
           <input 
             name="imie" 
             placeholder="np. Kamil" 
-            className={`w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 ${err.imie ? 'text-red-400' : ''}`} 
+            className={`w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 ${err.imie ? 'text-danger' : ''}`} 
           />
-          {err.imie && <p className="text-[10px] text-red-400 mt-1">{err.imie}</p>}
+          {err.imie && <p className="text-[10px] text-danger mt-1">{err.imie}</p>}
         </FormField>
 
         <FormField icon={User} label="Nazwisko" required>
           <input 
             name="nazwisko" 
             placeholder="np. Nowak" 
-            className={`w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 ${err.nazwisko ? 'text-red-400' : ''}`} 
+            className={`w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 ${err.nazwisko ? 'text-danger' : ''}`} 
           />
-          {err.nazwisko && <p className="text-[10px] text-red-400 mt-1">{err.nazwisko}</p>}
+          {err.nazwisko && <p className="text-[10px] text-danger mt-1">{err.nazwisko}</p>}
         </FormField>
       </div>
 
@@ -49,9 +49,9 @@ export function NowyZawodnikForm({ onCancel }: { onCancel?: () => void }) {
             name="rocznik" 
             type="number" 
             placeholder="2012" 
-            className={`w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 ${err.rocznik ? 'text-red-400' : ''}`} 
+            className={`w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 ${err.rocznik ? 'text-danger' : ''}`} 
           />
-          {err.rocznik && <p className="text-[10px] text-red-400 mt-1">{err.rocznik}</p>}
+          {err.rocznik && <p className="text-[10px] text-danger mt-1">{err.rocznik}</p>}
         </FormField>
 
         <FormField icon={Hash} label="Numer">
@@ -59,9 +59,9 @@ export function NowyZawodnikForm({ onCancel }: { onCancel?: () => void }) {
             name="numer" 
             type="number" 
             placeholder="7" 
-            className={`w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 ${err.numer ? 'text-red-400' : ''}`} 
+            className={`w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 ${err.numer ? 'text-danger' : ''}`} 
           />
-          {err.numer && <p className="text-[10px] text-red-400 mt-1">{err.numer}</p>}
+          {err.numer && <p className="text-[10px] text-danger mt-1">{err.numer}</p>}
         </FormField>
       </div>
 
@@ -80,11 +80,11 @@ export function NowyZawodnikForm({ onCancel }: { onCancel?: () => void }) {
       </FormField>
 
       <FormField icon={Phone} label="Kontakt do rodzica">
-        <input name="kontakt_rodzica" type="tel" placeholder="600 100 200" className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2" />
+        <input name="kontakt_rodzica" type="tel" placeholder="600 100 200" className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2" />
       </FormField>
 
       <FormField icon={FileText} label="Notatki">
-        <textarea name="notatki" rows={3} placeholder="np. Dobra gra lewą nogą" className="w-full bg-transparent border-0 outline-none text-white placeholder:text-white/40 py-2 resize-none" />
+        <textarea name="notatki" rows={3} placeholder="np. Dobra gra lewą nogą" className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 resize-none" />
       </FormField>
 
       <div className="flex flex-col gap-2 pt-2 sm:flex-row">
@@ -92,7 +92,7 @@ export function NowyZawodnikForm({ onCancel }: { onCancel?: () => void }) {
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/70 hover:text-white font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base"
+            className="flex-1 flex items-center justify-center gap-2 bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base"
           >
             <X className="w-4 h-4 flex-shrink-0" /> Anuluj
           </button>

@@ -87,44 +87,44 @@ export function ObecnoscForm({
   return (
     <div className="space-y-3">
       {/* Pasek statystyk — sticky top, informuje o postępie */}
-      <div className="bg-slate-900/90 backdrop-blur-md border border-white/20 rounded-2xl p-3 animate-fadeIn sticky top-4 z-10 shadow-2xl shadow-black/40">
+      <div className="bg-surface-1/90 backdrop-blur-md border border-line-strong rounded-2xl p-3 animate-fadeIn sticky top-4 z-10 shadow-2xl shadow-black/40">
         <div className="flex items-center gap-3">
           <div className="relative flex-shrink-0">
             <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-700 rounded-xl blur-md opacity-60" />
             <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-green-400 via-green-500 to-green-700 flex items-center justify-center shadow-lg">
-              <TrendingUp className="w-5 h-5 text-white" strokeWidth={2.5} />
+              <TrendingUp className="w-5 h-5 text-fg" strokeWidth={2.5} />
             </div>
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-white drop-shadow leading-none">
+              <span className="text-2xl font-bold text-fg drop-shadow leading-none">
                 {stats.obecny}
               </span>
-              <span className="text-white/60 text-sm">/ {recordedCount}</span>
-              <span className="text-white/80 text-xs ml-auto font-semibold">
+              <span className="text-fg-muted text-sm">/ {recordedCount}</span>
+              <span className="text-fg/80 text-xs ml-auto font-semibold">
                 {procent === null ? '—' : `${procent}%`}
               </span>
             </div>
-            <div className="text-[10px] text-white/60 mt-0.5 flex items-center gap-2 flex-wrap">
+            <div className="text-[10px] text-fg-muted mt-0.5 flex items-center gap-2 flex-wrap">
               <span>{recordedCount === 0 ? 'brak wpisów' : 'obecnych'}</span>
               {stats.nieobecny > 0 && (
                 <>
-                  <span className="text-white/30">·</span>
-                  <span className="text-red-400/80 font-medium">
+                  <span className="text-fg-faint">·</span>
+                  <span className="text-danger/80 font-medium">
                     {stats.nieobecny} nieob.
                   </span>
                 </>
               )}
               {pendingCount > 0 && recordedCount > 0 && (
                 <>
-                  <span className="text-white/30">·</span>
+                  <span className="text-fg-faint">·</span>
                   <span>{pendingCount} do sprawdzenia</span>
                 </>
               )}
             </div>
           </div>
         </div>
-        <div className="mt-2 h-1.5 bg-slate-900/70 rounded-full overflow-hidden">
+        <div className="mt-2 h-1.5 bg-surface-1/70 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-500 ${progressColor}`}
             style={{ width: `${procent ?? 0}%` }}
@@ -146,7 +146,7 @@ export function ObecnoscForm({
       </ul>
 
       {/* Delikatna informacja na dole — bez buttona */}
-      <p className="text-center text-xs text-white/40 pt-2">
+      <p className="text-center text-xs text-fg-faint pt-2">
         Każde tapnięcie zapisuje się automatycznie.
       </p>
     </div>

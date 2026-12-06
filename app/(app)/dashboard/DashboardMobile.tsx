@@ -137,12 +137,12 @@ export function DashboardMobile({
           className="mb-4 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-4"
         >
           <div className="flex items-start gap-3">
-            <ClipboardCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-300" />
+            <ClipboardCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-warn-strong" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-bold text-amber-100">
+              <h2 className="text-sm font-bold text-warn-soft">
                 Obecność do sprawdzenia
               </h2>
-              <p className="mt-1 text-xs text-amber-100/70">
+              <p className="mt-1 text-xs text-warn-soft/70">
                 Po terminie bez wpisów obecności: {attendanceToCheck.length}.
               </p>
             </div>
@@ -152,7 +152,7 @@ export function DashboardMobile({
               <Link
                 key={event.id}
                 href={`/kalendarz/${event.id}/obecnosc`}
-                className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/40 px-3 py-2.5 text-xs text-white/90 active:bg-slate-900"
+                className="flex items-center justify-between gap-2 rounded-xl bg-surface-0/40 px-3 py-2.5 text-xs text-fg/90 active:bg-surface-1"
               >
                 <span className="min-w-0 truncate">
                   {new Date(event.data + 'T00:00:00').toLocaleDateString('pl-PL', {
@@ -166,7 +166,7 @@ export function DashboardMobile({
                   {event.przeciwnik && ` vs ${event.przeciwnik}`}
                   {event.druzyna_nazwa && ` · ${event.druzyna_nazwa}`}
                 </span>
-                <ArrowRight className="h-4 w-4 flex-shrink-0 text-amber-300" />
+                <ArrowRight className="h-4 w-4 flex-shrink-0 text-warn-strong" />
               </Link>
             ))}
           </div>
@@ -176,21 +176,21 @@ export function DashboardMobile({
       {jestWTygodniu && (
         <section
           aria-label="Podsumowanie dnia"
-          className="mb-4 rounded-2xl border border-slate-700/70 bg-slate-900/80 p-4"
+          className="mb-4 rounded-2xl border border-surface-3/70 bg-surface-1/80 p-4"
         >
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-green-500/10 text-green-400">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-green-500/10 text-ok">
               <CalendarDays className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                <h2 className="text-sm font-bold capitalize text-white">
+                <h2 className="text-sm font-bold capitalize text-fg">
                   Dzisiaj · {new Date(dzisISO + 'T00:00:00').toLocaleDateString('pl-PL', {
                     day: 'numeric',
                     month: 'long',
                   })}
                 </h2>
-                <span className="text-xs text-white/50">
+                <span className="text-xs text-fg-muted">
                   {dzisiajEvents.length} {formatLiczbeWydarzen(dzisiajEvents.length)}
                 </span>
               </div>
@@ -201,28 +201,28 @@ export function DashboardMobile({
                     <Link
                       key={wydarzenie.id}
                       href={`/kalendarz/${wydarzenie.id}/obecnosc`}
-                      className="block rounded-xl border border-white/5 bg-slate-950/50 p-3 active:bg-slate-800"
+                      className="block rounded-xl border border-line-soft bg-surface-0/50 p-3 active:bg-surface-2"
                     >
                       <div className="flex items-center gap-2">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold capitalize text-white">
+                          <p className="truncate text-sm font-semibold capitalize text-fg">
                             {wydarzenie.godzina.slice(0, 5)} · {wydarzenie.typ}
                             {wydarzenie.przeciwnik && ` vs ${wydarzenie.przeciwnik}`}
                           </p>
                           {wydarzenie.druzyna_nazwa && (
-                            <p className="truncate text-xs text-white/50">
+                            <p className="truncate text-xs text-fg-muted">
                               {wydarzenie.druzyna_nazwa}
                             </p>
                           )}
                         </div>
-                        <span className="flex flex-shrink-0 items-center gap-1 rounded-lg bg-green-500/10 px-2 py-1.5 text-[10px] font-bold text-green-300">
+                        <span className="flex flex-shrink-0 items-center gap-1 rounded-lg bg-green-500/10 px-2 py-1.5 text-[10px] font-bold text-ok-strong">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Obecność
                         </span>
                       </div>
                       {wydarzenie.miejsce && (
-                        <p className="mt-1 flex items-center gap-1 truncate text-xs text-white/60">
-                          <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-red-400" />
+                        <p className="mt-1 flex items-center gap-1 truncate text-xs text-fg-muted">
+                          <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-danger" />
                           {wydarzenie.miejsce}
                         </p>
                       )}
@@ -230,15 +230,15 @@ export function DashboardMobile({
                   ))}
                 </div>
               ) : najblizszeWydarzenie ? (
-                <div className="mt-3 rounded-xl border border-white/5 bg-slate-950/50 p-3">
+                <div className="mt-3 rounded-xl border border-line-soft bg-surface-0/50 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold capitalize text-white">
+                      <p className="truncate text-sm font-semibold capitalize text-fg">
                         {najblizszeWydarzenie.typ}
                         {najblizszeWydarzenie.przeciwnik && ` vs ${najblizszeWydarzenie.przeciwnik}`}
                       </p>
-                      <p className="mt-1 flex items-center gap-1 text-xs text-white/60">
-                        <Clock className="h-3.5 w-3.5 flex-shrink-0 text-blue-400" />
+                      <p className="mt-1 flex items-center gap-1 text-xs text-fg-muted">
+                        <Clock className="h-3.5 w-3.5 flex-shrink-0 text-info" />
                         {new Date(najblizszeWydarzenie.data + 'T00:00:00').toLocaleDateString('pl-PL', {
                           weekday: 'short',
                           day: 'numeric',
@@ -250,25 +250,25 @@ export function DashboardMobile({
                     </div>
                     <Link
                       href={`/kalendarz/${najblizszeWydarzenie.id}/obecnosc`}
-                      className="flex flex-shrink-0 items-center gap-1 rounded-lg bg-green-500/10 px-2.5 py-2 text-xs font-bold text-green-300"
+                      className="flex flex-shrink-0 items-center gap-1 rounded-lg bg-green-500/10 px-2.5 py-2 text-xs font-bold text-ok-strong"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       Obecność
                     </Link>
                   </div>
                   {najblizszeWydarzenie.miejsce && (
-                    <p className="mt-1 flex items-center gap-1 truncate text-xs text-white/60">
-                      <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-red-400" />
+                    <p className="mt-1 flex items-center gap-1 truncate text-xs text-fg-muted">
+                      <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-danger" />
                       {najblizszeWydarzenie.miejsce}
                     </p>
                   )}
                 </div>
               ) : (
                 <div className="mt-3 flex items-center justify-between gap-2">
-                  <p className="text-sm text-white/50">Brak wydarzeń w najbliższym planie.</p>
+                  <p className="text-sm text-fg-muted">Brak wydarzeń w najbliższym planie.</p>
                   <Link
                     href="/kalendarz"
-                    className="flex flex-shrink-0 items-center gap-1 rounded-lg border border-white/10 px-2.5 py-2 text-xs font-bold text-white/70"
+                    className="flex flex-shrink-0 items-center gap-1 rounded-lg border border-line px-2.5 py-2 text-xs font-bold text-fg-soft"
                   >
                     Kalendarz
                     <ArrowRight className="h-4 w-4" />
@@ -285,25 +285,25 @@ export function DashboardMobile({
         <Link
           href={`/dashboard?w=${prevWeek}`}
           aria-label="Poprzedni tydzień"
-          className="w-11 h-11 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-white/70 active:bg-slate-700"
+          className="w-11 h-11 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-fg-soft active:bg-surface-3"
         >
           <ChevronLeft className="w-5 h-5" />
         </Link>
 
         <div className="flex-1 text-center">
-          <div className="text-sm font-bold text-white leading-tight">
+          <div className="text-sm font-bold text-fg leading-tight">
             {pn.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })}
             {' — '}
             {nd.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })}
           </div>
           {jestWTygodniu ? (
-            <div className="text-[10px] text-green-400 font-bold uppercase tracking-widest mt-0.5">
+            <div className="text-[10px] text-ok font-bold uppercase tracking-widest mt-0.5">
               Bieżący tydzień
             </div>
           ) : (
             <Link
               href="/dashboard"
-              className="text-[11px] text-green-400 font-semibold"
+              className="text-[11px] text-ok font-semibold"
             >
               Wróć do bieżącego
             </Link>
@@ -313,7 +313,7 @@ export function DashboardMobile({
         <Link
           href={`/dashboard?w=${nextWeek}`}
           aria-label="Następny tydzień"
-          className="w-11 h-11 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-white/70 active:bg-slate-700"
+          className="w-11 h-11 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-fg-soft active:bg-surface-3"
         >
           <ChevronRight className="w-5 h-5" />
         </Link>
@@ -334,18 +334,18 @@ export function DashboardMobile({
               key={iso}
               className={`rounded-2xl border ${
                 isToday
-                  ? 'bg-slate-900/90 border-green-500/40'
-                  : 'bg-slate-900/50 border-white/10'
+                  ? 'bg-surface-1/90 border-green-500/40'
+                  : 'bg-surface-1/50 border-line'
               }`}
             >
               <div className="flex items-center gap-3 px-3 py-2.5">
                 <div
                   className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center flex-shrink-0 ${
                     isToday
-                      ? 'bg-green-500 text-white shadow-lg shadow-green-500/40'
+                      ? 'bg-green-500 text-fg shadow-lg shadow-green-500/40'
                       : isPast
-                      ? 'bg-slate-800/60 text-slate-500'
-                      : 'bg-slate-800 text-slate-300'
+                      ? 'bg-surface-2/60 text-fg-muted'
+                      : 'bg-surface-2 text-fg-soft'
                   }`}
                 >
                   <span className="text-[9px] font-bold uppercase leading-none tracking-wider">
@@ -357,13 +357,13 @@ export function DashboardMobile({
                 </div>
                 <div className="flex-1 min-w-0">
                   {isToday && (
-                    <div className="text-[10px] font-bold text-green-400 uppercase tracking-widest">
+                    <div className="text-[10px] font-bold text-ok uppercase tracking-widest">
                       Dziś
                     </div>
                   )}
                   <div
                     className={`text-sm ${
-                      isPast ? 'text-slate-500' : 'text-slate-300'
+                      isPast ? 'text-fg-muted' : 'text-fg-soft'
                     }`}
                   >
                     {events.length === 0
@@ -383,22 +383,22 @@ export function DashboardMobile({
                       <Link
                         key={t.id}
                         href={`/kalendarz/${t.id}/obecnosc`}
-                        className={`flex items-center gap-3 p-3 rounded-xl bg-slate-950/60 active:bg-slate-800 border-l-4 ${getKolorBorder(
+                        className={`flex items-center gap-3 p-3 rounded-xl bg-surface-0/60 active:bg-surface-2 border-l-4 ${getKolorBorder(
                           t.druzyna_kolor,
                         )}`}
                       >
-                        <Icon className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                        <Icon className="w-4 h-4 text-fg-muted flex-shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <div className="text-sm font-semibold text-white capitalize truncate">
+                          <div className="text-sm font-semibold text-fg capitalize truncate">
                             {t.typ}
                             {t.przeciwnik ? ` vs ${t.przeciwnik}` : ''}
                           </div>
-                          <div className="text-xs text-slate-400 truncate">
+                          <div className="text-xs text-fg-muted truncate">
                             {t.godzina}
                             {t.miejsce ? ` · ${t.miejsce}` : ''}
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-fg-muted flex-shrink-0" />
                       </Link>
                     );
                   })}
@@ -412,28 +412,28 @@ export function DashboardMobile({
       {/* ── FREKWENCJA MIESIĄCA ── */}
       <Link
         href="/statystyki"
-        className="block rounded-2xl bg-slate-900/70 border border-white/10 p-4 mb-4 active:bg-slate-800"
+        className="block rounded-2xl bg-surface-1/70 border border-line p-4 mb-4 active:bg-surface-2"
       >
         <div className="flex items-center gap-2 mb-3">
-          <BarChart3 className="w-4 h-4 text-green-400" />
-          <span className="text-xs font-bold text-white/70 uppercase tracking-widest">
+          <BarChart3 className="w-4 h-4 text-ok" />
+          <span className="text-xs font-bold text-fg-soft uppercase tracking-widest">
             Frekwencja · {new Date().toLocaleDateString('pl-PL', { month: 'long' })}
           </span>
         </div>
         <div className="flex items-baseline gap-2 mb-2">
-          <span className="text-4xl font-black text-white leading-none tabular-nums">
+          <span className="text-4xl font-black text-fg leading-none tabular-nums">
             {procent ?? '—'}
           </span>
           {procent !== null && (
-            <span className="text-xl text-white/40 font-bold">%</span>
+            <span className="text-xl text-fg-faint font-bold">%</span>
           )}
-          <span className="ml-auto text-xs text-slate-400">
+          <span className="ml-auto text-xs text-fg-muted">
             {frekwencjaMiesiaca.total > 0
               ? `${frekwencjaMiesiaca.obecni} / ${frekwencjaMiesiaca.total}`
               : 'Brak wpisów'}
           </span>
         </div>
-        <div className="w-full h-2 bg-slate-950/60 rounded-full overflow-hidden">
+        <div className="w-full h-2 bg-surface-0/60 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full ${
               procent === null
@@ -453,8 +453,8 @@ export function DashboardMobile({
       {nadchodzace.length > 0 && (
         <section className="mb-4">
           <div className="flex items-center gap-2 mb-2 px-1">
-            <Clock className="w-3.5 h-3.5 text-blue-400" />
-            <span className="text-xs font-bold text-white/70 uppercase tracking-widest">
+            <Clock className="w-3.5 h-3.5 text-info" />
+            <span className="text-xs font-bold text-fg-soft uppercase tracking-widest">
               Nadchodzące
             </span>
           </div>
@@ -466,11 +466,11 @@ export function DashboardMobile({
                 <Link
                   key={t.id}
                   href={`/kalendarz/${t.id}/obecnosc`}
-                  className={`flex items-center gap-3 p-3 rounded-xl bg-slate-900/70 border-l-4 ${getKolorBorder(
+                  className={`flex items-center gap-3 p-3 rounded-xl bg-surface-1/70 border-l-4 ${getKolorBorder(
                     t.druzyna_kolor,
-                  )} active:bg-slate-800`}
+                  )} active:bg-surface-2`}
                 >
-                  <div className="w-10 h-10 rounded-lg bg-slate-800 flex flex-col items-center justify-center text-white flex-shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-surface-2 flex flex-col items-center justify-center text-fg flex-shrink-0">
                     <span className="text-[9px] font-bold leading-none mb-0.5">
                       {String(d.getMonth() + 1).padStart(2, '0')}
                     </span>
@@ -478,18 +478,18 @@ export function DashboardMobile({
                       {d.getDate()}
                     </span>
                   </div>
-                  <Icon className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  <Icon className="w-4 h-4 text-fg-muted flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-white capitalize truncate">
+                    <div className="text-sm font-semibold text-fg capitalize truncate">
                       {t.typ}
                       {t.przeciwnik ? ` vs ${t.przeciwnik}` : ''}
                     </div>
-                    <div className="text-xs text-slate-400 truncate">
+                    <div className="text-xs text-fg-muted truncate">
                       {t.godzina}
                       {t.miejsce ? ` · ${t.miejsce}` : ''}
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-fg-muted flex-shrink-0" />
                 </Link>
               );
             })}
@@ -501,14 +501,14 @@ export function DashboardMobile({
       <section className="grid grid-cols-2 gap-2">
         <Link
           href="/kadra"
-          className="flex items-center justify-center gap-2 py-3 rounded-xl bg-slate-800 border border-white/10 text-white font-semibold text-sm active:bg-slate-700"
+          className="flex items-center justify-center gap-2 py-3 rounded-xl bg-surface-2 border border-line text-fg font-semibold text-sm active:bg-surface-3"
         >
           <Users className="w-4 h-4" />
           Kadra
         </Link>
         <Link
           href="/statystyki"
-          className="flex items-center justify-center gap-2 py-3 rounded-xl bg-slate-800 border border-white/10 text-white font-semibold text-sm active:bg-slate-700"
+          className="flex items-center justify-center gap-2 py-3 rounded-xl bg-surface-2 border border-line text-fg font-semibold text-sm active:bg-surface-3"
         >
           <BarChart3 className="w-4 h-4" />
           Statystyki
@@ -519,7 +519,7 @@ export function DashboardMobile({
       <Link
         href="/kalendarz/nowy"
         aria-label="Dodaj wydarzenie"
-        className="fixed bottom-24 right-5 z-40 w-14 h-14 rounded-full bg-green-500 hover:bg-green-400 flex items-center justify-center text-white shadow-2xl shadow-green-500/50 active:scale-95"
+        className="fixed bottom-24 right-5 z-40 w-14 h-14 rounded-full bg-green-500 hover:bg-green-400 flex items-center justify-center text-fg shadow-2xl shadow-green-500/50 active:scale-95"
       >
         <Plus className="w-6 h-6" strokeWidth={3} />
       </Link>

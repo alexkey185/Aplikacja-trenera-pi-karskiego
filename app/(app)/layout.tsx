@@ -11,7 +11,7 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen w-full bg-[#020617] flex flex-col">
+    <div className="min-h-screen w-full bg-surface-0 flex flex-col">
       <AppBackground />
       <BottomNav />
 

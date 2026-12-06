@@ -53,20 +53,20 @@ export function Select({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-2 text-left py-2 text-white"
+        className="w-full flex items-center gap-2 text-left py-2 text-fg"
       >
-        <span className={wybrana ? 'font-semibold' : 'text-white/40'}>
+        <span className={wybrana ? 'font-semibold' : 'text-fg-faint'}>
           {wybrana?.label ?? placeholder}
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-white/40 ml-auto flex-shrink-0 transition-transform ${
+          className={`w-3.5 h-3.5 text-fg-faint ml-auto flex-shrink-0 transition-transform ${
             open ? 'rotate-180' : ''
           }`}
         />
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-slate-900 border border-white/15 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden z-50">
+        <div className="absolute top-full left-0 right-0 mt-2 bg-surface-1 border border-line rounded-2xl shadow-2xl shadow-black/80 overflow-hidden z-50">
           <div className="max-h-72 overflow-y-auto">
             {options.map((o) => {
               const isSelected = o.value === value;
@@ -78,19 +78,19 @@ export function Select({
                   className={`w-full flex items-center gap-3 px-3 py-2.5 transition-colors text-left ${
                     isSelected
                       ? 'bg-green-500/10 border-l-2 border-green-500'
-                      : 'hover:bg-white/5'
+                      : 'hover:bg-overlay-1'
                   }`}
                 >
                   <span
                     className={`flex-1 text-sm font-semibold ${
-                      isSelected ? 'text-green-400' : 'text-white/90'
+                      isSelected ? 'text-ok' : 'text-fg/90'
                     }`}
                   >
                     {o.label}
                   </span>
                   {isSelected && (
                     <Check
-                      className="w-4 h-4 text-green-400 flex-shrink-0"
+                      className="w-4 h-4 text-ok flex-shrink-0"
                       strokeWidth={3}
                     />
                   )}

@@ -73,3 +73,7 @@ kod-projektu.txt
 # Supabase CLI — artefakty lokalne (project-ref, pooler-url, wersje)
 supabase/.temp/
 supabase/.local/
+
+# Pliki robocze (jednorazowe skrypty codemod, zrzuty ekranu, logi serwera)
+.tmp-*
+

@@ -144,3 +144,24 @@ npm run perf:landing # domyślnie http://localhost:3000/
 Skrypt (`scripts/measure-landing-perf.mjs`) wypisuje FCP, LCP wraz ze wszystkimi kandydatami, CLS, tonaż transferu i moment dotarcia fontów. Przekroczenie budżetów (`LCP_BUDGET_MS` domyślnie 2500 ms, `CLS_BUDGET` domyślnie 0.1) kończy się kodem wyjścia 1, więc nadaje się na bramkę regresji. `CPU_RATE=1` wyłącza throttling CPU, a `RUNS` ustawia liczbę przebiegów.
 
 Aktualny wynik referencyjny: FCP/LCP ≈ 0,6–0,8 s, CLS ≈ 0,02, 143 KB w 2 żądaniach (HTML + dwa pliki fontów).
+
+## Motyw jasny / ciemny
+
+Motyw wybiera się w **Ustawienia → Wygląd** (Systemowy / Jasny / Ciemny). Wybór trafia do `localStorage` pod kluczem `talent-theme` i obowiązuje w całej aplikacji, także po odświeżeniu.
+
+Jak to jest zbudowane:
+
+- `app/globals.css` trzyma **palety w tokenach CSS**: w bloku `@theme` wartości ciemne, w `html.light` nadpisania dla jasnego. Komponenty używają wyłącznie nazw semantycznych (`bg-surface-1`, `text-fg-muted`, `border-line`, `text-ok`, `text-danger`, `text-warn`, `text-info`, `text-fun`).
+- `components/ThemeProvider.tsx` opakowuje aplikację w `next-themes` (`attribute="class"`, `storageKey="talent-theme"`).
+- `app/layout.tsx` zawiera skrypt anty-FOUC: ustawia klasę `light`/`dark` na `<html>` **przed pierwszym malowaniem**, więc nie ma białego mignięcia u użytkowników ciemnego motywu. Ten sam layout wystawia `themeColor` dla obu wariantów.
+- `components/AppToaster.tsx` przekazuje rozstrzygnięty motyw do sonnera, żeby toasty nie odstawały od reszty ekranu.
+
+Zasady przy dodawaniu nowych ekranów:
+
+1. Nie wpisuj kolorów literalnie (`text-white`, `bg-[#0f172a]`, `bg-white/5`). Użyj tokenu.
+2. Nowy token dodaj **w obu paletach** — inaczej w jednym motywie kolor „zniknie”.
+3. Zmiany w tokenach i kontrastach sprawdza `lib/theme-tokens.test.ts` (`npm test`): pilnuje parytetu nazw oraz kontrastu WCAG (AAA dla tekstu głównego, AA dla przygaszonego i kolorów semantycznych).
+4. Przełącznik i zapamiętywanie wyboru pokrywa `tests/12-motyw.spec.ts`.
+
+Świadome wyjątki (zostają literalne): biały przycisk Google, gradientowe przyciski akcentowe, kolory wykresów SVG w statystykach, wydruk A4 w `/kalendarz/eksport` (zawsze biała kartka) oraz `theme_color`/`background_color` w `public/manifest.json` (ekran startowy PWA).
+

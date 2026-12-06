@@ -8,53 +8,53 @@ export const metadata = {
 
 export default function PolitykaPrywatnosci() {
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-300 py-12 px-6">
+    <main className="min-h-screen bg-surface-0 text-fg-soft py-12 px-6">
       <div className="max-w-3xl mx-auto">
         <BackButton />
 
-        <h1 className="text-3xl md:text-4xl font-black text-white mb-2">
+        <h1 className="text-3xl md:text-4xl font-black text-fg mb-2">
           Polityka prywatności
         </h1>
-        <p className="text-sm text-slate-500 mb-10">
+        <p className="text-sm text-fg-muted mb-10">
           Ostatnia aktualizacja: 7 października 2026
         </p>
 
         <div className="space-y-8 text-sm leading-relaxed">
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               1. Postanowienia ogólne
             </h2>
             <p className="mb-3">
               Niniejsza Polityka prywatności opisuje zasady przetwarzania danych
               osobowych w aplikacji internetowej{' '}
-              <strong className="text-white">Talent</strong> (dalej:
+              <strong className="text-fg">Talent</strong> (dalej:
               „Aplikacja”), dostępnej pod adresem{' '}
-              <strong className="text-white">https://talentapp.pl.pl</strong>,
+              <strong className="text-fg">https://talentapp.pl.pl</strong>,
               służącej do zarządzania drużyną piłkarską - planowania treningów,
               meczów oraz prowadzenia ewidencji obecności zawodników.
             </p>
             <p>Administratorem danych osobowych (dalej: „Administrator”) jest:</p>
             <ul className="list-disc pl-5 space-y-1 mt-2">
               <li>
-                <strong className="text-white">Adam Pilny</strong>
+                <strong className="text-fg">Adam Pilny</strong>
               </li>
               <li>
                 E-mail:{' '}
-                <strong className="text-white">kontakt@talentapp.pl</strong>
+                <strong className="text-fg">kontakt@talentapp.pl</strong>
               </li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               2. Jakie dane przetwarzamy
             </h2>
             <p className="mb-3">
               W Aplikacji przetwarzamy następujące kategorie danych:
             </p>
 
-            <p className="font-semibold text-white mt-4 mb-2">
+            <p className="font-semibold text-fg mt-4 mb-2">
               2.1. Dane trenera (użytkownika Aplikacji):
             </p>
             <ul className="list-disc pl-5 space-y-1">
@@ -64,7 +64,7 @@ export default function PolitykaPrywatnosci() {
               <li>Zaszyfrowane hasło (nie mamy do niego dostępu)</li>
             </ul>
 
-            <p className="font-semibold text-white mt-4 mb-2">
+            <p className="font-semibold text-fg mt-4 mb-2">
               2.2. Dane zawodników (wprowadzane przez trenera):
             </p>
             <ul className="list-disc pl-5 space-y-1">
@@ -84,30 +84,30 @@ export default function PolitykaPrywatnosci() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               3. Cel i podstawa prawna przetwarzania
             </h2>
             <p className="mb-3">Dane przetwarzamy w następujących celach:</p>
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                <strong className="text-white">Świadczenie usługi</strong> -
+                <strong className="text-fg">Świadczenie usługi</strong> -
                 umożliwienie prowadzenia ewidencji drużyny i planowania
                 treningów (art. 6 ust. 1 lit. b RODO - wykonanie umowy).
               </li>
               <li>
-                <strong className="text-white">
+                <strong className="text-fg">
                   Prawnie uzasadniony interes
                 </strong>{' '}
                 - zapewnienie bezpieczeństwa i prawidłowego działania Aplikacji,
                 dochodzenie roszczeń (art. 6 ust. 1 lit. f RODO).
               </li>
               <li>
-                <strong className="text-white">Zgoda</strong> - rodzica lub
+                <strong className="text-fg">Zgoda</strong> - rodzica lub
                 opiekuna prawnego na przetwarzanie danych dziecka w Aplikacji
                 (art. 6 ust. 1 lit. a RODO).
               </li>
               <li>
-                <strong className="text-white">Obowiązki prawne</strong> -
+                <strong className="text-fg">Obowiązki prawne</strong> -
                 realizacja obowiązków wynikających z przepisów prawa, w tym
                 podatkowych i rachunkowych (art. 6 ust. 1 lit. c RODO).
               </li>
@@ -115,7 +115,7 @@ export default function PolitykaPrywatnosci() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               4. Dane osób niepełnoletnich
             </h2>
             <p className="mb-3">
@@ -139,7 +139,7 @@ export default function PolitykaPrywatnosci() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               5. Okres przechowywania danych
             </h2>
             <p>
@@ -152,7 +152,7 @@ export default function PolitykaPrywatnosci() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               6. Odbiorcy danych
             </h2>
             <p className="mb-3">
@@ -162,16 +162,16 @@ export default function PolitykaPrywatnosci() {
             </p>
             <ul className="list-disc pl-5 space-y-1">
               <li>
-                <strong className="text-white">Supabase Inc.</strong> -
+                <strong className="text-fg">Supabase Inc.</strong> -
                 dostawca infrastruktury bazy danych i uwierzytelniania
                 (przetwarzanie w chmurze)
               </li>
               <li>
-                <strong className="text-white">Vercel Inc.</strong> - dostawca
+                <strong className="text-fg">Vercel Inc.</strong> - dostawca
                 hostingu aplikacji
               </li>
               <li>
-                <strong className="text-white">Resend</strong> -
+                <strong className="text-fg">Resend</strong> -
                 dostawca usługi wysyłki wiadomości e-mail (np. SendGrid,
                 Resend)
               </li>
@@ -184,7 +184,7 @@ export default function PolitykaPrywatnosci() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               7. Bezpieczeństwo danych
             </h2>
             <p className="mb-3">
@@ -205,7 +205,7 @@ export default function PolitykaPrywatnosci() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               8. Prawa osób, których dane dotyczą
             </h2>
             <p className="mb-3">
@@ -228,12 +228,12 @@ export default function PolitykaPrywatnosci() {
             <p className="mt-3">
               Aby skorzystać z powyższych praw, prosimy o kontakt z
               Administratorem pod adresem:{' '}
-              <strong className="text-white">kontakt@talentapp.pl</strong>
+              <strong className="text-fg">kontakt@talentapp.pl</strong>
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               9. Pliki cookies
             </h2>
             <p className="mb-3">
@@ -250,7 +250,7 @@ export default function PolitykaPrywatnosci() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               10. Zmiany Polityki prywatności
             </h2>
             <p>
@@ -262,19 +262,19 @@ export default function PolitykaPrywatnosci() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               11. Kontakt
             </h2>
             <p>
               W sprawach dotyczących ochrony danych osobowych prosimy o kontakt
               z Administratorem pod adresem:{' '}
-              <strong className="text-white">kontakt@talentapp.pl</strong>
+              <strong className="text-fg">kontakt@talentapp.pl</strong>
             </p>
           </section>
 
         </div>
 
-        <div className="mt-12 pt-6 border-t border-slate-800 text-xs text-slate-600">
+        <div className="mt-12 pt-6 border-t border-surface-2 text-xs text-fg-faint">
           © 2026 Talent · Wszelkie prawa zastrzeżone
         </div>
       </div>

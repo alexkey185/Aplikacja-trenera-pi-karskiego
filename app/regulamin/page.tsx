@@ -8,28 +8,28 @@ export const metadata = {
 
 export default function Regulamin() {
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-300 py-12 px-6">
+    <main className="min-h-screen bg-surface-0 text-fg-soft py-12 px-6">
       <div className="max-w-3xl mx-auto">
         <BackButton />
 
-        <h1 className="text-3xl md:text-4xl font-black text-white mb-2">
+        <h1 className="text-3xl md:text-4xl font-black text-fg mb-2">
           Regulamin
         </h1>
-        <p className="text-sm text-slate-500 mb-10">
+        <p className="text-sm text-fg-muted mb-10">
           Ostatnia aktualizacja: 7 października 2026
         </p>
 
         <div className="space-y-8 text-sm leading-relaxed">
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               1. Postanowienia ogólne
             </h2>
             <p className="mb-3">
               Niniejszy Regulamin określa zasady korzystania z aplikacji
-              internetowej <strong className="text-white">Talent</strong>{' '}
+              internetowej <strong className="text-fg">Talent</strong>{' '}
               (dalej: „Aplikacja”), dostępnej pod adresem{' '}
-              <strong className="text-white">https://talentapp.pl.pl</strong>,
+              <strong className="text-fg">https://talentapp.pl.pl</strong>,
               służącej trenerom piłki nożnej do zarządzania drużyną, planowania
               treningów oraz prowadzenia ewidencji obecności.
             </p>
@@ -38,11 +38,11 @@ export default function Regulamin() {
             </p>
             <ul className="list-disc pl-5 space-y-1">
               <li>
-                <strong className="text-white">Adam Pilny</strong>
+                <strong className="text-fg">Adam Pilny</strong>
               </li>
               <li>
                 E-mail:{' '}
-                <strong className="text-white">kontakt@talentapp.pl</strong>
+                <strong className="text-fg">kontakt@talentapp.pl</strong>
               </li>
             </ul>
             <p className="mt-3">
@@ -52,33 +52,33 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">2. Definicje</h2>
+            <h2 className="text-lg font-bold text-fg mb-2">2. Definicje</h2>
             <ul className="list-disc pl-5 space-y-1">
               <li>
-                <strong className="text-white">Aplikacja</strong> - serwis
+                <strong className="text-fg">Aplikacja</strong> - serwis
                 internetowy „Talent” działający pod adresem wskazanym w pkt 1.
               </li>
               <li>
-                <strong className="text-white">Użytkownik</strong> - osoba
+                <strong className="text-fg">Użytkownik</strong> - osoba
                 fizyczna (trener), która utworzyła konto w Aplikacji.
               </li>
               <li>
-                <strong className="text-white">Konto</strong> - indywidualny
+                <strong className="text-fg">Konto</strong> - indywidualny
                 dostęp do Aplikacji chroniony adresem e-mail i hasłem.
               </li>
               <li>
-                <strong className="text-white">Zawodnik</strong> - osoba
+                <strong className="text-fg">Zawodnik</strong> - osoba
                 niepełnoletnia wpisana przez Użytkownika do ewidencji drużyny.
               </li>
               <li>
-                <strong className="text-white">Drużyna</strong> - zbiór
+                <strong className="text-fg">Drużyna</strong> - zbiór
                 zawodników zgrupowanych pod kontem jednego Użytkownika.
               </li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">3. Zakres usług</h2>
+            <h2 className="text-lg font-bold text-fg mb-2">3. Zakres usług</h2>
             <p className="mb-3">Aplikacja umożliwia w szczególności:</p>
             <ul className="list-disc pl-5 space-y-1">
               <li>Tworzenie i prowadzenie listy zawodników drużyny</li>
@@ -96,7 +96,7 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               4. Rejestracja i konto Użytkownika
             </h2>
             <p className="mb-3">
@@ -126,7 +126,7 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               5. Obowiązki Użytkownika
             </h2>
             <p className="mb-3">Zabronione jest:</p>
@@ -159,7 +159,7 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               6. Odpowiedzialność
             </h2>
             <p className="mb-3">6.1. Operator nie ponosi odpowiedzialności za:</p>
@@ -200,7 +200,7 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               7. Dostępność usługi
             </h2>
             <p>
@@ -214,7 +214,7 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               8. Własność intelektualna
             </h2>
             <p>
@@ -228,7 +228,7 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               9. Rozwiązanie umowy i usunięcie konta
             </h2>
             <p className="mb-3">
@@ -252,7 +252,7 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">10. Opłaty</h2>
+            <h2 className="text-lg font-bold text-fg mb-2">10. Opłaty</h2>
             <p>
               Korzystanie z Aplikacji jest obecnie bezpłatne. Operator
               zastrzega sobie prawo do wprowadzenia odpłatności za wybrane
@@ -264,7 +264,7 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               11. Zmiany Regulaminu
             </h2>
             <p>
@@ -277,11 +277,11 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">12. Reklamacje</h2>
+            <h2 className="text-lg font-bold text-fg mb-2">12. Reklamacje</h2>
             <p className="mb-3">
               Reklamacje dotyczące działania Aplikacji można składać na adres
               e-mail:{' '}
-              <strong className="text-white">kontakt@talentapp.pl</strong>
+              <strong className="text-fg">kontakt@talentapp.pl</strong>
             </p>
             <p>
               Reklamacja powinna zawierać: dane Użytkownika, opis problemu oraz
@@ -291,7 +291,7 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">
+            <h2 className="text-lg font-bold text-fg mb-2">
               13. Postanowienia końcowe
             </h2>
             <p>
@@ -304,17 +304,17 @@ export default function Regulamin() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-2">14. Kontakt</h2>
+            <h2 className="text-lg font-bold text-fg mb-2">14. Kontakt</h2>
             <p>
               W sprawach związanych z Regulaminem prosimy o kontakt z
               Operatorem pod adresem:{' '}
-              <strong className="text-white">kontakt@talentapp.pl</strong>
+              <strong className="text-fg">kontakt@talentapp.pl</strong>
             </p>
           </section>
 
         </div>
 
-        <div className="mt-12 pt-6 border-t border-slate-800 text-xs text-slate-600">
+        <div className="mt-12 pt-6 border-t border-surface-2 text-xs text-fg-faint">
           © 2026 Talent · Wszelkie prawa zastrzeżone
         </div>
       </div>

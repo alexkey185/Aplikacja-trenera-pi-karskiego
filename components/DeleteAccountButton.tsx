@@ -28,7 +28,7 @@ export function DeleteAccountButton() {
         type="button"
         onClick={() => setOpen(true)}
         disabled={loading}
-        className="w-full flex items-center justify-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-400/30 hover:border-red-400/60 text-red-300 hover:text-red-200 font-semibold py-3.5 rounded-2xl text-sm transition-all disabled:opacity-50 disabled:cursor-wait"
+        className="w-full flex items-center justify-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-400/30 hover:border-red-400/60 text-danger-strong hover:text-danger-soft font-semibold py-3.5 rounded-2xl text-sm transition-all disabled:opacity-50 disabled:cursor-wait"
       >
         {loading ? (
           <>
@@ -50,10 +50,10 @@ export function DeleteAccountButton() {
         confirmLabel={loading ? 'Usuwanie...' : 'Usuń konto'}
         cancelLabel="Anuluj"
         loading={loading}
-        icon={<AlertTriangle className="w-6 h-6 text-red-400" strokeWidth={2.5} />}
+        icon={<AlertTriangle className="w-6 h-6 text-danger" strokeWidth={2.5} />}
         message={
           <div className="space-y-3">
-            <p className="font-semibold text-white">
+            <p className="font-semibold text-fg">
               Ta operacja jest nieodwracalna.
             </p>
             <p>Usunięte zostaną wszystkie Twoje dane:</p>
@@ -64,7 +64,7 @@ export function DeleteAccountButton() {
               <li>Ustawienia konta</li>
             </ul>
             {error && (
-              <div className="bg-red-500/15 border border-red-400/40 rounded-xl p-3 text-xs text-red-200 mt-2">
+              <div className="bg-red-500/15 border border-red-400/40 rounded-xl p-3 text-xs text-danger-soft mt-2">
                 Błąd: {error}
               </div>
             )}

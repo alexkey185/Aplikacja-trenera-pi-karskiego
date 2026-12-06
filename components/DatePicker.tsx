@@ -164,7 +164,7 @@ export function DatePicker({
       cells.push(
         <div
           key={`prev-${d}`}
-          className="aspect-square flex items-center justify-center text-xs text-white/20"
+          className="aspect-square flex items-center justify-center text-xs text-fg-faint"
         >
           {d}
         </div>
@@ -182,10 +182,10 @@ export function DatePicker({
           onClick={() => selectDay(d)}
           className={`aspect-square rounded-lg flex items-center justify-center text-sm font-semibold transition-all ${
             isSelected
-              ? 'bg-green-500 text-white shadow-lg shadow-green-500/40'
+              ? 'bg-green-500 text-fg shadow-lg shadow-green-500/40'
               : isToday
-              ? 'bg-green-500/15 text-green-400 border border-green-400/50'
-              : 'text-white/80 hover:bg-white/10 hover:text-white'
+              ? 'bg-green-500/15 text-ok border border-green-400/50'
+              : 'text-fg/80 hover:bg-overlay-2 hover:text-fg'
           }`}
         >
           {d}
@@ -198,7 +198,7 @@ export function DatePicker({
       cells.push(
         <div
           key={`next-${d}`}
-          className="aspect-square flex items-center justify-center text-xs text-white/20"
+          className="aspect-square flex items-center justify-center text-xs text-fg-faint"
         >
           {d}
         </div>
@@ -215,13 +215,13 @@ export function DatePicker({
         ref={buttonRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-2 text-left py-2 text-white"
+        className="w-full flex items-center gap-2 text-left py-2 text-fg"
       >
-        <span className={value ? 'font-semibold' : 'text-white/40'}>
+        <span className={value ? 'font-semibold' : 'text-fg-faint'}>
           {value ? formatDisplay(value) : placeholder}
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-white/40 ml-auto flex-shrink-0 transition-transform ${
+          className={`w-3.5 h-3.5 text-fg-faint ml-auto flex-shrink-0 transition-transform ${
             open ? 'rotate-180' : ''
           }`}
         />
@@ -239,22 +239,22 @@ export function DatePicker({
               width: `${coords.width}px`,
               zIndex: 9999,
             }}
-            className="bg-slate-900 border border-white/15 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden"
+            className="bg-surface-1 border border-line rounded-2xl shadow-2xl shadow-black/80 overflow-hidden"
           >
-            <div className="flex items-center justify-between p-3 border-b border-white/10">
+            <div className="flex items-center justify-between p-3 border-b border-line">
               <button
                 type="button"
                 onClick={() => changeMonth(-1)}
-                className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white/70 hover:text-white transition-colors"
+                className="w-8 h-8 rounded-lg bg-overlay-1 hover:bg-overlay-3 border border-line flex items-center justify-center text-fg-soft hover:text-fg transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
               <div className="text-center">
-                <div className="text-sm font-bold text-white">
+                <div className="text-sm font-bold text-fg">
                   {MIESIACE[viewMonth]} {viewYear}
                 </div>
-                <div className="text-[10px] text-white/40 uppercase tracking-widest">
+                <div className="text-[10px] text-fg-faint uppercase tracking-widest">
                   {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? 'Bieżący miesiąc' : ''}
                 </div>
               </div>
@@ -262,7 +262,7 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={() => changeMonth(1)}
-                className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white/70 hover:text-white transition-colors"
+                className="w-8 h-8 rounded-lg bg-overlay-1 hover:bg-overlay-3 border border-line flex items-center justify-center text-fg-soft hover:text-fg transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -272,7 +272,7 @@ export function DatePicker({
               {DNI.map((d) => (
                 <div
                   key={d}
-                  className="text-center text-[10px] font-bold text-white/40 uppercase tracking-wider"
+                  className="text-center text-[10px] font-bold text-fg-faint uppercase tracking-wider"
                 >
                   {d}
                 </div>
@@ -283,18 +283,18 @@ export function DatePicker({
               {renderDni()}
             </div>
 
-            <div className="flex items-center justify-between p-3 border-t border-white/10 bg-slate-950/40">
+            <div className="flex items-center justify-between p-3 border-t border-line bg-surface-0/40">
               <button
                 type="button"
                 onClick={wyczysc}
-                className="text-xs font-semibold text-white/50 hover:text-white transition-colors"
+                className="text-xs font-semibold text-fg-muted hover:text-fg transition-colors"
               >
                 Wyczyść
               </button>
               <button
                 type="button"
                 onClick={goToday}
-                className="text-xs font-bold text-green-400 hover:text-green-300 transition-colors"
+                className="text-xs font-bold text-ok hover:text-ok-strong transition-colors"
               >
                 Dziś
               </button>

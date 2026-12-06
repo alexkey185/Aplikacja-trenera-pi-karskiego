@@ -100,19 +100,19 @@ export default async function Kadra() {
       )}
 
       {isEmpty ? (
-        <div className="bg-slate-900/80 border border-white/10 rounded-2xl md:rounded-3xl p-8 md:p-12 text-center">
-          <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl md:rounded-3xl bg-slate-800/70 border border-white/10 flex items-center justify-center mx-auto mb-4">
-            <Users className="w-8 h-8 md:w-10 md:h-10 text-green-400" strokeWidth={1.5} />
+        <div className="bg-surface-1/80 border border-line rounded-2xl md:rounded-3xl p-8 md:p-12 text-center">
+          <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl md:rounded-3xl bg-surface-2/70 border border-line flex items-center justify-center mx-auto mb-4">
+            <Users className="w-8 h-8 md:w-10 md:h-10 text-ok" strokeWidth={1.5} />
           </div>
-          <h3 className="font-bold text-base md:text-xl mb-1 md:mb-2 text-white">
+          <h3 className="font-bold text-base md:text-xl mb-1 md:mb-2 text-fg">
             Brak zawodników
           </h3>
-          <p className="text-xs md:text-sm text-white/60 mb-5 md:mb-6 max-w-xs mx-auto">
+          <p className="text-xs md:text-sm text-fg-muted mb-5 md:mb-6 max-w-xs mx-auto">
             Zacznijmy od składu. Dodaj pierwszego zawodnika.
           </p>
           <Link
             href="/zawodnicy/nowy"
-            className="inline-flex items-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white font-semibold px-4 md:px-5 py-2.5 md:py-3 rounded-xl md:rounded-2xl text-xs md:text-sm"
+            className="inline-flex items-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-semibold px-4 md:px-5 py-2.5 md:py-3 rounded-xl md:rounded-2xl text-xs md:text-sm"
           >
             <Users className="w-4 h-4" />
             Dodaj pierwszego zawodnika
@@ -129,7 +129,7 @@ export default async function Kadra() {
           <div
             id="kadra-empty-search"
             hidden
-            className="text-center py-8 text-white/60 text-sm"
+            className="text-center py-8 text-fg-muted text-sm"
           >
             Nie znaleziono zawodnika.
           </div>

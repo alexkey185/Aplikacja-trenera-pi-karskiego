@@ -75,12 +75,12 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
 
   if (Object.keys(grouped).length === 0) {
     return (
-      <div className="bg-slate-900/80 border border-white/10 rounded-3xl p-12 text-center shadow-xl shadow-black/40">
-        <div className="w-16 h-16 rounded-3xl bg-slate-800/70 border border-white/10 flex items-center justify-center mx-auto mb-4">
-          <Trophy className="w-8 h-8 text-white/50" strokeWidth={1.5} />
+      <div className="bg-surface-1/80 border border-line rounded-3xl p-12 text-center shadow-xl shadow-black/40">
+        <div className="w-16 h-16 rounded-3xl bg-surface-2/70 border border-line flex items-center justify-center mx-auto mb-4">
+          <Trophy className="w-8 h-8 text-fg-muted" strokeWidth={1.5} />
         </div>
-        <h3 className="font-bold text-lg mb-2 text-white drop-shadow">Brak meczów w sezonie</h3>
-        <p className="text-sm text-white/70">Dodaj mecz lub sparing w kalendarzu, aby pojawił się tutaj.</p>
+        <h3 className="font-bold text-lg mb-2 text-fg drop-shadow">Brak meczów w sezonie</h3>
+        <p className="text-sm text-fg-soft">Dodaj mecz lub sparing w kalendarzu, aby pojawił się tutaj.</p>
       </div>
     );
   }
@@ -89,7 +89,7 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
     <div className="space-y-6 md:space-y-8 animate-fadeIn pb-10">
       {Object.entries(grouped).map(([miesiac, lista]) => (
         <div key={miesiac}>
-          <div className="text-xs font-bold text-white/40 uppercase tracking-widest mb-3 pl-1">
+          <div className="text-xs font-bold text-fg-faint uppercase tracking-widest mb-3 pl-1">
             {miesiac}
           </div>
           <div className="space-y-2">
@@ -98,21 +98,21 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
               const isDom = mecz.is_home ?? true;
               
               // Kolorystyka przycisku z wynikiem
-              let scoreBtnClass = 'bg-white/5 text-white/50 border-white/10 hover:border-white/20';
+              let scoreBtnClass = 'bg-overlay-1 text-fg-muted border-line hover:border-line-strong';
               if (mecz.wynik_gospodarzy !== null && mecz.wynik_gosci !== null) {
-                if (mecz.wynik_gospodarzy > mecz.wynik_gosci) scoreBtnClass = 'bg-green-500/15 text-green-400 border-green-500/30 hover:bg-green-500/25';
-                else if (mecz.wynik_gospodarzy < mecz.wynik_gosci) scoreBtnClass = 'bg-red-500/15 text-red-400 border-red-500/30 hover:bg-red-500/25';
-                else scoreBtnClass = 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30 hover:bg-yellow-500/25';
+                if (mecz.wynik_gospodarzy > mecz.wynik_gosci) scoreBtnClass = 'bg-green-500/15 text-ok border-green-500/30 hover:bg-green-500/25';
+                else if (mecz.wynik_gospodarzy < mecz.wynik_gosci) scoreBtnClass = 'bg-red-500/15 text-danger border-red-500/30 hover:bg-red-500/25';
+                else scoreBtnClass = 'bg-yellow-500/15 text-warn border-yellow-500/30 hover:bg-yellow-500/25';
               }
 
               return (
                 <div 
                   key={mecz.id} 
-                  className="flex items-center justify-between gap-3 p-3 md:p-4 rounded-xl bg-slate-900/60 border border-white/5 hover:border-white/10 transition-all text-sm overflow-hidden"
+                  className="flex items-center justify-between gap-3 p-3 md:p-4 rounded-xl bg-surface-1/60 border border-line-soft hover:border-line transition-all text-sm overflow-hidden"
                 >
                   {/* LEWA STRONA: Info */}
                   <div className="flex flex-col gap-1 min-w-0 flex-1">
-                    <div className="flex items-center gap-2 text-[10px] md:text-xs text-white/50 font-medium">
+                    <div className="flex items-center gap-2 text-[10px] md:text-xs text-fg-muted font-medium">
                       <span>{formatDzien(mecz.data)}</span>
                       <span>•</span>
                       <span>{mecz.godzina}</span>
@@ -124,10 +124,10 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
                     </div>
                     
                     <div className="flex items-center gap-2 truncate">
-                      <span className={`text-[11px] font-black w-4 h-4 rounded-md flex items-center justify-center flex-shrink-0 ${isDom ? 'bg-green-500/20 text-green-400' : 'bg-orange-500/20 text-orange-400'}`} title={isDom ? 'Mecz u siebie' : 'Mecz na wyjeździe'}>
+                      <span className={`text-[11px] font-black w-4 h-4 rounded-md flex items-center justify-center flex-shrink-0 ${isDom ? 'bg-green-500/20 text-ok' : 'bg-orange-500/20 text-warn'}`} title={isDom ? 'Mecz u siebie' : 'Mecz na wyjeździe'}>
                         {isDom ? 'D' : 'W'}
                       </span>
-                      <span className="font-semibold text-white truncate text-sm md:text-base">
+                      <span className="font-semibold text-fg truncate text-sm md:text-base">
                         {mecz.przeciwnik || 'Nieznany przeciwnik'}
                       </span>
                     </div>
@@ -136,35 +136,35 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
                   {/* PRAWA STRONA: Wynik / Edycja */}
                   <div className="flex-shrink-0 flex items-center justify-end min-w-[100px]">
                     {isEditing ? (
-                      <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-white/10">
+                      <div className="flex items-center gap-1.5 bg-surface-0 p-1 rounded-xl border border-line">
                         <input
                           type="number"
                           value={gospInput}
                           onChange={(e) => setGospInput(e.target.value)}
-                          className="w-8 h-8 md:w-9 md:h-9 bg-transparent text-center text-white font-bold outline-none focus:bg-white/5 rounded-lg"
+                          className="w-8 h-8 md:w-9 md:h-9 bg-transparent text-center text-fg font-bold outline-none focus:bg-overlay-1 rounded-lg"
                           placeholder="-"
                           autoFocus
                         />
-                        <span className="text-white/30 font-bold">:</span>
+                        <span className="text-fg-faint font-bold">:</span>
                         <input
                           type="number"
                           value={goscInput}
                           onChange={(e) => setGoscInput(e.target.value)}
-                          className="w-8 h-8 md:w-9 md:h-9 bg-transparent text-center text-white font-bold outline-none focus:bg-white/5 rounded-lg"
+                          className="w-8 h-8 md:w-9 md:h-9 bg-transparent text-center text-fg font-bold outline-none focus:bg-overlay-1 rounded-lg"
                           placeholder="-"
                         />
-                        <div className="flex gap-1 ml-1 pl-2 border-l border-white/10">
+                        <div className="flex gap-1 ml-1 pl-2 border-l border-line">
                           <button
                             onClick={() => handleSave(mecz.id)}
                             disabled={isPending}
-                            className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-green-500/20 hover:bg-green-500/40 text-green-400 flex items-center justify-center transition-colors disabled:opacity-50"
+                            className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-green-500/20 hover:bg-green-500/40 text-ok flex items-center justify-center transition-colors disabled:opacity-50"
                           >
                             <Check className="w-4 h-4" />
                           </button>
                           <button
                             onClick={cancelEdit}
                             disabled={isPending}
-                            className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-red-400 flex items-center justify-center transition-colors disabled:opacity-50"
+                            className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-danger flex items-center justify-center transition-colors disabled:opacity-50"
                           >
                             <X className="w-4 h-4" />
                           </button>

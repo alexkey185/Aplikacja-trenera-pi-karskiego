@@ -119,11 +119,11 @@ export function PWAInstallPrompt() {
 
   return (
     <div className="fixed z-40 bottom-24 left-4 right-20 md:bottom-6 md:left-[16.5rem] md:right-auto md:w-80 animate-fadeIn">
-      <div className="relative bg-slate-900/95 backdrop-blur-xl border border-green-400/40 rounded-2xl p-4 shadow-2xl shadow-black/60">
+      <div className="relative bg-surface-1/95 backdrop-blur-xl border border-green-400/40 rounded-2xl p-4 shadow-2xl shadow-black/60">
         <button
           onClick={handleDismiss}
           aria-label="Zamknij"
-          className="absolute top-2 right-2 w-6 h-6 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/40 hover:text-white transition-colors"
+          className="absolute top-2 right-2 w-6 h-6 rounded-lg hover:bg-overlay-2 flex items-center justify-center text-fg-faint hover:text-fg transition-colors"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -131,23 +131,23 @@ export function PWAInstallPrompt() {
         {!showIOSInstructions ? (
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-400 to-green-700 flex items-center justify-center flex-shrink-0 shadow-lg shadow-green-500/30">
-              <Download className="w-5 h-5 text-white" strokeWidth={2.5} />
+              <Download className="w-5 h-5 text-fg" strokeWidth={2.5} />
             </div>
             <div className="flex-1 min-w-0 pr-5">
-              <div className="font-bold text-white text-sm">Zainstaluj Talent</div>
-              <div className="text-xs text-white/60 mt-1 leading-relaxed">
+              <div className="font-bold text-fg text-sm">Zainstaluj Talent</div>
+              <div className="text-xs text-fg-muted mt-1 leading-relaxed">
                 Szybki dostęp z ekranu głównego. Działa jak natywna aplikacja.
               </div>
               <div className="flex gap-2 mt-3">
                 <button
                   onClick={handleInstall}
-                  className="flex-1 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white font-bold text-xs py-2 rounded-lg transition-all hover:shadow-lg hover:shadow-green-500/40"
+                  className="flex-1 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-bold text-xs py-2 rounded-lg transition-all hover:shadow-lg hover:shadow-green-500/40"
                 >
                   Zainstaluj
                 </button>
                 <button
                   onClick={handleDismiss}
-                  className="px-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white text-xs font-semibold py-2 rounded-lg transition-all"
+                  className="px-3 bg-overlay-1 hover:bg-overlay-2 border border-line text-fg-soft hover:text-fg text-xs font-semibold py-2 rounded-lg transition-all"
                 >
                   Nie teraz
                 </button>
@@ -156,41 +156,41 @@ export function PWAInstallPrompt() {
           </div>
         ) : (
           <div>
-            <div className="font-bold text-white text-sm mb-3 pr-5">
+            <div className="font-bold text-fg text-sm mb-3 pr-5">
               Zainstaluj na iPhone
             </div>
-            <ol className="space-y-2.5 text-xs text-white/70">
+            <ol className="space-y-2.5 text-xs text-fg-soft">
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0">
+                <span className="w-5 h-5 rounded-md bg-overlay-2 flex items-center justify-center text-[10px] font-bold text-fg flex-shrink-0">
                   1
                 </span>
                 <span>
                   Kliknij{' '}
-                  <Share className="w-3.5 h-3.5 inline text-green-400 mx-0.5" />{' '}
-                  <strong className="text-white">Udostępnij</strong> na dole Safari
+                  <Share className="w-3.5 h-3.5 inline text-ok mx-0.5" />{' '}
+                  <strong className="text-fg">Udostępnij</strong> na dole Safari
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0">
+                <span className="w-5 h-5 rounded-md bg-overlay-2 flex items-center justify-center text-[10px] font-bold text-fg flex-shrink-0">
                   2
                 </span>
                 <span>
-                  Wybierz <Plus className="w-3.5 h-3.5 inline text-green-400 mx-0.5" />{' '}
-                  <strong className="text-white">Dodaj do ekranu początkowego</strong>
+                  Wybierz <Plus className="w-3.5 h-3.5 inline text-ok mx-0.5" />{' '}
+                  <strong className="text-fg">Dodaj do ekranu początkowego</strong>
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0">
+                <span className="w-5 h-5 rounded-md bg-overlay-2 flex items-center justify-center text-[10px] font-bold text-fg flex-shrink-0">
                   3
                 </span>
                 <span>
-                  Kliknij <strong className="text-white">Dodaj</strong> w prawym górnym rogu
+                  Kliknij <strong className="text-fg">Dodaj</strong> w prawym górnym rogu
                 </span>
               </li>
             </ol>
             <button
               onClick={handleDismiss}
-              className="w-full mt-4 bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white text-xs font-semibold py-2 rounded-lg transition-all"
+              className="w-full mt-4 bg-overlay-1 hover:bg-overlay-2 border border-line text-fg-soft hover:text-fg text-xs font-semibold py-2 rounded-lg transition-all"
             >
               Rozumiem
             </button>

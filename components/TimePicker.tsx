@@ -54,18 +54,18 @@ export function TimePicker({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-2 text-left py-2 text-white"
+        className="w-full flex items-center gap-2 text-left py-2 text-fg"
       >
         <span className="font-semibold tabular-nums text-base">{value}</span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-white/40 ml-auto transition-transform ${
+          className={`w-3.5 h-3.5 text-fg-faint ml-auto transition-transform ${
             open ? 'rotate-180' : ''
           }`}
         />
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 mt-2 z-50 bg-slate-900 border border-white/15 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden flex">
+        <div className="absolute top-full left-0 mt-2 z-50 bg-surface-1 border border-line rounded-2xl shadow-2xl shadow-black/80 overflow-hidden flex">
           {/* Godziny */}
           <div
             ref={hourListRef}
@@ -79,8 +79,8 @@ export function TimePicker({
                 onClick={() => setValue(`${h}:${minute}`)}
                 className={`w-full py-1.5 text-sm font-semibold tabular-nums transition-colors ${
                   h === hour
-                    ? 'bg-green-500/20 text-green-400'
-                    : 'text-white/70 hover:bg-white/5 hover:text-white'
+                    ? 'bg-green-500/20 text-ok'
+                    : 'text-fg-soft hover:bg-overlay-1 hover:text-fg'
                 }`}
               >
                 {h}
@@ -89,7 +89,7 @@ export function TimePicker({
           </div>
 
           {/* Separator */}
-          <div className="w-px bg-white/10" />
+          <div className="w-px bg-overlay-2" />
 
           {/* Minuty */}
           <div
@@ -104,8 +104,8 @@ export function TimePicker({
                 onClick={() => setValue(`${hour}:${m}`)}
                 className={`w-full py-1.5 text-sm font-semibold tabular-nums transition-colors ${
                   m === minute
-                    ? 'bg-green-500/20 text-green-400'
-                    : 'text-white/70 hover:bg-white/5 hover:text-white'
+                    ? 'bg-green-500/20 text-ok'
+                    : 'text-fg-soft hover:bg-overlay-1 hover:text-fg'
                 }`}
               >
                 {m}

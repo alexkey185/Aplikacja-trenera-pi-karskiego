@@ -26,8 +26,8 @@ export function UsunButton({
         onClick={() => setOpen(true)}
         className={
           compact
-            ? 'w-8 h-8 rounded-lg bg-red-500/10 hover:bg-red-500/25 border border-red-400/30 flex items-center justify-center text-red-400 transition-all'
-            : 'w-10 h-10 rounded-xl bg-red-500/10 hover:bg-red-500/25 border border-red-400/30 flex items-center justify-center text-red-400 transition-all'
+            ? 'w-8 h-8 rounded-lg bg-red-500/10 hover:bg-red-500/25 border border-red-400/30 flex items-center justify-center text-danger transition-all'
+            : 'w-10 h-10 rounded-xl bg-red-500/10 hover:bg-red-500/25 border border-red-400/30 flex items-center justify-center text-danger transition-all'
         }
         title="Usuń zawodnika"
       >
@@ -42,7 +42,7 @@ export function UsunButton({
             Zawodnik zostanie usunięty razem z całą historią obecności.
             <br />
             <br />
-            <span style={{ color: '#f87171' }}>Tej operacji nie można cofnąć.</span>
+            <span style={{ color: 'var(--color-danger)' }}>Tej operacji nie można cofnąć.</span>
           </>
         }
         confirmLabel="Usuń"

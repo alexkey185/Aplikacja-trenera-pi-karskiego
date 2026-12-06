@@ -23,14 +23,14 @@ export const metadata: Metadata = {
 
 export default function StartPage() {
   return (
-    <main className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-[#020617] px-6">
+    <main className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-surface-0 px-6">
       <div className="flex flex-col items-center">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-green-400 via-green-500 to-green-700 shadow-2xl shadow-green-500/30">
-          <Zap className="w-8 h-8 text-white" strokeWidth={2.5} />
+          <Zap className="w-8 h-8 text-fg" strokeWidth={2.5} />
         </div>
 
-        <p className="mt-5 text-2xl font-bold tracking-tight text-white">
-          talent<span className="text-green-400">.</span>
+        <p className="mt-5 text-2xl font-bold tracking-tight text-fg">
+          talent<span className="text-ok">.</span>
         </p>
 
         <div className="mt-4 flex items-center gap-1.5" aria-hidden="true">
@@ -49,7 +49,7 @@ export default function StartPage() {
       <noscript>
         <a
           href="/dashboard"
-          className="mt-8 text-sm font-semibold text-green-400 underline"
+          className="mt-8 text-sm font-semibold text-ok underline"
         >
           Przejdź do aplikacji
         </a>

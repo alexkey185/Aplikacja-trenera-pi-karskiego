@@ -17,20 +17,20 @@ export default async function DemoPage({
       (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#020617] p-4 text-white">
-      <section className="w-full max-w-md rounded-3xl border border-white/10 bg-slate-900/90 p-6 text-center shadow-2xl">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-green-500/15 text-xl font-black text-green-300">
+    <main className="flex min-h-screen items-center justify-center bg-surface-0 p-4 text-fg">
+      <section className="w-full max-w-md rounded-3xl border border-line bg-surface-1/90 p-6 text-center shadow-2xl">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-green-500/15 text-xl font-black text-ok-strong">
           T
         </div>
         <h1 className="text-2xl font-bold">Interaktywne demo Talent</h1>
-        <p className="mt-3 text-sm leading-relaxed text-white/60">
+        <p className="mt-3 text-sm leading-relaxed text-fg-muted">
           Otworzysz wspólne konto demonstracyjne z fikcyjną drużyną i zawodnikami.
           Zmiany mogą być widoczne dla innych odwiedzających, a przykładowe dane
           są odtwarzane codziennie.
         </p>
 
         {user && !isDemoUser && (
-          <label className="mt-5 flex items-start gap-3 rounded-xl border border-amber-400/20 bg-amber-500/5 p-3 text-left text-xs leading-relaxed text-amber-100/80">
+          <label className="mt-5 flex items-start gap-3 rounded-xl border border-amber-400/20 bg-amber-500/5 p-3 text-left text-xs leading-relaxed text-warn-soft/80">
             <input
               type="checkbox"
               name="confirmSwitch"
@@ -46,7 +46,7 @@ export default async function DemoPage({
         )}
 
         {error && (
-          <p role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-left text-xs text-red-200">
+          <p role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-left text-xs text-danger-soft">
             {error}
           </p>
         )}
@@ -54,7 +54,7 @@ export default async function DemoPage({
         <form id="demo-login" action={loginAsDemo} className="mt-5">
           <button
             type="submit"
-            className="w-full rounded-xl bg-green-500 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-green-400"
+            className="w-full rounded-xl bg-green-500 px-4 py-3 text-sm font-bold text-fg transition-colors hover:bg-green-400"
           >
             Otwórz demo
           </button>

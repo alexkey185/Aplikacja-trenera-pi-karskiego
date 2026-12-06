@@ -32,7 +32,7 @@ export function AcceptInviteForm({
   return (
     <form ref={formRef} action={formAction} className="space-y-4">
       {requiresConsent && (
-        <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs leading-relaxed text-white/70">
+        <label className="flex items-start gap-3 rounded-xl border border-line bg-overlay-1 p-3 text-xs leading-relaxed text-fg-soft">
           <input
             type="checkbox"
             name="acceptLegal"
@@ -41,11 +41,11 @@ export function AcceptInviteForm({
           />
           <span>
             Akceptuję{' '}
-            <Link href="/regulamin" target="_blank" rel="noreferrer" className="text-green-300 underline">
+            <Link href="/regulamin" target="_blank" rel="noreferrer" className="text-ok-strong underline">
               Regulamin
             </Link>{' '}
             i{' '}
-            <Link href="/prywatnosc" target="_blank" rel="noreferrer" className="text-green-300 underline">
+            <Link href="/prywatnosc" target="_blank" rel="noreferrer" className="text-ok-strong underline">
               Politykę prywatności
             </Link>
             .
@@ -53,9 +53,9 @@ export function AcceptInviteForm({
         </label>
       )}
 
-      {state?.error && <p role="alert" className="text-sm text-red-300">{state.error}</p>}
+      {state?.error && <p role="alert" className="text-sm text-danger-strong">{state.error}</p>}
       {autoSubmit && isPending && (
-        <p role="status" className="text-sm text-white/65">
+        <p role="status" className="text-sm text-fg-muted">
           Przypisujemy konto do drużyny…
         </p>
       )}
@@ -63,7 +63,7 @@ export function AcceptInviteForm({
       <button
         type="submit"
         disabled={isPending}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-green-400 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-3 text-sm font-bold text-fg transition-colors hover:bg-green-400 disabled:opacity-50"
       >
         {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
         {isPending ? 'Dołączanie do drużyny…' : 'Dołącz do drużyny'}

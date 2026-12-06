@@ -12,18 +12,18 @@ export function UpcomingRow({ trening }: { trening: Trening }) {
   const d = parseISO(trening.data);
   return (
     <div className="group relative">
-      <Link href={`/kalendarz/${trening.id}/obecnosc`} className="block bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/20 rounded-xl p-2.5 pr-20 transition-all">
+      <Link href={`/kalendarz/${trening.id}/obecnosc`} className="block bg-overlay-1 hover:bg-overlay-2 border border-line-soft hover:border-line-strong rounded-xl p-2.5 pr-20 transition-all">
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cfg.gradient} flex items-center justify-center shadow-md text-white text-sm font-black flex-shrink-0`}>
+          <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cfg.gradient} flex items-center justify-center shadow-md text-fg text-sm font-black flex-shrink-0`}>
             {cfg.icon}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 text-xs flex-wrap">
-              <span className="font-bold text-white">{pad2(d.getDate())}.{pad2(d.getMonth() + 1)}</span>
-              <span className="text-white/50">·</span>
-              <span className="font-semibold text-white">{trening.godzina}</span>
+              <span className="font-bold text-fg">{pad2(d.getDate())}.{pad2(d.getMonth() + 1)}</span>
+              <span className="text-fg-muted">·</span>
+              <span className="font-semibold text-fg">{trening.godzina}</span>
             </div>
-            <div className="text-[10px] text-white/60 mt-0.5 truncate">
+            <div className="text-[10px] text-fg-muted mt-0.5 truncate">
               {cfg.label}
               {trening.przeciwnik && ` vs ${trening.przeciwnik}`}
             </div>
@@ -32,7 +32,7 @@ export function UpcomingRow({ trening }: { trening: Trening }) {
       </Link>
       <div className="absolute top-1/2 -translate-y-1/2 right-2 flex items-center gap-1 z-10">
         <DeleteEventButton id={trening.id} cyklId={trening.cykl_id} size="sm" /> {/* <-- ZMIANA */}
-        <Link href={`/kalendarz/${trening.id}/obecnosc`} className="w-5 h-5 text-white/40 hover:text-green-400 transition-all flex-shrink-0">
+        <Link href={`/kalendarz/${trening.id}/obecnosc`} className="w-5 h-5 text-fg-faint hover:text-ok transition-all flex-shrink-0">
           <ChevronRight className="w-4 h-4" />
         </Link>
       </div>

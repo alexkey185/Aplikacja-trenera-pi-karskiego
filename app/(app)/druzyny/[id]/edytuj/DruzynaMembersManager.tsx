@@ -117,10 +117,10 @@ export function DruzynaMembersManager({
   };
 
   return (
-    <section className="rounded-3xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/60">
+    <section className="rounded-3xl border border-line bg-surface-1/80 p-6 shadow-2xl shadow-black/60">
       <div className="mb-5 flex items-center gap-2">
-        <MailPlus className="h-4 w-4 text-green-400" />
-        <h2 className="text-xs font-bold uppercase tracking-widest text-white/70">
+        <MailPlus className="h-4 w-4 text-ok" />
+        <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
           Kierownicy, trenerzy i zaproszenia
         </h2>
       </div>
@@ -134,10 +134,10 @@ export function DruzynaMembersManager({
           onChange={(event) => setEmail(event.target.value)}
           placeholder="adres@poczta.pl"
           aria-label="Adres e-mail zapraszanej osoby"
-          className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:border-green-400/60"
+          className="min-w-0 flex-1 rounded-xl border border-line bg-overlay-1 px-3 py-2.5 text-sm text-fg outline-none focus:border-green-400/60"
         />
         {canInviteManagers && (
-          <div className="w-full shrink-0 rounded-xl border border-white/15 bg-slate-800 px-3 sm:w-36">
+          <div className="w-full shrink-0 rounded-xl border border-line bg-surface-2 px-3 sm:w-36">
             <Select
               value={inviteRole}
               onChange={(value) => {
@@ -153,14 +153,14 @@ export function DruzynaMembersManager({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-green-400 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-2.5 text-sm font-bold text-fg transition-colors hover:bg-green-400 disabled:opacity-50"
         >
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailPlus className="h-4 w-4" />}
           Utwórz link
         </button>
       </form>
 
-      <p className="mt-2 text-xs text-white/45">
+      <p className="mt-2 text-xs text-fg-muted">
         Link jest ważny 7 dni. Skopiuj go i wyślij zapraszanej osobie własnym kanałem.
         {!canInviteManagers && ' Kierownika może zaprosić tylko właściciel drużyny.'}
       </p>
@@ -172,15 +172,15 @@ export function DruzynaMembersManager({
             value={inviteUrl}
             aria-label="Link zaproszenia"
             onFocus={(event) => event.currentTarget.select()}
-            className="min-w-0 flex-1 bg-transparent text-xs text-green-100 outline-none"
+            className="min-w-0 flex-1 bg-transparent text-xs text-ok-soft outline-none"
           />
           <button
             type="button"
             onClick={copyInvite}
             className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
               copied
-                ? 'border-green-400/50 bg-green-500/15 text-green-200'
-                : 'border-green-400/30 text-green-100 hover:bg-green-500/15'
+                ? 'border-green-400/50 bg-green-500/15 text-ok-soft'
+                : 'border-green-400/30 text-ok-soft hover:bg-green-500/15'
             }`}
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
@@ -189,12 +189,12 @@ export function DruzynaMembersManager({
         </div>
       )}
       {copied && (
-        <p role="status" aria-live="polite" className="mt-2 text-xs text-green-300">
+        <p role="status" aria-live="polite" className="mt-2 text-xs text-ok-strong">
           Link skopiowano do schowka.
         </p>
       )}
 
-      {error && <p role="alert" className="mt-3 text-xs text-red-300">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-xs text-danger-strong">{error}</p>}
 
       <div className="mt-6 space-y-2">
         {(['admin', 'trener'] as const).map((rola) => {
@@ -204,16 +204,16 @@ export function DruzynaMembersManager({
 
           return (
             <div key={rola} className="space-y-2">
-              <h3 className="pt-3 text-[10px] font-bold uppercase tracking-wider text-white/45">
+              <h3 className="pt-3 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
                 {roleTitle}
               </h3>
               {roleMembers.length === 0 ? (
-                <p className="rounded-xl bg-white/[0.03] px-3 py-3 text-xs text-white/45">
+                <p className="rounded-xl bg-overlay-1 px-3 py-3 text-xs text-fg-muted">
                   Nie dodano jeszcze {roleLabel}.
                 </p>
               ) : roleMembers.map((member) => (
-                <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
-                  <span className="min-w-0 truncate text-sm text-white/80">
+                <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl bg-overlay-1 px-3 py-2.5">
+                  <span className="min-w-0 truncate text-sm text-fg/80">
                     {member.name || member.email || (rola === 'admin' ? 'Kierownik' : 'Trener')}
                   </span>
                   {rola === 'trener' || canInviteManagers ? (
@@ -223,12 +223,12 @@ export function DruzynaMembersManager({
                       disabled={isPending}
                       aria-label={`Usuń ${member.email ?? roleTitle.toLowerCase()} z drużyny`}
                       title={`Usuwa ${member.rola === 'admin' ? 'kierownika' : 'trenera'} z tej drużyny`}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-400/20 text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-400/20 text-danger-strong hover:bg-red-500/10 disabled:opacity-50"
                     >
                       <UserMinus className="h-4 w-4" />
                     </button>
                   ) : (
-                    <span className="text-[10px] text-white/40">Zarządza właściciel</span>
+                    <span className="text-[10px] text-fg-faint">Zarządza właściciel</span>
                   )}
                 </div>
               ))}
@@ -239,14 +239,14 @@ export function DruzynaMembersManager({
 
       {invitations.length > 0 && (
         <div className="mt-6 space-y-2">
-          <h3 className="text-[10px] font-bold uppercase tracking-wider text-white/45">Oczekujące zaproszenia</h3>
+          <h3 className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">Oczekujące zaproszenia</h3>
           {invitations.map((invitation) => (
-            <div key={invitation.id} className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
+            <div key={invitation.id} className="flex items-center justify-between gap-3 rounded-xl bg-overlay-1 px-3 py-2.5">
               <div className="min-w-0">
-                <div className="truncate text-sm text-white/80">
+                <div className="truncate text-sm text-fg/80">
                   {invitation.email} · {invitation.rola === 'admin' ? 'Kierownik' : 'Trener'}
                 </div>
-                <div className="text-[10px] text-white/40">
+                <div className="text-[10px] text-fg-faint">
                   Wygasa {new Date(invitation.expires_at).toLocaleDateString('pl-PL')}
                 </div>
               </div>
@@ -256,12 +256,12 @@ export function DruzynaMembersManager({
                   onClick={() => revokeInvite(invitation.id)}
                   disabled={isPending}
                   aria-label={`Cofnij zaproszenie dla ${invitation.email}`}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 text-white/50 hover:bg-white/10 disabled:opacity-50"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-fg-muted hover:bg-overlay-2 disabled:opacity-50"
                 >
                   <X className="h-4 w-4" />
                 </button>
               ) : (
-                <span className="text-[10px] text-white/40">Właściciel może cofnąć</span>
+                <span className="text-[10px] text-fg-faint">Właściciel może cofnąć</span>
               )}
             </div>
           ))}

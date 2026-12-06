@@ -43,19 +43,19 @@ export function KadraList({
           >
             <Link
               href={`/zawodnicy/${z.id}`}
-              className="flex items-center gap-2.5 md:gap-4 bg-slate-900/80 border border-white/10 hover:border-white/30 rounded-lg md:rounded-2xl px-2.5 md:px-4 py-2 md:py-3 hover:bg-slate-900 transition-all active:scale-[0.99]"
+              className="flex items-center gap-2.5 md:gap-4 bg-surface-1/80 border border-line hover:border-line-strong rounded-lg md:rounded-2xl px-2.5 md:px-4 py-2 md:py-3 hover:bg-surface-1 transition-all active:scale-[0.99]"
             >
               <div className="w-6 md:w-8 text-center flex-shrink-0">
                 <span
                   data-ordinal
-                  className="text-[11px] md:text-sm font-bold text-white/40 tabular-nums"
+                  className="text-[11px] md:text-sm font-bold text-fg-faint tabular-nums"
                 >
                   {i + 1}.
                 </span>
               </div>
 
               <div className="relative flex-shrink-0">
-                <div className="w-8 h-8 md:w-12 md:h-12 rounded-md md:rounded-xl bg-gradient-to-br from-slate-700 to-slate-800 border border-white/10 flex items-center justify-center font-bold text-white/70 text-[11px] md:text-base">
+                <div className="w-8 h-8 md:w-12 md:h-12 rounded-md md:rounded-xl bg-gradient-to-br from-surface-3 to-surface-2 border border-line flex items-center justify-center font-bold text-fg-soft text-[11px] md:text-base">
                   {z.imie.charAt(0)}
                   {z.nazwisko.charAt(0)}
                 </div>
@@ -67,10 +67,10 @@ export function KadraList({
               </div>
 
               <div className="flex-1 min-w-0">
-                <div className="font-semibold text-white text-sm md:text-base truncate leading-tight">
+                <div className="font-semibold text-fg text-sm md:text-base truncate leading-tight">
                   {z.imie} {z.nazwisko}
                 </div>
-                <div className="text-[10px] md:text-xs text-white/40 leading-tight truncate md:mt-0.5">
+                <div className="text-[10px] md:text-xs text-fg-faint leading-tight truncate md:mt-0.5">
                   {z.rocznik ?? '-'}
                   {z.pozycja ? ` · ${z.pozycja}` : ''}
                 </div>
@@ -101,7 +101,7 @@ export function KadraList({
                 </div>
               )}
 
-              <span className="text-white/30 text-base md:text-xl flex-shrink-0 leading-none">
+              <span className="text-fg-faint text-base md:text-xl flex-shrink-0 leading-none">
                 <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
               </span>
             </Link>
@@ -115,7 +115,7 @@ export function KadraList({
 function kolorKropki(status: string): string {
   if (status === 'obecny' || status === 'spozniony') return 'bg-green-400';
   if (status === 'nieobecny' || status === 'usprawiedliwiony') return 'bg-red-400';
-  return 'bg-white/15';
+  return 'bg-overlay-3';
 }
 
 function labelStatus(status: string): string {

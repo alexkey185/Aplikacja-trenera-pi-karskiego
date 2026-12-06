@@ -37,9 +37,9 @@ export function AuthField({
       <div className="flex items-center justify-between mb-2">
         <label
           htmlFor={id}
-          className="flex items-center gap-2 text-[10px] font-semibold text-white/70 uppercase tracking-wider"
+          className="flex items-center gap-2 text-[10px] font-semibold text-fg-soft uppercase tracking-wider"
         >
-          <Icon className="w-3.5 h-3.5 text-green-400" />
+          <Icon className="w-3.5 h-3.5 text-ok" />
           {label}
         </label>
         {labelRight}
@@ -57,10 +57,10 @@ export function AuthField({
         aria-describedby={hasError ? errorId : undefined}
         spellCheck={false} // <-- WYŁĄCZA CZERWONĄ FALKĘ
         autoCapitalize="none" // <-- Zapobiega wielkiej literze na początku na telefonach
-        className={`w-full bg-white/5 border rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none transition-all ${
+        className={`w-full bg-overlay-1 border rounded-xl px-4 py-3 text-sm text-fg placeholder:text-fg-faint outline-none transition-all ${
           hasError
             ? 'border-red-400/70 focus:border-red-400 bg-red-500/5'
-            : 'border-white/15 focus:border-green-400/60 focus:bg-white/10'
+            : 'border-line focus:border-green-400/60 focus:bg-overlay-2'
         }`}
       />
 
@@ -68,7 +68,7 @@ export function AuthField({
         <div
           id={errorId}
           role="alert"
-          className="flex items-center gap-1.5 mt-2 text-[11px] text-red-300 animate-fadeIn"
+          className="flex items-center gap-1.5 mt-2 text-[11px] text-danger-strong animate-fadeIn"
         >
           <AlertCircle className="w-3 h-3 flex-shrink-0" />
           <span>{error}</span>

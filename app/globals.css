@@ -1,14 +1,112 @@
 @import "tailwindcss";
 
 /* ============================================================
+   TOKENY MOTYWU
+   ------------------------------------------------------------
+   Jeden zestaw nazw semantycznych, dwie palety:
+   - domyślna (dark) — wartości w @theme poniżej
+   - jasna           — nadpisania w html.light
+   Komponenty używają WYŁĄCZNIE tokenów (bg-surface-1, text-fg-muted,
+   border-line itd.), nigdy literalnych #hexów. Nowy kolor dodajemy
+   najpierw tutaj, potem w kodzie.
+   ============================================================ */
+@theme {
+  /* Powierzchnie (od najciemniejszej) */
+  --color-surface-0: #020617;
+  --color-surface-1: #0f172a;
+  --color-surface-2: #1e293b;
+  --color-surface-3: #334155;
+
+  /* Tekst */
+  --color-fg: #ffffff;
+  --color-fg-soft: rgba(255, 255, 255, 0.72);
+  --color-fg-muted: rgba(255, 255, 255, 0.55);
+  --color-fg-faint: rgba(255, 255, 255, 0.38);
+
+  /* Linie, obramowania, nakładki */
+  --color-line-soft: rgba(255, 255, 255, 0.05);
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-line-strong: rgba(255, 255, 255, 0.22);
+  --color-overlay-1: rgba(255, 255, 255, 0.05);
+  --color-overlay-2: rgba(255, 255, 255, 0.1);
+  --color-overlay-3: rgba(255, 255, 255, 0.16);
+
+  /* Kolory semantyczne (głównie tekst na tle powierzchni) */
+  --color-ok: #4ade80;
+  --color-ok-strong: #86efac;
+  --color-ok-soft: #bbf7d0;
+  --color-danger: #f87171;
+  --color-danger-strong: #fca5a5;
+  --color-danger-soft: #fecaca;
+  --color-warn: #fbbf24;
+  --color-warn-strong: #fcd34d;
+  --color-warn-soft: #fde68a;
+  --color-info: #60a5fa;
+  --color-info-strong: #93c5fd;
+  --color-info-soft: #bfdbfe;
+  --color-fun: #c084fc;
+  --color-fun-strong: #d8b4fe;
+}
+
+/* ============================================================
+   PALETA JASNA
+   html.light ustawia next-themes (attribute="class").
+   Brak klasy = motyw ciemny, więc paleta domyślna zostaje ciemna.
+   ============================================================ */
+html.light {
+  --color-surface-0: #f1f5f9;
+  --color-surface-1: #ffffff;
+  --color-surface-2: #f1f5f9;
+  --color-surface-3: #e2e8f0;
+
+  --color-fg: #0f172a;
+  --color-fg-soft: rgba(15, 23, 42, 0.8);
+  --color-fg-muted: rgba(15, 23, 42, 0.65);
+  --color-fg-faint: rgba(15, 23, 42, 0.48);
+
+  --color-line-soft: rgba(15, 23, 42, 0.06);
+  --color-line: rgba(15, 23, 42, 0.12);
+  --color-line-strong: rgba(15, 23, 42, 0.26);
+  --color-overlay-1: rgba(15, 23, 42, 0.04);
+  --color-overlay-2: rgba(15, 23, 42, 0.07);
+  --color-overlay-3: rgba(15, 23, 42, 0.12);
+
+  /* Na jasnym tle pastelowe odcienie z ciemnej palety są nieczytelne,
+     więc schodzimy o 2-3 stopnie w dół skali. */
+  --color-ok: #15803d;
+  --color-ok-strong: #166534;
+  --color-ok-soft: #14532d;
+  --color-danger: #b91c1c;
+  --color-danger-strong: #991b1b;
+  --color-danger-soft: #7f1d1d;
+  --color-warn: #b45309;
+  --color-warn-strong: #92400e;
+  --color-warn-soft: #78350f;
+  --color-info: #1d4ed8;
+  --color-info-strong: #1e40af;
+  --color-info-soft: #1e3a8a;
+  --color-fun: #7e22ce;
+  --color-fun-strong: #6b21a8;
+}
+
+/* ============================================================
    RESET I USTAWIENIA GLOBALNE
    ============================================================ */
 @layer base {
+  html {
+    /* Pasek przewijania i kontrolki systemowe w odpowiednim odcieniu. */
+    color-scheme: dark;
+  }
+
+  html.light {
+    color-scheme: light;
+  }
+
   html, body {
     margin: 0;
     padding: 0;
-    background-color: #020617;
-    color: #ffffff;
+    background-color: var(--color-surface-0);
+    color: var(--color-fg);
     min-height: 100dvh;
     width: 100%;
     overflow-x: hidden;
@@ -20,8 +118,8 @@
   }
 
   input, textarea, select {
-    background-color: #1e293b;
-    color: #ffffff;
+    background-color: var(--color-surface-2);
+    color: var(--color-fg);
   }
 }
 
@@ -38,7 +136,7 @@
 }
 
 /* ============================================================
-   TŁO I EFEKT SZKŁA
+   TŁO
    ============================================================ */
 .app-bg-desktop { display: none; }
 
@@ -53,14 +151,13 @@
   }
 }
 
-.glass {
-  background-color: #0f172a;
-}
-
-@media (min-width: 768px) {
-  .glass {
-    background-color: rgba(15, 23, 42, 0.8);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
+/* W jasnym motywie ciemna fotografia tła nie pasuje — zastępujemy ją
+   subtelnym gradientem, żeby białe karty miały na czym się odciąć. */
+html.light .app-bg-desktop {
+  background-image: radial-gradient(
+    1200px 600px at 50% -10%,
+    #e2e8f0 0%,
+    #f1f5f9 55%,
+    #f8fafc 100%
+  );
 }
