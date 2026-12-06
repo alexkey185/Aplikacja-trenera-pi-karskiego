@@ -41,3 +41,20 @@ export const STATUS_NIEOBECNOSCI_KLASA: Record<StatusNieobecnosci, string> = {
 export function jestStatusemNieobecnosci(value: unknown): value is StatusNieobecnosci {
   return value === 'zgloszone' || value === 'zaakceptowane' || value === 'odrzucone';
 }
+
+/**
+ * Wiersz zgłoszenia w widoku kadry (`/kalendarz/[id]/obecnosc`).
+ * Typ trzymamy w module współdzielonym z klientem, żeby komponent
+ * `'use client'` nie importował pliku z `server-only`.
+ */
+export type ZgloszenieWidokTrenera = {
+  id: string;
+  zawodnikId: number;
+  zawodnik: string;
+  powod: string;
+  komentarz: string | null;
+  status: StatusNieobecnosci;
+  dataOd: string;
+  dataDo: string;
+  zgloszonoAt: string;
+};

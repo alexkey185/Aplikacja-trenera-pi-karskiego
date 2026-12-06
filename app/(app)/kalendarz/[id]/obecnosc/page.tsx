@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
 import { ObecnoscForm } from './ObecnoscForm';
+import { ZgloszeniaNieobecnosci } from './ZgloszeniaNieobecnosci';
+import { getZgloszeniaNieobecnosci } from './nieobecnosci';
 import { ArrowLeft, Users, Calendar as CalendarIcon, Clock, MapPin, Pencil, Trophy, Activity } from 'lucide-react';
 
 export default async function Obecnosc({ params }: { params: Promise<{ id: string }> }) {
@@ -15,17 +17,25 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
   const druzynaId = await getActiveDruzynaId();
   if (!druzynaId) redirect('/druzyny/nowa');
 
-  const [
-    { data: trening, error: errT },
-    { data: zawodnicy },
-    { data: obecnosc }
-  ] = await Promise.all([
-    supabase.from('treningi').select('id, data, godzina, typ, przeciwnik, miejsce').eq('id', idNum).eq('druzyna_id', druzynaId).single(),
-    supabase.from('zawodnicy').select('id, imie, nazwisko, numer, pozycja').eq('druzyna_id', druzynaId).order('nazwisko', { ascending: true }),
-    supabase.from('obecnosc').select('zawodnik_id, status').eq('trening_id', idNum)
-  ]);
+  const { data: trening, error: errT } = await supabase
+    .from('treningi')
+    .select('id, data, godzina, typ, przeciwnik, miejsce')
+    .eq('id', idNum)
+    .eq('druzyna_id', druzynaId)
+    .single();
 
   if (errT || !trening) notFound();
+
+  const [{ data: zawodnicy }, { data: obecnosc }, zgloszenia] = await Promise.all([
+    supabase.from('zawodnicy').select('id, imie, nazwisko, numer, pozycja').eq('druzyna_id', druzynaId).order('nazwisko', { ascending: true }),
+    supabase.from('obecnosc').select('zawodnik_id, status').eq('trening_id', idNum),
+    // Nieobecności są dodatkiem — jeśli tabela/polityki jeszcze nie istnieją
+    // (np. migracja nieuruchomiona), strona obecności ma dalej działać.
+    getZgloszeniaNieobecnosci(idNum, druzynaId, trening.data).catch((err) => {
+      console.error('[Obecnosc] nie udało się pobrać zgłoszeń nieobecności:', err);
+      return [];
+    }),
+  ]);
 
   const initialStatus: Record<number, string> = {};
   (obecnosc ?? []).forEach((o) => { initialStatus[o.zawodnik_id] = o.status; });
@@ -83,6 +93,8 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
           </Link>
         </div>
       </div>
+
+      <ZgloszeniaNieobecnosci zgloszenia={zgloszenia} />
 
       {!zawodnicy || zawodnicy.length === 0 ? (
         <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-12 text-center animate-fadeIn shadow-xl shadow-black/40">
