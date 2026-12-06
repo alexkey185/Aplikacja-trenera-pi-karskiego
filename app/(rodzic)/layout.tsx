@@ -34,9 +34,23 @@ export default async function RodzicLayout({
           talent<span className="text-ok">.</span>
         </Link>
         <div className="flex items-center gap-2">
-          <span className="hidden rounded-full border border-line bg-surface-1/70 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-fg-muted sm:inline">
-            Panel rodzica
-          </span>
+          <nav
+            aria-label="Nawigacja rodzica"
+            className="flex items-center gap-1 rounded-xl border border-line bg-surface-1/70 p-1"
+          >
+            <Link
+              href="/rodzic"
+              className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-1 hover:text-fg"
+            >
+              Panel
+            </Link>
+            <Link
+              href="/rodzic/kalendarz"
+              className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-1 hover:text-fg"
+            >
+              Kalendarz
+            </Link>
+          </nav>
           {maPanelTrenera && (
             <Link
               href="/dashboard"

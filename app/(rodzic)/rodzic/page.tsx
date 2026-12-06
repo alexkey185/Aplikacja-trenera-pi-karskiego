@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react';
 import { getAuthUser } from '@/lib/auth';
 import { getRodzicPanel } from '@/lib/rodzic';
@@ -65,9 +66,11 @@ export default async function RodzicPage() {
                 const gradient = KOLORY[dziecko.druzynaKolor] ?? KOLORY.green;
                 const frekwencja = dziecko.frekwencja;
                 return (
-                  <article
+                  <Link
                     key={dziecko.id}
-                    className="relative overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-5 shadow-2xl shadow-black/60 backdrop-blur-md"
+                    href={`/rodzic/dziecko/${dziecko.id}`}
+                    aria-label={`Karta zawodnika ${dziecko.imie} ${dziecko.nazwisko}`}
+                    className="group relative block overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-5 shadow-2xl shadow-black/60 backdrop-blur-md transition-colors hover:border-green-500/40 hover:bg-surface-1"
                   >
                     <div className="absolute right-0 top-0 h-32 w-32 translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500/20 blur-3xl" />
                     <div className="relative flex items-start gap-4">
@@ -118,7 +121,7 @@ export default async function RodzicPage() {
                         {frekwencja.total > 0 ? `${frekwencja.procent}%` : '—'}
                       </div>
                     </div>
-                  </article>
+                  </Link>
                 );
               })}
             </div>
