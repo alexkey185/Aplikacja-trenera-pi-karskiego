@@ -1,13 +1,10 @@
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/lib/auth';
 import { PomocForm } from './PomocForm';
 import { ArrowLeft, MessageSquare } from 'lucide-react';
 
 export default async function PomocPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
 
   const email = user?.email ?? '';
 

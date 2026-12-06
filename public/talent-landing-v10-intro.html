@@ -12,7 +12,10 @@
 <meta property="og:image" content="https://www.talentapp.pl/opengraph-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<!-- Font nie blokuje pierwszego renderu (media="print" → onload przełącza na all).
+     Do czasu pobrania Inter przeglądarka używa systemowego sans-serif z body. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{--bg:#0A0A0A;--g:#4ade80;--m:#a1a1aa;--l:rgba(255,255,255,.1)}
 *{box-sizing:border-box;margin:0}

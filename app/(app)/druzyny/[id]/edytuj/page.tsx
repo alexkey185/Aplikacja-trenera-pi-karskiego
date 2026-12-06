@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getDruzyny } from '@/lib/druzyny';
+import { getAuthUserId } from '@/lib/auth';
 import { DruzynaDangerZone, EdytujDruzynaForm } from './EdytujDruzynaForm';
 import { DruzynaMembersManager } from './DruzynaMembersManager';
 import { ArrowLeft, Pencil } from 'lucide-react';
@@ -23,11 +24,9 @@ export default async function EdytujDruzyna({
     redirect('/druzyny');
   }
 
+  // Sesję weryfikuje proxy (getClaims), a dostęp do drużyny — getDruzyny() powyżej.
+  const userId = await getAuthUserId();
   const supabase = await createClient();
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError) {
-    throw new Error(`Nie udało się sprawdzić zalogowanego użytkownika: ${userError.message}`);
-  }
 
   const { data: druzyna, error } = await supabase
     .from('druzyny')
@@ -121,7 +120,7 @@ export default async function EdytujDruzyna({
         <EdytujDruzynaForm druzyna={druzyna} />
         <DruzynaMembersManager
           druzynaId={druzyna.id}
-          canInviteManagers={user?.id === druzyna.user_id}
+          canInviteManagers={userId === druzyna.user_id}
           members={membersWithNames.map((member) => ({
               id: member.id,
               email: member.email,

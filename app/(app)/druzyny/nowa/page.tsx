@@ -2,17 +2,14 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, Users } from 'lucide-react';
 
-import { createClient } from '@/lib/supabase/server';
 import { getPendingTeamInvitePath } from '@/lib/auth/safe-redirect';
+import { getAuthUser } from '@/lib/auth';
 import { NowaDruzynaForm } from './NowaDruzynaForm';
 
 export const dynamic = 'force-dynamic';
 
 export default async function NowaDruzyna() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   const pendingInvitePath = getPendingTeamInvitePath(user?.user_metadata);
 
   if (pendingInvitePath) {

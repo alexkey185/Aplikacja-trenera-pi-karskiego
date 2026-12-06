@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const PUBLIC_PATHS = [
   '/',
+  '/start',
   '/prywatnosc',
   '/regulamin',
   '/auth',
@@ -54,13 +55,21 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // getUser() wysyła JWT do serwera Supabase i czeka na weryfikację.
+  // getClaims() weryfikuje podpis JWT LOKALNIE (klucze JWKS są cache'owane
+  // w pamięci procesu) i odświeża sesję, gdy token wygasł. Przy kluczach
+  // symetrycznych (HS256) auth-js sam robi fallback do getUser(), więc
+  // autoryzacja pozostaje pełna — po prostu bez dodatkowego round-tripu
+  // do Supabase przy kluczach asymetrycznych.
   // getSession() tylko czyta ciasteczko — NIE używaj go do autoryzacji.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const authStart = Date.now();
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub ?? null;
+  // Diagnostyka czasu spędzonego na auth (widać w DevTools → Timing).
+  // Po dłuższym uśpieniu token jest wygasły, więc tutaj pojawia się
+  // round-trip do Supabase (refresh_token) — to on wydłuża start PWA.
+  const authDuration = Date.now() - authStart;
 
-  if (!user) {
+  if (claimsError || !userId) {
     const url = request.nextUrl.clone();
     url.pathname = '/auth/login';
     const redirectResponse = NextResponse.redirect(url);
@@ -69,6 +78,8 @@ export async function updateSession(request: NextRequest) {
     });
     return redirectResponse;
   }
+
+  supabaseResponse.headers.set('Server-Timing', `auth;desc="Supabase auth";dur=${authDuration}`);
 
   return supabaseResponse;
 }

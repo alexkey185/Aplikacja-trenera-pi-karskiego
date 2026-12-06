@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { getAuthUserId } from '@/lib/auth';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 import type { Druzyna } from './druzyny-types';
 
@@ -17,8 +18,9 @@ export const getActiveDruzynaIdFast = cache(async (): Promise<string | null> => 
 // 2. Pełna ścieżka: weryfikuje w bazie, czy użytkownik ma dostęp do drużyny z cookie
 export const getActiveDruzynaId = cache(async (): Promise<string | null> => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  // ID użytkownika z lokalnie zweryfikowanego JWT (bez round-tripu do Supabase).
+  const userId = await getAuthUserId();
+  if (!userId) return null;
 
   const cookieStore = await cookies();
   const cookieId = cookieStore.get(ACTIVE_DRUZYNA_COOKIE)?.value ?? null;
@@ -52,8 +54,8 @@ export const getActiveDruzyna = cache(async (): Promise<Druzyna | null> => {
 // 4. Pobiera listę wszystkich drużyn użytkownika (używane w TopBar i /druzyny)
 export const getDruzyny = cache(async (): Promise<Druzyna[]> => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+  const userId = await getAuthUserId();
+  if (!userId) return [];
 
   const [{ data: teams, error: teamsError }, { data: memberships, error: membershipsError }] =
     await Promise.all([
@@ -64,7 +66,7 @@ export const getDruzyny = cache(async (): Promise<Druzyna[]> => {
       supabase
         .from('druzyna_czlonkowie')
         .select('druzyna_id, rola')
-        .eq('user_id', user.id),
+        .eq('user_id', userId),
     ]);
 
   if (teamsError) {
@@ -83,7 +85,7 @@ export const getDruzyny = cache(async (): Promise<Druzyna[]> => {
 
   return (teams ?? []).map(({ user_id, ...team }) => ({
     ...team,
-    rola: user_id === user.id
+    rola: user_id === userId
       ? 'admin'
       : memberRoles.get(team.id) === 'admin'
         ? 'admin'
@@ -94,8 +96,8 @@ export const getDruzyny = cache(async (): Promise<Druzyna[]> => {
 // 5. Zlicza zawodników w drużynach (używane w niektórych widżetach)
 export const getZawodnicyCounts = cache(async (): Promise<Record<string, number>> => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return {};
+  const userId = await getAuthUserId();
+  if (!userId) return {};
 
   const druzyny = await getDruzyny();
   if (druzyny.length === 0) return {};

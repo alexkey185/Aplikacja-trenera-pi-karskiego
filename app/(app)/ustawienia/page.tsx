@@ -12,6 +12,10 @@ export default async function UstawieniaPage() {
   const druzyny = await getDruzyny();
   const activeDruzyna = druzyny.find((druzyna) => druzyna.id === druzynaId);
   
+  // UWAGA: tutaj celowo getUser() zamiast getAuthUser() — formularz profilu
+  // pokazuje imię/nazwisko z user_metadata, a te w JWT mogą być nieświeże
+  // (do 1 h) po zapisaniu zmian. Ta strona nie jest hot-pathem, więc
+  // dodatkowy round-trip jest tu akceptowalny.
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
