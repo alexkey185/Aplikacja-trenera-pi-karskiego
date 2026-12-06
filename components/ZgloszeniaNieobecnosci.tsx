@@ -132,8 +132,8 @@ export function ZgloszeniaNieobecnosci({
       </ul>
 
       <p className="mt-3 text-[11px] text-fg-faint">
-        Akceptacja nie zmienia wpisu obecności — zaznacz zawodnika jako „nieobecny” w liście
-        obecności.
+        Akceptacja automatycznie wpisuje „usprawiedliwiony” w liście obecności (chyba że zawodnik
+        jest już oznaczony jako obecny).
       </p>
     </section>
   );

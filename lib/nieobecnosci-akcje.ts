@@ -40,7 +40,7 @@ export async function rozpatrzNieobecnosc(
 
   const { data: zgloszenie, error: selectError } = await supabase
     .from('zgloszenia_nieobecnosci')
-    .select('id, trening_id, status, zawodnicy!inner(druzyna_id)')
+    .select('id, zawodnik_id, trening_id, status, zawodnicy!inner(druzyna_id)')
     .eq('id', id)
     .maybeSingle();
 
@@ -50,6 +50,7 @@ export async function rozpatrzNieobecnosc(
   }
 
   const powiazanie = zgloszenie as unknown as {
+    zawodnik_id: number;
     trening_id: number | null;
     status: string;
     zawodnicy: { druzyna_id: string } | null;
@@ -81,6 +82,32 @@ export async function rozpatrzNieobecnosc(
     return { error: `Nie udało się zapisać decyzji: ${updateError.message}` };
   }
 
+  // Akceptacja = obecność usprawiedliwiona. Nie nadpisujemy 'obecny'/'spozniony',
+  // bo to znaczy, że zawodnik jednak był na zajęciach.
+  if (decyzja === 'zaakceptowane' && powiazanie.trening_id) {
+    try {
+      const { data: wpis } = await supabase
+        .from('obecnosc')
+        .select('status')
+        .eq('trening_id', powiazanie.trening_id)
+        .eq('zawodnik_id', powiazanie.zawodnik_id)
+        .maybeSingle();
+
+      if (!wpis || wpis.status === 'nieobecny') {
+        const { error: rpcError } = await supabase.rpc('zapisz_obecnosc', {
+          trening_id_param: powiazanie.trening_id,
+          statusy_param: [{ zawodnik_id: powiazanie.zawodnik_id, status: 'usprawiedliwiony' }],
+        });
+        if (rpcError) {
+          console.error('[rozpatrzNieobecnosc] zapisz_obecnosc error:', rpcError);
+        }
+      }
+    } catch (err) {
+      // Decyzja jest już zapisana — brak wpisu obecności nie może jej cofnąć.
+      console.error('[rozpatrzNieobecnosc] auto-usprawiedliwienie:', err);
+    }
+  }
+
   if (powiazanie.trening_id) {
     revalidatePath(`/kalendarz/${powiazanie.trening_id}/obecnosc`);
   }
@@ -88,6 +115,9 @@ export async function rozpatrzNieobecnosc(
   revalidatePath('/kalendarz');
 
   return {
-    ok: decyzja === 'zaakceptowane' ? 'Nieobecność zaakceptowana.' : 'Nieobecność odrzucona.',
+    ok:
+      decyzja === 'zaakceptowane'
+        ? 'Zaakceptowano — zawodnik oznaczony jako usprawiedliwiony.'
+        : 'Nieobecność odrzucona.',
   };
 }
