@@ -106,14 +106,14 @@ export async function acceptTeamInvite(
     typeof acceptResult === 'string' ? acceptResult : null;
 
   if (inviteError) {
-    // 42704 = brak constraintu unikalności w bazie → schemat rozjechał się
-    // z repo. Naprawa: uruchom
-    // supabase/migrations/20261206130000_druzyna_czlonkowie_unique_fix.sql
+    // 42704 = brak constraintu, na który powołuje się funkcja → schemat
+    // rozjechał się z repo. Naprawa: uruchom
+    // supabase/migrations/20261206140000_accept_invite_bez_nazw_constraintow.sql
     if (isMissingConstraintError(inviteError)) {
       console.error('[acceptTeamInvite] brak constraintu w bazie:', inviteError.message);
       return {
         error:
-          'Baza danych nie jest zsynchronizowana z aplikacją (brak ograniczenia unikalności). ' +
+          'Zaproszenie nie może zostać przyjęte — baza danych klubu wymaga aktualizacji. ' +
           'Skontaktuj się z administratorem klubu.',
       };
     }
