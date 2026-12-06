@@ -1,5 +1,10 @@
+import { Suspense } from 'react';
+import { Toaster } from 'sonner';
 import { AppBackground } from '@/components/AppBackground';
 import { BottomNav } from '@/components/BottomNav';
+import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
+import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
+import { ToastListener } from '@/components/ToastListener';
 
 export default function AppLayout({
   children,
@@ -21,6 +26,16 @@ export default function AppLayout({
           {children}
         </div>
       </main>
+
+      {/* Toaster musi być zamontowany globalnie — toast() jest wołany z wielu ekranów. */}
+      <Toaster position="top-center" richColors />
+      {/* ToastListener czyta ?toast= z URL (useSearchParams wymaga Suspense). */}
+      <Suspense fallback={null}>
+        <ToastListener />
+      </Suspense>
+      {/* Rejestracja Service Workera (offline + szybsze powroty) i zachęta do instalacji PWA. */}
+      <ServiceWorkerRegister />
+      <PWAInstallPrompt />
     </div>
   );
 }

@@ -1,17 +1,44 @@
-const CACHE_NAME = 'talent-assets-v3';
-const ASSETS_TO_CACHE = [
+const CACHE_NAME = 'talent-static-v5';
+const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/talent-bg.webp'
+  '/talent-bg.webp',
+  // Statyczny shell startowy PWA (manifest: start_url). Trzymamy go w cache,
+  // żeby ikona otwierała aplikację natychmiast, także przy słabym zasięgu.
+  '/start'
 ];
 
-// Instalacja: zapisujemy tylko statyczne pliki
+// Cache'ujemy WYŁĄCZNIE niezmienne pliki statyczne:
+// - /_next/static/* ma hash w nazwie, więc może być cache-first na zawsze,
+// - obrazki/fonty/ikony zmieniają się rzadko.
+// Świadomie NIE dotykamy: nawigacji (HTML), payloadów RSC (Accept: text/x-component),
+// /api/* ani żądań do Supabase — inaczej użytkownik zobaczyłby nieświeże dane.
+const STATIC_PATH_PREFIXES = ['/_next/static/', '/icons/'];
+const STATIC_EXTENSIONS = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf|css|js|mjs)$/i;
+
+function isStaticAsset(url) {
+  if (STATIC_PATH_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return true;
+  return STATIC_EXTENSIONS.test(url.pathname);
+}
+
+// Instalacja: zapisujemy tylko statyczne pliki.
+// ŚWIADOMIE bez skipWaiting() — nowa wersja czeka, aż użytkownik kliknie
+// "Odśwież" w toaście (ServiceWorkerRegister wysyła wtedy SKIP_WAITING),
+// dzięki czemu nie przeładowujemy aplikacji w środku pracy.
+// Przy pierwszej instalacji nie ma aktywnego workera, więc aktywacja
+// następuje od razu — bez przeładowania strony.
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
   );
-  self.skipWaiting();
+});
+
+// Aktywacja nowej wersji wyłącznie na żądanie użytkownika.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 // Aktywacja: czyszczenie starych wersji
@@ -25,24 +52,51 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
+  const { request } = event;
 
-  // Ignorujemy wszystko co nie jest GET oraz zapytania do Supabase
-  if (event.request.method !== 'GET' || url.hostname.includes('supabase')) return;
+  // Ignorujemy wszystko co nie jest GET
+  if (request.method !== 'GET') return;
 
-  // KLUCZOWA ZMIANA: NIE CACHE'UJEMY STRON HTML!
-  // Dzięki temu przeglądarka zawsze pyta serwer o aktualną sesję.
-  if (event.request.headers.get('accept')?.includes('text/html')) return;
+  const url = new URL(request.url);
 
-  // Tylko dla statycznych plików (obrazy, css, js) używamy Cache First
+  // Tylko własne zasoby (Supabase, Google Fonts itd. zostawiamy przeglądarce)
+  if (url.origin !== self.location.origin) return;
+
+  // Wyjątek: statyczny shell startowy PWA. To dokument, ale w pełni statyczny
+  // (bez danych użytkownika), więc może być cache-first — dzięki temu start
+  // z ikony nie czeka na sieć ani na zimną funkcję serwera.
+  if (url.pathname === '/start') {
+    event.respondWith(
+      caches.match('/start', { ignoreVary: true }).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response.status === 200) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/start', responseClone));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
+  // Nawigacje (HTML), payloady RSC (Accept: text/x-component) i /api/* — ZAWSZE z sieci,
+  // żeby użytkownik nigdy nie zobaczył nieświeżych danych ani strony.
+  if (request.mode === 'navigate') return;
+  if (request.headers.get('accept')?.includes('text/html')) return;
+  if (url.pathname.startsWith('/api/')) return;
+  if (!isStaticAsset(url)) return;
+
+  // Cache first dla niezmiennych assetów (hash w nazwie) + fallback do sieci
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    caches.match(request).then((cachedResponse) => {
       if (cachedResponse) return cachedResponse;
-      
-      return fetch(event.request).then((networkResponse) => {
+
+      return fetch(request).then((networkResponse) => {
         if (networkResponse.status === 200 && networkResponse.type === 'basic') {
           const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
         }
         return networkResponse;
       });

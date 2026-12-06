@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { RefreshCw } from 'lucide-react';
 
 export function ServiceWorkerRegister() {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  // Ustawiane, gdy użytkownik sam kliknie „Odśwież" — wtedy wolno przeładować
+  // stronę, nawet jeśli w tej sesji nie było jeszcze aktywnego workera.
+  const updateRequestedRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -45,7 +48,14 @@ export function ServiceWorkerRegister() {
     if (document.readyState === 'complete') register();
     else window.addEventListener('load', register);
 
-    const onControllerChange = () => { window.location.reload(); };
+    // Przy PIERWSZEJ instalacji `clients.claim()` przejmuje kontrolę nad stroną.
+    // Przeładowanie w tym momencie oznaczałoby podwójne ładowanie aplikacji
+    // (a na mobile to realne opóźnienie), więc reagujemy tylko na aktualizacje.
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    const onControllerChange = () => {
+      if (!hadController && !updateRequestedRef.current) return;
+      window.location.reload();
+    };
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
 
     return () => {
@@ -63,6 +73,7 @@ export function ServiceWorkerRegister() {
       action: {
         label: 'Odśwież',
         onClick: () => {
+          updateRequestedRef.current = true;
           waitingWorker.postMessage({ type: 'SKIP_WAITING' });
           toast.dismiss(toastId);
         },
