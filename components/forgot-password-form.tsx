@@ -131,13 +131,16 @@ export function ForgotPasswordForm() {
       </div>
 
       <div className="text-center mt-6">
-        <Link
+        {/* Zwykłe <a>, nie <Link>: pod "/" nie ma strony Next (rewrite serwuje
+            statyczny dokument z public/), więc router nie dostałby payloadu RSC.
+            Twarda nawigacja jest tu tym, czego chcemy — wychodzimy z appki. */}
+        <a
           href="/"
           className="inline-flex items-center gap-2 text-xs text-white/40 hover:text-white/70 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Powrót do strony głównej
-        </Link>
+        </a>
       </div>
     </div>
   );
