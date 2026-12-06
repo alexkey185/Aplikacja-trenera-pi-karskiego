@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Info, LogOut, Loader2 } from 'lucide-react';
+
+import { useMounted } from '@/lib/use-mounted';
 
 type Variant = 'default' | 'danger' | 'warning' | 'info';
 
@@ -73,7 +75,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
 
   // Refy trzymają aktualne wartości bez zmiany rozmiaru tablicy zależności
   const loadingRef = useRef(loading);
@@ -86,11 +88,6 @@ export function ConfirmDialog({
   useEffect(() => {
     onCancelRef.current = onCancel;
   }, [onCancel]);
-
-  // Portal dostępny po montażu
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // ESC zamyka + blokada scrolla tła.
   // Uwaga: tablica zależności ma STAŁY rozmiar [open] - dzięki refom nie musimy

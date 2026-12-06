@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Plus, ChevronRight, Calendar as CalendarIcon, Trophy, Flame, Target, Download, Settings2 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { PanelMiesiaca } from './PanelMiesiaca';
 import { getDzisISO } from '@/lib/dates';
 
@@ -209,13 +210,18 @@ export function KalendarzClient({ initialTreningi }: { initialTreningi: TreningZ
   );
 }
 
-function StatCard({ label, value, color, icon: Icon }: { label: string, value: number, color: string, icon: any }) {
-  const colorMap: any = {
-    blue: 'from-surface-2 to-surface-1 border-blue-500/20 text-info',
-    red: 'from-surface-2 to-surface-1 border-red-500/20 text-danger',
-    orange: 'from-surface-2 to-surface-1 border-orange-500/20 text-warn',
-    purple: 'from-surface-2 to-surface-1 border-purple-500/20 text-fun',
-  };
+type ColorKey = 'blue' | 'red' | 'orange' | 'purple';
+
+const KOLORY_STATCARD: Record<ColorKey, string> = {
+  blue: 'from-surface-2 to-surface-1 border-blue-500/20 text-info',
+  red: 'from-surface-2 to-surface-1 border-red-500/20 text-danger',
+  orange: 'from-surface-2 to-surface-1 border-orange-500/20 text-warn',
+  purple: 'from-surface-2 to-surface-1 border-purple-500/20 text-fun',
+};
+
+function StatCard({ label, value, color, icon: Icon }: { label: string, value: number, color: ColorKey, icon: LucideIcon }) {
+  const colorMap = KOLORY_STATCARD;
+
   return (
     <div className={`bg-gradient-to-br ${colorMap[color]} border rounded-2xl p-4 flex items-center gap-4 shadow-sm`}>
        <div className="w-10 h-10 rounded-xl bg-inset flex items-center justify-center shrink-0">

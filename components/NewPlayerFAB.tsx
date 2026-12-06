@@ -5,14 +5,11 @@ import { createPortal } from 'react-dom';
 import { Plus, UserRound, X } from 'lucide-react';
 
 import { NowyZawodnikForm } from '@/app/(app)/zawodnicy/nowy/NowyZawodnikForm';
+import { useMounted } from '@/lib/use-mounted';
 
 export function NewPlayerFAB() {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   useEffect(() => {
     if (!open) return;

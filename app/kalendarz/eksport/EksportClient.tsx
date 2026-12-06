@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { ArrowLeft, Printer } from 'lucide-react';
+
+import { useMounted } from '@/lib/use-mounted';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
@@ -27,17 +29,15 @@ const DAYS_LONG = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek',
 const TYP_LABEL: Record<string, string> = { trening: 'Trening', mecz: 'Mecz', sparing: 'Sparing', turniej: 'Turniej' };
 
 export function EksportClient({
-  dni, stats, zakres, dataGen,
+  dni, zakres, dataGen,
 }: {
   dni: Dzien[];
-  stats: { treningi: number; mecze: number; sparingi: number; turnieje: number };
   zakres: string;
   dataGen: string;
 }) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
 
   useEffect(() => {
-    setMounted(true);
     document.body.classList.add('eksport-mode');
     return () => { document.body.classList.remove('eksport-mode'); };
   }, []);

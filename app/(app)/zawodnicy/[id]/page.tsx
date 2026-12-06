@@ -9,6 +9,9 @@ import {
 
 type TreningRow = { id: number; data: string; godzina: string; typ: string; przeciwnik: string | null; };
 type WpisZTreningiem = { status: string; trening_id: number; trening: TreningRow; };
+/** Wiersz joinu `obecnosc -> treningi` — join może zwrócić `null`, gdy trening
+ *  wypadł z zakresu (RLS/filtr drużyny), dlatego odsiewamy go typem. */
+type WpisStatus = { status: string; trening_id: number; trening: TreningRow | null };
 
 export default async function KartaZawodnika({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -38,8 +41,12 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
     .eq('zawodnik_id', idNum)
     .eq('trening.druzyna_id', druzynaId);
 
+  // Supabase bez wygenerowanych typów wnioskuje join `!inner` jako tablicę —
+  // w runtime to pojedynczy obiekt, więc rzutujemy na własny typ wiersza.
+  const wpisyLista = (wpisy ?? []) as unknown as WpisStatus[];
+
   const stats = { obecny: 0, nieobecny: 0, spozniony: 0, usprawiedliwiony: 0, total: 0 };
-  (wpisy ?? []).forEach((w: any) => {
+  wpisyLista.forEach((w) => {
     stats.total += 1;
     if (w.status === 'obecny') stats.obecny += 1;
     else if (w.status === 'spozniony') stats.spozniony += 1;
@@ -50,9 +57,9 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
   const obecniRazem = stats.obecny + stats.spozniony;
   const procent = stats.total > 0 ? Math.round((obecniRazem / stats.total) * 100) : 0;
 
-  const wpisyZGrupowane: WpisZTreningiem[] = (wpisy ?? [])
-    .map((w: any) => ({ status: w.status, trening_id: w.trening_id, trening: w.trening }))
-    .filter((w) => w.trening !== null)
+  const wpisyZGrupowane: WpisZTreningiem[] = wpisyLista
+    .map((w) => ({ status: w.status, trening_id: w.trening_id, trening: w.trening }))
+    .filter((w): w is WpisZTreningiem => w.trening !== null)
     .sort((a, b) => (a.trening.data < b.trening.data ? 1 : -1));
 
   type GrupaMiesiac = { iso: string; label: string; rok: number; miesiac: number; wpisy: WpisZTreningiem[]; obecni: number; total: number; };

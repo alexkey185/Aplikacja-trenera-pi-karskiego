@@ -5,18 +5,15 @@ import { createPortal } from 'react-dom';
 import { CalendarPlus, Plus, X } from 'lucide-react';
 
 import { NowyTreningForm } from '@/app/(app)/kalendarz/nowy/NowyTreningForm';
+import { useMounted } from '@/lib/use-mounted';
 
 export function NewEventFAB({ desktopOnly = false }: { desktopOnly?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [today] = useState(() => new Date().toLocaleDateString('sv-SE'));
   const placement = desktopOnly
     ? 'bottom-8 right-8 hidden md:flex'
     : 'bottom-24 right-5 flex md:bottom-8 md:right-8';
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!open) return;

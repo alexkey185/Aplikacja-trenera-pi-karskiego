@@ -2,7 +2,9 @@
 
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+
+import { useMounted } from '@/lib/use-mounted';
 
 const MIESIACE = [
   'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
@@ -51,7 +53,7 @@ export function DatePicker({
   const value = isControlled ? controlledValue : internalValue;
 
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [coords, setCoords] = useState({
     top: 0,
     left: 0,
@@ -68,10 +70,6 @@ export function DatePicker({
   const dzisISO = useMemo(() => {
     const d = new Date();
     return toISO(d.getFullYear(), d.getMonth(), d.getDate());
-  }, []);
-
-  useEffect(() => {
-    setMounted(true);
   }, []);
 
   const updateCoords = () => {

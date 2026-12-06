@@ -9,8 +9,27 @@ import { OkresDropdown } from '@/components/OkresDropdown';
 import { PageHeader } from '@/components/PageHeader';
 import { ArrowLeft, BarChart3, Calendar as CalendarIcon } from 'lucide-react';
 import { StatystykiClient } from './StatystykiClient';
+import type {
+  MiesiacStat,
+  RankingZBraki,
+  TreningBezWpisow,
+  WierszRankingu,
+  Zakres,
+} from '@/lib/statystyki-types';
 
-type Zakres = { od: string; do: string; label: string; typ: string };
+/** Kształt odpowiedzi RPC `get_statystyki_druzyny`. */
+type StatystykiRpc = {
+  stats?: {
+    total_treningi?: number;
+    total_wpisy?: number;
+    obecni_razem?: number;
+    treningi_z_wpisami?: number;
+    treningi_bez_wpisow?: TreningBezWpisow[];
+  };
+  ranking?: WierszRankingu[];
+  miesiace?: Array<{ iso: string; treningi: number; procent: number | null }>;
+};
+
 
 function getZakres(okres: string, m?: string): Zakres {
   const dzis = new Date();
@@ -73,8 +92,14 @@ export default async function Statystyki({ searchParams }: { searchParams: Promi
     supabase.rpc('get_miesiace_druzyny', { p_druzyna_id: druzynaId })
   ]);
 
-  const raw = (rpcStats.data ?? {}) as any;
-  const stats = raw.stats ?? { total_treningi: 0, total_wpisy: 0, obecni_razem: 0, treningi_z_wpisami: 0, treningi_bez_wpisow: [] };
+  const raw = (rpcStats.data ?? {}) as StatystykiRpc;
+  const stats = {
+    total_treningi: Number(raw.stats?.total_treningi ?? 0),
+    total_wpisy: Number(raw.stats?.total_wpisy ?? 0),
+    obecni_razem: Number(raw.stats?.obecni_razem ?? 0),
+    treningi_z_wpisami: Number(raw.stats?.treningi_z_wpisami ?? 0),
+    treningi_bez_wpisow: (raw.stats?.treningi_bez_wpisow ?? []) as TreningBezWpisow[],
+  };
   const ranking = raw.ranking ?? [];
   const miesiace = raw.miesiace ?? [];
 
@@ -85,13 +110,15 @@ export default async function Statystyki({ searchParams }: { searchParams: Promi
   const procentOgolem = totalWpisy > 0 ? Math.round((obecniRazem / totalWpisy) * 100) : 0;
   const treningiZWpisami = stats.treningi_z_wpisami;
 
-  const rankingZBraki = ranking.map((r: any) => ({ ...r, brakuje: treningiZWpisami - r.wpisy }));
-  const liczbaDoPoprawy = rankingZBraki.filter((r: any) => r.procent < 70).length;
-  const miesiaceWykres = miesiace.map((mm: any) => ({ ...mm, label: formatKrotkaMiesiac(mm.iso) }));
-  const najlepszy = miesiaceWykres.filter((mm: any) => mm.procent !== null).sort((a: any, b: any) => (b.procent ?? 0) - (a.procent ?? 0))[0];
+  const rankingZBraki: RankingZBraki[] = ranking.map((r) => ({ ...r, brakuje: treningiZWpisami - r.wpisy }));
+  const liczbaDoPoprawy = rankingZBraki.filter((r) => r.procent < 70).length;
+  const miesiaceWykres: MiesiacStat[] = miesiace.map((mm) => ({ ...mm, label: formatKrotkaMiesiac(mm.iso) }));
+  const najlepszy = miesiaceWykres
+    .filter((mm) => mm.procent !== null)
+    .sort((a, b) => (b.procent ?? 0) - (a.procent ?? 0))[0];
 
   const miesiaceDropdown = unikalneMiesiace.map((mm: string) => {
-    const monthRow = miesiaceWykres.find((x: any) => x.iso === mm);
+    const monthRow = miesiaceWykres.find((x) => x.iso === mm);
     return { iso: mm, label: formatMiesiac(mm), treningi: monthRow?.treningi ?? 0, procent: monthRow?.procent ?? 0 };
   });
 

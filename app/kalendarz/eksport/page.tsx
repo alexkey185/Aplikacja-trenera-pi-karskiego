@@ -4,6 +4,17 @@ import { getActiveDruzynaId, getActiveDruzyna } from '@/lib/druzyny';
 import { pad2, toISO } from '@/lib/dates';
 import { EksportClient } from './EksportClient';
 
+/** Kolumny pobierane z `treningi` na potrzeby wydruku tygodnia. */
+type TreningDoEksportu = {
+  id: number;
+  data: string;
+  godzina: string;
+  typ: string;
+  przeciwnik: string | null;
+  miejsce: string | null;
+  notatki: string | null;
+};
+
 export default async function EksportPage() {
   const supabase = await createClient();
   const druzynaId = await getActiveDruzynaId();
@@ -30,9 +41,9 @@ export default async function EksportPage() {
     .lte('data', toISO(niedziela))
     .order('godzina', { ascending: true });
 
-  const lista = rawTreningi ?? [];
+  const lista = (rawTreningi ?? []) as TreningDoEksportu[];
 
-  const eventMap: Record<string, any[]> = {};
+  const eventMap: Record<string, TreningDoEksportu[]> = {};
   lista.forEach((t) => {
     if (!eventMap[t.data]) eventMap[t.data] = [];
     eventMap[t.data].push(t);
@@ -49,20 +60,12 @@ export default async function EksportPage() {
     };
   });
 
-  const stats = {
-    treningi: lista.filter(t => t.typ === 'trening').length,
-    mecze: lista.filter(t => t.typ === 'mecz').length,
-    sparingi: lista.filter(t => t.typ === 'sparing').length,
-    turnieje: lista.filter(t => t.typ === 'turniej').length,
-  };
-
   const zakres = `${pad2(poniedzialek.getDate())}.${pad2(poniedzialek.getMonth() + 1)} — ${pad2(niedziela.getDate())}.${pad2(niedziela.getMonth() + 1)}`;
   const dataGen = dzis.toLocaleDateString('pl-PL', { day: '2-digit', month: 'long', year: 'numeric' });
 
   return (
     <EksportClient
       dni={dni}
-      stats={stats}
       zakres={zakres}
       dataGen={dataGen}
     />

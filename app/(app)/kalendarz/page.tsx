@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
-import { addDays, toISO, getMonday } from '@/lib/dates';
+import { toISO, getMonday } from '@/lib/dates';
 import { redirect } from 'next/navigation';
 import { KalendarzClient } from './KalendarzClient';
 import { KalendarzMobile } from './KalendarzMobile';

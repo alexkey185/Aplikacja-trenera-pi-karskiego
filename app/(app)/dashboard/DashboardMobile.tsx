@@ -17,33 +17,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { toISO } from '@/lib/dates';
-
-type TreningZObecnoscia = {
-  id: number;
-  data: string;
-  godzina: string;
-  typ: string;
-  przeciwnik: string | null;
-  miejsce: string | null;
-  notatki: string | null;
-  cykl_id: string | null;
-  is_home?: boolean | null;
-  wynik_gospodarzy?: number | null;
-  wynik_gosci?: number | null;
-  obecnosc: { trening_id: number; status: string }[] | null;
-  druzyna_kolor?: string | null;
-  druzyna_nazwa?: string | null;
-};
-
-type StatsMap = Record<string, { obecni: number; nieobecni: number }>;
-type AttendanceToCheck = {
-  id: number;
-  data: string;
-  godzina: string;
-  typ: string;
-  przeciwnik: string | null;
-  druzyna_nazwa?: string | null;
-};
+import type { AttendanceToCheck, TreningZObecnoscia } from '@/lib/dashboard-types';
 
 function getKolorBorder(kolor: string | null | undefined): string {
   switch (kolor) {
@@ -85,7 +59,6 @@ export function DashboardMobile({
   dzisISO,
   godzinaTeraz,
   eventMap,
-  stats,
   frekwencjaMiesiaca,
   attendanceToCheck,
 }: {
@@ -98,7 +71,6 @@ export function DashboardMobile({
   dzisISO: string;
   godzinaTeraz: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
-  stats: StatsMap;
   frekwencjaMiesiaca: { obecni: number; total: number };
   attendanceToCheck: AttendanceToCheck[];
 }) {

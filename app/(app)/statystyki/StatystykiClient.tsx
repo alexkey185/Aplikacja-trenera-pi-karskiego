@@ -12,16 +12,18 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { formatMiesiac, formatDataKrotka } from '@/lib/dates';
+import type { StatystykiClientProps } from '@/lib/statystyki-types';
+import type { LucideIcon } from 'lucide-react';
 
-export function StatystykiClient({ 
-  zakres, totalTreningi, totalWpisy, obecniRazem, procentOgolem, 
-  treningiZWpisami, treningiBezWpisow, rankingZBraki, liczbaDoPoprawy, 
+export function StatystykiClient({
+  zakres, totalTreningi, totalWpisy, obecniRazem, procentOgolem,
+  treningiZWpisami, treningiBezWpisow, rankingZBraki, liczbaDoPoprawy,
   miesiaceWykres, najlepszy, m
-}: any) {
+}: StatystykiClientProps) {
   const nieobecniRazem = totalWpisy - obecniRazem;
   const maLuki = treningiBezWpisow.length > 0;
 
-  const doPoprawy = rankingZBraki.filter((r: any) => r.procent < 70).sort((a: any, b: any) => a.procent - b.procent);
+  const doPoprawy = rankingZBraki.filter((r) => r.procent < 70).sort((a, b) => a.procent - b.procent);
 
   return (
     <div className="space-y-5 animate-fadeIn">
@@ -39,7 +41,7 @@ export function StatystykiClient({
                 W okresie <strong className="text-warn-soft">{zakres.label}</strong> masz zaległe treningi.
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                {treningiBezWpisow.slice(0, 3).map((t: any) => (
+                {treningiBezWpisow.slice(0, 3).map((t) => (
                   <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-warn-soft text-xs font-semibold transition-all">
                     <CalendarIcon className="w-3.5 h-3.5" />
                     {formatDataKrotka(t.data)}
@@ -87,7 +89,7 @@ export function StatystykiClient({
                 ))}
               </div>
               <div className="relative h-full flex items-end gap-2 md:gap-3 pl-12 pr-2 pb-6">
-                {miesiaceWykres.map((mm: any) => {
+                {miesiaceWykres.map((mm) => {
                   const isEmpty = mm.procent === null;
                   const isSelected = zakres.typ === 'month' && m === mm.iso;
                   return (
@@ -149,7 +151,7 @@ export function StatystykiClient({
               <div className="text-center py-8 text-sm text-fg-faint">Brak danych w tym okresie</div>
             ) : (
               <ul className="space-y-1.5">
-                {rankingZBraki.map((r: any, i: number) => {
+                {rankingZBraki.map((r, i) => {
                   const colorClass = r.procent >= 80 ? 'text-ok' : r.procent >= 60 ? 'text-warn' : 'text-danger';
                   return (
                     <li key={r.id} className="flex items-center gap-3 py-2.5 px-2.5 rounded-xl hover:bg-overlay-1 transition-colors">
@@ -173,7 +175,7 @@ export function StatystykiClient({
              <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-5 shadow-2xl shadow-black/60">
                 <div className="flex items-center gap-2 mb-3"><AlertTriangle className="w-4 h-4 text-danger" strokeWidth={2.5} /><h3 className="text-xs font-bold text-danger/90 uppercase tracking-widest">Wymaga uwagi</h3></div>
                 <ul className="space-y-2">
-                  {doPoprawy.slice(0, 5).map((r: any) => {
+                  {doPoprawy.slice(0, 5).map((r) => {
                     const inicjaly = `${r.imie.charAt(0)}${r.nazwisko.charAt(0)}`.toUpperCase();
                     const colorClass = r.procent >= 60 ? 'text-warn' : 'text-danger';
                     return (
@@ -195,13 +197,21 @@ export function StatystykiClient({
   );
 }
 
-function Kafelek({ label, value, sub, icon: Icon, color }: any) {
+type KafelekProps = {
+  label: string;
+  value: string | number;
+  sub: string;
+  icon: LucideIcon;
+  color: 'green' | 'blue' | 'purple' | 'red';
+};
+
+function Kafelek({ label, value, sub, icon: Icon, color }: KafelekProps) {
   const colors = {
     green: 'from-green-500/20 to-green-700/10 border-green-400/30 text-ok bg-green-500/20 border-green-400/40',
     blue: 'from-blue-500/20 to-blue-700/10 border-blue-400/30 text-info bg-blue-500/20 border-blue-400/40',
     purple: 'from-purple-500/20 to-purple-700/10 border-purple-400/30 text-fun bg-purple-500/20 border-purple-400/40',
     red: 'from-red-500/20 to-red-700/10 border-red-400/30 text-danger bg-red-500/20 border-red-400/40'
-  }[color as string];
+  }[color];
 
   return (
     <div className={`rounded-xl lg:rounded-lg px-2.5 lg:px-3 py-2 lg:py-2.5 bg-gradient-to-br ${colors?.split(' ')[0]} ${colors?.split(' ')[1]} border ${colors?.split(' ')[2]} shadow-sm shadow-black/20`}>

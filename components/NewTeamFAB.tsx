@@ -5,14 +5,11 @@ import { createPortal } from 'react-dom';
 import { Plus, Users, X } from 'lucide-react';
 
 import { NowaDruzynaForm } from '@/app/(app)/druzyny/nowa/NowaDruzynaForm';
+import { useMounted } from '@/lib/use-mounted';
 
 export function NewTeamFAB() {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   useEffect(() => {
     if (!open) return;

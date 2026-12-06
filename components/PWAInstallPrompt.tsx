@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import { Download, X, Share, Plus } from 'lucide-react';
+
+import { useMounted } from '@/lib/use-mounted';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -48,42 +50,63 @@ function isIOS(): boolean {
   );
 }
 
-export function PWAInstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [visible, setVisible] = useState(false);
-  const [showIOSInstructions, setShowIOSInstructions] = useState(false);
+type StanInstalacji = {
+  prompt: BeforeInstallPromptEvent | null;
+  odwiedziny: number;
+};
 
-  useEffect(() => {
-    if (process.env.NODE_ENV !== 'production') return;
-    if (isStandaloneMode()) return;
-    if (isDismissedRecently()) return;
+const STAN_POCZATKOWY: StanInstalacji = { prompt: null, odwiedziny: 0 };
 
-    const visits = getVisitCount() + 1;
+let stanInstalacji: StanInstalacji = STAN_POCZATKOWY;
+let podlaczono = false;
+const subskrybenci = new Set<() => void>();
+
+function emituj() {
+  for (const s of subskrybenci) s();
+}
+
+function zapisz(zmiana: Partial<StanInstalacji>) {
+  stanInstalacji = { ...stanInstalacji, ...zmiana };
+  emituj();
+}
+
+/**
+ * Licznik odwiedzin i `beforeinstallprompt` to stan zewnętrzny (localStorage +
+ * API przeglądarki), więc trzymamy go poza Reactem i wystawiamy przez
+ * `useSyncExternalStore` — bez `setState` synchronicznego w efekcie.
+ */
+function subskrybuj(cb: () => void) {
+  subskrybenci.add(cb);
+
+  if (!podlaczono && typeof window !== 'undefined') {
+    podlaczono = true;
+
+    const odwiedziny = getVisitCount() + 1;
     try {
-      localStorage.setItem(VISITS_KEY, String(visits));
+      localStorage.setItem(VISITS_KEY, String(odwiedziny));
     } catch {}
+    stanInstalacji = { ...stanInstalacji, odwiedziny };
 
-    if (visits < VISITS_BEFORE_PROMPT) return;
-
-    if (isIOS()) {
-      setVisible(true);
-      return;
-    }
-
-    const handler = (e: Event) => {
+    window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-      setVisible(true);
-    };
+      zapisz({ prompt: e as BeforeInstallPromptEvent });
+    });
+  }
 
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
+  return () => {
+    subskrybenci.delete(cb);
+  };
+}
+
+export function PWAInstallPrompt() {
+  const mounted = useMounted();
+  const [ukryty, setUkryty] = useState(false);
+  const [showIOSInstructions, setShowIOSInstructions] = useState(false);
+  const stan = useSyncExternalStore(subskrybuj, () => stanInstalacji, () => STAN_POCZATKOWY);
 
   useEffect(() => {
     const handler = () => {
-      setVisible(false);
+      setUkryty(true);
       try {
         localStorage.removeItem(DISMISS_KEY);
       } catch {}
@@ -96,7 +119,7 @@ export function PWAInstallPrompt() {
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()));
     } catch {}
-    setVisible(false);
+    setUkryty(true);
   }, []);
 
   const handleInstall = useCallback(async () => {
@@ -104,16 +127,26 @@ export function PWAInstallPrompt() {
       setShowIOSInstructions(true);
       return;
     }
-    if (!deferredPrompt) return;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    if (!stan.prompt) return;
+    await stan.prompt.prompt();
+    const { outcome } = await stan.prompt.userChoice;
     if (outcome === 'accepted') {
-      setVisible(false);
+      setUkryty(true);
     } else {
       handleDismiss();
     }
-    setDeferredPrompt(null);
-  }, [deferredPrompt, handleDismiss]);
+  }, [stan.prompt, handleDismiss]);
+
+  // Wszystkie warunki są odczytywane w trakcie renderu — po hydratacji
+  // (`mounted`) i tylko w produkcji, tak jak wcześniej w efekcie.
+  const visible =
+    mounted &&
+    !ukryty &&
+    process.env.NODE_ENV === 'production' &&
+    stan.odwiedziny >= VISITS_BEFORE_PROMPT &&
+    !isStandaloneMode() &&
+    !isDismissedRecently() &&
+    (isIOS() || stan.prompt !== null);
 
   if (!visible) return null;
 

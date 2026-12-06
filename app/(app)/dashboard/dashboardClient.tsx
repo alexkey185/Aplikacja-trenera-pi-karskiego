@@ -1,39 +1,15 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Clock, BarChart3 as BarChart3Icon, Plus, X, Calendar as CalendarIcon, CalendarDays, MapPin, ClipboardCheck, ArrowRight } from 'lucide-react';
 import { getDzisISO, toISO } from '@/lib/dates';
-import { zapiszWynikLubNotatke } from './actions';
-import { toast } from 'sonner';
 import { EventCard } from '@/components/EventCard';
-
-type TreningZObecnoscia = {
-  id: number;
-  data: string;
-  godzina: string;
-  typ: string;
-  przeciwnik: string | null;
-  miejsce: string | null;
-  notatki: string | null;
-  cykl_id: string | null;
-  is_home?: boolean | null;
-  wynik_gospodarzy?: number | null;
-  wynik_gosci?: number | null;
-  obecnosc: { trening_id: number; status: string }[] | null;
-  druzyna_kolor?: string | null;
-  druzyna_nazwa?: string | null;
-};
-
-type StatsMap = Record<string, { obecni: number; nieobecni: number }>;
-type AttendanceToCheck = {
-  id: number;
-  data: string;
-  godzina: string;
-  typ: string;
-  przeciwnik: string | null;
-  druzyna_nazwa?: string | null;
-};
+import type {
+  AttendanceToCheck,
+  StatsMap,
+  TreningZObecnoscia,
+} from '@/lib/dashboard-types';
 
 function formatDzienTyg(date: Date) {
   return date.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
@@ -93,20 +69,20 @@ export function DashboardClient({
   attendanceToCheck: AttendanceToCheck[];
 }) {
   const dzisStr = getDzisISO();
-  const [selectedDate, setSelectedDate] = useState<string>(() => {
-    if (dzisStr >= poniedzialekISO && dzisStr <= niedzielaISO) return dzisStr;
-    return poniedzialekISO;
-  });
-  
+  const dzisWTygodniu = dzisStr >= poniedzialekISO && dzisStr <= niedzielaISO;
+  const [wybranyDzien, setSelectedDate] = useState<string>(() =>
+    dzisWTygodniu ? dzisStr : poniedzialekISO,
+  );
+
+  // Wybór dnia trzymamy „surowy", a dzień spoza aktualnego tygodnia korygujemy
+  // w trakcie renderu — bez efektu, który wcześniej dublował render.
+  const selectedDate =
+    wybranyDzien < poniedzialekISO || wybranyDzien > niedzielaISO
+      ? (dzisWTygodniu ? dzisStr : poniedzialekISO)
+      : wybranyDzien;
+
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  useEffect(() => {
-    if (selectedDate < poniedzialekISO || selectedDate > niedzielaISO) {
-      setSelectedDate(dzisStr >= poniedzialekISO && dzisStr <= niedzielaISO ? dzisStr : poniedzialekISO);
-    }
-  }, [poniedzialekISO, niedzielaISO, selectedDate, dzisStr]);
-
-  const [, startTransition] = useTransition();
   const dni = initialDni.map((iso) => new Date(iso + 'T00:00:00'));
   const selectedEvents = eventMap[selectedDate] ?? [];
   const selectedDateObj = new Date(selectedDate + 'T00:00:00');
@@ -132,17 +108,6 @@ export function DashboardClient({
     }
     return start;
   })();
-
-  const handleSaveNotatka = (id: number, e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const formData = new FormData(form);
-    startTransition(async () => {
-      const res = await zapiszWynikLubNotatke(id, formData);
-      if (res?.error) toast.error('Błąd zapisu', { description: res.error });
-      else if (res?.success) toast.success('Notatka zapisana');
-    });
-  };
 
   const handleDayClick = (dateStr: string) => {
     setSelectedDate(dateStr);

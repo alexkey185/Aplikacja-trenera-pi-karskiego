@@ -54,6 +54,7 @@ export function UpdatePasswordForm() {
       //   - standard dla operacji logout
       // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
       await supabase.auth.signOut();
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- celowo pełny reload przy wylogowaniu, patrz komentarz wyżej
       window.location.href = '/auth/login';
     } catch (err) {
       setError(getErrorMessage(err));

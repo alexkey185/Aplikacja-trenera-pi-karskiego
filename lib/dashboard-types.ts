@@ -1,0 +1,47 @@
+/**
+ * Typy współdzielone przez serwerowy `app/(app)/dashboard/page.tsx`
+ * i dwa klienckie widoki pulpitu (desktop + mobile).
+ *
+ * Wcześniej każdy z tych plików definiował własną, identyczną kopię —
+ * rozjazd między nimi kończył się błędem typów dopiero przy `tsc`.
+ */
+
+export type TreningZObecnoscia = {
+  id: number;
+  data: string;
+  godzina: string;
+  typ: string;
+  przeciwnik: string | null;
+  miejsce: string | null;
+  notatki: string | null;
+  cykl_id: string | null;
+  is_home?: boolean | null;
+  wynik_gospodarzy?: number | null;
+  wynik_gosci?: number | null;
+  obecnosc: { trening_id: number; status: string }[] | null;
+  druzyna_kolor?: string | null;
+  druzyna_nazwa?: string | null;
+};
+
+export type StatsMap = Record<string, { obecni: number; nieobecni: number }>;
+
+export type AttendanceToCheck = {
+  id: number;
+  data: string;
+  godzina: string;
+  typ: string;
+  przeciwnik: string | null;
+  druzyna_nazwa?: string | null;
+};
+
+/** Wiersz zwracany przez RPC `get_treningi_z_frekwencja`. */
+export type MonthlyAttendanceEvent = {
+  id: number;
+  data: string;
+  godzina: string;
+  typ: string;
+  przeciwnik: string | null;
+  druzyna_nazwa: string | null;
+  obecni: number | null;
+  nieobecni: number | null;
+};

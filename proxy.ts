@@ -1,5 +1,5 @@
 ﻿import { updateSession } from '@/lib/supabase/proxy';
-import { type NextRequest, NextResponse } from 'next/server';
+import { type NextRequest } from 'next/server';
 
 function detectDevice(request: NextRequest): 'mobile' | 'desktop' {
   const ua = request.headers.get('user-agent') ?? '';
