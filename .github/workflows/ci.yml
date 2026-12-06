@@ -34,6 +34,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Migracje (strażnik ON CONFLICT)
+        run: npm run check:migrations
+
       - name: Type check
         run: npx tsc --noEmit
 

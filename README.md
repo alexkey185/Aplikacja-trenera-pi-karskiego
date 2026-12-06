@@ -165,3 +165,31 @@ Zasady przy dodawaniu nowych ekranów:
 
 Świadome wyjątki (zostają literalne): biały przycisk Google, gradientowe przyciski akcentowe, kolory wykresów SVG w statystykach, wydruk A4 w `/kalendarz/eksport` (zawsze biała kartka) oraz `theme_color`/`background_color` w `public/manifest.json` (ekran startowy PWA).
 
+## Powiadomienia o nieobecnościach
+
+Zgłoszenie nieobecności i decyzja trenera są komunikowane trzema kanałami. Każdy działa niezależnie — brak konfiguracji jednego nie psuje pozostałych.
+
+| Poziom | Co robi | Wymaga |
+| --- | --- | --- |
+| 1. W aplikacji | Plakietka „nowe decyzje” przy **Panel** w `/rodzic`, plakietka „do decyzji” przy **Pulpit** w panelu trenera, sekcja **Decyzje trenera** na `/rodzic` | migracji `20261206180000_powiadomienia.sql` |
+| 2. E-mail | Do opiekunów, gdy trener zaakceptuje/odrzuci zgłoszenie | `RESEND_API_KEY` (opcjonalnie `EMAIL_FROM`) |
+| 3. Web Push | Alert systemowy na telefonie/desktopie: rodzic o decyzji, trener o nowym zgłoszeniu | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
+
+Włączenie push:
+
+```bash
+npx web-push generate-vapid-keys   # wklej klucze do .env.local / Vercel → Environment Variables
+```
+
+Zgoda jest **na urządzenie**, nie na konto: rodzic włącza push na telefonie, a laptop może zostać bez powiadomień. Przełącznik jest w `/rodzic` (rodzic) i w **Ustawieniach** (trener), z przyciskiem „Wyślij test”.
+
+Jak to działa:
+
+- `lib/push.ts` wysyła przez `web-push`; subskrypcje czyta `service_role` (`push_subscriptions` ma RLS „tylko własne wiersze”, więc zwykły klient widzi wyłącznie swoje). Subskrypcje z odpowiedzią `404`/`410` są usuwane.
+- `lib/email.ts` to minimalny klient Resend przez `fetch` — bez dodatkowej zależności. Brak klucza = wysyłka pomijana i logowana.
+- `lib/powiadomienia-tresci.ts` trzyma wszystkie napisy (czyste funkcje, pokryte testami), więc treść pusha i e-maila nie rozjeżdża się.
+- Wysyłka jest „best effort”: decyzja jest już w bazie, więc awaria pusha/Resenda nie pokazuje użytkownikowi błędu.
+- Plakietka rodzica zeruje się po wejściu w `/rodzic` (`panel_odczyty.rodzic_panel_at`), plakietka trenera — dopiero po decyzji.
+- Na iPhone push działa **tylko** po dodaniu aplikacji do ekranu początkowego (iOS 16.4+); komponent `PushToggle` pokazuje wtedy instrukcję zamiast martwego przycisku.
+
+

@@ -41,9 +41,10 @@ const NAV_GROUPS = [
   },
 ];
 
-export function BottomNav() {
+export function BottomNav({ pulpitBadge = 0 }: { pulpitBadge?: number }) {
   const pathname = usePathname();
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
+  const plakietka = (href: string) => (href === '/dashboard' && pulpitBadge > 0 ? pulpitBadge : 0);
 
   return (
     <>
@@ -80,6 +81,11 @@ export function BottomNav() {
                     >
                       <Icon className={`w-4 h-4 flex-shrink-0 ${active ? 'text-ok' : 'text-fg-muted'}`} />
                       {item.label}
+                      {plakietka(item.href) > 0 && (
+                        <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full border border-yellow-400/40 bg-yellow-500/20 px-1.5 py-0.5 text-[10px] font-bold text-warn-soft">
+                          {plakietka(item.href)}
+                        </span>
+                      )}
                     </Link>
                   );
                 })}
@@ -101,7 +107,7 @@ export function BottomNav() {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
-              <li key={item.href}>
+              <li key={item.href} className="relative">
                 <Link
                   href={item.href}
                   className={`flex flex-col items-center justify-center gap-1 py-3 text-[10px] font-semibold transition-colors ${
@@ -111,6 +117,11 @@ export function BottomNav() {
                   <Icon className="w-5 h-5" />
                   <span>{item.label}</span>
                 </Link>
+                {plakietka(item.href) > 0 && (
+                  <span className="pointer-events-none absolute right-1/4 top-1.5 inline-flex min-w-4 items-center justify-center rounded-full border border-yellow-400/60 bg-yellow-500/30 px-1 text-[9px] font-bold text-warn-soft">
+                    {plakietka(item.href)}
+                  </span>
+                )}
               </li>
             );
           })}

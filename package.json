@@ -13,6 +13,7 @@
         "test:e2e:ui": "playwright test --ui",
         "test:e2e:report": "playwright show-report",
         "perf:landing": "node scripts/measure-landing-perf.mjs",
+        "check:migrations": "node scripts/check-migrations.mjs",
         "start": "next start",
         "lint": "eslint ."
     },
@@ -27,6 +28,7 @@
         "react-dom": "^19.0.0",
         "server-only": "^0.0.1",
         "sonner": "^2.0.8",
+        "web-push": "^3.6.7",
         "zod": "^4.6.5"
     },
     "devDependencies": {
@@ -36,6 +38,7 @@
         "@types/node": "^24.0.0",
         "@types/react": "^19.0.0",
         "@types/react-dom": "^19.0.0",
+        "@types/web-push": "^3.6.4",
         "autoprefixer": "^10.4.20",
         "eslint": "^9.16.0",
         "eslint-config-next": "^16.5.0",

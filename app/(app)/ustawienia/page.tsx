@@ -1,10 +1,11 @@
 import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
-import { User, ShieldAlert, Settings, LogOut, Palette } from 'lucide-react';
+import { User, ShieldAlert, Settings, LogOut, Palette, Bell } from 'lucide-react';
 import { getDruzyny, getActiveDruzynaIdFast } from '@/lib/druzyny';
 import { createClient } from '@/lib/supabase/server';
 import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { PushToggle } from '@/components/PushToggle';
 import { ProfilForm } from './ProfilForm';
 import { wyloguj } from '../profil/actions';
 
@@ -55,6 +56,23 @@ export default async function UstawieniaPage() {
           </div>
 
           <ThemeToggle />
+        </div>
+
+        {/* Karta powiadomień push — dotyczy tego urządzenia */}
+        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 md:p-8 animate-fadeIn">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center border border-green-400/20">
+              <Bell className="w-5 h-5 text-ok" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-fg">Powiadomienia</h2>
+              <p className="text-xs text-fg-muted">
+                Alert o nowym zgłoszeniu nieobecności, także gdy aplikacja jest zamknięta
+              </p>
+            </div>
+          </div>
+
+          <PushToggle className="bg-overlay-1/60 shadow-none" />
         </div>
 
         {/* Karta Profilu z formularzem */}

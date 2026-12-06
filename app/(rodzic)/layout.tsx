@@ -6,6 +6,7 @@ import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
 import { getAuthUserId } from '@/lib/auth';
 import { getDruzyny } from '@/lib/druzyny';
+import { getNoweDecyzjeCount } from '@/lib/powiadomienia-liczniki';
 
 /**
  * Wydzielona grupa tras dla opiekunów (/rodzic/*).
@@ -22,7 +23,7 @@ export default async function RodzicLayout({
   const userId = await getAuthUserId();
   if (!userId) redirect('/auth/login');
 
-  const druzyny = await getDruzyny();
+  const [druzyny, noweDecyzje] = await Promise.all([getDruzyny(), getNoweDecyzjeCount()]);
   const maPanelTrenera = druzyny.some((druzyna) => druzyna.rola !== 'rodzic');
 
   return (
@@ -40,9 +41,14 @@ export default async function RodzicLayout({
           >
             <Link
               href="/rodzic"
-              className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-1 hover:text-fg"
+              className="relative rounded-lg px-2.5 py-1.5 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-1 hover:text-fg"
             >
               Panel
+              {noweDecyzje > 0 && (
+                <span className="ml-1.5 inline-flex min-w-4 items-center justify-center rounded-full border border-yellow-400/40 bg-yellow-500/20 px-1 text-[10px] font-bold text-warn-soft">
+                  {noweDecyzje}
+                </span>
+              )}
             </Link>
             <Link
               href="/rodzic/kalendarz"

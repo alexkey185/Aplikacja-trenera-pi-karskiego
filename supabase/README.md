@@ -14,6 +14,7 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261204205400_team_manager_invites.sql` | Doprecyzowanie uprawnień managerów. |
 | `20261206120000_parent_module.sql` | Moduł rodzica (F0): `zawodnik_opiekunowie`, `zgloszenia_nieobecnosci`, rola `rodzic` w zaproszeniach, funkcje `is_parent_of` / `parent_has_team` / `is_player_team_coach` i wąskie polityki `*_parent` (rodzic widzi tylko swoje dzieci). |
 | `20261206140000_accept_invite_bez_nazw_constraintow.sql` | `accept_team_invite` z `ON CONFLICT (kolumny)` zamiast `ON CONFLICT ON CONSTRAINT nazwa`. Naprawia `42704` („Połącz z kontem dziecka” nie działało), gdy unikalność istnieje pod nazwą domyślną `druzyna_czlonkowie_druzyna_id_user_id_key`. |
+| `20261206180000_powiadomienia.sql` | Powiadomienia: `push_subscriptions` (subskrypcje web push, RLS „tylko własne”) i `panel_odczyty` (znacznik ostatniego otwarcia panelu rodzica — podstawa plakietki „nowe decyzje”). |
 
 **Stan na 2026-12-06 (produkcja):** migracja `20261206120000` zaaplikowana,
 a z `20261206140000` wykonana **część 1** — `RENAME CONSTRAINT` na
@@ -28,6 +29,13 @@ constraintu) to opcjonalne utwardzenie na przyszłość — można ją puścić 
 Editor w dowolnym momencie, jest idempotentna. Aplikacja świadomie **nie**
 obchodzi już błędów schematu w kodzie: przy rozjeździe dostajesz komunikat
 o niespójnej bazie zamiast cichego obejścia.
+
+**Powiadomienia (`20261206180000_powiadomienia.sql`) — do zaaplikowania.**
+Dopóki tej migracji nie ma w bazie, aplikacja działa normalnie: brakuje tylko
+plakietki „nowe decyzje” i zapisu zgód na web push (kod traktuje brak tabeli
+jako „nic nie odczytano”, nic się nie wywala). Po wklejeniu pliku w SQL Editor
+powiadomienia w aplikacji, e-mail (Resend) i push (VAPID) zaczynają działać
+bez deploya — kod już jest na produkcji.
 
 Baseline powstał z `pg_dump --schema public` i został znormalizowany:
 usunięto meta-komendy psql `\restrict` / `\unrestrict`, które dokłada pg_dump
@@ -66,6 +74,23 @@ Zasady, które oszczędzają krwi:
 - każdą zmianę uprawnień rób politykami RLS, nie `GRANT`-ami „na skróty";
 - nie edytuj plików już zaaplikowanych na produkcji — dodawaj nowe;
 - nie wklejaj outputu `pg_dump` bez obróbki (patrz wyżej: `\restrict`).
+
+## Kontrola migracji w CI
+
+```bash
+npm run check:migrations
+```
+
+Skrypt `scripts/check-migrations.mjs` blokuje merge, gdy:
+
+- nazwa pliku nie jest w formacie `YYYYMMDDHHMMSS_nazwa.sql`,
+- dwa pliki mają ten sam znacznik czasu (kolejność byłaby losowa),
+- w SQL jest `ON CONFLICT ON CONSTRAINT <nazwa>`, a takiego ograniczenia nie
+  ma w żadnej migracji. To dokładnie ten błąd, przez który „Połącz z kontem
+  dziecka” zwracało `42704` na produkcji — Postgres zgłasza go dopiero przy
+  pierwszym wywołaniu funkcji, więc build i deploy były zielone.
+
+W nowym kodzie używaj **celu kolumnowego**: `ON CONFLICT (kolumna1, kolumna2)`.
 
 ## Podłączenie istniejącej (produkcyjnej) bazy
 

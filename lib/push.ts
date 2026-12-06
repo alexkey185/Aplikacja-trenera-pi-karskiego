@@ -1,0 +1,130 @@
+import 'server-only';
+import webpush from 'web-push';
+import { createAdminClient } from '@/lib/supabase/admin';
+
+/**
+ * Wysyłka powiadomień systemowych (Web Push) na wszystkie urządzenia
+ * użytkownika.
+ *
+ * Wszystko jest „best effort”: brak kluczy VAPID albo martwa subskrypcja
+ * nie może wywalić akcji, która i tak zapisała już dane do bazy.
+ * Subskrypcje czytamy service_role — zwykły RLS widzi tylko własne wiersze.
+ */
+
+export type PowiadomieniePush = {
+  title: string;
+  body: string;
+  /** Ścieżka otwierana po kliknięciu powiadomienia. */
+  url?: string;
+  /** Ten sam tag = nowe powiadomienie zastępuje poprzednie (bez spamu). */
+  tag?: string;
+};
+
+type Vapid = { publicKey: string; privateKey: string; subject: string };
+
+function vapid(): Vapid | null {
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (!publicKey || !privateKey) return null;
+  return {
+    publicKey,
+    privateKey,
+    subject: process.env.VAPID_SUBJECT?.trim() || 'mailto:kontakt@talentapp.pl',
+  };
+}
+
+export function pushSkonfigurowany(): boolean {
+  return vapid() !== null;
+}
+
+let vapidUstawiony = false;
+
+function przygotujVapid(): boolean {
+  const klucze = vapid();
+  if (!klucze) return false;
+  if (!vapidUstawiony) {
+    webpush.setVapidDetails(klucze.subject, klucze.publicKey, klucze.privateKey);
+    vapidUstawiony = true;
+  }
+  return true;
+}
+
+/**
+ * Wysyła powiadomienie do wszystkich urządzeń podanych użytkowników.
+ * @returns liczba urządzeń, do których udało się dostarczyć wiadomość
+ */
+export async function wyslijPush(
+  userIds: (string | null | undefined)[],
+  powiadomienie: PowiadomieniePush,
+): Promise<number> {
+  const unikalne = [...new Set(userIds.filter((id): id is string => Boolean(id)))];
+  if (unikalne.length === 0) return 0;
+
+  if (!przygotujVapid()) {
+    console.info('[push] pominięto — brak NEXT_PUBLIC_VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY');
+    return 0;
+  }
+
+  const admin = createAdminClient();
+
+  const { data: subskrypcje, error } = await admin
+    .from('push_subscriptions')
+    .select('id, endpoint, p256dh, auth')
+    .in('user_id', unikalne);
+
+  if (error) {
+    console.error('[push] nie udało się pobrać subskrypcji:', error.message);
+    return 0;
+  }
+  if (!subskrypcje || subskrypcje.length === 0) return 0;
+
+  const payload = JSON.stringify({
+    title: powiadomienie.title,
+    body: powiadomienie.body,
+    url: powiadomienie.url ?? '/',
+    tag: powiadomienie.tag,
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+  });
+
+  const dostarczone: number[] = [];
+  const martwe: number[] = [];
+
+  await Promise.all(
+    subskrypcje.map(async (subskrypcja) => {
+      try {
+        await webpush.sendNotification(
+          {
+            endpoint: subskrypcja.endpoint,
+            keys: { p256dh: subskrypcja.p256dh, auth: subskrypcja.auth },
+          },
+          payload,
+          { TTL: 3600 },
+        );
+        dostarczone.push(subskrypcja.id as number);
+      } catch (err) {
+        const status = (err as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) {
+          // Przeglądarka unieważniła subskrypcję — sprzątamy, żeby nie
+          // próbować jej w kółko przy każdym zgłoszeniu.
+          martwe.push(subskrypcja.id as number);
+        } else {
+          console.error('[push] błąd wysyłki:', status ?? err);
+        }
+      }
+    }),
+  );
+
+  if (dostarczone.length > 0) {
+    await admin
+      .from('push_subscriptions')
+      .update({ last_used_at: new Date().toISOString() })
+      .in('id', dostarczone);
+  }
+  if (martwe.length > 0) {
+    await admin.from('push_subscriptions').delete().in('id', martwe);
+    console.info(`[push] usunięto ${martwe.length} nieaktywnych subskrypcji`);
+  }
+
+  return dostarczone.length;
+}

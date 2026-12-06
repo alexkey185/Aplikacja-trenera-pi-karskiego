@@ -6,6 +6,7 @@ import { getAuthUserId } from '@/lib/auth';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { isEventStartPassed } from '@/lib/dates';
 import { POWODY_VALUES, type PowodNieobecnosci } from '@/lib/nieobecnosci';
+import { powiadomKadreOZgloszeniu } from '@/lib/powiadomienia-wysylka';
 
 // ═══════════════════════════════════════════════════════════════
 // F3 — zgłoszenia nieobecności po stronie rodzica.
@@ -71,7 +72,7 @@ export async function zglosNieobecnosc(
 
   const { data: zawodnik, error: zawodnikError } = await supabase
     .from('zawodnicy')
-    .select('id, druzyna_id, imie')
+    .select('id, druzyna_id, imie, nazwisko')
     .eq('id', zawodnikId)
     .maybeSingle();
 
@@ -133,6 +134,16 @@ export async function zglosNieobecnosc(
     return { error: `Nie udało się zgłosić nieobecności: ${insertError.message}` };
   }
 
+  // Kadra dostaje push od razu — bez tego trener dowiaduje się o zgłoszeniu
+  // dopiero przy wejściu w pulpit przed treningiem.
+  await powiadomKadreOZgloszeniu({
+    druzynaId: zawodnik.druzyna_id,
+    zawodnik: `${zawodnik.imie} ${zawodnik.nazwisko}`.trim(),
+    powod,
+    dataOd: trening.data,
+    dataDo: trening.data,
+  });
+
   revalidatePath('/rodzic');
   revalidatePath(`/rodzic/dziecko/${zawodnikId}`);
   revalidatePath('/rodzic/kalendarz');
@@ -167,6 +178,12 @@ export async function anulujNieobecnosc(
   }
   if (zgloszenie.status !== 'zgloszone') {
     return { error: 'Rozpatrzonego zgłoszenia nie można anulować.' };
+  }
+
+  try {
+    await enforceRateLimit(`user:${userId}`, 'anulujNieobecnosc', 40, 3600);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Za dużo operacji. Spróbuj później.' };
   }
 
   const { error: deleteError } = await supabase

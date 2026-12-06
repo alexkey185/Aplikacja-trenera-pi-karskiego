@@ -1,4 +1,4 @@
-const CACHE_NAME = 'talent-static-v8';
+const CACHE_NAME = 'talent-static-v9';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
@@ -104,5 +104,73 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       });
     })
+  );
+});
+
+// ═══════════════════════════════════════════════════════════════
+// Powiadomienia push (poziom 3)
+//
+// Payload wysyła `lib/push.ts`: { title, body, url, tag, icon, badge }.
+// Ten sam `tag` zastępuje poprzednie powiadomienie (np. „nieobecność do
+// decyzji” nie mnoży się przy każdym zgłoszeniu).
+// ═══════════════════════════════════════════════════════════════
+
+self.addEventListener('push', (event) => {
+  const domyslne = {
+    title: 'Talent',
+    body: 'Masz nowe powiadomienie.',
+    url: '/',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag: undefined,
+  };
+
+  let dane = domyslne;
+  if (event.data) {
+    try {
+      dane = { ...domyslne, ...event.data.json() };
+    } catch {
+      dane = { ...domyslne, body: event.data.text() };
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(dane.title, {
+      body: dane.body,
+      icon: dane.icon || '/icons/icon-192.png',
+      badge: dane.badge || '/icons/icon-192.png',
+      tag: dane.tag,
+      data: { url: dane.url || '/' },
+    })
+  );
+});
+
+// Klik w powiadomienie: jeśli aplikacja jest już otwarta, tylko ją
+// aktywujemy i przenosimy na właściwą zakładkę. Inaczej otwieramy okno.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+
+  const sciezka = (event.notification.data && event.notification.data.url) || '/';
+  const cel = new URL(sciezka, self.location.origin).href;
+
+  event.waitUntil(
+    (async () => {
+      const klienci = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const klient of klienci) {
+        if (klient.url.startsWith(self.location.origin)) {
+          await klient.focus();
+          if ('navigate' in klient) {
+            try {
+              await klient.navigate(cel);
+            } catch {
+              // Nawigacja bywa zablokowana, gdy stronę kontroluje inny worker —
+              // wtedy wystarczy samo przywrócenie karty.
+            }
+          }
+          return;
+        }
+      }
+      await self.clients.openWindow(cel);
+    })()
   );
 });

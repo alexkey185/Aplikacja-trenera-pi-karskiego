@@ -5,7 +5,8 @@ import { BottomNav } from '@/components/BottomNav';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
-import { isParentOnly } from '@/lib/druzyny';
+import { getActiveDruzynaIdFast, isParentOnly } from '@/lib/druzyny';
+import { getZgloszeniaDoDecyzjiCount } from '@/lib/powiadomienia-liczniki';
 
 export default async function AppLayout({
   children,
@@ -15,12 +16,19 @@ export default async function AppLayout({
   // Rodzic nie ma dostępu do danych drużyny (RLS nie wpuści go do kadry,
   // statystyk ani kalendarza). Cały panel trenera przekierowujemy do /rodzic,
   // żeby nie pokazywać mu pustych/„zepsutych” ekranów.
-  if (await isParentOnly()) redirect('/rodzic');
+  const tylkoRodzic = await isParentOnly();
+  if (tylkoRodzic) redirect('/rodzic');
+
+  // Plakietka „do decyzji” na Pulpicie — trener widzi zgłoszenia, nawet gdy
+  // jest na innej zakładce.
+  const oczekujace = await getActiveDruzynaIdFast().then((id) =>
+    getZgloszeniaDoDecyzjiCount(id),
+  );
 
   return (
     <div className="min-h-screen w-full bg-surface-0 flex flex-col">
       <AppBackground />
-      <BottomNav />
+      <BottomNav pulpitBadge={oczekujace} />
 
       {/* 
         md:pl-64 - tylko na desktopie robi miejsce na menu boczne.

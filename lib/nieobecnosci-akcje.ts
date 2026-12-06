@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { getAuthUserId } from '@/lib/auth';
 import { enforceRateLimit } from '@/lib/rate-limit';
+import { powiadomOpiekunowODecyzji } from '@/lib/powiadomienia-wysylka';
 
 /**
  * Rozpatrywanie zgłoszeń nieobecności przez kadrę (F3).
@@ -12,9 +13,15 @@ import { enforceRateLimit } from '@/lib/rate-limit';
  * RLS `absence_reports_update_coach` dopuszcza UPDATE dla trenera drużyny
  * zawodnika; tutaj dodatkowo pilnujemy aktywnej drużyny i zapisujemy
  * `rozpatrzyl_id` / `rozpatrzono_at`, czego RLS nie wypełnia samo.
+ *
+ * Po decyzji rodzic dostaje powiadomienie (push + e-mail) — best effort,
+ * nigdy nie blokuje zapisu.
  */
 
 export type DecyzjaNieobecnosci = 'zaakceptowane' | 'odrzucone';
+
+/** `cofnij` przywraca zgłoszenie do stanu „oczekuje na decyzję”. */
+export type DecyzjaFormularza = DecyzjaNieobecnosci | 'cofnij';
 
 export type DecyzjaState = { error?: string; ok?: string } | null;
 
@@ -29,8 +36,8 @@ export async function rozpatrzNieobecnosc(
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: 'Nieprawidłowe zgłoszenie.' };
 
   const decyzja = formData.get('decyzja');
-  if (decyzja !== 'zaakceptowane' && decyzja !== 'odrzucone') {
-    return { error: 'Wybierz decyzję: akceptacja albo odrzucenie.' };
+  if (decyzja !== 'zaakceptowane' && decyzja !== 'odrzucone' && decyzja !== 'cofnij') {
+    return { error: 'Wybierz decyzję: akceptacja, odrzucenie albo cofnięcie.' };
   }
 
   const druzynaId = await getActiveDruzynaId();
@@ -40,7 +47,10 @@ export async function rozpatrzNieobecnosc(
 
   const { data: zgloszenie, error: selectError } = await supabase
     .from('zgloszenia_nieobecnosci')
-    .select('id, zawodnik_id, trening_id, status, zawodnicy!inner(druzyna_id)')
+    .select(
+      'id, zawodnik_id, trening_id, status, data_od, data_do, powod, ' +
+        'zawodnicy!inner(druzyna_id, imie, nazwisko)',
+    )
     .eq('id', id)
     .maybeSingle();
 
@@ -53,13 +63,19 @@ export async function rozpatrzNieobecnosc(
     zawodnik_id: number;
     trening_id: number | null;
     status: string;
-    zawodnicy: { druzyna_id: string } | null;
+    data_od: string;
+    data_do: string;
+    powod: string;
+    zawodnicy: { druzyna_id: string; imie: string; nazwisko: string } | null;
   };
   if (powiazanie.zawodnicy?.druzyna_id !== druzynaId) {
     return { error: 'Zgłoszenie dotyczy innej drużyny.' };
   }
   if (powiazanie.status === decyzja) {
     return { ok: 'Status był już ustawiony — nic nie zmieniono.' };
+  }
+  if (decyzja === 'cofnij' && powiazanie.status === 'zgloszone') {
+    return { ok: 'Zgłoszenie i tak czeka na decyzję — nic nie zmieniono.' };
   }
 
   try {
@@ -68,13 +84,19 @@ export async function rozpatrzNieobecnosc(
     return { error: err instanceof Error ? err.message : 'Za dużo operacji. Spróbuj później.' };
   }
 
+  const cofniecie = decyzja === 'cofnij';
+
   const { error: updateError } = await supabase
     .from('zgloszenia_nieobecnosci')
-    .update({
-      status: decyzja,
-      rozpatrzyl_id: userId,
-      rozpatrzono_at: new Date().toISOString(),
-    })
+    .update(
+      cofniecie
+        ? { status: 'zgloszone', rozpatrzyl_id: null, rozpatrzono_at: null }
+        : {
+            status: decyzja,
+            rozpatrzyl_id: userId,
+            rozpatrzono_at: new Date().toISOString(),
+          },
+    )
     .eq('id', id);
 
   if (updateError) {
@@ -84,7 +106,9 @@ export async function rozpatrzNieobecnosc(
 
   // Akceptacja = obecność usprawiedliwiona. Nie nadpisujemy 'obecny'/'spozniony',
   // bo to znaczy, że zawodnik jednak był na zajęciach.
-  if (decyzja === 'zaakceptowane' && powiazanie.trening_id) {
+  // Cofnięcie decyzji przywraca 'nieobecny', ale tylko wtedy, gdy wpis nadal
+  // jest 'usprawiedliwiony' — stanu ustawionego później przez trenera nie ruszamy.
+  if (powiazanie.trening_id) {
     try {
       const { data: wpis } = await supabase
         .from('obecnosc')
@@ -93,10 +117,17 @@ export async function rozpatrzNieobecnosc(
         .eq('zawodnik_id', powiazanie.zawodnik_id)
         .maybeSingle();
 
-      if (!wpis || wpis.status === 'nieobecny') {
+      const nowyStatus =
+        decyzja === 'zaakceptowane' && (!wpis || wpis.status === 'nieobecny')
+          ? 'usprawiedliwiony'
+          : cofniecie && wpis?.status === 'usprawiedliwiony'
+            ? 'nieobecny'
+            : null;
+
+      if (nowyStatus) {
         const { error: rpcError } = await supabase.rpc('zapisz_obecnosc', {
           trening_id_param: powiazanie.trening_id,
-          statusy_param: [{ zawodnik_id: powiazanie.zawodnik_id, status: 'usprawiedliwiony' }],
+          statusy_param: [{ zawodnik_id: powiazanie.zawodnik_id, status: nowyStatus }],
         });
         if (rpcError) {
           console.error('[rozpatrzNieobecnosc] zapisz_obecnosc error:', rpcError);
@@ -108,11 +139,35 @@ export async function rozpatrzNieobecnosc(
     }
   }
 
+  // Powiadomienie do opiekunów tylko przy realnej decyzji — cofnięcie to
+  // wewnętrzna korekta trenera, nie informacja dla rodzica.
+  if (!cofniecie) {
+    const statusDecyzji: DecyzjaNieobecnosci =
+      decyzja === 'zaakceptowane' ? 'zaakceptowane' : 'odrzucone';
+    const zawodnik = powiazanie.zawodnicy
+      ? `${powiazanie.zawodnicy.imie} ${powiazanie.zawodnicy.nazwisko}`
+      : `Zawodnik #${powiazanie.zawodnik_id}`;
+
+    await powiadomOpiekunowODecyzji({
+      zawodnikId: powiazanie.zawodnik_id,
+      zawodnik,
+      status: statusDecyzji,
+      dataOd: powiazanie.data_od,
+      dataDo: powiazanie.data_do,
+      powod: powiazanie.powod,
+    });
+  }
+
   if (powiazanie.trening_id) {
     revalidatePath(`/kalendarz/${powiazanie.trening_id}/obecnosc`);
   }
   revalidatePath('/dashboard');
   revalidatePath('/kalendarz');
+  revalidatePath('/rodzic');
+
+  if (cofniecie) {
+    return { ok: 'Decyzja cofnięta — zgłoszenie znów czeka na rozpatrzenie.' };
+  }
 
   return {
     ok:

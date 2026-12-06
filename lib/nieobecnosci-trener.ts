@@ -134,3 +134,30 @@ export async function getZgloszeniaDoDecyzji(
 
   return ((data ?? []) as unknown as Wiersz[]).map(doWidoku);
 }
+
+/**
+ * Ostatnio rozpatrzone zgłoszenia w drużynie — sekcja „Ostatnio rozpatrzone”
+ * na pulpicie. Bez niej decyzja znika z ekranu razem z kartą, a trener nie ma
+ * jak jej cofnąć (zgłoszenia wielodniowe nie mają strony wydarzenia, na której
+ * dałoby się je odnaleźć).
+ */
+export async function getOstatnieDecyzje(
+  druzynaId: string,
+  limit = 5,
+): Promise<ZgloszenieWidokTrenera[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from('zgloszenia_nieobecnosci')
+    .select(`${KOLUMNY_Z_WYDARZENIEM}, rozpatrzono_at`)
+    .in('status', ['zaakceptowane', 'odrzucone'])
+    .eq('zawodnicy.druzyna_id', druzynaId)
+    .order('rozpatrzono_at', { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    throw new Error(`Nie udało się pobrać rozpatrzonych zgłoszeń: ${error.message}`);
+  }
+
+  return ((data ?? []) as unknown as Wiersz[]).map(doWidoku);
+}
