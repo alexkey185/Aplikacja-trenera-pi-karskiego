@@ -135,11 +135,17 @@ export const getRodzicPanel = cache(
       };
     });
 
+    // „Najbliższe zajęcia” to zajęcia, które jeszcze się nie zaczęły.
+    // Wcześniej filtr brał `.gte('data', dziś)`, więc po 18:00 nadal pojawiały
+    // się dzisiejsze treningi z 18:00 — i zajmowały miejsca w limicie 5,
+    // wypychając z listy to, co rzeczywiście jest przed nami.
+    const terazGodzina = new Date().toTimeString().slice(0, 5);
+
     const { data: treningi, error: treningiError } = await supabase
       .from('treningi')
       .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
       .in('druzyna_id', druzynaIds)
-      .gte('data', getDzisISO())
+      .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
       .order('data', { ascending: true })
       .order('godzina', { ascending: true })
       .limit(5);
@@ -231,6 +237,9 @@ export const getDzieckoSzczegoly = cache(
 
     const supabase = await createClient();
 
+    // Granica „już się zaczęło” dla dzisiejszych zajęć (HH:MM).
+    const terazGodzina = new Date().toTimeString().slice(0, 5);
+
     const [
       { data: wpisy, error: wpisyError },
       { data: zgloszenia, error: zgloszeniaError },
@@ -254,7 +263,10 @@ export const getDzieckoSzczegoly = cache(
         .from('treningi')
         .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
         .eq('druzyna_id', dziecko.druzynaId)
-        .gte('data', getDzisISO())
+        // Tylko zajęcia, które jeszcze się nie zaczęły — inaczej po 18:00
+        // lista „Najbliższe zajęcia” pokazuje dzisiejszy trening z 18:00
+        // i zjada miejsca w limicie 5 (patrz ten sam filtr w getRodzicPanel).
+        .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
         .order('data', { ascending: true })
         .order('godzina', { ascending: true })
         .limit(5),
