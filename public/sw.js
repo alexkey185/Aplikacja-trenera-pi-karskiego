@@ -1,9 +1,12 @@
-const CACHE_NAME = 'talent-static-v5';
+const CACHE_NAME = 'talent-static-v6';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/talent-bg.webp',
+  // UWAGA: nie pre-cache'ujemy /talent-bg.webp — ten obraz jest używany tylko
+  // w @media (min-width: 768px), więc na telefonie nie jest nigdy wyświetlany.
+  // Przeglądarka pobierze go sama (i tak trafi do cache) dopiero na desktopie.
+  //
   // Statyczny shell startowy PWA (manifest: start_url). Trzymamy go w cache,
   // żeby ikona otwierała aplikację natychmiast, także przy słabym zasięgu.
   '/start'

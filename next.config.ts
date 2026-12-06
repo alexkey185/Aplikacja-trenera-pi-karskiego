@@ -37,8 +37,36 @@ const nextConfig: NextConfig = {
       '@radix-ui/react-slot',
     ],
   },
+  // Landing pod "/" bez iframe: dokument HTML z public/ jest serwowany
+  // bezpośrednio (jedno żądanie zamiast dwóch, własne meta i og:image).
+  // beforeFiles wygrywa zarówno z plikami z public, jak i z trasami stron,
+  // więc app/page.tsx nie jest już potrzebny.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/',
+          destination: '/talent-landing-v10-intro.html',
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
+      // Landing (rewrite z "/") to statyczny plik z public/ — domyślnie Next
+      // serwuje go z "max-age=0", czyli każda wizyta to dodatkowa rewalidacja.
+      // Pozwalamy przeglądarce użyć kopii przez 5 minut, a CDN trzymać ją godzinę.
+      {
+        source: '/',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+          },
+        ],
+      },
       // Service worker — bez cache, scope na całą appkę
       {
         source: '/sw.js',
