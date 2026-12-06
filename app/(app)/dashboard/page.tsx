@@ -16,6 +16,8 @@ import { TopBar } from '@/components/TopBar';
 import { Zap } from 'lucide-react';
 import { getDevice } from '@/lib/device';
 import { NewEventFAB } from '@/components/NewEventFAB';
+import { ZgloszeniaNieobecnosci } from '@/components/ZgloszeniaNieobecnosci';
+import { getZgloszeniaDoDecyzji } from '@/lib/nieobecnosci-trener';
 import type {
   AttendanceToCheck,
   MonthlyAttendanceEvent,
@@ -106,7 +108,7 @@ export default async function Dashboard({
     addDays(new Date(dzisStr + 'T00:00:00'), -30),
   );
 
-  const [tydzienRes, nadchodzaceRes, miesiacRes] = await Promise.all([
+  const [tydzienRes, nadchodzaceRes, miesiacRes, zgloszeniaNieobecnosci] = await Promise.all([
     supabase.rpc('get_treningi_z_frekwencja', {
       p_druzyna_ids: teamIds,
       p_od: odTygodnia,
@@ -127,6 +129,11 @@ export default async function Dashboard({
       p_od: startOknaPrzypomnien,
       p_do: koniecMiesiaca,
     }).select('id,data,godzina,typ,przeciwnik,druzyna_nazwa,obecni,nieobecni'),
+    // Nieobecności to dodatek — brak tabeli/polityk nie może wywalić pulpitu.
+    getZgloszeniaDoDecyzji(druzynaId).catch((err) => {
+      console.error('[Dashboard] nie udało się pobrać zgłoszeń nieobecności:', err);
+      return [];
+    }),
   ]);
 
   const tydzien = (tydzienRes.data ?? []) as TreningRow[];
@@ -187,6 +194,8 @@ export default async function Dashboard({
           actions={<TopBar druzyny={druzyny} activeId={druzynaId} />}
         />
       </header>
+
+      <ZgloszeniaNieobecnosci zgloszenia={zgloszeniaNieobecnosci} pokazWydarzenie />
 
       {device === 'mobile' ? (
         <DashboardMobile

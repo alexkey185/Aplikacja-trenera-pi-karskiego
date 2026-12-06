@@ -43,7 +43,7 @@ export function jestStatusemNieobecnosci(value: unknown): value is StatusNieobec
 }
 
 /**
- * Wiersz zgłoszenia w widoku kadry (`/kalendarz/[id]/obecnosc`).
+ * Wiersz zgłoszenia w widoku kadry (`/kalendarz/[id]/obecnosc`, pulpit).
  * Typ trzymamy w module współdzielonym z klientem, żeby komponent
  * `'use client'` nie importował pliku z `server-only`.
  */
@@ -57,4 +57,11 @@ export type ZgloszenieWidokTrenera = {
   dataOd: string;
   dataDo: string;
   zgloszonoAt: string;
+  /** Wydarzenie, do którego przypięte jest zgłoszenie (null dla wielodniowych). */
+  wydarzenie?: {
+    id: number;
+    data: string;
+    godzina: string;
+    typ: string;
+  } | null;
 };

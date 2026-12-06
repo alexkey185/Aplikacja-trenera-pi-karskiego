@@ -4,8 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
 import { ObecnoscForm } from './ObecnoscForm';
-import { ZgloszeniaNieobecnosci } from './ZgloszeniaNieobecnosci';
-import { getZgloszeniaNieobecnosci } from './nieobecnosci';
+import { ZgloszeniaNieobecnosci } from '@/components/ZgloszeniaNieobecnosci';
+import { getZgloszeniaDlaTreningu } from '@/lib/nieobecnosci-trener';
 import { ArrowLeft, Users, Calendar as CalendarIcon, Clock, MapPin, Pencil, Trophy, Activity } from 'lucide-react';
 
 export default async function Obecnosc({ params }: { params: Promise<{ id: string }> }) {
@@ -31,7 +31,7 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
     supabase.from('obecnosc').select('zawodnik_id, status').eq('trening_id', idNum),
     // Nieobecności są dodatkiem — jeśli tabela/polityki jeszcze nie istnieją
     // (np. migracja nieuruchomiona), strona obecności ma dalej działać.
-    getZgloszeniaNieobecnosci(idNum, druzynaId, trening.data).catch((err) => {
+    getZgloszeniaDlaTreningu(idNum, druzynaId, trening.data).catch((err) => {
       console.error('[Obecnosc] nie udało się pobrać zgłoszeń nieobecności:', err);
       return [];
     }),

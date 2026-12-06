@@ -1,8 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState } from 'react';
-import { CalendarX2, Check, Loader2, X } from 'lucide-react';
-import { rozpatrzNieobecnosc, type DecyzjaState } from './actions';
+import { CalendarX2, Check, ExternalLink, Loader2, X } from 'lucide-react';
+import { rozpatrzNieobecnosc, type DecyzjaState } from '@/lib/nieobecnosci-akcje';
 import {
   POWOD_LABEL,
   STATUS_NIEOBECNOSCI_KLASA,
@@ -57,11 +58,19 @@ function zakresDat(z: ZgloszenieWidokTrenera): string {
 }
 
 /**
- * Sekcja „Zgłoszenia nieobecności” na stronie obecności.
- * Kadra akceptuje albo odrzuca zgłoszenie rodzica — sam wpis obecności
- * ustawia się osobno w liście zawodników.
+ * Sekcja „Zgłoszenia nieobecności” — wspólna dla strony obecności
+ * (`/kalendarz/[id]/obecnosc`) i pulpitu trenera.
+ *
+ * `pokazWydarzenie` dodaje link do zajęć, z których zgłoszenie pochodzi
+ * (pulpit); na stronie obecności byłby zbędny.
  */
-export function ZgloszeniaNieobecnosci({ zgloszenia }: { zgloszenia: ZgloszenieWidokTrenera[] }) {
+export function ZgloszeniaNieobecnosci({
+  zgloszenia,
+  pokazWydarzenie = false,
+}: {
+  zgloszenia: ZgloszenieWidokTrenera[];
+  pokazWydarzenie?: boolean;
+}) {
   if (zgloszenia.length === 0) return null;
 
   const oczekujace = zgloszenia.filter((z) => z.status === 'zgloszone').length;
@@ -86,10 +95,7 @@ export function ZgloszeniaNieobecnosci({ zgloszenia }: { zgloszenia: ZgloszenieW
           const klasa =
             STATUS_NIEOBECNOSCI_KLASA[z.status] ?? STATUS_NIEOBECNOSCI_KLASA.zgloszone;
           return (
-            <li
-              key={z.id}
-              className="rounded-xl border border-line bg-overlay-1 px-3 py-2.5"
-            >
+            <li key={z.id} className="rounded-xl border border-line bg-overlay-1 px-3 py-2.5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold text-fg">{z.zawodnik}</div>
@@ -101,6 +107,16 @@ export function ZgloszeniaNieobecnosci({ zgloszenia }: { zgloszenia: ZgloszenieW
                     <p className="mt-1 break-words text-[11px] italic text-fg-soft">
                       „{z.komentarz}”
                     </p>
+                  )}
+                  {pokazWydarzenie && z.wydarzenie && (
+                    <Link
+                      href={`/kalendarz/${z.wydarzenie.id}/obecnosc`}
+                      className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-info-strong hover:underline"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      {z.wydarzenie.typ === 'mecz' ? 'Mecz' : 'Trening'} ·{' '}
+                      {formatDataKrotka(z.wydarzenie.data)}, {z.wydarzenie.godzina.slice(0, 5)}
+                    </Link>
                   )}
                 </div>
                 <span
@@ -117,7 +133,7 @@ export function ZgloszeniaNieobecnosci({ zgloszenia }: { zgloszenia: ZgloszenieW
 
       <p className="mt-3 text-[11px] text-fg-faint">
         Akceptacja nie zmienia wpisu obecności — zaznacz zawodnika jako „nieobecny” w liście
-        poniżej.
+        obecności.
       </p>
     </section>
   );
