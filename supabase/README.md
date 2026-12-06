@@ -12,6 +12,13 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261026191549_storage_policies.sql` | Polityki Storage dla bucketu `club-logos` (idempotentne, `DROP POLICY IF EXISTS` przed `CREATE`). |
 | `20261204152000_team_roles_invites_demo.sql` | Role w drużynie, zaproszenia, dane demo. |
 | `20261204205400_team_manager_invites.sql` | Doprecyzowanie uprawnień managerów. |
+| `20261206120000_parent_module.sql` | Moduł rodzica (F0): `zawodnik_opiekunowie`, `zgloszenia_nieobecnosci`, rola `rodzic` w zaproszeniach, funkcje `is_parent_of` / `parent_has_team` / `is_player_team_coach` i wąskie polityki `*_parent` (rodzic widzi tylko swoje dzieci). |
+| `20261206130000_druzyna_czlonkowie_unique_fix.sql` | Naprawa brakujących `UNIQUE`/`CHECK` na `druzyna_czlonkowie` i `zawodnik_opiekunowie`. Bez nich `accept_team_invite` pada na `ON CONFLICT ON CONSTRAINT … does not exist` (42704) i „Połącz z kontem dziecka" nie działa. Idempotentna. |
+
+Migracje `20261206120000` i `20261206130000` są już zaaplikowane na obecnej bazie —
+fakt istnienia constraintów sprawdzisz zapytaniem z komentarza na końcu pliku
+`…_unique_fix.sql` (w SQL Editorze). Aplikacja **nie** obchodzi już brakującego
+constraintu w kodzie: dostajesz wtedy komunikat o niespójnej bazie.
 
 Baseline powstał z `pg_dump --schema public` i został znormalizowany:
 usunięto meta-komendy psql `\restrict` / `\unrestrict`, które dokłada pg_dump
