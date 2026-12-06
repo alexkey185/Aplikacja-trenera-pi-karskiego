@@ -16,9 +16,12 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261206140000_accept_invite_bez_nazw_constraintow.sql` | `accept_team_invite` z `ON CONFLICT (kolumny)` zamiast `ON CONFLICT ON CONSTRAINT nazwa`. Naprawia `42704` („Połącz z kontem dziecka” nie działało), gdy unikalność istnieje pod nazwą domyślną `druzyna_czlonkowie_druzyna_id_user_id_key`. |
 
 Migracja `20261206120000` jest zaaplikowana. Migrację `20261206140000` trzeba
-wkleić w SQL Editor **raz** — dopóki tego nie zrobisz, przyjmowanie zaproszeń
-zwraca komunikat o niespójnej bazie (aplikacja nie obchodzi już tego błędu
-w kodzie). Skrypt jest idempotentny (`CREATE OR REPLACE FUNCTION`).
+wkleić w SQL Editor **raz** (cały plik, Ctrl+A → wklej → Run). Robi dwie rzeczy:
+wyrównuje nazwę constraintu unikalności (`RENAME`, bez duplikowania indeksu) i
+podmienia `accept_team_invite` na wersję z `ON CONFLICT (kolumny)`. Dopóki tego
+nie zrobisz, przyjmowanie zaproszeń zwraca komunikat o niespójnej bazie
+(aplikacja świadomie nie obchodzi już tego błędu w kodzie). Skrypt jest
+idempotentny.
 
 Baseline powstał z `pg_dump --schema public` i został znormalizowany:
 usunięto meta-komendy psql `\restrict` / `\unrestrict`, które dokłada pg_dump

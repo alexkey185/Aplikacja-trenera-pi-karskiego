@@ -1,5 +1,54 @@
+-- ═══════════════════════════════════════════════════════════════
+-- NAPRAWA „POŁĄCZ Z KONTEM DZIECKA” — wklej CAŁY plik w Supabase →
+-- SQL Editor i uruchom raz (Ctrl+A, wklej, Run). Idempotentny.
+-- ═══════════════════════════════════════════════════════════════
+
 -- ─────────────────────────────────────────────────────────────
--- accept_team_invite bez zależności od nazw constraintów
+-- CZĘŚĆ 1/2 — wyrównanie nazwy ograniczenia unikalności
+--
+-- Na produkcji unikalność na (druzyna_id, user_id) powstała pod
+-- nazwą domyślną. Repo (i funkcja) oczekują
+-- `druzyna_czlonkowie_team_user_key`. Zmieniamy TYLKO nazwę —
+-- bez duplikowania indeksu i bez ruszania danych.
+-- Blok jest idempotentny: gdy nazwa już jest właściwa, nic nie robi.
+-- ─────────────────────────────────────────────────────────────
+
+DO $$
+DECLARE
+  v_expected constant text := 'druzyna_czlonkowie_team_user_key';
+  v_default constant text := 'druzyna_czlonkowie_druzyna_id_user_id_key';
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conrelid = 'public.druzyna_czlonkowie'::regclass
+      AND conname = v_expected
+  ) THEN
+    IF EXISTS (
+      SELECT 1
+      FROM pg_constraint
+      WHERE conrelid = 'public.druzyna_czlonkowie'::regclass
+        AND conname = v_default
+    ) THEN
+      EXECUTE format(
+        'ALTER TABLE public.druzyna_czlonkowie RENAME CONSTRAINT %I TO %I',
+        v_default,
+        v_expected
+      );
+      RAISE NOTICE 'Zmieniono nazwę constraintu % -> %', v_default, v_expected;
+    ELSE
+      ALTER TABLE public.druzyna_czlonkowie
+        ADD CONSTRAINT druzyna_czlonkowie_team_user_key UNIQUE (druzyna_id, user_id);
+      RAISE NOTICE 'Dodano brakujący constraint %', v_expected;
+    END IF;
+  ELSE
+    RAISE NOTICE 'Constraint % już istnieje — bez zmian', v_expected;
+  END IF;
+END;
+$$;
+
+-- ─────────────────────────────────────────────────────────────
+-- CZĘŚĆ 2/2 — funkcja bez zależności od nazw constraintów
 --
 -- Poprzednia wersja funkcji robiła:
 --   ON CONFLICT ON CONSTRAINT druzyna_czlonkowie_team_user_key
@@ -12,11 +61,11 @@
 --
 -- Wersja poniżej używa celu kolumnowego `ON CONFLICT (kolumny)`,
 -- który Postgres dopasowuje do dowolnego unikalnego indeksu na tych
--- kolumnach — niezależnie od jego nazwy. Nic nie trzeba zmieniać
--- w schemacie: unikalność na obu parach kolumn już istnieje.
+-- kolumnach — niezależnie od jego nazwy. Kolejny rozjazd nazw nie
+-- wywali więc już przyjmowania zaproszeń.
 --
--- Uruchom w Supabase → SQL Editor (jeden raz). Skrypt jest idempotentny:
--- CREATE OR REPLACE FUNCTION można puścić ponownie.
+-- CREATE OR REPLACE FUNCTION zachowuje istniejące uprawnienia,
+-- a GRANT-y na końcu są powtórzone dla pewności (idempotentne).
 -- ─────────────────────────────────────────────────────────────
 
 CREATE OR REPLACE FUNCTION public.accept_team_invite(p_token_hash text)
