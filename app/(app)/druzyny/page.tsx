@@ -95,6 +95,7 @@ export default async function DruzynyPage() {
                   {isActive && <div className="absolute left-0 top-3 bottom-3 w-1 rounded-r bg-green-500" />}
 
                   <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${gradient} flex items-center justify-center flex-shrink-0 font-black text-lg text-fg shadow-lg overflow-hidden`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- logo leży w Supabase Storage pod dowolnym hostem, next/image wymagałby remotePatterns z wildcardem */}
                     {d.logo_url ? <img src={d.logo_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain p-1" /> : inicjal}
                   </div>
 

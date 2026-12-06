@@ -59,6 +59,7 @@ export function ClubLogoUpload({ druzynaId, currentLogo }: { druzynaId: string; 
   return (
     <div className="flex items-center gap-4">
       <div className="relative w-20 h-20 rounded-2xl bg-surface-2 border-2 border-dashed border-line-strong flex items-center justify-center overflow-hidden shrink-0">
+        {/* eslint-disable-next-line @next/next/no-img-element -- podgląd to blob: URL z canvasu, next/image nie obsługuje blobów */}
         {preview ? <img src={preview} alt="Logo klubu" className="w-full h-full object-contain p-1" /> : <ImageIcon className="w-8 h-8 text-fg-faint" />}
         {isPending && <div className="absolute inset-0 bg-surface-1/80 flex items-center justify-center"><Loader2 className="w-5 h-5 text-ok animate-spin" /></div>}
       </div>
