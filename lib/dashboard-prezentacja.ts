@@ -1,0 +1,145 @@
+/**
+ * Czysta logika pulpitu trenera — wspólna dla widoku mobilnego (serwerowego)
+ * i desktopowego (klienckiego).
+ *
+ * Wcześniej te same funkcje (`getKolorBorder`, `formatLiczbeWydarzen`) żyły
+ * w dwóch plikach po ~500 linii, w których logika, transformacje danych
+ * i markup były wymieszane. Efekt: nie dało się ich przetestować, a każda
+ * poprawka (np. odmiana „wydarzeń”) wymagała dwóch identycznych zmian.
+ * Tu nie ma JSX-a i Reacta — tylko dane wejściowe → dane wyjściowe.
+ */
+import type { TreningZObecnoscia } from './dashboard-types';
+
+/** Kolor kropki / tła dla koloru drużyny z bazy (`text`, nullable). */
+export function getKolorDruzyny(kolor: string | null | undefined): string {
+  switch (kolor) {
+    case 'green':
+      return 'bg-green-500';
+    case 'blue':
+      return 'bg-blue-500';
+    case 'purple':
+      return 'bg-purple-500';
+    case 'orange':
+      return 'bg-orange-500';
+    case 'red':
+      return 'bg-red-500';
+    case 'yellow':
+      return 'bg-yellow-500';
+    case 'pink':
+      return 'bg-pink-500';
+    case 'slate':
+      return 'bg-slate-500';
+    default:
+      return 'bg-blue-500';
+  }
+}
+
+/** Lewa krawędź karty wydarzenia w kolorze drużyny. */
+export function getKolorBorder(kolor: string | null | undefined): string {
+  switch (kolor) {
+    case 'green':
+      return 'border-l-green-500';
+    case 'blue':
+      return 'border-l-blue-500';
+    case 'purple':
+      return 'border-l-purple-500';
+    case 'orange':
+      return 'border-l-orange-500';
+    case 'red':
+      return 'border-l-red-500';
+    case 'yellow':
+      return 'border-l-yellow-500';
+    case 'pink':
+      return 'border-l-pink-500';
+    case 'slate':
+      return 'border-l-slate-500';
+    default:
+      return 'border-l-blue-500';
+  }
+}
+
+/**
+ * Polska odmiana rzeczownika „wydarzenie” po liczbie.
+ * 1 → wydarzenie, 2–4 (poza 12–14) → wydarzenia, reszta → wydarzeń.
+ */
+export function formatLiczbeWydarzen(liczba: number): string {
+  const ostatnieDwie = liczba % 100;
+  if (liczba === 1) return 'wydarzenie';
+  if (liczba % 10 >= 2 && liczba % 10 <= 4 && (ostatnieDwie < 12 || ostatnieDwie > 14)) {
+    return 'wydarzenia';
+  }
+  return 'wydarzeń';
+}
+
+/** Krótka nazwa dnia tygodnia bez kropki („pon”, „wt”, …). */
+export function formatDzienTyg(data: Date): string {
+  return data.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
+}
+
+/** Sortuje wydarzenia po godzinie, nie zmieniając wejściowej tablicy. */
+export function sortujPoGodzinie(wydarzenia: readonly TreningZObecnoscia[]): TreningZObecnoscia[] {
+  return [...wydarzenia].sort((a, b) => a.godzina.localeCompare(b.godzina));
+}
+
+/**
+ * Najbliższe wydarzenie „od teraz”: dzisiejsze o godzinie >= teraz
+ * albo dowolne przyszłe. Zwraca `undefined`, gdy plan jest pusty.
+ */
+export function znajdzNajblizszeWydarzenie(
+  wydarzenia: readonly TreningZObecnoscia[],
+  dzisISO: string,
+  godzinaTeraz: string,
+): TreningZObecnoscia | undefined {
+  return wydarzenia
+    .filter(
+      (wydarzenie) =>
+        wydarzenie.data > dzisISO ||
+        (wydarzenie.data === dzisISO && wydarzenie.godzina.slice(0, 5) >= godzinaTeraz),
+    )
+    .sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina))[0];
+}
+
+/** Wydarzenia po podanym dniu (np. po niedzieli tygodnia), posortowane, max `limit`. */
+export function wybierzNadchodzace(
+  wydarzenia: readonly TreningZObecnoscia[],
+  poDniuISO: string,
+  limit = 3,
+): TreningZObecnoscia[] {
+  return wydarzenia
+    .filter((wydarzenie) => wydarzenie.data > poDniuISO)
+    .sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina))
+    .slice(0, limit);
+}
+
+/** Procent frekwencji miesiąca albo `null`, gdy nie ma jeszcze wpisów. */
+export function obliczProcentFrekwencji(frekwencja: {
+  obecni: number;
+  total: number;
+}): number | null {
+  if (frekwencja.total <= 0) return null;
+  return Math.round((frekwencja.obecni / frekwencja.total) * 100);
+}
+
+/** Kolor paska postępu frekwencji (progi 80% / 60%). */
+export function kolorPaskaFrekwencji(procent: number | null): string {
+  if (procent === null) return 'bg-transparent';
+  if (procent >= 80) return 'bg-gradient-to-r from-green-500 to-green-400';
+  if (procent >= 60) return 'bg-gradient-to-r from-yellow-500 to-yellow-400';
+  return 'bg-gradient-to-r from-red-500 to-red-400';
+}
+
+/**
+ * Trzy dni do siatki mobilnej: począwszy od dzisiaj, a gdy tydzień się kończy
+ * — dopełnione dniami z początku tygodnia (żeby siatka nie miała dziur).
+ */
+export function wybierzDniMobile(dniISO: readonly string[], dzisISO: string): string[] {
+  const startIdx = dniISO.findIndex((iso) => iso === dzisISO);
+  if (startIdx === -1) return dniISO.slice(0, 3);
+
+  const start = dniISO.slice(startIdx, startIdx + 3);
+  const brakuje = 3 - start.length;
+  if (brakuje > 0) {
+    return [...dniISO.slice(0, startIdx).slice(-brakuje), ...start];
+  }
+  return start;
+}

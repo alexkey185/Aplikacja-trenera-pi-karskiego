@@ -1,0 +1,109 @@
+'use client';
+
+import Link from 'next/link';
+import { BarChart3 as BarChart3Icon, Clock } from 'lucide-react';
+import {
+  getKolorBorder,
+  kolorPaskaFrekwencji,
+  obliczProcentFrekwencji,
+  wybierzNadchodzace,
+} from '@/lib/dashboard-prezentacja';
+import type { TreningZObecnoscia } from '@/lib/dashboard-types';
+
+/**
+ * Prawa kolumna pulpitu desktopowego: „Nadchodzące” i karta frekwencji.
+ */
+export function PanelBocznyDesktop({
+  eventMap,
+  dzisISO,
+  frekwencjaMiesiaca,
+}: {
+  eventMap: Record<string, TreningZObecnoscia[]>;
+  dzisISO: string;
+  frekwencjaMiesiaca: { obecni: number; total: number };
+}) {
+  const nadchodzace = wybierzNadchodzace(Object.values(eventMap).flat(), dzisISO);
+  const procent = obliczProcentFrekwencji(frekwencjaMiesiaca);
+
+  return (
+    <div className="grid animate-fadeIn grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="hidden rounded-3xl border border-surface-2 bg-surface-1/90 p-5 shadow-xl shadow-black/40 md:block">
+        <div className="mb-4 flex items-center gap-2">
+          <Clock className="h-3.5 w-3.5 text-info" />
+          <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">Nadchodzące</h2>
+        </div>
+        {nadchodzace.length === 0 ? (
+          <div className="py-6 text-center text-sm text-fg-faint">Brak</div>
+        ) : (
+          <div className="space-y-2">
+            {nadchodzace.map((trening) => (
+              <Link
+                key={trening.id}
+                href={`/kalendarz/${trening.id}/obecnosc`}
+                className={`flex items-center gap-3 rounded-xl border-l-4 bg-overlay-1 p-3 transition-all hover:bg-overlay-2 ${getKolorBorder(
+                  trening.druzyna_kolor,
+                )}`}
+              >
+                <div className="w-10 flex-shrink-0 text-center">
+                  <div className="text-[10px] font-bold uppercase text-fg-faint">
+                    {new Date(trening.data + 'T00:00:00').toLocaleDateString('pl-PL', {
+                      month: 'short',
+                    })}
+                  </div>
+                  <div className="text-lg font-black text-fg">
+                    {new Date(trening.data + 'T00:00:00').getDate()}
+                  </div>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="mb-0.5 truncate text-[10px] uppercase text-fg-muted">
+                    {trening.druzyna_nazwa}
+                  </div>
+                  <div className="truncate text-xs font-semibold capitalize text-fg">
+                    {trening.godzina} · {trening.typ}
+                    {trening.przeciwnik && ` vs ${trening.przeciwnik}`}
+                  </div>
+                  {trening.miejsce && (
+                    <div className="mt-0.5 truncate text-[10px] text-fg-muted">{trening.miejsce}</div>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-3xl border border-surface-2 bg-surface-1/90 p-5 shadow-xl shadow-black/40">
+        <div className="mb-4 flex items-center gap-2">
+          <BarChart3Icon className="h-3.5 w-3.5 text-ok" />
+          <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
+            Frekwencja - {new Date().toLocaleDateString('pl-PL', { month: 'long' })}
+          </h2>
+        </div>
+        <div className="mb-2 flex items-baseline gap-2">
+          <span className="text-5xl font-black leading-none text-fg">{procent ?? '—'}</span>
+          {procent !== null && <span className="text-2xl font-bold text-fg-faint">%</span>}
+        </div>
+        <div className="mb-3 h-3 w-full overflow-hidden rounded-full bg-surface-0/60 shadow-inner">
+          <div
+            className={`h-full rounded-full transition-all ${kolorPaskaFrekwencji(procent)}`}
+            style={{ width: `${procent ?? 0}%` }}
+          />
+        </div>
+        <div className="mb-4 flex items-center justify-between text-xs text-fg-muted">
+          <span>
+            <span className="font-semibold text-ok">{frekwencjaMiesiaca.obecni}</span> obecnych
+          </span>
+          <span>
+            {frekwencjaMiesiaca.total > 0 ? `${frekwencjaMiesiaca.total} wpisów` : 'Brak wpisów'}
+          </span>
+        </div>
+        <Link
+          href="/statystyki"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-overlay-1 py-2 text-xs text-fg-soft transition-all hover:bg-overlay-2 hover:text-fg"
+        >
+          <BarChart3Icon className="h-3.5 w-3.5" /> Pełne statystyki
+        </Link>
+      </div>
+    </div>
+  );
+}
