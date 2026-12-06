@@ -115,4 +115,24 @@ describe('paleta motywów (app/globals.css)', () => {
       expect(kontrast(jasne, token, '--color-surface-1')).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it('pierścień fokusu ma kontrast >= 3 na obu powierzchniach (WCAG 2.4.11)', () => {
+    for (const paleta of [ciemne, jasne]) {
+      for (const powierzchnia of ['--color-surface-0', '--color-surface-1'] as const) {
+        expect(kontrast(paleta, '--color-focus', powierzchnia)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('globalne reguły dostępności są zdefiniowane', () => {
+    expect(css).toMatch(/:focus-visible\s*{[^}]*outline:\s*2px solid var\(--color-focus\)/);
+    expect(css).toMatch(/::selection\s*{[^}]*background-color:\s*var\(--color-focus\)/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
+  });
+
+  it('tło aplikacji w jasnym motywie używa tokenów, nie hexów', () => {
+    const tlo = blok('html.light .app-bg-desktop');
+    expect(tlo).not.toMatch(/#[0-9a-f]{3,8}/i);
+    expect(tlo).toMatch(/var\(--color-surface-3\)/);
+  });
 });

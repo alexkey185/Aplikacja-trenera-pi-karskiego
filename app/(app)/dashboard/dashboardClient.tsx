@@ -450,7 +450,7 @@ export function DashboardClient({
 
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
+          <div className="absolute inset-0 bg-surface-0/70 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
           
           {/* ZMIANA: max-w-xl zamiast max-w-lg (szersze okno) */}
           <div className="relative bg-surface-1 border border-surface-3 rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden animate-fadeIn">

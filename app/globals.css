@@ -46,6 +46,13 @@
   --color-info-soft: #bfdbfe;
   --color-fun: #c084fc;
   --color-fun-strong: #d8b4fe;
+
+  /* Wklęsłe kafelki ikon (jaśniejsze niż powierzchnia w ciemnej palecie,
+     delikatnie przygaszone w jasnej). */
+  --color-inset: rgba(0, 0, 0, 0.3);
+
+  /* Pierścień fokusu klawiatury — WCAG 2.4.11 wymaga min. 3:1. */
+  --color-focus: #4ade80;
 }
 
 /* ============================================================
@@ -87,6 +94,9 @@ html.light {
   --color-info-soft: #1e3a8a;
   --color-fun: #7e22ce;
   --color-fun-strong: #6b21a8;
+
+  --color-inset: rgba(15, 23, 42, 0.06);
+  --color-focus: #15803d;
 }
 
 /* ============================================================
@@ -135,6 +145,34 @@ html.light {
   animation: fadeIn 150ms ease-out both;
 }
 
+/* Kto wyłączył animacje w systemie, ten nie dostaje ich także tutaj. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   FOKUS I ZAZNACZANIE
+   ------------------------------------------------------------
+   Świadomie POZA @layer: w kodzie jest 26 utility outline-none,
+   a utility wygrywają z warstwą base. Tutaj reguła jest
+   unlayered, więc bije każdą utility i obwódka fokusu nigdy
+   nie "ginie" w komponencie.
+   ============================================================ */
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: var(--color-focus);
+  color: var(--color-surface-0);
+}
+
 /* ============================================================
    TŁO
    ============================================================ */
@@ -156,8 +194,8 @@ html.light {
 html.light .app-bg-desktop {
   background-image: radial-gradient(
     1200px 600px at 50% -10%,
-    #e2e8f0 0%,
-    #f1f5f9 55%,
-    #f8fafc 100%
+    var(--color-surface-3) 0%,
+    var(--color-surface-0) 55%,
+    var(--color-surface-1) 100%
   );
 }

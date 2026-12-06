@@ -45,7 +45,7 @@ const getKolorBadge = (kolor: string | null | undefined) => {
     case 'red': return 'bg-red-500/10 text-danger border-red-500/20';
     case 'yellow': return 'bg-yellow-500/10 text-warn border-yellow-500/20';
     case 'pink': return 'bg-pink-500/10 text-fun border-pink-500/20';
-    case 'slate': return 'bg-slate-500/10 text-fg-muted border-slate-500/20';
+    case 'slate': return 'bg-overlay-2 text-fg-muted border-line';
     default: return 'bg-blue-500/10 text-info border-blue-500/20';
   }
 };

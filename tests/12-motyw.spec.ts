@@ -69,4 +69,37 @@ test.describe('Motyw jasny / ciemny', () => {
     await expect(page.locator('html')).toHaveClass(/light/);
     await expect.poll(() => tloBody(page)).toBe(TLO_JASNE);
   });
+
+  test('fokus klawiatury jest widoczny w obu motywach', async ({ page }) => {
+    // Globalna reguła :focus-visible w app/globals.css rysuje obwódkę z tokenu
+    // --color-focus. Bez niej nawigacja Tabem była niewidoczna.
+    for (const [motyw, kolor] of [
+      ['light', 'rgb(21, 128, 61)'],
+      ['dark', 'rgb(74, 222, 128)'],
+    ] as const) {
+      await page.goto('/ustawienia');
+      await page.getByTestId(`theme-option-${motyw}`).click();
+      await expect(page.locator('html')).toHaveClass(new RegExp(motyw));
+
+      // Wiele komponentów ma transition-all, a ono obejmuje też outline-color —
+      // bez wyłączenia animacji zmierzylibyśmy kolor w połowie przejścia.
+      await page.addStyleTag({
+        content: '*, *::before, *::after { transition-duration: 0s !important; }',
+      });
+
+      // Tab z paska adresu trafia najpierw w elementy nawigacji — sprawdzamy
+      // pierwszy, który faktycznie dostał widoczny outline.
+      let outline = '';
+      for (let i = 0; i < 12 && outline === ''; i += 1) {
+        await page.keyboard.press('Tab');
+        outline = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el || el === document.body) return '';
+          const s = getComputedStyle(el);
+          return s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2 ? s.outlineColor : '';
+        });
+      }
+      expect(outline, `brak obwódki fokusu w motywie ${motyw}`).toBe(kolor);
+    }
+  });
 });

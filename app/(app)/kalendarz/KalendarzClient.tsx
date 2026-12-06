@@ -218,7 +218,7 @@ function StatCard({ label, value, color, icon: Icon }: { label: string, value: n
   };
   return (
     <div className={`bg-gradient-to-br ${colorMap[color]} border rounded-2xl p-4 flex items-center gap-4 shadow-sm`}>
-       <div className="w-10 h-10 rounded-xl bg-black/30 flex items-center justify-center shrink-0">
+       <div className="w-10 h-10 rounded-xl bg-inset flex items-center justify-center shrink-0">
          <Icon className="w-5 h-5" />
        </div>
        <div>

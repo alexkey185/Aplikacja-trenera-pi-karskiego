@@ -35,19 +35,41 @@ export async function waitForPage(page: Page) {
  * Dodaje unikalnego zawodnika przez UI i czeka na powrót do /kadra.
  * Dzięki unikalnym danym testy nie kolidują z UNIQUE (numer) przy kolejnych
  * uruchomieniach. Zwraca nazwisko, żeby test mógł znaleźć zawodnika na liście.
+ *
+ * Numer jest UNIQUE w bazie i mieści się w 1-99, a każde uruchomienie zostawia
+ * po sobie zawodnika — po kilkudziesięciu przebiegach losowy numer potrafi się
+ * zderzyć („Taki wpis już istnieje"). Dlatego przy kolizji próbujemy ponownie
+ * z innym numerem, zamiast wywalać cały test.
  */
 export async function dodajZawodnika(page: Page): Promise<string> {
   const timestamp = Date.now();
   const nazwisko = `Testowy${timestamp}`;
-  const numer = String((timestamp % 98) + 1); // 1-99, unikalny per run
 
-  await page.goto('/zawodnicy/nowy');
-  await page.fill('input[name="imie"]', TEST_ZAWODNIK.imie);
-  await page.fill('input[name="nazwisko"]', nazwisko);
-  await page.fill('input[name="rocznik"]', TEST_ZAWODNIK.rocznik);
-  await page.fill('input[name="numer"]', numer);
-  await page.click('button[type="submit"]');
-  await page.waitForURL('/kadra', { timeout: 15000 });
+  for (let proba = 0; proba < 5; proba += 1) {
+    const numer = String(Math.floor(Math.random() * 99) + 1);
 
-  return nazwisko;
+    await page.goto('/zawodnicy/nowy');
+    await page.fill('input[name="imie"]', TEST_ZAWODNIK.imie);
+    await page.fill('input[name="nazwisko"]', nazwisko);
+    await page.fill('input[name="rocznik"]', TEST_ZAWODNIK.rocznik);
+    await page.fill('input[name="numer"]', numer);
+    await page.click('button[type="submit"]');
+
+    try {
+      await page.waitForURL('/kadra', { timeout: 10000 });
+      return nazwisko;
+    } catch {
+      const kolizja = await page
+        .getByText('Taki wpis już istnieje')
+        .first()
+        .isVisible()
+        .catch(() => false);
+
+      if (!kolizja) {
+        throw new Error(`Nie udało się dodać zawodnika (numer ${numer})`);
+      }
+    }
+  }
+
+  throw new Error('Brak wolnego numeru w zakresie 1-99 po 5 próbach');
 }
