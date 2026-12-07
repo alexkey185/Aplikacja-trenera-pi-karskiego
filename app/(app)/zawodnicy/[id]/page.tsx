@@ -3,10 +3,11 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getActiveDruzynaId } from '@/lib/druzyny';
+import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
 import { DeleteButton } from './edytuj/DeleteButton';
 import { OpiekunowieManager } from './OpiekunowieManager';
 import {
-  ArrowLeft, CheckCircle2, XCircle, FileText, Pencil, Phone, Calendar, Trophy, Target, TrendingUp, Activity, ChevronDown, Clock, FileCheck2,
+  ArrowLeft, CheckCircle2, XCircle, FileText, Pencil, Phone, Calendar, Trophy, Target, TrendingUp, Activity, ChevronDown, UserRoundCheck,
 } from 'lucide-react';
 
 type TreningRow = { id: number; data: string; godzina: string; typ: string; przeciwnik: string | null; };
@@ -47,17 +48,16 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
   // w runtime to pojedynczy obiekt, więc rzutujemy na własny typ wiersza.
   const wpisyLista = (wpisy ?? []) as unknown as WpisStatus[];
 
-  const stats = { obecny: 0, nieobecny: 0, spozniony: 0, usprawiedliwiony: 0, total: 0 };
+  // Tylko dwa stany: trener odhacza obecność albo jej brak. Historyczne
+  // 'spozniony' / 'usprawiedliwiony' wchodzą do odpowiedniego z nich.
+  const stats = { obecny: 0, nieobecny: 0, total: 0 };
   wpisyLista.forEach((w) => {
     stats.total += 1;
-    if (w.status === 'obecny') stats.obecny += 1;
-    else if (w.status === 'spozniony') stats.spozniony += 1;
-    else if (w.status === 'usprawiedliwiony') stats.usprawiedliwiony += 1;
+    if (naStatusObecnosci(w.status) === 'obecny') stats.obecny += 1;
     else stats.nieobecny += 1;
   });
 
-  const obecniRazem = stats.obecny + stats.spozniony;
-  const procent = stats.total > 0 ? Math.round((obecniRazem / stats.total) * 100) : 0;
+  const procent = stats.total > 0 ? Math.round((stats.obecny / stats.total) * 100) : 0;
 
   // ── Opiekunowie (moduł rodzica) ────────────────────────────────
   const [
@@ -129,16 +129,16 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
     const g = grupyMap.get(isoMies)!;
     g.wpisy.push(w);
     g.total += 1;
-    if (w.status === 'obecny' || w.status === 'spozniony') g.obecni += 1;
+    if (naStatusObecnosci(w.status) === 'obecny') g.obecni += 1;
   });
 
   const grupy = Array.from(grupyMap.values());
 
   const statusInfo = (s: string) => {
-    if (s === 'obecny') return { icon: CheckCircle2, color: 'text-ok', label: 'Obecny', bg: 'from-green-400 to-green-600' };
-    if (s === 'spozniony') return { icon: Clock, color: 'text-warn', label: 'Spóźniony', bg: 'from-yellow-400 to-yellow-600' };
-    if (s === 'usprawiedliwiony') return { icon: FileCheck2, color: 'text-warn', label: 'Usprawiedliwiony', bg: 'from-orange-400 to-orange-600' };
-    return { icon: XCircle, color: 'text-danger', label: 'Nieobecny', bg: 'from-red-400 to-red-600' };
+    if (naStatusObecnosci(s) === 'obecny') {
+      return { icon: CheckCircle2, color: 'text-ok', label: ETYKIETA_OBECNOSCI.obecny, bg: 'from-green-400 to-green-600' };
+    }
+    return { icon: XCircle, color: 'text-danger', label: ETYKIETA_OBECNOSCI.nieobecny, bg: 'from-red-400 to-red-600' };
   };
 
   const kolorMiesiaca = (proc: number) => {
@@ -173,6 +173,13 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
               )}
               {zawodnik.rocznik && (
                 <span className="inline-flex items-center gap-1 bg-yellow-500/20 border border-yellow-400/40 rounded-full px-2.5 py-1 text-xs font-medium text-warn-soft"><Trophy className="w-3 h-3" /> {zawodnik.rocznik}</span>
+              )}
+              {/* Znacznik, że rodzic ma już podpięte konto — bez wchodzenia
+                  w sekcję Opiekunowie trener widzi, kto jest „obdzielony”. */}
+              {opiekunowie.length > 0 && (
+                <span className="inline-flex items-center gap-1 bg-blue-500/20 border border-blue-400/40 rounded-full px-2.5 py-1 text-xs font-medium text-info-strong" title="Rodzic ma podpięte konto">
+                  <UserRoundCheck className="w-3 h-3" /> Rodzic podpięty
+                </span>
               )}
             </div>
           </div>
@@ -213,15 +220,13 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-4xl font-bold text-fg drop-shadow">{procent}%</div>
-              <div className="text-sm text-fg-soft mt-1">{obecniRazem} z {stats.total} treningów</div>
+              <div className="text-sm text-fg-soft mt-1">{stats.obecny} z {stats.total} treningów</div>
               <div className="text-xs text-fg-muted mt-1">{procent >= 80 ? 'Świetna frekwencja' : procent >= 60 ? 'Dobra frekwencja' : 'Warto poprawić'}</div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2 mt-5">
-            <div className="flex items-center gap-3 bg-green-500/15 border border-green-400/30 rounded-xl px-3 py-2.5"><CheckCircle2 className="w-4 h-4 text-ok flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-fg-muted truncate">Obecny</div><div className="font-bold text-fg text-lg leading-tight">{stats.obecny}</div></div></div>
-            <div className="flex items-center gap-3 bg-yellow-500/15 border border-yellow-400/30 rounded-xl px-3 py-2.5"><Clock className="w-4 h-4 text-warn flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-fg-muted truncate">Spóźniony</div><div className="font-bold text-fg text-lg leading-tight">{stats.spozniony}</div></div></div>
-            <div className="flex items-center gap-3 bg-red-500/15 border border-red-400/30 rounded-xl px-3 py-2.5"><XCircle className="w-4 h-4 text-danger flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-fg-muted truncate">Nieobecny</div><div className="font-bold text-fg text-lg leading-tight">{stats.nieobecny}</div></div></div>
-            <div className="flex items-center gap-3 bg-orange-500/15 border border-orange-400/30 rounded-xl px-3 py-2.5"><FileCheck2 className="w-4 h-4 text-warn flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-fg-muted truncate">Usprawiedliwiony</div><div className="font-bold text-fg text-lg leading-tight">{stats.usprawiedliwiony}</div></div></div>
+            <div className="flex items-center gap-3 bg-green-500/15 border border-green-400/30 rounded-xl px-3 py-2.5"><CheckCircle2 className="w-4 h-4 text-ok flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-fg-muted truncate">{ETYKIETA_OBECNOSCI.obecny}</div><div className="font-bold text-fg text-lg leading-tight">{stats.obecny}</div></div></div>
+            <div className="flex items-center gap-3 bg-red-500/15 border border-red-400/30 rounded-xl px-3 py-2.5"><XCircle className="w-4 h-4 text-danger flex-shrink-0" strokeWidth={2.5} /><div className="flex-1 min-w-0"><div className="text-xs text-fg-muted truncate">{ETYKIETA_OBECNOSCI.nieobecny}</div><div className="font-bold text-fg text-lg leading-tight">{stats.nieobecny}</div></div></div>
           </div>
 
         </div>

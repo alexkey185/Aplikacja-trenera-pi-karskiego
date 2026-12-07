@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { toast } from 'sonner';
 import { zapiszJednaObecnosc } from './actions';
+import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
 import { TrendingUp } from 'lucide-react';
 import {
   ZawodnikRow,
@@ -10,12 +11,6 @@ import {
   type Zawodnik,
   type StatusValue,
 } from './ZawodnikRow';
-
-function mapStoredStatus(status: string | undefined): StatusValue | null {
-  if (status === 'obecny' || status === 'spozniony') return 'obecny';
-  if (status === 'nieobecny' || status === 'usprawiedliwiony') return 'nieobecny';
-  return null;
-}
 
 export function ObecnoscForm({
   treningId,
@@ -29,7 +24,7 @@ export function ObecnoscForm({
   const [statuses, setStatuses] = useState<Record<number, StatusValue>>(() => {
     const init: Record<number, StatusValue> = {};
     zawodnicy.forEach((z) => {
-      init[z.id] = mapStoredStatus(initialStatus[z.id]) ?? 'nieodnotowano';
+      init[z.id] = naStatusObecnosci(initialStatus[z.id]) ?? 'nieodnotowano';
     });
     return init;
   });

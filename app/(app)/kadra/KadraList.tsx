@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, UserRoundCheck } from 'lucide-react';
+import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
 
 type Zawodnik = {
   id: number;
@@ -19,11 +20,14 @@ export function KadraList({
   dotsMap,
   frekwencjaMap,
   last5Dates,
+  opiekunowieIds,
 }: {
   zawodnicy: Zawodnik[];
   dotsMap: DotsMap;
   frekwencjaMap: FrekwencjaMap;
   last5Dates: Last5Date[];
+  /** Zawodnicy, do których podpięte jest konto rodzica. */
+  opiekunowieIds: Set<number>;
 }) {
   return (
     <ul id="kadra-list" className="space-y-1 md:space-y-2 list-none p-0 m-0">
@@ -76,6 +80,18 @@ export function KadraList({
                 </div>
               </div>
 
+              {opiekunowieIds.has(z.id) && (
+                <span
+                  data-opiekun
+                  title="Rodzic ma podpięte konto"
+                  aria-label="Rodzic ma podpięte konto"
+                  className="flex items-center gap-1 flex-shrink-0 rounded-md border border-blue-400/40 bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-info-strong"
+                >
+                  <UserRoundCheck className="w-3 h-3" />
+                  <span className="hidden md:inline">rodzic</span>
+                </span>
+              )}
+
               {dots.length > 0 && (
                 <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 flex-shrink-0">
                   {dots.map((status, idx) => {
@@ -113,15 +129,13 @@ export function KadraList({
 }
 
 function kolorKropki(status: string): string {
-  if (status === 'obecny' || status === 'spozniony') return 'bg-green-400';
-  if (status === 'nieobecny' || status === 'usprawiedliwiony') return 'bg-red-400';
+  const stan = naStatusObecnosci(status);
+  if (stan === 'obecny') return 'bg-green-400';
+  if (stan === 'nieobecny') return 'bg-red-400';
   return 'bg-overlay-3';
 }
 
 function labelStatus(status: string): string {
-  if (status === 'obecny') return 'Obecny';
-  if (status === 'spozniony') return 'Spóźniony';
-  if (status === 'nieobecny') return 'Nieobecny';
-  if (status === 'usprawiedliwiony') return 'Usprawiedliwiony';
-  return 'Brak wpisu';
+  const stan = naStatusObecnosci(status);
+  return stan ? ETYKIETA_OBECNOSCI[stan] : 'Brak wpisu';
 }

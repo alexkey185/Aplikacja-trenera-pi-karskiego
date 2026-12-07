@@ -88,6 +88,14 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await expect(wiersz).toBeVisible({ timeout: 20000 });
     await expect(wiersz).toContainText('Nieodnotowano');
 
+    // ── 3b. Kadra oznacza zawodnika z podpiętym kontem rodzica ──────────
+    // Bez tego trener musiał wchodzić w kartę każdego zawodnika, żeby
+    // sprawdzić, kto ma już konto opiekuna.
+    await page.goto('/kadra');
+    const wierszKadry = page.locator('li').filter({ hasText: dane.nazwisko }).first();
+    await expect(wierszKadry).toBeVisible({ timeout: 20000 });
+    await expect(wierszKadry.locator('[data-opiekun]')).toBeVisible();
+
     // ── 4. Deklaracja rodzica zostaje bez zmian ─────────────────────────
     await zaloguj(page, dane.email, dane.haslo);
     await page.waitForURL(/rodzic/, { timeout: 20000 });

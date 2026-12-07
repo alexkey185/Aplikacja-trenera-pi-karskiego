@@ -168,6 +168,17 @@ html.light {
   outline-offset: 2px;
 }
 
+/* Pola w ramce (`components/FormField` i formularze drużyny) pokazują fokus
+   na swojej ramce (border + ring). Outline samego inputa rysowałby DRUGĄ
+   ramkę w środku pola — dwa prostokąty jeden w drugim. Wyłączamy go tylko
+   dla samych pól tekstowych; przyciski wewnątrz ramki (kalendarz, zegar)
+   zachowują własny obrys fokusu. */
+.field-frame input:focus-visible,
+.field-frame textarea:focus-visible,
+.field-frame select:focus-visible {
+  outline: none;
+}
+
 ::selection {
   background-color: var(--color-focus);
   color: var(--color-surface-0);

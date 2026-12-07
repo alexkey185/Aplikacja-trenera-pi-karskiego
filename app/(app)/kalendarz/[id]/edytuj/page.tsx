@@ -18,14 +18,24 @@ export default async function EdytujTreningPage({
   const druzynaId = await getActiveDruzynaIdFast();
   if (!druzynaId) redirect('/druzyny/nowa');
 
+  // Bez filtra aktywnej drużyny: trener prowadzi kilka roczników, a kalendarz
+  // i pulpit listują wydarzenia wszystkich jego drużyn. Dostęp zawęża RLS
+  // (`team_role_is_member`), więc wcześniejszy filtr po `druzyna_id` zwracał
+  // 404 na treningu innej drużyny tego samego trenera.
   const { data: trening, error } = await supabase
     .from('treningi')
-    .select('id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci')
+    .select('id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_id')
     .eq('id', treningId)
-    .eq('druzyna_id', druzynaId)
     .maybeSingle();
 
   if (error || !trening) notFound();
+
+  // Drużyna wydarzenia (może być inna niż aktywna) — pokazujemy ją w nagłówku.
+  const { data: druzynaWydarzenia } = await supabase
+    .from('druzyny')
+    .select('nazwa, rocznik')
+    .eq('id', trening.druzyna_id)
+    .maybeSingle();
 
   return (
     <div className="max-w-2xl">
@@ -44,6 +54,12 @@ export default async function EdytujTreningPage({
             <h1 className="text-xl font-bold leading-tight text-fg drop-shadow-lg">
               Edytuj wydarzenie
             </h1>
+            {druzynaWydarzenia && (
+              <p className="text-xs text-fg-muted truncate">
+                {druzynaWydarzenia.rocznik ? `${druzynaWydarzenia.rocznik} · ` : ''}
+                {druzynaWydarzenia.nazwa}
+              </p>
+            )}
           </div>
         </div>
       </header>

@@ -1,7 +1,6 @@
 ﻿'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { getActiveDruzynaId } from '@/lib/druzyny';
 import { enforceRateLimit, checkRateLimit } from '@/lib/rate-limit';
 import { aktualizujTreningSchema } from '@/lib/schemas';
 import { getErrorMessage } from '@/lib/errors';
@@ -14,9 +13,6 @@ export async function aktualizujTrening(
 ): Promise<{ success: true; scope: 'single' | 'all' }> {
   const supabase = await createClient();
 
-  const druzynaId = await getActiveDruzynaId();
-  if (!druzynaId) throw new Error('Brak aktywnej drużyny.');
-
   const { data: { user } } = await supabase.auth.getUser();
   if (user) await enforceRateLimit(`user:${user.id}`, 'aktualizujTrening', 100, 3600);
 
@@ -28,14 +24,16 @@ export async function aktualizujTrening(
   const parsed = aktualizujTreningSchema.safeParse(raw);
   if (!parsed.success) throw new Error(parsed.error.issues[0].message);
 
+  // Trening lokalizujemy po samym id — RLS (`team_role_is_member`) decyduje,
+  // czy wolno go ruszać. Filtr aktywnej drużyny blokował edycję wydarzenia
+  // innego rocznika tego samego trenera.
   const { data: trening, error: errFetch } = await supabase
     .from('treningi')
-    .select('id, cykl_id')
+    .select('id, cykl_id, druzyna_id')
     .eq('id', id)
-    .eq('druzyna_id', druzynaId)
     .single();
 
-  if (errFetch || !trening) throw new Error('Nie znaleziono treningu w aktywnej drużynie.');
+  if (errFetch || !trening) throw new Error('Nie znaleziono wydarzenia lub brak do niego dostępu.');
 
   const { data, godzina, miejsce, typ, przeciwnik, notatki, is_home } = parsed.data;
 
@@ -44,7 +42,7 @@ export async function aktualizujTrening(
       .from('treningi')
       .update({ data, godzina, miejsce, typ, przeciwnik, notatki, is_home })
       .eq('id', id)
-      .eq('druzyna_id', druzynaId);
+      .eq('druzyna_id', trening.druzyna_id);
 
     if (error) throw new Error(getErrorMessage(error));
   } else {
@@ -52,7 +50,7 @@ export async function aktualizujTrening(
       .from('treningi')
       .update({ godzina, miejsce, typ, przeciwnik, notatki, is_home })
       .eq('cykl_id', trening.cykl_id)
-      .eq('druzyna_id', druzynaId);
+      .eq('druzyna_id', trening.druzyna_id);
 
     if (error) throw new Error(getErrorMessage(error));
   }

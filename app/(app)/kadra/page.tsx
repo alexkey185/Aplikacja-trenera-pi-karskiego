@@ -27,7 +27,7 @@ export default async function Kadra() {
 
   const dzisISO = getDzisISO();
 
-  const [activeDruzyna, druzyny, zawodnicyRes, treningiRes, frekwencjaRes] =
+  const [activeDruzyna, druzyny, zawodnicyRes, treningiRes, frekwencjaRes, opiekunowieRes] =
     await Promise.all([
       getActiveDruzyna(),
       getDruzyny(),
@@ -44,6 +44,9 @@ export default async function Kadra() {
         .order('godzina', { ascending: false })
         .limit(5),
       supabase.rpc('get_frekwencja_zawodnikow', { p_druzyna_id: druzynaId }),
+      // Kto ma już podpięte konto rodzica — jedna lekka kolumna, żeby lista
+      // mogła oznaczyć zawodnika bez wchodzenia w jego kartę.
+      supabase.from('zawodnik_opiekunowie').select('zawodnik_id'),
     ]);
 
   const zawodnicy = zawodnicyRes.data ?? [];
@@ -76,6 +79,15 @@ export default async function Kadra() {
     (a, b) =>
       a.nazwisko.localeCompare(b.nazwisko, 'pl') ||
       a.imie.localeCompare(b.imie, 'pl'),
+  );
+
+  // RLS zwraca powiązania tylko z drużyn, w których jestem trenerem, ale
+  // zawężamy dodatkowo do bieżącej kadry — reszta i tak nie trafi w listę.
+  const idsKadry = new Set(zawodnicy.map((z) => z.id));
+  const opiekunowieIds = new Set(
+    (opiekunowieRes.data ?? [])
+      .map((powiazanie) => powiazanie.zawodnik_id)
+      .filter((id) => idsKadry.has(id)),
   );
 
   const isEmpty = zawodnicy.length === 0;
@@ -125,6 +137,7 @@ export default async function Kadra() {
             dotsMap={dotsMap}
             frekwencjaMap={frekwencjaMap}
             last5Dates={last5Dates}
+            opiekunowieIds={opiekunowieIds}
           />
           <div
             id="kadra-empty-search"

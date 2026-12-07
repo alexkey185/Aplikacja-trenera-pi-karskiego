@@ -15,11 +15,14 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
   const druzynaId = await getActiveDruzynaId();
   if (!druzynaId) redirect('/druzyny/nowa');
 
+  // Wydarzenie pobieramy BEZ filtra aktywnej drużyny: trener bywa trenerem
+  // kilku roczników, a pulpit i kalendarz pokazują wydarzenia wszystkich jego
+  // drużyn. Zakres dostępu pilnuje RLS (`team_role_is_member`), więc filtr
+  // `druzyna_id = aktywna` tylko blokował wejście w trening innego rocznika.
   const { data: trening, error: errT } = await supabase
     .from('treningi')
-    .select('id, data, godzina, typ, przeciwnik, miejsce')
+    .select('id, data, godzina, typ, przeciwnik, miejsce, druzyna_id')
     .eq('id', idNum)
-    .eq('druzyna_id', druzynaId)
     .single();
 
   if (errT || !trening) notFound();
@@ -28,9 +31,12 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
   // godziny rozpoczęcia zajęć, więc lista „kto się zadeklarował” byłaby
   // nieaktualna w momencie, w którym trener jej potrzebuje. Trener odhacza
   // faktyczną obecność na liście poniżej.
-  const [{ data: zawodnicy }, { data: obecnosc }] = await Promise.all([
-    supabase.from('zawodnicy').select('id, imie, nazwisko, numer, pozycja').eq('druzyna_id', druzynaId).order('nazwisko', { ascending: true }),
+  // Drużyna wydarzenia bywa inna niż aktywna (trener prowadzi kilka roczników),
+  // dlatego pokazujemy ją w nagłówku — bez tego nie wiadomo, kogo się odhacza.
+  const [{ data: zawodnicy }, { data: obecnosc }, { data: druzynaWydarzenia }] = await Promise.all([
+    supabase.from('zawodnicy').select('id, imie, nazwisko, numer, pozycja').eq('druzyna_id', trening.druzyna_id).order('nazwisko', { ascending: true }),
     supabase.from('obecnosc').select('zawodnik_id, status').eq('trening_id', idNum),
+    supabase.from('druzyny').select('nazwa, rocznik').eq('id', trening.druzyna_id).maybeSingle(),
   ]);
 
   const initialStatus: Record<number, string> = {};
@@ -66,6 +72,15 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
       <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-2xl p-4 mb-5 animate-fadeIn shadow-xl shadow-black/40">
         <div className="flex items-start gap-4">
           <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            {druzynaWydarzenia && (
+              <div className="flex items-center gap-2 text-fg/90">
+                <Users className="w-4 h-4 text-fg-muted flex-shrink-0" />
+                <span className="font-semibold truncate">
+                  {druzynaWydarzenia.rocznik ? `${druzynaWydarzenia.rocznik} · ` : ''}
+                  {druzynaWydarzenia.nazwa}
+                </span>
+              </div>
+            )}
             <div className="flex items-center gap-2 text-fg/90">
               <CalendarIcon className="w-4 h-4 text-fg-muted flex-shrink-0" />
               <span className="font-medium capitalize">

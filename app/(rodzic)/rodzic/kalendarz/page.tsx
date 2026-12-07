@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Users } from 'lucide-react';
 import { getRodzicKalendarz, type WydarzenieKalendarza } from '@/lib/rodzic';
 import { STATUS_DEKLARACJI_KLASA } from '@/lib/deklaracje';
+import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
 import {
   DAYS_SHORT,
   MONTHS_PL,
@@ -46,9 +47,7 @@ const TYP_DOMYSLNY: StylTypu = {
 
 const STATUS_OBECNOSCI: Record<string, { label: string; klasa: string }> = {
   obecny: { label: 'obecny', klasa: 'text-ok' },
-  spozniony: { label: 'spóźniony', klasa: 'text-warn' },
   nieobecny: { label: 'nieobecny', klasa: 'text-danger' },
-  usprawiedliwiony: { label: 'usprawiedliwiony', klasa: 'text-fg-soft' },
 };
 
 
@@ -285,8 +284,9 @@ export default async function RodzicKalendarzPage({
                               const deklaracja = wydarzenie.deklaracje.find(
                                 (wpis) => wpis.zawodnikId === dziecko.id,
                               );
-                              const statusObecnosci = obecnosc
-                                ? STATUS_OBECNOSCI[obecnosc.status]
+                              const stanObecnosci = obecnosc ? naStatusObecnosci(obecnosc.status) : null;
+                              const statusObecnosci = stanObecnosci
+                                ? STATUS_OBECNOSCI[stanObecnosci]
                                 : undefined;
                               return (
                                 <li

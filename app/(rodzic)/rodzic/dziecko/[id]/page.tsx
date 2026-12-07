@@ -7,7 +7,6 @@ import {
   CalendarX2,
   CheckCircle2,
   Clock,
-  FileCheck2,
   Mail,
   MapPin,
   Trophy,
@@ -18,6 +17,7 @@ import { getDzieckoSzczegoly } from '@/lib/rodzic';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { getKontaktTrenera } from '@/lib/trener-kontakt';
 import { formatDataKrotka, formatPelnePL, isEventStartPassed } from '@/lib/dates';
+import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
 import {
   POWOD_LABEL,
   STATUS_DEKLARACJI_KLASA,
@@ -49,28 +49,16 @@ const STATUSY: Record<string, { label: string; klasa: string; ikona: LucideIcon 
     klasa: 'border-green-400/40 bg-green-500/20 text-ok-soft',
     ikona: CheckCircle2,
   },
-  spozniony: {
-    label: 'Spóźniony',
-    klasa: 'border-yellow-400/40 bg-yellow-500/20 text-warn-soft',
-    ikona: Clock,
-  },
   nieobecny: {
     label: 'Nieobecny',
     klasa: 'border-red-400/40 bg-red-500/20 text-danger-soft',
     ikona: XCircle,
   },
-  usprawiedliwiony: {
-    label: 'Usprawiedliwiony',
-    klasa: 'border-blue-400/40 bg-blue-500/20 text-info-strong',
-    ikona: FileCheck2,
-  },
 };
 
 const POZIOMY_FREKWENCJI = [
   { klucz: 'obecny', label: 'Obecny', klasa: 'text-ok' },
-  { klucz: 'spozniony', label: 'Spóźniony', klasa: 'text-warn' },
   { klucz: 'nieobecny', label: 'Nieobecny', klasa: 'text-danger' },
-  { klucz: 'usprawiedliwiony', label: 'Uspraw.', klasa: 'text-fg-soft' },
 ] as const;
 
 export default async function KartaDziecka({ params }: { params: Promise<{ id: string }> }) {
@@ -143,7 +131,7 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                 <div className="text-[10px] uppercase tracking-widest text-fg-muted">Frekwencja</div>
                 <div className="text-sm text-fg-soft">
                   {frekwencja.total > 0
-                    ? `${frekwencja.obecny + frekwencja.spozniony} z ${frekwencja.total} zajęć`
+                    ? `${frekwencja.obecny} z ${frekwencja.total} zajęć`
                     : 'Brak danych'}
                 </div>
               </div>
@@ -164,7 +152,7 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
           </div>
         </div>
 
-        <div className="relative mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="relative mt-3 grid grid-cols-2 gap-2">
           {POZIOMY_FREKWENCJI.map((poziom) => (
             <div
               key={poziom.klucz}
@@ -348,8 +336,9 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
           <>
             <ul className="space-y-2">
               {historia.slice(0, 15).map((wpis) => {
-                const status = STATUSY[wpis.status] ?? {
-                  label: wpis.status,
+                const stan = naStatusObecnosci(wpis.status);
+                const status = (stan ? STATUSY[stan] : undefined) ?? {
+                  label: ETYKIETA_OBECNOSCI.nieobecny,
                   klasa: 'border-line bg-overlay-1 text-fg-muted',
                   ikona: Clock,
                 };

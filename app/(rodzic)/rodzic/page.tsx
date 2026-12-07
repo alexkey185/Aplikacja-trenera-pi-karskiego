@@ -109,7 +109,7 @@ export default async function RodzicPage() {
                         <div className="text-[10px] uppercase tracking-widest text-fg-muted">Frekwencja</div>
                         <div className="text-sm text-fg-soft">
                           {frekwencja.total > 0
-                            ? `${frekwencja.obecny + frekwencja.spozniony} z ${frekwencja.total} zajęć`
+                            ? `${frekwencja.obecny} z ${frekwencja.total} zajęć`
                             : 'Brak danych'}
                         </div>
                       </div>

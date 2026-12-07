@@ -20,7 +20,7 @@ export function FormField({
           {required && <span className="text-ok ml-1">*</span>}
         </span>
       </div>
-      <div className="bg-overlay-1 border border-line focus-within:border-green-400/60 focus-within:bg-overlay-2 rounded-xl px-3 transition-all">
+      <div className="field-frame bg-overlay-1 border border-line focus-within:border-green-400/60 focus-within:bg-overlay-2 focus-within:ring-2 focus-within:ring-green-400/20 rounded-xl px-3 transition-all">
         {children}
       </div>
     </label>

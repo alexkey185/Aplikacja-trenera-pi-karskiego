@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAuthUserId } from '@/lib/auth';
 import { buildISO, daysInMonth, getDzisISO } from '@/lib/dates';
 import { jestStatusemDeklaracji, type StatusDeklaracji } from '@/lib/deklaracje';
+import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
 
 // ═══════════════════════════════════════════════════════════════
 // Panel rodzica — dane widoczne dla zalogowanego opiekuna.
@@ -11,10 +12,9 @@ import { jestStatusemDeklaracji, type StatusDeklaracji } from '@/lib/deklaracje'
 // ═══════════════════════════════════════════════════════════════
 
 export type Frekwencja = {
+  /** Tylko dwa stany — patrz `lib/statusy-obecnosci`. */
   obecny: number;
-  spozniony: number;
   nieobecny: number;
-  usprawiedliwiony: number;
   total: number;
   procent: number;
 };
@@ -68,9 +68,7 @@ export type WydarzenieRodzica = NadchodzaceWydarzenie & {
 
 const PUSTA_FREKWENCJA: Frekwencja = {
   obecny: 0,
-  spozniony: 0,
   nieobecny: 0,
-  usprawiedliwiony: 0,
   total: 0,
   procent: 0,
 };
@@ -130,16 +128,13 @@ export const getRodzicPanel = cache(
     (wpisy ?? []).forEach((wpis) => {
       const stat = statystykiMap.get(wpis.zawodnik_id) ?? { ...PUSTA_FREKWENCJA };
       stat.total += 1;
-      if (wpis.status === 'obecny') stat.obecny += 1;
-      else if (wpis.status === 'spozniony') stat.spozniony += 1;
-      else if (wpis.status === 'usprawiedliwiony') stat.usprawiedliwiony += 1;
+      if (naStatusObecnosci(wpis.status) === 'obecny') stat.obecny += 1;
       else stat.nieobecny += 1;
       statystykiMap.set(wpis.zawodnik_id, stat);
     });
 
     const dzieci: MojeDziecko[] = lista.map((zawodnik) => {
       const stat = statystykiMap.get(zawodnik.id) ?? { ...PUSTA_FREKWENCJA };
-      const obecniRazem = stat.obecny + stat.spozniony;
       const druzyna = druzynyMap.get(zawodnik.druzyna_id);
       return {
         id: zawodnik.id,
@@ -153,7 +148,7 @@ export const getRodzicPanel = cache(
         druzynaKolor: druzyna?.kolor ?? 'green',
         frekwencja: {
           ...stat,
-          procent: stat.total > 0 ? Math.round((obecniRazem / stat.total) * 100) : 0,
+          procent: stat.total > 0 ? Math.round((stat.obecny / stat.total) * 100) : 0,
         },
       };
     });
