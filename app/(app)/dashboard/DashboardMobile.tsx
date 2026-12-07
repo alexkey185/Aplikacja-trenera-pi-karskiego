@@ -1,9 +1,5 @@
 import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdzenia';
-import {
-  sortujPoGodzinie,
-  wybierzNadchodzace,
-  znajdzNajblizszeWydarzenie,
-} from '@/lib/dashboard-prezentacja';
+import { sortujPoGodzinie, wybierzNadchodzace } from '@/lib/dashboard-prezentacja';
 import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type { AttendanceToCheck, TreningZObecnoscia } from '@/lib/dashboard-types';
 import { PodsumowanieDniaMobile } from './mobile/PodsumowanieDniaMobile';
@@ -27,7 +23,6 @@ export function DashboardMobile({
   nextWeek,
   jestWTygodniu,
   dzisISO,
-  godzinaTeraz,
   eventMap,
   frekwencjaMiesiaca,
   attendanceToCheck,
@@ -40,7 +35,6 @@ export function DashboardMobile({
   nextWeek: string;
   jestWTygodniu: boolean;
   dzisISO: string;
-  godzinaTeraz: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
   frekwencjaMiesiaca: { obecni: number; total: number };
   attendanceToCheck: AttendanceToCheck[];
@@ -48,11 +42,6 @@ export function DashboardMobile({
 }) {
   const dzisiajEvents = sortujPoGodzinie(eventMap[dzisISO] ?? []);
   const wszystkieWydarzenia = Object.values(eventMap).flat();
-  const najblizszeWydarzenie = znajdzNajblizszeWydarzenie(
-    wszystkieWydarzenia,
-    dzisISO,
-    godzinaTeraz,
-  );
   const nadchodzace = wybierzNadchodzace(wszystkieWydarzenia, niedzielaISO);
 
   return (
@@ -63,7 +52,6 @@ export function DashboardMobile({
         <PodsumowanieDniaMobile
           dzisISO={dzisISO}
           dzisiajEvents={dzisiajEvents}
-          najblizszeWydarzenie={najblizszeWydarzenie}
           deklaracje={deklaracje}
         />
       )}

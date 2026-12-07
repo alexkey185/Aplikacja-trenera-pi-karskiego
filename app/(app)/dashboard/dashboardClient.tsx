@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { getDzisISO } from '@/lib/dates';
-import { sortujPoGodzinie, znajdzNajblizszeWydarzenie } from '@/lib/dashboard-prezentacja';
+import { sortujPoGodzinie } from '@/lib/dashboard-prezentacja';
 import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdzenia';
 import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type {
@@ -32,7 +32,6 @@ export function DashboardClient({
   eventMap,
   stats,
   frekwencjaMiesiaca,
-  godzinaTeraz,
   attendanceToCheck,
   deklaracje = {},
 }: {
@@ -45,7 +44,6 @@ export function DashboardClient({
   eventMap: Record<string, TreningZObecnoscia[]>;
   stats: StatsMap;
   frekwencjaMiesiaca: { obecni: number; total: number };
-  godzinaTeraz: string;
   attendanceToCheck: AttendanceToCheck[];
   deklaracje?: Record<number, PodsumowanieDeklaracji>;
 }) {
@@ -66,11 +64,6 @@ export function DashboardClient({
       : wybranyDzien;
 
   const wydarzeniaDzis = sortujPoGodzinie(eventMap[dzisStr] ?? []);
-  const najblizszeWydarzenie = znajdzNajblizszeWydarzenie(
-    Object.values(eventMap).flat(),
-    dzisStr,
-    godzinaTeraz,
-  );
 
   const handleDayClick = (dataISO: string) => {
     setWybranyDzien(dataISO);
@@ -85,7 +78,6 @@ export function DashboardClient({
         <PodsumowanieDniaDesktop
           dzisISO={dzisStr}
           wydarzeniaDzis={wydarzeniaDzis}
-          najblizszeWydarzenie={najblizszeWydarzenie}
           deklaracje={deklaracje}
         />
       )}

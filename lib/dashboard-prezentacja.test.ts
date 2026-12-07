@@ -9,7 +9,6 @@ import {
   sortujPoGodzinie,
   wybierzDniMobile,
   wybierzNadchodzace,
-  znajdzNajblizszeWydarzenie,
 } from './dashboard-prezentacja';
 import type { TreningZObecnoscia } from './dashboard-types';
 
@@ -71,52 +70,6 @@ describe('sortujPoGodzinie', () => {
 
     expect(wynik.map((w) => w.id)).toEqual([2, 3, 1]);
     expect(wejscie.map((w) => w.id)).toEqual([1, 2, 3]);
-  });
-});
-
-describe('znajdzNajblizszeWydarzenie', () => {
-  const dzis = '2026-12-07';
-
-  it('bierze dzisiejsze wydarzenie dokladnie o biezacej godzinie', () => {
-    const wynik = znajdzNajblizszeWydarzenie(
-      [trening({ id: 1, data: dzis, godzina: '18:00:00' })],
-      dzis,
-      '18:00',
-    );
-    expect(wynik?.id).toBe(1);
-  });
-
-  it('pomija dzisiejsze wydarzenia, ktore juz sie zaczely', () => {
-    const wynik = znajdzNajblizszeWydarzenie(
-      [
-        trening({ id: 1, data: dzis, godzina: '08:00:00' }),
-        trening({ id: 2, data: '2026-12-09', godzina: '18:00:00' }),
-      ],
-      dzis,
-      '12:00',
-    );
-    expect(wynik?.id).toBe(2);
-  });
-
-  it('przy tym samym dniu wybiera wczesniejsza godzine', () => {
-    const wynik = znajdzNajblizszeWydarzenie(
-      [
-        trening({ id: 1, data: '2026-12-08', godzina: '20:00:00' }),
-        trening({ id: 2, data: '2026-12-08', godzina: '16:00:00' }),
-      ],
-      dzis,
-      '09:00',
-    );
-    expect(wynik?.id).toBe(2);
-  });
-
-  it('zwraca undefined, gdy nie ma juz nic przed soba', () => {
-    const wynik = znajdzNajblizszeWydarzenie(
-      [trening({ id: 1, data: '2026-12-01', godzina: '18:00:00' })],
-      dzis,
-      '12:00',
-    );
-    expect(wynik).toBeUndefined();
   });
 });
 

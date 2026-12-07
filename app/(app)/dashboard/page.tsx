@@ -6,7 +6,6 @@ import {
   getMonday,
   addDays,
   toISO,
-  TIMEZONE,
   isEventStartPassed,
 } from '@/lib/dates';
 import { DashboardClient } from './dashboardClient';
@@ -71,12 +70,6 @@ export default async function Dashboard({
   const params = await searchParams;
   const teraz = new Date();
   const dzisStr = getDzisISO();
-  const godzinaTeraz = new Intl.DateTimeFormat('pl-PL', {
-    timeZone: TIMEZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(teraz);
 
   let poniedzialek = getMonday(teraz);
   if (params.w) {
@@ -146,7 +139,7 @@ export default async function Dashboard({
     stats[String(t.id)] = { obecni: t.obecni ?? 0, nieobecni: t.nieobecni ?? 0 };
   });
 
-  // Liczniki deklaracji rodziców dla kart „Dzisiaj”/„Najbliższe wydarzenie”.
+  // Liczniki deklaracji rodziców dla karty „Dzisiaj” (tylko dzisiejsze wydarzenia).
   // Deklaracje to dodatek — ich brak nie może wywalić pulpitu.
   const idsDeklaracji = Array.from(
     new Set([...tydzien, ...nadchodzace].map((trening) => trening.id)),
@@ -213,7 +206,6 @@ export default async function Dashboard({
           nextWeek={toISO(addDays(poniedzialek, 7))}
           jestWTygodniu={jestWTygodniu}
           dzisISO={dzisStr}
-          godzinaTeraz={godzinaTeraz}
           eventMap={eventMap}
           frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
           attendanceToCheck={attendanceToCheck}
@@ -231,7 +223,6 @@ export default async function Dashboard({
             eventMap={eventMap}
             stats={stats}
             frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
-            godzinaTeraz={godzinaTeraz}
             attendanceToCheck={attendanceToCheck}
             deklaracje={deklaracje}
           />

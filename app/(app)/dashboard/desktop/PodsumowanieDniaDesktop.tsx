@@ -1,13 +1,17 @@
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, ClipboardCheck, Clock, MapPin } from 'lucide-react';
+import { ArrowRight, CalendarDays, ClipboardCheck, MapPin } from 'lucide-react';
 import { LicznikDeklaracji } from '@/components/LicznikDeklaracji';
 import { formatLiczbeWydarzen } from '@/lib/dashboard-prezentacja';
 import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
- * Desktopowa karta „Dzisiaj” (widoczna od `md`): dzisiejsze wydarzenia
- * albo najbliższe z planu. Wydzielona z `dashboardClient.tsx`.
+ * Desktopowa karta „Dzisiaj” (widoczna od `md`): powitanie i wyłącznie
+ * dzisiejsze wydarzenia. Wydzielona z `dashboardClient.tsx`.
+ *
+ * Gdy nic nie ma dziś w planie, karta zostaje i mówi „Dziś brak zajęć” —
+ * świadomie nie pokazujemy tu najbliższego treningu z innego dnia, bo karta
+ * opisuje dzień dzisiejszy, a trening z 9 grudnia pod datą 7 grudnia mylił.
  *
  * `deklaracje` to liczniki odpowiedzi rodziców per wydarzenie — pokazujemy je
  * przy każdej pozycji, żeby trener przed zajęciami widział, ilu zawodników
@@ -16,12 +20,10 @@ import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 export function PodsumowanieDniaDesktop({
   dzisISO,
   wydarzeniaDzis,
-  najblizszeWydarzenie,
   deklaracje = {},
 }: {
   dzisISO: string;
   wydarzeniaDzis: TreningZObecnoscia[];
-  najblizszeWydarzenie?: TreningZObecnoscia;
   deklaracje?: Record<number, PodsumowanieDeklaracji>;
 }) {
   return (
@@ -34,7 +36,9 @@ export function PodsumowanieDniaDesktop({
           <CalendarDays className="h-6 w-6" />
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-ok">Dzisiaj</p>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-ok">
+            Cześć trenerze!
+          </p>
           <p className="mt-0.5 text-sm font-bold capitalize text-fg">
             {new Date(dzisISO + 'T00:00:00').toLocaleDateString('pl-PL', {
               weekday: 'long',
@@ -43,14 +47,14 @@ export function PodsumowanieDniaDesktop({
             })}
           </p>
           <p className="mt-0.5 text-xs text-fg-muted">
-            {wydarzeniaDzis.length} {formatLiczbeWydarzen(wydarzeniaDzis.length)} w planie
+            Dzisiaj · {wydarzeniaDzis.length} {formatLiczbeWydarzen(wydarzeniaDzis.length)} w planie
           </p>
         </div>
       </div>
 
       <div className="min-w-0 border-l border-line pl-5">
         <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-          {wydarzeniaDzis.length > 0 ? 'Dzisiejsze wydarzenia' : 'Najbliższe wydarzenie'}
+          {wydarzeniaDzis.length > 0 ? 'Dzisiejsze wydarzenia' : 'Dziś brak zajęć'}
         </p>
 
         {wydarzeniaDzis.length > 0 ? (
@@ -91,54 +95,9 @@ export function PodsumowanieDniaDesktop({
           </div>
         ) : null}
 
-        {wydarzeniaDzis.length === 0 && najblizszeWydarzenie ? (
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-line-soft bg-overlay-1 px-3 py-2.5">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold capitalize text-fg">
-                {najblizszeWydarzenie.typ}
-                {najblizszeWydarzenie.przeciwnik && ` vs ${najblizszeWydarzenie.przeciwnik}`}
-                {najblizszeWydarzenie.druzyna_nazwa && (
-                  <span className="font-medium text-fg-muted">
-                    {' '}
-                    · {najblizszeWydarzenie.druzyna_nazwa}
-                  </span>
-                )}
-              </p>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-                <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-info" />
-                  {new Date(najblizszeWydarzenie.data + 'T00:00:00').toLocaleDateString('pl-PL', {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                  })}
-                  {' · '}
-                  {najblizszeWydarzenie.godzina.slice(0, 5)}
-                </span>
-                {najblizszeWydarzenie.miejsce && (
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-danger" />
-                    <span className="max-w-56 truncate">{najblizszeWydarzenie.miejsce}</span>
-                  </span>
-                )}
-              </div>
-              <div className="mt-1">
-                <LicznikDeklaracji podsumowanie={deklaracje[najblizszeWydarzenie.id]} />
-              </div>
-            </div>
-            <Link
-              href={`/kalendarz/${najblizszeWydarzenie.id}/obecnosc`}
-              className="flex flex-shrink-0 items-center gap-2 rounded-lg bg-green-500/10 px-3 py-2 text-xs font-bold text-ok-strong transition-colors hover:bg-green-500/20"
-            >
-              <ClipboardCheck className="h-4 w-4" />
-              Obecność
-            </Link>
-          </div>
-        ) : null}
-
-        {wydarzeniaDzis.length === 0 && !najblizszeWydarzenie ? (
+        {wydarzeniaDzis.length === 0 && (
           <div className="flex items-center justify-between gap-4">
-            <p className="text-sm text-fg-muted">Brak kolejnych wydarzeń w najbliższym planie.</p>
+            <p className="text-sm text-fg-muted">Nic nie zaplanowano na dziś.</p>
             <Link
               href="/kalendarz"
               className="flex flex-shrink-0 items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs font-bold text-fg-soft transition-colors hover:bg-overlay-1 hover:text-fg"
@@ -147,7 +106,7 @@ export function PodsumowanieDniaDesktop({
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-        ) : null}
+        )}
       </div>
     </section>
   );

@@ -81,24 +81,6 @@ export function sortujPoGodzinie(wydarzenia: readonly TreningZObecnoscia[]): Tre
   return [...wydarzenia].sort((a, b) => a.godzina.localeCompare(b.godzina));
 }
 
-/**
- * Najbliższe wydarzenie „od teraz”: dzisiejsze o godzinie >= teraz
- * albo dowolne przyszłe. Zwraca `undefined`, gdy plan jest pusty.
- */
-export function znajdzNajblizszeWydarzenie(
-  wydarzenia: readonly TreningZObecnoscia[],
-  dzisISO: string,
-  godzinaTeraz: string,
-): TreningZObecnoscia | undefined {
-  return wydarzenia
-    .filter(
-      (wydarzenie) =>
-        wydarzenie.data > dzisISO ||
-        (wydarzenie.data === dzisISO && wydarzenie.godzina.slice(0, 5) >= godzinaTeraz),
-    )
-    .sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina))[0];
-}
-
 /** Wydarzenia po podanym dniu (np. po niedzieli tygodnia), posortowane, max `limit`. */
 export function wybierzNadchodzace(
   wydarzenia: readonly TreningZObecnoscia[],
