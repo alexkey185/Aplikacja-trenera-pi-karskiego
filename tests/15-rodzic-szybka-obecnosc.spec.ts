@@ -9,12 +9,13 @@ import {
 /**
  * Obecny / Nieobecny prosto z panelu rodzica.
  *
- * Rodzic zgłaszał nieobecność tylko z karty zawodnika (link → rozwijany
- * formularz). Panel ma teraz parę przycisków przy każdych najbliższych
- * zajęciach, więc ten test pilnuje trzech rzeczy:
- *   • oba przyciski są widoczne od razu, bez wchodzenia w kartę dziecka,
- *   • każdy ma min. 44 px wysokości (WCAG 2.5.5 — kliknięcie w biegu),
- *   • „Nieobecny” → powód wysyła zgłoszenie do bazy, a „Obecny” je cofa.
+ * Panel ma parę przycisków przy każdych najbliższych zajęciach, więc ten test
+ * pilnuje czterech rzeczy:
+ *   • start jest **neutralny** — żaden przycisk nie jest zaznaczony, dopóki
+ *     rodzic sam nie odpowie,
+ *   • każdy przycisk ma min. 44 px wysokości (WCAG 2.5.5 — kliknięcie w biegu),
+ *   • „Nieobecny” → powód zapisuje deklarację `nieobecny` wraz z powodem,
+ *   • „Obecny” nadpisuje ją na `obecny`, a drugi klik wraca do stanu neutralnego.
  *
  * Widok jest desktopowy nieprzypadkowo: przy 390 px dolna nawigacja zasłania
  * dolne 64 px strony i Playwright mógłby trafić w nią zamiast w przycisk.
@@ -32,7 +33,7 @@ test.describe('Rodzic: obecny / nieobecny z listy najbliższych zajęć', () => 
     if (dane) await posprzatajDaneRodzica(dane);
   });
 
-  test('zgłoszenie i cofnięcie nieobecności działają jednym kliknięciem', async ({ page }) => {
+  test('deklaracja obecności i nieobecności działają jednym kliknięciem', async ({ page }) => {
     test.setTimeout(120_000);
     page.on('pageerror', (blad) => console.log('PAGEERROR:', blad.message));
     const admin = klientAdmin();
@@ -55,16 +56,16 @@ test.describe('Rodzic: obecny / nieobecny z listy najbliższych zajęć', () => 
     const obecny = grupa.getByRole('button', { name: 'Obecny', exact: true });
     const nieobecny = grupa.getByRole('button', { name: 'Nieobecny', exact: true });
 
-    // Stan domyślny: brak zgłoszenia = dziecko będzie.
-    await expect(obecny).toHaveAttribute('aria-pressed', 'true');
-    await expect(nieobecny).toBeVisible();
+    // ── Stan domyślny: neutralny, bez odpowiedzi ────────────────────────
+    await expect(obecny).toHaveAttribute('aria-pressed', 'false');
+    await expect(nieobecny).toHaveAttribute('aria-pressed', 'false');
 
     for (const przycisk of [obecny, nieobecny]) {
       const ramka = await przycisk.boundingBox();
       expect(ramka?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
 
-    // ── Nieobecny: klik w przycisk odsłania powody, klik w powód wysyła ──
+    // ── Nieobecny: klik w przycisk odsłania powody, klik w powód zapisuje ──
     await nieobecny.click();
     await grupa.getByRole('button', { name: 'Choroba' }).click();
 
@@ -75,31 +76,48 @@ test.describe('Rodzic: obecny / nieobecny z listy najbliższych zajęć', () => 
       .poll(
         async () => {
           const { data } = await admin
-            .from('zgloszenia_nieobecnosci')
-            .select('status')
+            .from('deklaracje_obecnosci')
+            .select('status, powod')
             .eq('trening_id', dane.treningId)
             .eq('zawodnik_id', dane.zawodnikId);
-          return data?.map((wpis) => wpis.status) ?? [];
+          return data ?? [];
         },
         { timeout: 15000 },
       )
-      .toEqual(['zgloszone']);
+      .toEqual([{ status: 'nieobecny', powod: 'choroba' }]);
 
-    // ── Obecny: ten sam przycisk cofa zgłoszenie ────────────────────────
+    // ── Obecny: ten sam wiersz zmienia status i gubi powód ───────────────
     await obecny.click();
 
     await expect(grupa.getByText('Nieobecność zgłoszona')).toBeHidden({ timeout: 30000 });
-    await expect(grupa.getByRole('button', { name: 'Nieobecny', exact: true })).toBeVisible({
-      timeout: 30000,
-    });
+    await expect(obecny).toHaveAttribute('aria-pressed', 'true');
 
     await expect
       .poll(
         async () => {
           const { data } = await admin
-            .from('zgloszenia_nieobecnosci')
+            .from('deklaracje_obecnosci')
+            .select('status, powod')
+            .eq('trening_id', dane.treningId)
+            .eq('zawodnik_id', dane.zawodnikId);
+          return data ?? [];
+        },
+        { timeout: 15000 },
+      )
+      .toEqual([{ status: 'obecny', powod: null }]);
+
+    // ── Drugi klik w „Obecny” = wycofanie odpowiedzi (stan neutralny) ────
+    await obecny.click();
+
+    await expect(obecny).toHaveAttribute('aria-pressed', 'false', { timeout: 30000 });
+    await expect
+      .poll(
+        async () => {
+          const { data } = await admin
+            .from('deklaracje_obecnosci')
             .select('id')
-            .eq('trening_id', dane.treningId);
+            .eq('trening_id', dane.treningId)
+            .eq('zawodnik_id', dane.zawodnikId);
           return data?.length ?? 0;
         },
         { timeout: 15000 },

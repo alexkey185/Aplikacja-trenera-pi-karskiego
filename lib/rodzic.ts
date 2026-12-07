@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthUserId } from '@/lib/auth';
 import { buildISO, daysInMonth, getDzisISO } from '@/lib/dates';
-import { jestStatusemNieobecnosci, type StatusNieobecnosci } from '@/lib/nieobecnosci';
+import { jestStatusemDeklaracji, type StatusDeklaracji } from '@/lib/deklaracje';
 
 // ═══════════════════════════════════════════════════════════════
 // Panel rodzica — dane widoczne dla zalogowanego opiekuna.
@@ -47,18 +47,20 @@ export type NadchodzaceWydarzenie = {
 export type DzieckoNaWydarzeniu = {
   zawodnikId: number;
   imie: string;
-  /** Id zgłoszenia nieobecności (oczekującego lub zaakceptowanego) albo `null`. */
-  zgloszenieId: string | null;
-  status: StatusNieobecnosci | null;
+  /** Id deklaracji rodzica (`deklaracje_obecnosci`) albo `null`, gdy brak odpowiedzi. */
+  deklaracjaId: string | null;
+  status: StatusDeklaracji | null;
+  /** Powód nieobecności — tylko przy `status = 'nieobecny'`. */
+  powod: string | null;
 };
 
 /**
  * Wydarzenie z listy „Najbliższe wydarzenia” razem z dziećmi opiekuna, których
  * dotyczy (ta sama drużyna).
  *
- * Bez tego rodzic musiałby wejść w kartę zawodnika, żeby zgłosić nieobecność —
- * a robi to w biegu, przed treningiem. Panel dostaje więc komplet danych do
- * oznaczenia obecności jednym kliknięciem.
+ * Bez tego rodzic musiałby wejść w kartę zawodnika, żeby odpowiedzieć na
+ * pytanie „będzie czy nie” — a robi to w biegu, przed treningiem. Panel dostaje
+ * więc komplet danych do deklaracji jednym kliknięciem.
  */
 export type WydarzenieRodzica = NadchodzaceWydarzenie & {
   dzieci: DzieckoNaWydarzeniu[];
@@ -162,36 +164,33 @@ export const getRodzicPanel = cache(
     // wypychając z listy to, co rzeczywiście jest przed nami.
     const terazGodzina = new Date().toTimeString().slice(0, 5);
 
-    const [{ data: treningi, error: treningiError }, { data: zgloszenia, error: zgloszeniaError }] =
-      await Promise.all([
-        supabase
-          .from('treningi')
-          .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
-          .in('druzyna_id', druzynaIds)
-          .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
-          .order('data', { ascending: true })
-          .order('godzina', { ascending: true })
-          .limit(5),
-        // Zgłoszenia, które dotyczą jeszcze przyszłych zajęć. Bez tego panel
-        // nie wie, że nieobecność jest już zgłoszona, i pokazywałby przycisk
-        // „Nieobecny” drugi raz (akcja i tak by go odrzuciła, ale rodzic
-        // dostałby błąd zamiast stanu).
-        supabase
-          .from('zgloszenia_nieobecnosci')
-          .select('id, zawodnik_id, trening_id, data_od, data_do, status')
-          .in('zawodnik_id', zawodnikIds)
-          .neq('status', 'odrzucone')
-          .gte('data_do', getDzisISO()),
-      ]);
+    const { data: treningi, error: treningiError } = await supabase
+      .from('treningi')
+      .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
+      .in('druzyna_id', druzynaIds)
+      .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
+      .order('data', { ascending: true })
+      .order('godzina', { ascending: true })
+      .limit(5);
 
     if (treningiError) {
       throw new Error(`Nie udało się pobrać wydarzeń: ${treningiError.message}`);
     }
-    if (zgloszeniaError) {
-      throw new Error(`Nie udało się pobrać zgłoszeń nieobecności: ${zgloszeniaError.message}`);
-    }
 
-    const wszystkieZgloszenia = zgloszenia ?? [];
+    // Deklaracje dotyczą wyłącznie wydarzeń z listy — bez tego panel nie wie,
+    // że rodzic już odpowiedział, i pokazywałby neutralne przyciski drugi raz.
+    const idsWydarzen = (treningi ?? []).map((trening) => trening.id);
+    const { data: deklaracje, error: deklaracjeError } = idsWydarzen.length
+      ? await supabase
+          .from('deklaracje_obecnosci')
+          .select('id, zawodnik_id, trening_id, status, powod')
+          .in('trening_id', idsWydarzen)
+          .in('zawodnik_id', zawodnikIds)
+      : { data: [], error: null };
+
+    if (deklaracjeError) {
+      throw new Error(`Nie udało się pobrać deklaracji obecności: ${deklaracjeError.message}`);
+    }
 
     const wydarzenia: WydarzenieRodzica[] = (treningi ?? []).map((trening) => ({
       id: trening.id,
@@ -205,26 +204,16 @@ export const getRodzicPanel = cache(
       dzieci: lista
         .filter((zawodnik) => zawodnik.druzyna_id === trening.druzyna_id)
         .map((zawodnik) => {
-          // Zgłoszenie może być przypięte do konkretnych zajęć (`trening_id`)
-          // albo obejmować zakres dni (`trening_id = null`) — tak jak liczy to
-          // kalendarz rodzica, żeby obie listy mówiły to samo.
-          const zgloszenie = wszystkieZgloszenia.find(
-            (wpis) =>
-              wpis.zawodnik_id === zawodnik.id &&
-              (wpis.trening_id === trening.id ||
-                (wpis.trening_id === null &&
-                  trening.data >= wpis.data_od &&
-                  trening.data <= wpis.data_do)),
+          const deklaracja = (deklaracje ?? []).find(
+            (wpis) => wpis.zawodnik_id === zawodnik.id && wpis.trening_id === trening.id,
           );
           return {
             zawodnikId: zawodnik.id,
             imie: zawodnik.imie,
-            zgloszenieId: zgloszenie?.id ?? null,
-            status: zgloszenie
-              ? jestStatusemNieobecnosci(zgloszenie.status)
-                ? zgloszenie.status
-                : 'zgloszone'
-              : null,
+            deklaracjaId: deklaracja?.id ?? null,
+            status:
+              deklaracja && jestStatusemDeklaracji(deklaracja.status) ? deklaracja.status : null,
+            powod: deklaracja?.powod ?? null,
           };
         }),
     }));
@@ -248,23 +237,23 @@ export type WpisHistorii = {
   status: string;
 };
 
-export type Nieobecnosc = {
+/** Deklaracja rodzica widziana na karcie dziecka. */
+export type DeklaracjaDziecka = {
   id: string;
-  zawodnikId: number;
-  treningId: number | null;
-  dataOd: string;
-  dataDo: string;
-  powod: string;
-  komentarz: string | null;
-  status: StatusNieobecnosci;
+  treningId: number;
+  data: string;
+  godzina: string;
+  typ: string;
+  przeciwnik: string | null;
+  status: StatusDeklaracji;
+  powod: string | null;
   zgloszonoAt: string;
-  rozpatrzonoAt: string | null;
 };
 
 export type DzieckoSzczegoly = {
   dziecko: MojeDziecko;
   historia: WpisHistorii[];
-  nieobecnosci: Nieobecnosc[];
+  deklaracje: DeklaracjaDziecka[];
   nadchodzace: NadchodzaceWydarzenie[];
 };
 
@@ -306,7 +295,7 @@ export const getDzieckoSzczegoly = cache(
 
     const [
       { data: wpisy, error: wpisyError },
-      { data: zgloszenia, error: zgloszeniaError },
+      { data: wierszeDeklaracji, error: deklaracjeError },
       { data: nadchodzace, error: nadchodzaceError },
     ] = await Promise.all([
       supabase
@@ -316,12 +305,12 @@ export const getDzieckoSzczegoly = cache(
         )
         .eq('zawodnik_id', zawodnikId),
       supabase
-        .from('zgloszenia_nieobecnosci')
+        .from('deklaracje_obecnosci')
         .select(
-          'id, zawodnik_id, trening_id, data_od, data_do, powod, komentarz, status, created_at, rozpatrzono_at',
+          'id, status, powod, created_at, treningi!inner(id, data, godzina, typ, przeciwnik)',
         )
         .eq('zawodnik_id', zawodnikId)
-        .order('data_od', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(30),
       supabase
         .from('treningi')
@@ -339,8 +328,8 @@ export const getDzieckoSzczegoly = cache(
     if (wpisyError) {
       throw new Error(`Nie udało się pobrać historii obecności: ${wpisyError.message}`);
     }
-    if (zgloszeniaError) {
-      throw new Error(`Nie udało się pobrać zgłoszeń nieobecności: ${zgloszeniaError.message}`);
+    if (deklaracjeError) {
+      throw new Error(`Nie udało się pobrać deklaracji obecności: ${deklaracjeError.message}`);
     }
     if (nadchodzaceError) {
       throw new Error(`Nie udało się pobrać wydarzeń: ${nadchodzaceError.message}`);
@@ -361,23 +350,22 @@ export const getDzieckoSzczegoly = cache(
         kluczWydarzenia(b.data, b.godzina).localeCompare(kluczWydarzenia(a.data, a.godzina)),
       );
 
-    const nieobecnosci: Nieobecnosc[] = (zgloszenia ?? []).map((zgloszenie) => ({
-      id: zgloszenie.id,
-      zawodnikId: zgloszenie.zawodnik_id,
-      treningId: zgloszenie.trening_id,
-      dataOd: zgloszenie.data_od,
-      dataDo: zgloszenie.data_do,
-      powod: zgloszenie.powod,
-      komentarz: zgloszenie.komentarz,
-      status: jestStatusemNieobecnosci(zgloszenie.status) ? zgloszenie.status : 'zgloszone',
-      zgloszonoAt: zgloszenie.created_at,
-      rozpatrzonoAt: zgloszenie.rozpatrzono_at,
+    const deklaracje: DeklaracjaDziecka[] = (wierszeDeklaracji ?? []).map((wiersz) => ({
+      id: wiersz.id,
+      treningId: wiersz.treningi.id,
+      data: wiersz.treningi.data,
+      godzina: wiersz.treningi.godzina,
+      typ: wiersz.treningi.typ,
+      przeciwnik: wiersz.treningi.przeciwnik,
+      status: jestStatusemDeklaracji(wiersz.status) ? wiersz.status : 'obecny',
+      powod: wiersz.powod,
+      zgloszonoAt: wiersz.created_at,
     }));
 
     return {
       dziecko,
       historia,
-      nieobecnosci,
+      deklaracje,
       nadchodzace: (nadchodzace ?? []).map((trening) => ({
         id: trening.id,
         data: trening.data,
@@ -401,8 +389,8 @@ export type StatusDziecka = { zawodnikId: number; imie: string; status: string }
 export type WydarzenieKalendarza = NadchodzaceWydarzenie & {
   /** Obecność zapisana przez trenera (wydarzenia z przeszłości). */
   statusy: StatusDziecka[];
-  /** Zgłoszenia nieobecności (oczekujące lub zaakceptowane). */
-  zgloszenia: StatusDziecka[];
+  /** Deklaracje rodziców („obecny” / „nieobecny”). */
+  deklaracje: StatusDziecka[];
 };
 
 export type RodzicKalendarz = {
@@ -447,9 +435,9 @@ export function zakresMiesiaca(miesiac: string | undefined): {
 }
 
 /**
- * Wydarzenia drużyn dzieci w danym miesiącu + statusy obecności dzieci
- * i ich zgłoszenia nieobecności. Wszystko podlega RLS rodzica — zapytania
- * nie mogą zwrócić danych obcej drużyny.
+ * Wydarzenia drużyn dzieci w danym miesiącu + statusy obecności zapisane
+ * przez trenera i deklaracje rodziców. Wszystko podlega RLS rodzica —
+ * zapytania nie mogą zwrócić danych obcej drużyny.
  */
 export const getRodzicKalendarz = cache(
   async (miesiac: string | undefined): Promise<RodzicKalendarz> => {
@@ -461,29 +449,30 @@ export const getRodzicKalendarz = cache(
     const druzynaIds = Array.from(new Set(dzieci.map((dziecko) => dziecko.druzynaId)));
     const zawodnikIds = dzieci.map((dziecko) => dziecko.id);
 
-    const [{ data: treningi, error: treningiError }, { data: zgloszenia, error: zgloszeniaError }] =
-      await Promise.all([
-        supabase
-          .from('treningi')
-          .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
-          .in('druzyna_id', druzynaIds)
-          .gte('data', zakres.od)
-          .lte('data', zakres.do)
-          .order('data', { ascending: true })
-          .order('godzina', { ascending: true }),
-        supabase
-          .from('zgloszenia_nieobecnosci')
-          .select('trening_id, zawodnik_id, data_od, data_do, status')
-          .in('zawodnik_id', zawodnikIds)
-          .lte('data_od', zakres.do)
-          .gte('data_do', zakres.od),
-      ]);
+    const { data: treningi, error: treningiError } = await supabase
+      .from('treningi')
+      .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
+      .in('druzyna_id', druzynaIds)
+      .gte('data', zakres.od)
+      .lte('data', zakres.do)
+      .order('data', { ascending: true })
+      .order('godzina', { ascending: true });
 
     if (treningiError) {
       throw new Error(`Nie udało się pobrać kalendarza: ${treningiError.message}`);
     }
-    if (zgloszeniaError) {
-      throw new Error(`Nie udało się pobrać zgłoszeń nieobecności: ${zgloszeniaError.message}`);
+
+    const idsWydarzen = (treningi ?? []).map((trening) => trening.id);
+    const { data: wierszeDeklaracji, error: deklaracjeError } = idsWydarzen.length
+      ? await supabase
+          .from('deklaracje_obecnosci')
+          .select('trening_id, zawodnik_id, status')
+          .in('trening_id', idsWydarzen)
+          .in('zawodnik_id', zawodnikIds)
+      : { data: [], error: null };
+
+    if (deklaracjeError) {
+      throw new Error(`Nie udało się pobrać deklaracji obecności: ${deklaracjeError.message}`);
     }
 
     const lista = treningi ?? [];
@@ -529,20 +518,16 @@ export const getRodzicKalendarz = cache(
           imie: dzieciMap.get(wpis.zawodnik_id)?.imie ?? '',
           status: wpis.status,
         })),
-      zgloszenia: (zgloszenia ?? [])
+      deklaracje: (wierszeDeklaracji ?? [])
         .filter(
-          (zgloszenie) =>
-            zgloszenie.status !== 'odrzucone' &&
-            dotyczyDruzyny(zgloszenie.zawodnik_id, trening.druzyna_id) &&
-            (zgloszenie.trening_id === trening.id ||
-              (zgloszenie.trening_id === null &&
-                trening.data >= zgloszenie.data_od &&
-                trening.data <= zgloszenie.data_do)),
+          (deklaracja) =>
+            deklaracja.trening_id === trening.id &&
+            dotyczyDruzyny(deklaracja.zawodnik_id, trening.druzyna_id),
         )
-        .map((zgloszenie) => ({
-          zawodnikId: zgloszenie.zawodnik_id,
-          imie: dzieciMap.get(zgloszenie.zawodnik_id)?.imie ?? '',
-          status: zgloszenie.status,
+        .map((deklaracja) => ({
+          zawodnikId: deklaracja.zawodnik_id,
+          imie: dzieciMap.get(deklaracja.zawodnik_id)?.imie ?? '',
+          status: jestStatusemDeklaracji(deklaracja.status) ? deklaracja.status : 'obecny',
         })),
     }));
 

@@ -16,8 +16,8 @@ import { TopBar } from '@/components/TopBar';
 import { Zap } from 'lucide-react';
 import { getDevice } from '@/lib/device';
 import { NewEventFAB } from '@/components/NewEventFAB';
-import { ZgloszeniaNieobecnosci } from '@/components/ZgloszeniaNieobecnosci';
-import { getOstatnieDecyzje, getZgloszeniaDoDecyzji } from '@/lib/nieobecnosci-trener';
+import { getPodsumowaniaDeklaracji } from '@/lib/deklaracje-trener';
+import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
   MonthlyAttendanceEvent,
@@ -108,8 +108,7 @@ export default async function Dashboard({
     addDays(new Date(dzisStr + 'T00:00:00'), -30),
   );
 
-  const [tydzienRes, nadchodzaceRes, miesiacRes, zgloszeniaNieobecnosci, ostatnieDecyzje] =
-    await Promise.all([
+  const [tydzienRes, nadchodzaceRes, miesiacRes] = await Promise.all([
     supabase.rpc('get_treningi_z_frekwencja', {
       p_druzyna_ids: teamIds,
       p_od: odTygodnia,
@@ -130,15 +129,6 @@ export default async function Dashboard({
       p_od: startOknaPrzypomnien,
       p_do: koniecMiesiaca,
     }).select('id,data,godzina,typ,przeciwnik,druzyna_nazwa,obecni,nieobecni'),
-    // Nieobecności to dodatek — brak tabeli/polityk nie może wywalić pulpitu.
-    getZgloszeniaDoDecyzji(druzynaId).catch((err) => {
-      console.error('[Dashboard] nie udało się pobrać zgłoszeń nieobecności:', err);
-      return [];
-    }),
-    getOstatnieDecyzje(druzynaId).catch((err) => {
-      console.error('[Dashboard] nie udało się pobrać rozpatrzonych zgłoszeń:', err);
-      return [];
-    }),
   ]);
 
   const tydzien = (tydzienRes.data ?? []) as TreningRow[];
@@ -154,6 +144,20 @@ export default async function Dashboard({
   const stats: Record<string, { obecni: number; nieobecni: number }> = {};
   tydzien.forEach((t) => {
     stats[String(t.id)] = { obecni: t.obecni ?? 0, nieobecni: t.nieobecni ?? 0 };
+  });
+
+  // Liczniki deklaracji rodziców dla kart „Dzisiaj”/„Najbliższe wydarzenie”.
+  // Deklaracje to dodatek — ich brak nie może wywalić pulpitu.
+  const idsDeklaracji = Array.from(
+    new Set([...tydzien, ...nadchodzace].map((trening) => trening.id)),
+  );
+  const deklaracje: Record<number, PodsumowanieDeklaracji> = await getPodsumowaniaDeklaracji(
+    idsDeklaracji,
+  ).catch((err) => {
+    console.error('[Dashboard] nie udało się pobrać deklaracji obecności:', err);
+    const puste: Record<number, PodsumowanieDeklaracji> = {};
+    for (const id of idsDeklaracji) puste[id] = { obecni: 0, nieobecni: 0 };
+    return puste;
   });
 
   let miesObecni = 0;
@@ -200,16 +204,6 @@ export default async function Dashboard({
         />
       </header>
 
-      <ZgloszeniaNieobecnosci zgloszenia={zgloszeniaNieobecnosci} pokazWydarzenie />
-
-      {/* Trener musi mieć gdzie wrócić do własnej decyzji — zgłoszenia
-          wielodniowe nie mają strony wydarzenia, więc to jedyne miejsce. */}
-      <ZgloszeniaNieobecnosci
-        zgloszenia={ostatnieDecyzje}
-        pokazWydarzenie
-        tytul="Ostatnio rozpatrzone"
-      />
-
       {device === 'mobile' ? (
         <DashboardMobile
           dniISO={dni}
@@ -223,6 +217,7 @@ export default async function Dashboard({
           eventMap={eventMap}
           frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
           attendanceToCheck={attendanceToCheck}
+          deklaracje={deklaracje}
         />
       ) : (
         <>
@@ -238,6 +233,7 @@ export default async function Dashboard({
             frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
             godzinaTeraz={godzinaTeraz}
             attendanceToCheck={attendanceToCheck}
+            deklaracje={deklaracje}
           />
           <NewEventFAB desktopOnly />
         </>

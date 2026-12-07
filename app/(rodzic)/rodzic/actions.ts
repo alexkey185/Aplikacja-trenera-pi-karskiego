@@ -5,22 +5,36 @@ import { createClient } from '@/lib/supabase/server';
 import { getAuthUserId } from '@/lib/auth';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { isEventStartPassed } from '@/lib/dates';
-import { POWODY_VALUES, type PowodNieobecnosci } from '@/lib/nieobecnosci';
+import {
+  jestStatusemDeklaracji,
+  POWODY_VALUES,
+  POWOD_LABEL,
+  type PowodNieobecnosci,
+} from '@/lib/deklaracje';
 import { powiadomKadreOZgloszeniu } from '@/lib/powiadomienia-wysylka';
 
 // ═══════════════════════════════════════════════════════════════
-// F3 — zgłoszenia nieobecności po stronie rodzica.
+// Deklaracje obecności po stronie rodzica.
 //
-// Reguły (lustrzane do RLS z 20261206120000_parent_module.sql):
-//  • zgłasza wyłącznie opiekun zawodnika (RLS + jawna weryfikacja),
-//  • status startowy zawsze 'zgloszone', rozpatrzyl_id pusty,
+// Reguły (lustrzane do RLS z 20261207120000_deklaracje_obecnosci.sql):
+//  • deklaruje wyłącznie opiekun zawodnika (RLS + jawna weryfikacja),
+//  • jedno wydarzenie = jeden wiersz; zmiana zdania to UPDATE,
+//  • powód jest wymagany tylko przy nieobecności,
 //  • termin: najpóźniej do godziny rozpoczęcia zajęć,
-//  • duplikat dla tego samego wydarzenia jest blokowany.
+//  • ten sam przycisk drugi raz = wycofanie odpowiedzi.
+//
+// Nie ma już decyzji trenera: kadra tylko czyta licznik zgłoszeń.
 // ═══════════════════════════════════════════════════════════════
 
-export type NieobecnoscState = { error?: string; ok?: string } | null;
+export type DeklaracjaState = { error?: string; ok?: string } | null;
 
-const MAX_KOMENTARZ = 500;
+type Kontekst = {
+  userId: string;
+  zawodnikId: number;
+  treningId: number;
+  supabase: Awaited<ReturnType<typeof createClient>>;
+  zawodnik: { imie: string; nazwisko: string; druzyna_id: string };
+};
 
 function tekstWartosci(formData: FormData, klucz: string): string {
   const wartosc = formData.get(klucz);
@@ -32,26 +46,26 @@ function idWartosci(formData: FormData, klucz: string): number | null {
   return Number.isInteger(liczba) && liczba > 0 ? liczba : null;
 }
 
-export async function zglosNieobecnosc(
-  _poprzedni: NieobecnoscState,
-  formData: FormData,
-): Promise<NieobecnoscState> {
+function odswiezWidoki(zawodnikId: number, treningId: number): void {
+  revalidatePath('/rodzic');
+  revalidatePath(`/rodzic/dziecko/${zawodnikId}`);
+  revalidatePath('/rodzic/kalendarz');
+  revalidatePath('/dashboard');
+  revalidatePath(`/kalendarz/${treningId}/obecnosc`);
+}
+
+/**
+ * Wspólna walidacja: zalogowany opiekun + poprawny zawodnik i wydarzenie.
+ * Zwraca `{ blad }` zamiast rzucać, bo każda akcja pokazuje komunikat w UI.
+ */
+async function kontekst(formData: FormData): Promise<Kontekst | { blad: string }> {
   const userId = await getAuthUserId();
-  if (!userId) return { error: 'Sesja wygasła. Zaloguj się ponownie.' };
+  if (!userId) return { blad: 'Sesja wygasła. Zaloguj się ponownie.' };
 
   const zawodnikId = idWartosci(formData, 'zawodnikId');
   const treningId = idWartosci(formData, 'treningId');
-  if (!zawodnikId) return { error: 'Nieprawidłowy zawodnik.' };
-  if (!treningId) return { error: 'Nieprawidłowe wydarzenie.' };
-
-  const powod = tekstWartosci(formData, 'powod') as PowodNieobecnosci;
-  if (!POWODY_VALUES.includes(powod)) return { error: 'Wybierz powód nieobecności.' };
-
-  const komentarzRaw = tekstWartosci(formData, 'komentarz');
-  if (komentarzRaw.length > MAX_KOMENTARZ) {
-    return { error: `Komentarz może mieć maksymalnie ${MAX_KOMENTARZ} znaków.` };
-  }
-  const komentarz = komentarzRaw === '' ? null : komentarzRaw;
+  if (!zawodnikId) return { blad: 'Nieprawidłowy zawodnik.' };
+  if (!treningId) return { blad: 'Nieprawidłowe wydarzenie.' };
 
   const supabase = await createClient();
 
@@ -65,142 +79,163 @@ export async function zglosNieobecnosc(
     .maybeSingle();
 
   if (opiekaError) {
-    console.error('[zglosNieobecnosc] opieka error:', opiekaError);
-    return { error: 'Nie udało się zweryfikować powiązania z dzieckiem.' };
+    console.error('[deklaracje] opieka error:', opiekaError);
+    return { blad: 'Nie udało się zweryfikować powiązania z dzieckiem.' };
   }
-  if (!opieka) return { error: 'Brak dostępu do tego zawodnika.' };
+  if (!opieka) return { blad: 'Brak dostępu do tego zawodnika.' };
 
   const { data: zawodnik, error: zawodnikError } = await supabase
     .from('zawodnicy')
-    .select('id, druzyna_id, imie, nazwisko')
+    .select('id, imie, nazwisko, druzyna_id')
     .eq('id', zawodnikId)
     .maybeSingle();
 
   if (zawodnikError || !zawodnik) {
-    console.error('[zglosNieobecnosc] zawodnik error:', zawodnikError);
-    return { error: 'Nie udało się pobrać danych zawodnika.' };
+    console.error('[deklaracje] zawodnik error:', zawodnikError);
+    return { blad: 'Nie udało się pobrać danych zawodnika.' };
+  }
+
+  return { userId, zawodnikId, treningId, supabase, zawodnik };
+}
+
+export async function ustawDeklaracje(
+  _poprzedni: DeklaracjaState,
+  formData: FormData,
+): Promise<DeklaracjaState> {
+  const dane = await kontekst(formData);
+  if ('blad' in dane) return { error: dane.blad };
+  const { userId, zawodnikId, treningId, supabase, zawodnik } = dane;
+
+  const status = tekstWartosci(formData, 'status');
+  if (!jestStatusemDeklaracji(status)) {
+    return { error: 'Wybierz obecność albo nieobecność.' };
+  }
+
+  let powod: PowodNieobecnosci | null = null;
+  if (status === 'nieobecny') {
+    const wybrany = tekstWartosci(formData, 'powod') as PowodNieobecnosci;
+    if (!POWODY_VALUES.includes(wybrany)) {
+      return { error: 'Wybierz powód nieobecności.' };
+    }
+    powod = wybrany;
   }
 
   const { data: trening, error: treningError } = await supabase
     .from('treningi')
-    .select('id, data, godzina, typ, przeciwnik, druzyna_id')
+    .select('id, data, godzina, druzyna_id')
     .eq('id', treningId)
     .maybeSingle();
 
   if (treningError || !trening) {
-    console.error('[zglosNieobecnosc] trening error:', treningError);
+    console.error('[ustawDeklaracje] trening error:', treningError);
     return { error: 'Nie znaleziono wydarzenia.' };
   }
   if (trening.druzyna_id !== zawodnik.druzyna_id) {
     return { error: 'Wydarzenie nie dotyczy drużyny tego zawodnika.' };
   }
 
-  // Termin: do godziny rozpoczęcia zajęć (timezone Europe/Warsaw).
+  // Po rozpoczęciu zajęć obecność zapisuje trener — rodzic nie nadpisuje listy.
   if (isEventStartPassed(trening.data, trening.godzina)) {
-    return { error: 'Zgłoszenie nieobecności możliwe tylko przed rozpoczęciem zajęć.' };
-  }
-
-  const { data: istniejace, error: istniejaceError } = await supabase
-    .from('zgloszenia_nieobecnosci')
-    .select('id, status')
-    .eq('zawodnik_id', zawodnikId)
-    .eq('trening_id', treningId)
-    .neq('status', 'odrzucone')
-    .limit(1);
-
-  if (istniejaceError) {
-    console.error('[zglosNieobecnosc] duplikat error:', istniejaceError);
-    return { error: 'Nie udało się sprawdzić istniejących zgłoszeń.' };
-  }
-  if ((istniejace ?? []).length > 0) {
-    return { error: 'Nieobecność na te zajęcia jest już zgłoszona.' };
-  }
-
-  await enforceRateLimit(`user:${userId}`, 'zglosNieobecnosc', 40, 3600);
-
-  const { error: insertError } = await supabase.from('zgloszenia_nieobecnosci').insert({
-    zawodnik_id: zawodnikId,
-    trening_id: treningId,
-    zglaszajacy_id: userId,
-    data_od: trening.data,
-    data_do: trening.data,
-    powod,
-    komentarz,
-    status: 'zgloszone',
-  });
-
-  if (insertError) {
-    console.error('[zglosNieobecnosc] insert error:', insertError);
-    return { error: `Nie udało się zgłosić nieobecności: ${insertError.message}` };
-  }
-
-  // Kadra dostaje push od razu — bez tego trener dowiaduje się o zgłoszeniu
-  // dopiero przy wejściu w pulpit przed treningiem.
-  await powiadomKadreOZgloszeniu({
-    druzynaId: zawodnik.druzyna_id,
-    zawodnik: `${zawodnik.imie} ${zawodnik.nazwisko}`.trim(),
-    powod,
-    dataOd: trening.data,
-    dataDo: trening.data,
-  });
-
-  revalidatePath('/rodzic');
-  revalidatePath(`/rodzic/dziecko/${zawodnikId}`);
-  revalidatePath('/rodzic/kalendarz');
-
-  return { ok: 'Nieobecność zgłoszona. Trener zobaczy ją przed zajęciami.' };
-}
-
-export async function anulujNieobecnosc(
-  _poprzedni: NieobecnoscState,
-  formData: FormData,
-): Promise<NieobecnoscState> {
-  const userId = await getAuthUserId();
-  if (!userId) return { error: 'Sesja wygasła. Zaloguj się ponownie.' };
-
-  const id = tekstWartosci(formData, 'id');
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: 'Nieprawidłowe zgłoszenie.' };
-
-  const supabase = await createClient();
-
-  const { data: zgloszenie, error: zgloszenieError } = await supabase
-    .from('zgloszenia_nieobecnosci')
-    .select('id, zawodnik_id, zglaszajacy_id, status')
-    .eq('id', id)
-    .maybeSingle();
-
-  if (zgloszenieError || !zgloszenie) {
-    console.error('[anulujNieobecnosc] select error:', zgloszenieError);
-    return { error: 'Nie znaleziono zgłoszenia.' };
-  }
-  if (zgloszenie.zglaszajacy_id !== userId) {
-    return { error: 'Możesz anulować tylko własne zgłoszenie.' };
-  }
-  if (zgloszenie.status !== 'zgloszone') {
-    return { error: 'Rozpatrzonego zgłoszenia nie można anulować.' };
+    return { error: 'Zajęcia już się zaczęły — obecność zapisuje trener.' };
   }
 
   try {
-    await enforceRateLimit(`user:${userId}`, 'anulujNieobecnosc', 40, 3600);
+    await enforceRateLimit(`user:${userId}`, 'ustawDeklaracje', 80, 3600);
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Za dużo operacji. Spróbuj później.' };
   }
 
-  const { error: deleteError } = await supabase
-    .from('zgloszenia_nieobecnosci')
-    .delete()
-    .eq('id', id)
-    .eq('zglaszajacy_id', userId)
-    .eq('status', 'zgloszone');
+  const { data: istniejaca, error: istniejacaError } = await supabase
+    .from('deklaracje_obecnosci')
+    .select('id, status')
+    .eq('trening_id', treningId)
+    .eq('zawodnik_id', zawodnikId)
+    .maybeSingle();
 
-  if (deleteError) {
-    console.error('[anulujNieobecnosc] delete error:', deleteError);
-    return { error: `Nie udało się anulować zgłoszenia: ${deleteError.message}` };
+  if (istniejacaError) {
+    console.error('[ustawDeklaracje] odczyt deklaracji:', istniejacaError);
+    return { error: 'Nie udało się sprawdzić istniejącej deklaracji.' };
   }
 
-  revalidatePath('/rodzic');
-  revalidatePath(`/rodzic/dziecko/${zgloszenie.zawodnik_id}`);
-  revalidatePath('/rodzic/kalendarz');
+  // Drugie kliknięcie w zaznaczony „Obecny” = powrót do stanu neutralnego.
+  // Nieobecność ma osobne „Wyczyść”, bo jej przycisk otwiera wybór powodu.
+  if (istniejaca?.status === status && status === 'obecny') {
+    const { error: deleteError } = await supabase
+      .from('deklaracje_obecnosci')
+      .delete()
+      .eq('id', istniejaca.id);
 
-  return { ok: 'Zgłoszenie anulowane.' };
+    if (deleteError) {
+      console.error('[ustawDeklaracje] delete error:', deleteError);
+      return { error: `Nie udało się cofnąć deklaracji: ${deleteError.message}` };
+    }
+
+    odswiezWidoki(zawodnikId, treningId);
+    return { ok: 'Deklaracja cofnięta.' };
+  }
+
+  const wartosci = { status, powod, zglaszajacy_id: userId };
+
+  const { error } = istniejaca
+    ? await supabase
+        .from('deklaracje_obecnosci')
+        .update({ ...wartosci, updated_at: new Date().toISOString() })
+        .eq('id', istniejaca.id)
+    : await supabase.from('deklaracje_obecnosci').insert({
+        ...wartosci,
+        trening_id: treningId,
+        zawodnik_id: zawodnikId,
+      });
+
+  if (error) {
+    console.error('[ustawDeklaracje] zapis:', error);
+    return { error: `Nie udało się zapisać deklaracji: ${error.message}` };
+  }
+
+  // Kadra dostaje push tylko przy nowej nieobecności — bez tego trener
+  // dowiaduje się o niej dopiero przy wejściu w pulpit przed treningiem.
+  if (status === 'nieobecny' && istniejaca?.status !== 'nieobecny') {
+    await powiadomKadreOZgloszeniu({
+      druzynaId: zawodnik.druzyna_id,
+      zawodnik: `${zawodnik.imie} ${zawodnik.nazwisko}`.trim(),
+      powod: POWOD_LABEL[powod ?? 'inne'] ?? 'Inne',
+      dataOd: trening.data,
+      dataDo: trening.data,
+    });
+  }
+
+  odswiezWidoki(zawodnikId, treningId);
+
+  return {
+    ok: status === 'obecny' ? 'Zapisane: obecny.' : 'Zapisane: nieobecny.',
+  };
+}
+
+export async function usunDeklaracje(
+  _poprzedni: DeklaracjaState,
+  formData: FormData,
+): Promise<DeklaracjaState> {
+  const dane = await kontekst(formData);
+  if ('blad' in dane) return { error: dane.blad };
+  const { userId, zawodnikId, treningId, supabase } = dane;
+
+  try {
+    await enforceRateLimit(`user:${userId}`, 'usunDeklaracje', 80, 3600);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Za dużo operacji. Spróbuj później.' };
+  }
+
+  const { error } = await supabase
+    .from('deklaracje_obecnosci')
+    .delete()
+    .eq('trening_id', treningId)
+    .eq('zawodnik_id', zawodnikId);
+
+  if (error) {
+    console.error('[usunDeklaracje] delete error:', error);
+    return { error: `Nie udało się usunąć deklaracji: ${error.message}` };
+  }
+
+  odswiezWidoki(zawodnikId, treningId);
+  return { ok: 'Deklaracja usunięta.' };
 }

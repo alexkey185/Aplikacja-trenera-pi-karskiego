@@ -4,8 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
 import { ObecnoscForm } from './ObecnoscForm';
-import { ZgloszeniaNieobecnosci } from '@/components/ZgloszeniaNieobecnosci';
-import { getZgloszeniaDlaTreningu } from '@/lib/nieobecnosci-trener';
+import { DeklaracjeObecnosci } from '@/components/DeklaracjeObecnosci';
+import { getDeklaracjeDlaTreningu } from '@/lib/deklaracje-trener';
 import { ArrowLeft, Users, Calendar as CalendarIcon, Clock, MapPin, Pencil, Trophy, Activity } from 'lucide-react';
 
 export default async function Obecnosc({ params }: { params: Promise<{ id: string }> }) {
@@ -26,13 +26,13 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
 
   if (errT || !trening) notFound();
 
-  const [{ data: zawodnicy }, { data: obecnosc }, zgloszenia] = await Promise.all([
+  const [{ data: zawodnicy }, { data: obecnosc }, deklaracje] = await Promise.all([
     supabase.from('zawodnicy').select('id, imie, nazwisko, numer, pozycja').eq('druzyna_id', druzynaId).order('nazwisko', { ascending: true }),
     supabase.from('obecnosc').select('zawodnik_id, status').eq('trening_id', idNum),
-    // Nieobecności są dodatkiem — jeśli tabela/polityki jeszcze nie istnieją
-    // (np. migracja nieuruchomiona), strona obecności ma dalej działać.
-    getZgloszeniaDlaTreningu(idNum, druzynaId, trening.data).catch((err) => {
-      console.error('[Obecnosc] nie udało się pobrać zgłoszeń nieobecności:', err);
+    // Deklaracje są dodatkiem — brak tabeli/polityk (np. migracja jeszcze
+    // nieuruchomiona) nie może wywalić strony obecności.
+    getDeklaracjeDlaTreningu(idNum, druzynaId).catch((err) => {
+      console.error('[Obecnosc] nie udało się pobrać deklaracji obecności:', err);
       return [];
     }),
   ]);
@@ -94,7 +94,7 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
         </div>
       </div>
 
-      <ZgloszeniaNieobecnosci zgloszenia={zgloszenia} />
+      <DeklaracjeObecnosci deklaracje={deklaracje} />
 
       {!zawodnicy || zawodnicy.length === 0 ? (
         <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-12 text-center animate-fadeIn shadow-xl shadow-black/40">

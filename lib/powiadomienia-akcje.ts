@@ -8,7 +8,7 @@ import { pushSkonfigurowany, wyslijPush } from '@/lib/push';
 
 /**
  * Akcje powiadomień wywoływane z przeglądarki: zapis/usunięcie subskrypcji
- * push, powiadomienie testowe i zerowanie plakietki „nowe decyzje”.
+ * push i powiadomienie testowe.
  *
  * Subskrypcja jest zapisywana zwykłym klientem (RLS pilnuje, że wiersz
  * należy do zalogowanego użytkownika) — service_role jest potrzebny tylko
@@ -126,48 +126,4 @@ export async function wyslijPowiadomienieTestowe(): Promise<WynikPowiadomien> {
   return dostarczone > 0
     ? { ok: true, message: 'Wysłane. Sprawdź powiadomienia systemowe.' }
     : { ok: false, message: 'Nie udało się dostarczyć powiadomienia na żadne urządzenie.' };
-}
-
-/**
- * Zeruje plakietkę „nowe decyzje trenera” po wejściu w panel.
- * Najpierw UPDATE, a INSERT tylko gdy wiersza jeszcze nie ma — dzięki temu
- * nie zależymy od składni `ON CONFLICT` i polityk dla UPSERT.
- */
-export async function oznaczPanelOdczytany(obszar: 'rodzic' | 'trener'): Promise<void> {
-  const userId = await getAuthUserId();
-  if (!userId) return;
-
-  const kolumna = obszar === 'rodzic' ? 'rodzic_panel_at' : 'trener_panel_at';
-  const teraz = new Date().toISOString();
-  const supabase = await createClient();
-
-  // Klucz kolumny jest dynamiczny, więc budujemy jawny wariant zamiast
-  // obiektu z index signature — dzięki temu generowane typy z bazy pilnują,
-  // że obie nazwy kolumn nadal istnieją w `panel_odczyty`.
-  const znacznikOdczytu =
-    kolumna === 'rodzic_panel_at'
-      ? { rodzic_panel_at: teraz }
-      : { trener_panel_at: teraz };
-
-  const { data, error } = await supabase
-    .from('panel_odczyty')
-    .update(znacznikOdczytu)
-    .eq('user_id', userId)
-    .select('user_id');
-
-  if (error) {
-    console.error('[powiadomienia] znacznik odczytu:', error.message);
-    return;
-  }
-
-  if (data && data.length > 0) return;
-
-  const { error: insertError } = await supabase
-    .from('panel_odczyty')
-    .insert({ user_id: userId, ...znacznikOdczytu });
-
-  // Wyścig dwóch kart przeglądarki: drugi INSERT trafi w PK i to jest OK.
-  if (insertError && insertError.code !== '23505') {
-    console.error('[powiadomienia] insert znacznika odczytu:', insertError.message);
-  }
 }

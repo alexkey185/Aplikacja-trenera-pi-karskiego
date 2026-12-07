@@ -1,20 +1,28 @@
 import Link from 'next/link';
 import { ArrowRight, CalendarDays, ClipboardCheck, Clock, MapPin } from 'lucide-react';
+import { LicznikDeklaracji } from '@/components/LicznikDeklaracji';
 import { formatLiczbeWydarzen } from '@/lib/dashboard-prezentacja';
+import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
  * Desktopowa karta „Dzisiaj” (widoczna od `md`): dzisiejsze wydarzenia
  * albo najbliższe z planu. Wydzielona z `dashboardClient.tsx`.
+ *
+ * `deklaracje` to liczniki odpowiedzi rodziców per wydarzenie — pokazujemy je
+ * przy każdej pozycji, żeby trener przed zajęciami widział, ilu zawodników
+ * zadeklarowało obecność, a ilu nieobecność.
  */
 export function PodsumowanieDniaDesktop({
   dzisISO,
   wydarzeniaDzis,
   najblizszeWydarzenie,
+  deklaracje = {},
 }: {
   dzisISO: string;
   wydarzeniaDzis: TreningZObecnoscia[];
   najblizszeWydarzenie?: TreningZObecnoscia;
+  deklaracje?: Record<number, PodsumowanieDeklaracji>;
 }) {
   return (
     <section
@@ -66,6 +74,9 @@ export function PodsumowanieDniaDesktop({
                       {wydarzenie.miejsce}
                     </p>
                   )}
+                  <div className="mt-1">
+                    <LicznikDeklaracji podsumowanie={deklaracje[wydarzenie.id]} />
+                  </div>
                 </div>
                 <Link
                   href={`/kalendarz/${wydarzenie.id}/obecnosc`}
@@ -110,6 +121,9 @@ export function PodsumowanieDniaDesktop({
                     <span className="max-w-56 truncate">{najblizszeWydarzenie.miejsce}</span>
                   </span>
                 )}
+              </div>
+              <div className="mt-1">
+                <LicznikDeklaracji podsumowanie={deklaracje[najblizszeWydarzenie.id]} />
               </div>
             </div>
             <Link

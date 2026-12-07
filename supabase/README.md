@@ -14,13 +14,14 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261204205400_team_manager_invites.sql` | Doprecyzowanie uprawnień managerów. |
 | `20261206120000_parent_module.sql` | Moduł rodzica (F0): `zawodnik_opiekunowie`, `zgloszenia_nieobecnosci`, rola `rodzic` w zaproszeniach, funkcje `is_parent_of` / `parent_has_team` / `is_player_team_coach` i wąskie polityki `*_parent` (rodzic widzi tylko swoje dzieci). |
 | `20261206140000_accept_invite_bez_nazw_constraintow.sql` | `accept_team_invite` z `ON CONFLICT (kolumny)` zamiast `ON CONFLICT ON CONSTRAINT nazwa`. Naprawia `42704` („Połącz z kontem dziecka” nie działało), gdy unikalność istnieje pod nazwą domyślną `druzyna_czlonkowie_druzyna_id_user_id_key`. |
-| `20261206180000_powiadomienia.sql` | Powiadomienia: `push_subscriptions` (subskrypcje web push, RLS „tylko własne”) i `panel_odczyty` (znacznik ostatniego otwarcia panelu rodzica — podstawa plakietki „nowe decyzje”). |
+| `20261206180000_powiadomienia.sql` | Powiadomienia: `push_subscriptions` (subskrypcje web push, RLS „tylko własne”) i `panel_odczyty` (znacznik ostatniego otwarcia panelu — historycznie podstawa plakietki „nowe decyzje”). |
+| `20261207120000_deklaracje_obecnosci.sql` | Deklaracje obecności (`obecny` / `nieobecny` + powód): tabela `deklaracje_obecnosci` z unikalnością `(trening_id, zawodnik_id)`, funkcja `player_in_event_team` i polityki RLS — rodzic zarządza deklaracjami własnych dzieci, kadra tylko je czyta. Zastępuje flow „zgłoszenie → decyzja trenera”; tabela `zgloszenia_nieobecnosci` zostaje jako historia. |
 
-**Stan na 2026-12-06 (produkcja):** wszystkie 7 migracji z repo jest w bazie —
-`supabase migration list` pokazuje 7/7, a `npm run check:migrations:drift`
-przechodzi. Migracja `20261206120000` (moduł rodzica) i `20261206180000`
-(powiadomienia: `push_subscriptions`, `panel_odczyty`) są zaaplikowane; plakietki
-i zapis zgód na push działają na żywej bazie.
+**Stan na 2026-12-07 (produkcja):** wszystkie 8 migracji z repo jest w bazie —
+`supabase migration list` pokazuje 8/8, a `npm run check:migrations:drift`
+przechodzi. Migracja `20261207120000` (deklaracje obecności) jest zaaplikowana
+i wypchnięta razem ze zmianą UI (`lib/supabase/database.types.ts` wygenerowane
+z żywej bazy).
 
 Z `20261206140000` wykonana została **część 1** — `RENAME CONSTRAINT` na
 `druzyna_czlonkowie_druzyna_id_user_id_key` → `druzyna_czlonkowie_team_user_key`

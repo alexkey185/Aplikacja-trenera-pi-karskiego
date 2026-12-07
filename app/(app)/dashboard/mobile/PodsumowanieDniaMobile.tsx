@@ -1,21 +1,27 @@
 import Link from 'next/link';
 import { ArrowRight, CalendarDays, CheckCircle2, Clock, MapPin } from 'lucide-react';
+import { LicznikDeklaracji } from '@/components/LicznikDeklaracji';
 import { formatLiczbeWydarzen } from '@/lib/dashboard-prezentacja';
+import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
  * Karta „Dzisiaj” w widoku mobilnym pulpitu: dzisiejsze wydarzenia albo
  * najbliższe z planu. Wydzielona z `DashboardMobile.tsx`, który po podziale
  * jest już tylko kompozycją sekcji.
+ *
+ * `deklaracje` = liczniki odpowiedzi rodziców per wydarzenie.
  */
 export function PodsumowanieDniaMobile({
   dzisISO,
   dzisiajEvents,
   najblizszeWydarzenie,
+  deklaracje = {},
 }: {
   dzisISO: string;
   dzisiajEvents: TreningZObecnoscia[];
   najblizszeWydarzenie?: TreningZObecnoscia;
+  deklaracje?: Record<number, PodsumowanieDeklaracji>;
 }) {
   return (
     <section
@@ -69,6 +75,9 @@ export function PodsumowanieDniaMobile({
                       {wydarzenie.miejsce}
                     </p>
                   )}
+                  <div className="mt-1">
+                    <LicznikDeklaracji podsumowanie={deklaracje[wydarzenie.id]} rozmiar="xs" />
+                  </div>
                 </Link>
               ))}
             </div>
@@ -105,6 +114,12 @@ export function PodsumowanieDniaMobile({
                   {najblizszeWydarzenie.miejsce}
                 </p>
               )}
+              <div className="mt-1">
+                <LicznikDeklaracji
+                  podsumowanie={deklaracje[najblizszeWydarzenie.id]}
+                  rozmiar="xs"
+                />
+              </div>
             </div>
           ) : (
             <div className="mt-3 flex items-center justify-between gap-2">

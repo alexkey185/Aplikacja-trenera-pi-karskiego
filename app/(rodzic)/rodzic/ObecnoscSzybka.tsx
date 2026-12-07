@@ -1,105 +1,82 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { Check, CircleCheck, Clock, Loader2, X } from 'lucide-react';
-import { POWODY_NIEOBECNOSCI, type StatusNieobecnosci } from '@/lib/nieobecnosci';
-import { anulujNieobecnosc, zglosNieobecnosc, type NieobecnoscState } from './actions';
+import { Check, CircleX, Loader2, X } from 'lucide-react';
+import {
+  POWODY_NIEOBECNOSCI,
+  POWOD_LABEL,
+  type StatusDeklaracji,
+} from '@/lib/deklaracje';
+import { ustawDeklaracje, usunDeklaracje, type DeklaracjaState } from './actions';
 
 /**
- * Obecny / Nieobecny prosto z listy „Najbliższe wydarzenia”.
+ * Obecny / Nieobecny prosto z listy wydarzeń.
  *
- * Wcześniej jedyną drogą do zgłoszenia była karta zawodnika (link → formularz
- * z powodem i komentarzem). Rodzic robi to jednak w biegu — na przystanku,
- * w szatni — więc panel daje mu dwa przyciski wielkości palca i powód do
- * wyboru jednym kliknięciem.
+ * Stan domyślny jest **neutralny** — żaden przycisk nie jest zaznaczony,
+ * bo „brak odpowiedzi” to nie to samo co „będzie”. Rodzic sam wybiera:
+ *   • Obecny    → jeden klik, w bazie powstaje deklaracja `obecny`,
+ *   • Nieobecny → odsłania powody (Choroba / Wyjazd / …), wybór zapisuje
+ *                 deklarację `nieobecny` wraz z powodem.
  *
- * „Obecny” nie tworzy rekordu: w bazie (`zgloszenia_nieobecnosci`) istnieją
- * tylko nieobecności, a brak zgłoszenia znaczy „będzie”. Dlatego gdy
- * nieobecność jest już zgłoszona, ten sam przycisk ją cofa — rodzic nie musi
- * szukać osobnego „Anuluj”.
+ * Drugi klik w zaznaczony „Obecny” cofa odpowiedź (powrót do neutralnego).
+ * Przy nieobecności służy do tego „Wyczyść” w panelu powodów.
  *
- * Formularz wysyła się także bez JS (przyciski powodu to zwykłe `submit`
- * z `name="powod"`), a `useActionState` dokłada stan oczekiwania i błędy.
+ * Formularze to zwykłe `submit`, więc działają też bez JS.
  */
 const PRZYCISK =
   'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors disabled:opacity-60';
+
+const NEUTRALNY = 'border-line bg-overlay-1 text-fg-soft hover:bg-overlay-2 hover:text-fg';
+const WYBRANY_OBECNY = 'border-green-500/60 bg-green-500/20 text-ok-soft';
+const WYBRANY_NIEOBECNY = 'border-red-500/60 bg-red-500/20 text-danger-soft';
 
 export function ObecnoscSzybka({
   zawodnikId,
   treningId,
   imie,
-  zgloszenieId,
   status,
+  powod,
   moznaZglosic,
 }: {
   zawodnikId: number;
   treningId: number;
   imie: string;
-  zgloszenieId: string | null;
-  status: StatusNieobecnosci | null;
+  status: StatusDeklaracji | null;
+  powod: string | null;
   /** `false`, gdy zajęcia już się zaczęły — wtedy obecność zapisuje trener. */
   moznaZglosic: boolean;
 }) {
-  const [zglosState, zglosAkcja, zglaszanie] = useActionState<NieobecnoscState, FormData>(
-    zglosNieobecnosc,
+  const [ustawState, ustawAkcja, ustawianie] = useActionState<DeklaracjaState, FormData>(
+    ustawDeklaracje,
     null,
   );
-  const [anulujState, anulujAkcja, anulowanie] = useActionState<NieobecnoscState, FormData>(
-    anulujNieobecnosc,
+  const [usunState, usunAkcja, usuwanie] = useActionState<DeklaracjaState, FormData>(
+    usunDeklaracje,
     null,
   );
-  const [powodOtwarty, setPowodOtwarty] = useState(false);
+  const [powodyOtwarte, setPowodyOtwarte] = useState(false);
 
-  // Decyzja trenera jest ostateczna — akcja i tak blokuje anulowanie
-  // rozpatrzonego zgłoszenia, więc nie pokazujemy martwego przycisku.
-  if (status === 'zaakceptowane') {
-    return (
-      <p className="inline-flex min-h-11 flex-1 items-center gap-1.5 rounded-xl border border-green-400/40 bg-green-500/15 px-3 text-[11px] font-bold text-ok-soft">
-        <CircleCheck className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-        Nieobecność zaakceptowana
-      </p>
-    );
-  }
+  const obecny = status === 'obecny';
+  const nieobecny = status === 'nieobecny';
 
-  if (zgloszenieId && status === 'zgloszone') {
-    return (
-      <div className="flex flex-1 flex-col gap-1.5">
-        <div className="flex items-stretch gap-2">
-          <p className="inline-flex min-h-11 flex-1 items-center gap-1.5 rounded-xl border border-yellow-400/40 bg-yellow-500/15 px-3 text-[11px] font-bold text-warn-soft">
-            <Clock className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-            Nieobecność zgłoszona
-          </p>
-          <form action={anulujAkcja} className="flex flex-1 items-stretch">
-            <input type="hidden" name="id" value={zgloszenieId} />
-            <button
-              type="submit"
-              disabled={anulowanie}
-              aria-pressed="true"
-              title={`Cofnij zgłoszenie nieobecności (${imie})`}
-              className={`${PRZYCISK} border-green-500/50 bg-green-500/20 text-ok-soft hover:bg-green-500/30`}
-            >
-              {anulowanie ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              ) : (
-                <Check className="h-3.5 w-3.5" aria-hidden />
-              )}
-              Obecny
-            </button>
-          </form>
-        </div>
-        {anulujState?.error && (
-          <p role="alert" className="text-[11px] font-semibold text-danger-strong">
-            {anulujState.error}
-          </p>
-        )}
-      </div>
-    );
-  }
+  const ukrytePola = (
+    <>
+      <input type="hidden" name="zawodnikId" value={zawodnikId} />
+      <input type="hidden" name="treningId" value={treningId} />
+    </>
+  );
 
   if (!moznaZglosic) {
+    const opis =
+      status === 'obecny'
+        ? 'Zgłoszono obecność'
+        : status === 'nieobecny'
+          ? `Zgłoszono nieobecność${powod ? ` (${POWOD_LABEL[powod] ?? 'Inne'})` : ''}`
+          : null;
+
     return (
-      <p className="inline-flex min-h-11 flex-1 items-center gap-1.5 rounded-xl border border-line bg-overlay-1 px-3 text-[11px] font-semibold text-fg-muted">
-        Zajęcia już się zaczęły — obecność zapisuje trener.
+      <p className="inline-flex min-h-11 flex-1 flex-wrap items-center gap-1.5 rounded-xl border border-line bg-overlay-1 px-3 text-[11px] font-semibold text-fg-muted">
+        {opis ? `${opis} · ` : ''}Zajęcia już się zaczęły — obecność zapisuje trener.
       </p>
     );
   }
@@ -107,63 +84,97 @@ export function ObecnoscSzybka({
   return (
     <div className="flex flex-1 flex-col gap-1.5">
       <div className="flex items-stretch gap-2">
-        {/* Stan domyślny: brak zgłoszenia = dziecko będzie. Przycisk jest
-            zaznaczony (aria-pressed) i nie zmienia danych — jest widoczną
-            odpowiedzią na pytanie „czy będzie?”. */}
+        <form action={ustawAkcja} className="flex flex-1 items-stretch">
+          {ukrytePola}
+          <input type="hidden" name="status" value="obecny" />
+          <button
+            type="submit"
+            disabled={ustawianie}
+            aria-pressed={obecny}
+            title={obecny ? `Cofnij deklarację obecności (${imie})` : `${imie} będzie na zajęciach`}
+            className={`${PRZYCISK} ${obecny ? WYBRANY_OBECNY : NEUTRALNY}`}
+          >
+            {ustawianie ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            ) : (
+              <Check className="h-3.5 w-3.5" aria-hidden />
+            )}
+            Obecny
+          </button>
+        </form>
+
         <button
           type="button"
-          aria-pressed="true"
-          title={`${imie} będzie na zajęciach`}
-          className={`${PRZYCISK} border-green-500/50 bg-green-500/15 text-ok-soft`}
-        >
-          <Check className="h-3.5 w-3.5" aria-hidden />
-          Obecny
-        </button>
-        <button
-          type="button"
-          aria-pressed={powodOtwarty}
-          onClick={() => setPowodOtwarty((otwarty) => !otwarty)}
-          className={`${PRZYCISK} border-line bg-overlay-1 text-fg-soft hover:bg-overlay-2 hover:text-warn-soft`}
+          aria-pressed={nieobecny}
+          aria-expanded={powodyOtwarte}
+          title={`Zgłoś nieobecność (${imie})`}
+          onClick={() => setPowodyOtwarte((otwarte) => !otwarte)}
+          className={`${PRZYCISK} ${nieobecny ? WYBRANY_NIEOBECNY : NEUTRALNY}`}
         >
           <X className="h-3.5 w-3.5" aria-hidden />
           Nieobecny
         </button>
       </div>
 
-      {powodOtwarty && (
-        <form
-          action={zglosAkcja}
-          className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 p-2"
-        >
-          <input type="hidden" name="zawodnikId" value={zawodnikId} />
-          <input type="hidden" name="treningId" value={treningId} />
-          <span className="text-[10px] font-bold uppercase tracking-widest text-fg-muted">
-            Powód
-          </span>
-          {POWODY_NIEOBECNOSCI.map((powod) => (
-            <button
-              key={powod.value}
-              type="submit"
-              name="powod"
-              value={powod.value}
-              disabled={zglaszanie}
-              className="inline-flex min-h-9 items-center rounded-lg border border-yellow-400/40 bg-yellow-500/15 px-2.5 text-[11px] font-semibold text-warn-soft transition-colors hover:bg-yellow-500/25 disabled:opacity-50"
-            >
-              {powod.label}
-            </button>
-          ))}
-          {zglaszanie && (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-warn-soft" aria-hidden />
-          )}
-        </form>
+      {nieobecny && (
+        <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-danger-soft">
+          <CircleX className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+          Nieobecność zgłoszona
+          {powod ? ` · ${POWOD_LABEL[powod] ?? 'Inne'}` : ''}
+        </p>
       )}
 
-      {zglosState?.error && (
+      {powodyOtwarte && (
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 p-2">
+          <form action={ustawAkcja} className="flex flex-wrap items-center gap-1.5">
+            {ukrytePola}
+            <input type="hidden" name="status" value="nieobecny" />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-fg-muted">
+              Powód
+            </span>
+            {POWODY_NIEOBECNOSCI.map((powodnik) => (
+              <button
+                key={powodnik.value}
+                type="submit"
+                name="powod"
+                value={powodnik.value}
+                disabled={ustawianie}
+                aria-pressed={nieobecny && powod === powodnik.value}
+                className={`inline-flex min-h-9 items-center rounded-lg border px-2.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                  nieobecny && powod === powodnik.value
+                    ? 'border-red-400/60 bg-red-500/25 text-danger-soft'
+                    : 'border-yellow-400/40 bg-yellow-500/15 text-warn-soft hover:bg-yellow-500/25'
+                }`}
+              >
+                {powodnik.label}
+              </button>
+            ))}
+            {ustawianie && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-warn-soft" aria-hidden />
+            )}
+          </form>
+
+          {nieobecny && (
+            <form action={usunAkcja}>
+              {ukrytePola}
+              <button
+                type="submit"
+                disabled={usuwanie}
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-fg-muted transition-colors hover:bg-overlay-2 hover:text-fg disabled:opacity-50"
+              >
+                {usuwanie && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
+                Wyczyść
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {(ustawState?.error || usunState?.error) && (
         <p role="alert" className="text-[11px] font-semibold text-danger-strong">
-          {zglosState.error}
+          {ustawState?.error ?? usunState?.error}
         </p>
       )}
     </div>
   );
 }
-

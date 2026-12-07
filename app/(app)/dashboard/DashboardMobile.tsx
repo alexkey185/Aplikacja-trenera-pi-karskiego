@@ -4,6 +4,7 @@ import {
   wybierzNadchodzace,
   znajdzNajblizszeWydarzenie,
 } from '@/lib/dashboard-prezentacja';
+import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type { AttendanceToCheck, TreningZObecnoscia } from '@/lib/dashboard-types';
 import { PodsumowanieDniaMobile } from './mobile/PodsumowanieDniaMobile';
 import { StopkaMobile } from './mobile/StopkaMobile';
@@ -30,6 +31,7 @@ export function DashboardMobile({
   eventMap,
   frekwencjaMiesiaca,
   attendanceToCheck,
+  deklaracje = {},
 }: {
   dniISO: string[];
   poniedzialekISO: string;
@@ -42,6 +44,7 @@ export function DashboardMobile({
   eventMap: Record<string, TreningZObecnoscia[]>;
   frekwencjaMiesiaca: { obecni: number; total: number };
   attendanceToCheck: AttendanceToCheck[];
+  deklaracje?: Record<number, PodsumowanieDeklaracji>;
 }) {
   const dzisiajEvents = sortujPoGodzinie(eventMap[dzisISO] ?? []);
   const wszystkieWydarzenia = Object.values(eventMap).flat();
@@ -61,6 +64,7 @@ export function DashboardMobile({
           dzisISO={dzisISO}
           dzisiajEvents={dzisiajEvents}
           najblizszeWydarzenie={najblizszeWydarzenie}
+          deklaracje={deklaracje}
         />
       )}
 

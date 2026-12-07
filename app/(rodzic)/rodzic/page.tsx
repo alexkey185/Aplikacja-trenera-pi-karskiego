@@ -1,25 +1,11 @@
 import Link from 'next/link';
-import {
-  Activity,
-  CalendarDays,
-  CircleCheck,
-  CircleX,
-  ClipboardCheck,
-  MapPin,
-  Sparkles,
-  Trophy,
-  Users,
-} from 'lucide-react';
+import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react';
 import { getAuthUser } from '@/lib/auth';
 import { getRodzicPanel } from '@/lib/rodzic';
 import { formatDataKrotka, isEventStartPassed } from '@/lib/dates';
-import { getDecyzjeRodzica } from '@/lib/powiadomienia-liczniki';
-import { opisZakresu, formatDzien } from '@/lib/powiadomienia-tresci';
-import { POWOD_LABEL } from '@/lib/nieobecnosci';
 import { emailSkonfigurowany } from '@/lib/email';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { PushToggle } from '@/components/PushToggle';
-import { OznaczOdczytane } from '@/components/OznaczOdczytane';
 import { ObecnoscSzybka } from './ObecnoscSzybka';
 
 const KOLORY: Record<string, string> = {
@@ -41,11 +27,7 @@ const TYP_LABEL: Record<string, string> = {
 };
 
 export default async function RodzicPage() {
-  const [user, panel, decyzje] = await Promise.all([
-    getAuthUser(),
-    getRodzicPanel(),
-    getDecyzjeRodzica(),
-  ]);
+  const [user, panel] = await Promise.all([getAuthUser(), getRodzicPanel()]);
   const imie = typeof user?.user_metadata.imie === 'string' ? user.user_metadata.imie.trim() : '';
   const { dzieci, wydarzenia } = panel;
 
@@ -59,60 +41,6 @@ export default async function RodzicPage() {
           Tu zobaczysz swoje dzieci, ich frekwencję i najbliższe wydarzenia.
         </p>
       </div>
-
-      {/* Decyzje trenera — pierwsze, co rodzic powinien zobaczyć po wejściu. */}
-      {dzieci.length > 0 && decyzje.decyzje.length > 0 && (
-        <section className="mb-6 animate-fadeIn">
-          <div className="mb-3 flex items-center gap-2">
-            <ClipboardCheck className="h-3.5 w-3.5 text-ok" />
-            <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
-              Decyzje trenera
-            </h2>
-            {decyzje.nowe > 0 && (
-              <span className="rounded-full border border-yellow-400/40 bg-yellow-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warn-soft">
-                {decyzje.nowe} nowe
-              </span>
-            )}
-          </div>
-          <ul className="space-y-2">
-            {decyzje.decyzje.map((decyzja) => {
-              const zaakceptowana = decyzja.status === 'zaakceptowane';
-              return (
-                <li
-                  key={decyzja.id}
-                  className={`flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-lg shadow-black/30 ${
-                    decyzja.nowa
-                      ? 'border-yellow-400/40 bg-yellow-500/[0.07]'
-                      : 'border-line bg-surface-1/80'
-                  }`}
-                >
-                  {zaakceptowana ? (
-                    <CircleCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-ok" />
-                  ) : (
-                    <CircleX className="mt-0.5 h-5 w-5 flex-shrink-0 text-danger" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/rodzic/dziecko/${decyzja.zawodnikId}`}
-                      className="truncate text-sm font-semibold text-fg hover:underline"
-                    >
-                      {decyzja.zawodnik}
-                    </Link>
-                    <div className="mt-0.5 text-[11px] text-fg-muted">
-                      {zaakceptowana ? 'Zaakceptowano' : 'Odrzucono'} ·{' '}
-                      {opisZakresu(decyzja.dataOd, decyzja.dataDo)} ·{' '}
-                      {POWOD_LABEL[decyzja.powod] ?? 'Inne'}
-                    </div>
-                    <div className="mt-0.5 text-[10px] text-fg-faint">
-                      Decyzja z {formatDzien(decyzja.rozpatrzonoAt.slice(0, 10))}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
 
       {dzieci.length === 0 ? (
         <section className="relative overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-8 text-center shadow-2xl shadow-black/60 animate-fadeIn">
@@ -293,8 +221,8 @@ export default async function RodzicPage() {
                               zawodnikId={dziecko.zawodnikId}
                               treningId={wydarzenie.id}
                               imie={dziecko.imie}
-                              zgloszenieId={dziecko.zgloszenieId}
                               status={dziecko.status}
+                              powod={dziecko.powod}
                               moznaZglosic={moznaZglosic}
                             />
                           </div>
@@ -313,8 +241,6 @@ export default async function RodzicPage() {
           </section>
         </>
       )}
-      {/* Zerowanie plakietki „nowe decyzje” po wejściu w panel. */}
-      <OznaczOdczytane obszar="rodzic" />
     </div>
   );
 }

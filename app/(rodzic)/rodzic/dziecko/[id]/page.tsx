@@ -17,13 +17,13 @@ import {
 import { getDzieckoSzczegoly } from '@/lib/rodzic';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { getKontaktTrenera } from '@/lib/trener-kontakt';
-import { formatDataKrotka, formatPelnePL } from '@/lib/dates';
+import { formatDataKrotka, formatPelnePL, isEventStartPassed } from '@/lib/dates';
 import {
   POWOD_LABEL,
-  STATUS_NIEOBECNOSCI_KLASA,
-  STATUS_NIEOBECNOSCI_LABEL,
-} from '@/lib/nieobecnosci';
-import { AnulujNieobecnosc, ZglosNieobecnosc } from './NieobecnoscAkcje';
+  STATUS_DEKLARACJI_KLASA,
+  STATUS_DEKLARACJI_LABEL,
+} from '@/lib/deklaracje';
+import { ObecnoscSzybka } from '../../ObecnoscSzybka';
 
 const KOLORY: Record<string, string> = {
   green: 'from-green-400 to-green-700',
@@ -81,7 +81,7 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
   const dane = await getDzieckoSzczegoly(idNum);
   if (!dane) notFound();
 
-  const { dziecko, historia, nieobecnosci, nadchodzace } = dane;
+  const { dziecko, historia, deklaracje, nadchodzace } = dane;
   const frekwencja = dziecko.frekwencja;
   const gradient = KOLORY[dziecko.druzynaKolor] ?? KOLORY.green;
 
@@ -89,10 +89,9 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
   // komentarz w `lib/trener-kontakt.ts`. Brak kontaktu = brak sekcji.
   const kontaktTrenera = await getKontaktTrenera(dziecko.druzynaId);
 
-  // Zgłoszenia blokujące ponowne zgłoszenie nieobecności na te same zajęcia.
-  const aktywne = nieobecnosci.filter((zgloszenie) => zgloszenie.status !== 'odrzucone');
-  const zgloszenieDla = (treningId: number) =>
-    aktywne.find((zgloszenie) => zgloszenie.treningId === treningId) ?? null;
+  // Deklaracja odpowiadająca konkretnym zajęciom (o ile rodzic już odpowiedział).
+  const deklaracjaDla = (treningId: number) =>
+    deklaracje.find((deklaracja) => deklaracja.treningId === treningId) ?? null;
 
   return (
     <div className="w-full">
@@ -195,7 +194,8 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
         ) : (
           <ul className="space-y-2">
             {nadchodzace.map((wydarzenie) => {
-              const zgloszenie = zgloszenieDla(wydarzenie.id);
+              const deklaracja = deklaracjaDla(wydarzenie.id);
+              const moznaZglosic = !isEventStartPassed(wydarzenie.data, wydarzenie.godzina);
               const znacznik = znacznikDnia(wydarzenie.data, wydarzenie.godzina);
               return (
                 <li
@@ -248,21 +248,16 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                     </div>
                   </div>
 
-                  {zgloszenie ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_NIEOBECNOSCI_KLASA[zgloszenie.status]}`}
-                      >
-                        <CalendarX2 className="h-3 w-3" />
-                        Nieobecność: {STATUS_NIEOBECNOSCI_LABEL[zgloszenie.status].toLowerCase()}
-                      </span>
-                      {zgloszenie.status === 'zgloszone' && (
-                        <AnulujNieobecnosc id={zgloszenie.id} />
-                      )}
-                    </div>
-                  ) : (
-                    <ZglosNieobecnosc zawodnikId={dziecko.id} treningId={wydarzenie.id} />
-                  )}
+                  <div className="mt-2">
+                    <ObecnoscSzybka
+                      zawodnikId={dziecko.id}
+                      treningId={wydarzenie.id}
+                      imie={dziecko.imie}
+                      status={deklaracja?.status ?? null}
+                      powod={deklaracja?.powod ?? null}
+                      moznaZglosic={moznaZglosic}
+                    />
+                  </div>
                 </li>
               );
             })}
@@ -297,41 +292,39 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
         <div className="mb-3 flex items-center gap-2">
           <CalendarX2 className="h-3.5 w-3.5 text-warn" />
           <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
-            Zgłoszone nieobecności
+            Twoje deklaracje obecności
           </h2>
         </div>
 
-        {nieobecnosci.length === 0 ? (
+        {deklaracje.length === 0 ? (
           <p className="rounded-2xl border border-line bg-surface-1/60 px-4 py-4 text-sm text-fg-muted">
-            Brak zgłoszeń. Nieobecność możesz zgłosić najpóźniej do godziny rozpoczęcia zajęć.
+            Nie odpowiedziałeś jeszcze na żadne zajęcia. Deklarację możesz zmienić najpóźniej do
+            godziny rozpoczęcia — potem obecność zapisuje trener.
           </p>
         ) : (
           <ul className="space-y-2">
-            {nieobecnosci.map((zgloszenie) => (
+            {deklaracje.map((deklaracja) => (
               <li
-                key={zgloszenie.id}
+                key={deklaracja.id}
                 className="rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-sm font-semibold capitalize text-fg">
-                      {zgloszenie.dataOd === zgloszenie.dataDo
-                        ? formatDataKrotka(zgloszenie.dataOd)
-                        : `${formatDataKrotka(zgloszenie.dataOd)} – ${formatDataKrotka(zgloszenie.dataDo)}`}
+                      {TYP_LABEL[deklaracja.typ] ?? deklaracja.typ} ·{' '}
+                      {formatDataKrotka(deklaracja.data)}, {deklaracja.godzina.slice(0, 5)}
                     </div>
                     <div className="text-[11px] text-fg-muted">
-                      {POWOD_LABEL[zgloszenie.powod] ?? 'Inne'}
-                      {zgloszenie.komentarz ? ` · ${zgloszenie.komentarz}` : ''}
+                      {deklaracja.status === 'nieobecny'
+                        ? (POWOD_LABEL[deklaracja.powod ?? 'inne'] ?? 'Inne')
+                        : 'Zgłoszona obecność'}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_NIEOBECNOSCI_KLASA[zgloszenie.status]}`}
-                    >
-                      {STATUS_NIEOBECNOSCI_LABEL[zgloszenie.status]}
-                    </span>
-                    {zgloszenie.status === 'zgloszone' && <AnulujNieobecnosc id={zgloszenie.id} />}
-                  </div>
+                  <span
+                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_DEKLARACJI_KLASA[deklaracja.status]}`}
+                  >
+                    {STATUS_DEKLARACJI_LABEL[deklaracja.status]}
+                  </span>
                 </div>
               </li>
             ))}

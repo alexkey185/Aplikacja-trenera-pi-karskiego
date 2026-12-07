@@ -18,14 +18,11 @@ const ITEMS = [
  * żadnego stałego punktu nawigacji. Trzy pozycje w pasku są zawsze pod ręką,
  * a każda ma min. 56 px wysokości — czyli wygodny cel dla palca.
  */
-export function RodzicBottomNav({ noweDecyzje = 0 }: { noweDecyzje?: number }) {
+export function RodzicBottomNav() {
   const pathname = usePathname();
 
   const aktywny = (href: string) =>
     pathname === href || (href !== '/rodzic' && pathname.startsWith(`${href}/`));
-
-  const plakietka = (href: string) =>
-    href === '/rodzic' && noweDecyzje > 0 ? noweDecyzje : 0;
 
   return (
     <nav
@@ -48,11 +45,6 @@ export function RodzicBottomNav({ noweDecyzje = 0 }: { noweDecyzje?: number }) {
                 <Icon className="h-5 w-5" />
                 <span>{item.label}</span>
               </Link>
-              {plakietka(item.href) > 0 && (
-                <span className="pointer-events-none absolute right-1/4 top-1.5 inline-flex min-w-4 items-center justify-center rounded-full border border-yellow-400/60 bg-yellow-500/30 px-1 text-[9px] font-bold text-warn-soft">
-                  {plakietka(item.href)}
-                </span>
-              )}
             </li>
           );
         })}

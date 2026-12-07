@@ -125,14 +125,13 @@ Rodzic widzi wyłącznie własne dzieci (RLS `players_select_parent`) i wydarzen
 
 | Trasa | Co pokazuje |
 | --- | --- |
-| `/rodzic` | dzieci z frekwencją, decyzje trenera, najbliższe zajęcia z etykietą „dziś / jutro / za N dni”, przełącznik push |
-| `/rodzic/dziecko/[id]` | kartę zawodnika, zgłaszanie i anulowanie nieobecności, kontakt do trenera (`mailto:`) |
-| `/rodzic/kalendarz` | miesiąc z zajęciami drużyn dzieci i statusami obecności |
+| `/rodzic` | dzieci z frekwencją, deklaracje obecności przy najbliższych zajęciach (etykieta „dziś / jutro / za N dni”), przełącznik push |
+| `/rodzic/dziecko/[id]` | kartę zawodnika, deklaracje obecności na najbliższe zajęcia, historię deklaracji i obecności, kontakt do trenera (`mailto:`) |
+| `/rodzic/kalendarz` | miesiąc z zajęciami drużyn dzieci, statusami obecności i deklaracjami |
 | `/rodzic/ustawienia` | motyw, push, profil, zmianę hasła, wylogowanie, usunięcie konta |
 
 - Na telefonie nawigacja jest **na dole** (`components/RodzicBottomNav.tsx`: Panel / Kalendarz / Ustawienia, każda pozycja min. 56 px), a pigułki w nagłówku pojawiają się dopiero od `md`. Dzięki temu nagłówek przy 360 px mieści się w jednej linii.
 - Imię z profilu wita rodzica na pulpicie, a wspólna akcja zapisu leży w `lib/profil-akcje.ts` — z niej korzysta też panel trenera.
-- Plakietka „nowe decyzje” liczy się na serwerze, więc `components/OdswiezPrzyPowrocie.tsx` odświeża ją, gdy rodzic wraca do aplikacji (maksymalnie raz na minutę).
 - Kontakt do trenera (`lib/trener-kontakt.ts`) czyta `druzyna_czlonkowie` kluczem `service_role`, bo polityka RLS wpuszcza rodzica tylko do własnego wiersza. Brak klucza, brak adresu albo błąd zapytania = sekcja po prostu się nie renderuje.
 - Etykiety „dziś / jutro / za N dni” liczy `lib/rodzic-czas.ts` w strefie `Europe/Warsaw` (serwer Vercela chodzi w UTC) i pokrywa je `lib/rodzic-czas.test.ts`.
 - Test E2E: `tests/14-rodzic-ustawienia.spec.ts` — dolna nawigacja, cele dotyku, brak poziomego przewijania, karty ustawień, motyw i wylogowanie.
@@ -183,15 +182,23 @@ Zasady przy dodawaniu nowych ekranów:
 
 Świadome wyjątki (zostają literalne): biały przycisk Google, gradientowe przyciski akcentowe, kolory wykresów SVG w statystykach, wydruk A4 w `/kalendarz/eksport` (zawsze biała kartka) oraz `theme_color`/`background_color` w `public/manifest.json` (ekran startowy PWA).
 
-## Powiadomienia o nieobecnościach
+## Deklaracje obecności i powiadomienia
 
-Zgłoszenie nieobecności i decyzja trenera są komunikowane trzema kanałami. Każdy działa niezależnie — brak konfiguracji jednego nie psuje pozostałych.
+Rodzic jednym kliknięciem deklaruje „obecny” albo „nieobecny” (z powodem) przy
+najbliższych zajęciach — w panelu `/rodzic` i na karcie dziecka. Start jest
+neutralny: dopóki rodzic nie odpowie, żaden przycisk nie jest zaznaczony.
+Trener **nie zatwierdza** deklaracji: widzi licznik „X obecnych · Y nieobecnych”
+na pulpicie i listę deklaracji na liście obecności.
+
+Dane trzyma `public.deklaracje_obecnosci` (jeden wiersz na parę trening+zawodnik;
+zmiana zdania to UPDATE, rezygnacja to DELETE). Wariant „zgłoszenie → decyzja
+trenera” (`zgloszenia_nieobecnosci`) zostaje w bazie jako historia — aplikacja
+go już nie czyta.
 
 | Poziom | Co robi | Wymaga |
 | --- | --- | --- |
-| 1. W aplikacji | Plakietka „nowe decyzje” przy **Panel** w `/rodzic`, plakietka „do decyzji” przy **Pulpit** w panelu trenera, sekcja **Decyzje trenera** na `/rodzic` | migracja `20261206180000_powiadomienia.sql` (zaaplikowana 2026-12-06) |
-| 2. E-mail | Do opiekunów, gdy trener zaakceptuje/odrzuci zgłoszenie | `RESEND_API_KEY` (opcjonalnie `EMAIL_FROM`) |
-| 3. Web Push | Alert systemowy na telefonie/desktopie: rodzic o decyzji, trener o nowym zgłoszeniu | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
+| 1. W aplikacji | licznik deklaracji przy wydarzeniu na pulpicie trenera, lista deklaracji na `/kalendarz/[id]/obecnosc`, stan przycisków w `/rodzic` | migracja `20261207120000_deklaracje_obecnosci.sql` |
+| 2. Web Push | Alert systemowy na telefonie/desktopie: trener dostaje push, gdy rodzic zadeklaruje nieobecność | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 
 Włączenie push:
 
@@ -207,9 +214,9 @@ Jak to działa:
 
 - `lib/push.ts` wysyła przez `web-push`; subskrypcje czyta `service_role` (`push_subscriptions` ma RLS „tylko własne wiersze”, więc zwykły klient widzi wyłącznie swoje). Subskrypcje z odpowiedzią `404`/`410` są usuwane.
 - `lib/email.ts` to minimalny klient Resend przez `fetch` — bez dodatkowej zależności. Brak klucza = wysyłka pomijana i logowana.
-- `lib/powiadomienia-tresci.ts` trzyma wszystkie napisy (czyste funkcje, pokryte testami), więc treść pusha i e-maila nie rozjeżdża się.
-- Wysyłka jest „best effort”: decyzja jest już w bazie, więc awaria pusha/Resenda nie pokazuje użytkownikowi błędu.
-- Plakietka rodzica zeruje się po wejściu w `/rodzic` (`panel_odczyty.rodzic_panel_at`), plakietka trenera — dopiero po decyzji.
+- `lib/powiadomienia-tresci.ts` trzyma wszystkie napisy (czyste funkcje, pokryte testami), więc treść pusha nie rozjeżdża się z kodem.
+- Wysyłka jest „best effort”: deklaracja jest już w bazie, więc awaria pusha nie pokazuje użytkownikowi błędu.
+- Powiadomienia o nieobecnościach są push-only (bez e-maila) — `lib/email.ts` obsługuje pozostałe maile aplikacji.
 - Na iPhone push działa **tylko** po dodaniu aplikacji do ekranu początkowego (iOS 16.4+); komponent `PushToggle` pokazuje wtedy instrukcję zamiast martwego przycisku.
 
 ## Bramki jakości

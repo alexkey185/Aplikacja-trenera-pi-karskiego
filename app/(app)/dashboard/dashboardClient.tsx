@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { getDzisISO } from '@/lib/dates';
 import { sortujPoGodzinie, znajdzNajblizszeWydarzenie } from '@/lib/dashboard-prezentacja';
 import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdzenia';
+import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
   StatsMap,
@@ -33,6 +34,7 @@ export function DashboardClient({
   frekwencjaMiesiaca,
   godzinaTeraz,
   attendanceToCheck,
+  deklaracje = {},
 }: {
   initialDni: string[];
   poniedzialekISO: string;
@@ -45,6 +47,7 @@ export function DashboardClient({
   frekwencjaMiesiaca: { obecni: number; total: number };
   godzinaTeraz: string;
   attendanceToCheck: AttendanceToCheck[];
+  deklaracje?: Record<number, PodsumowanieDeklaracji>;
 }) {
   const dzisStr = getDzisISO();
   const dzisWTygodniu = dzisStr >= poniedzialekISO && dzisStr <= niedzielaISO;
@@ -83,6 +86,7 @@ export function DashboardClient({
           dzisISO={dzisStr}
           wydarzeniaDzis={wydarzeniaDzis}
           najblizszeWydarzenie={najblizszeWydarzenie}
+          deklaracje={deklaracje}
         />
       )}
 

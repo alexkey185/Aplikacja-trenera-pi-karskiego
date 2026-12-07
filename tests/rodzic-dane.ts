@@ -219,7 +219,7 @@ export async function posprzatajDaneRodzica(dane: DaneRodzica): Promise<void> {
     .eq('id', dane.zawodnikId)
     .maybeSingle();
 
-  await admin.from('zgloszenia_nieobecnosci').delete().eq('trening_id', dane.treningId);
+  await admin.from('deklaracje_obecnosci').delete().eq('trening_id', dane.treningId);
   await admin.from('obecnosc').delete().eq('trening_id', dane.treningId);
   await admin.from('treningi').delete().eq('id', dane.treningId);
   await admin.from('zawodnik_opiekunowie').delete().eq('zawodnik_id', dane.zawodnikId);

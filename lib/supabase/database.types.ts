@@ -54,6 +54,55 @@ export type Database = {
         }
         Relationships: []
       }
+      deklaracje_obecnosci: {
+        Row: {
+          created_at: string
+          id: string
+          powod: string | null
+          status: string
+          trening_id: number
+          updated_at: string
+          zawodnik_id: number
+          zglaszajacy_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          powod?: string | null
+          status: string
+          trening_id: number
+          updated_at?: string
+          zawodnik_id: number
+          zglaszajacy_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          powod?: string | null
+          status?: string
+          trening_id?: number
+          updated_at?: string
+          zawodnik_id?: number
+          zglaszajacy_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deklaracje_obecnosci_trening_id_fkey"
+            columns: ["trening_id"]
+            isOneToOne: false
+            referencedRelation: "treningi"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deklaracje_obecnosci_zawodnik_id_fkey"
+            columns: ["zawodnik_id"]
+            isOneToOne: false
+            referencedRelation: "zawodnicy"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       demo_config: {
         Row: {
           singleton: boolean
@@ -774,6 +823,10 @@ export type Database = {
       parent_has_team: { Args: { p_team_id: string }; Returns: boolean }
       player_belongs_to_team: {
         Args: { p_team_id: string; p_zawodnik_id: number }
+        Returns: boolean
+      }
+      player_in_event_team: {
+        Args: { p_trening_id: number; p_zawodnik_id: number }
         Returns: boolean
       }
       reset_demo_data: { Args: Record<PropertyKey, never>; Returns: undefined }

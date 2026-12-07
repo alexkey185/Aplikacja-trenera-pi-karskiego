@@ -5,8 +5,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
-import { getActiveDruzynaIdFast, isParentOnly } from '@/lib/druzyny';
-import { getZgloszeniaDoDecyzjiCount } from '@/lib/powiadomienia-liczniki';
+import { isParentOnly } from '@/lib/druzyny';
 
 export default async function AppLayout({
   children,
@@ -19,16 +18,10 @@ export default async function AppLayout({
   const tylkoRodzic = await isParentOnly();
   if (tylkoRodzic) redirect('/rodzic');
 
-  // Plakietka „do decyzji” na Pulpicie — trener widzi zgłoszenia, nawet gdy
-  // jest na innej zakładce.
-  const oczekujace = await getActiveDruzynaIdFast().then((id) =>
-    getZgloszeniaDoDecyzjiCount(id),
-  );
-
   return (
     <div className="min-h-screen w-full bg-surface-0 flex flex-col">
       <AppBackground />
-      <BottomNav pulpitBadge={oczekujace} />
+      <BottomNav />
 
       {/* 
         md:pl-64 - tylko na desktopie robi miejsce na menu boczne.

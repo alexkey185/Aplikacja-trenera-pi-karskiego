@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  formatDzien,
-  opisZakresu,
-  tekstEmailDecyzji,
-  tematEmailDecyzji,
-  trescDecyzji,
-  trescNowegoZgloszenia,
-} from './powiadomienia-tresci';
+import { formatDzien, opisZakresu, trescNowejNieobecnosci } from './powiadomienia-tresci';
 
 describe('formatDzien', () => {
   it('zamienia ISO na polski format bez przesuwania stref', () => {
@@ -31,59 +24,26 @@ describe('opisZakresu', () => {
   });
 });
 
-describe('trescDecyzji', () => {
-  const baza = {
-    zawodnik: 'Jan Barański',
-    dataOd: '2026-12-12',
-    dataDo: '2026-12-12',
-  };
-
-  it('akceptacja mówi wprost o zaakceptowaniu i podaje termin', () => {
-    const tresc = trescDecyzji({ ...baza, status: 'zaakceptowane' });
-    expect(tresc.title).toBe('Zaakceptowano nieobecność: Jan Barański');
-    expect(tresc.body).toContain('12.12.2026');
-  });
-
-  it('odrzucenie ma inny tytuł niż akceptacja', () => {
-    const tresc = trescDecyzji({ ...baza, status: 'odrzucone' });
-    expect(tresc.title).toBe('Odrzucono zgłoszenie nieobecności: Jan Barański');
-    expect(tresc.title).not.toBe(trescDecyzji({ ...baza, status: 'zaakceptowane' }).title);
-  });
-});
-
-describe('e-mail o decyzji', () => {
-  const decyzja = {
-    zawodnik: 'Jan Barański',
-    status: 'zaakceptowane' as const,
-    dataOd: '2026-12-12',
-    dataDo: '2026-12-14',
-  };
-
-  it('temat zawiera odmienioną formę i zakres dat', () => {
-    expect(tematEmailDecyzji(decyzja)).toBe(
-      'Nieobecność zaakceptowana — Jan Barański, 12.12.2026 – 14.12.2026',
-    );
-    expect(tematEmailDecyzji({ ...decyzja, status: 'odrzucone' })).toContain('odrzucona');
-  });
-
-  it('treść zawiera zawodnika, termin i powód', () => {
-    const tekst = tekstEmailDecyzji(decyzja, 'Choroba');
-    expect(tekst).toContain('Zawodnik: Jan Barański');
-    expect(tekst).toContain('Termin: 12.12.2026 – 14.12.2026');
-    expect(tekst).toContain('Powód: Choroba');
-    expect(tekst).toContain('usprawiedliwiony');
-  });
-});
-
-describe('trescNowegoZgloszenia', () => {
+describe('trescNowejNieobecnosci', () => {
   it('trener widzi zawodnika, termin i powód', () => {
-    const tresc = trescNowegoZgloszenia({
+    const tresc = trescNowejNieobecnosci({
       zawodnik: 'Jan Barański',
       powod: 'Choroba',
       dataOd: '2026-12-12',
       dataDo: '2026-12-12',
     });
-    expect(tresc.title).toBe('Nowe zgłoszenie nieobecności: Jan Barański');
-    expect(tresc.body).toBe('12.12.2026 · Choroba. Zdecyduj w pulpicie.');
+    expect(tresc.title).toBe('Zgłoszona nieobecność: Jan Barański');
+    expect(tresc.body).toBe('12.12.2026 · Choroba. Szczegóły w pulpicie.');
+  });
+
+  it('nie obiecuje już decyzji trenera', () => {
+    const tresc = trescNowejNieobecnosci({
+      zawodnik: 'Ala Nowak',
+      powod: 'Wyjazd',
+      dataOd: '2026-12-12',
+      dataDo: '2026-12-13',
+    });
+    expect(tresc.body).not.toMatch(/zdecyduj|akcept/i);
+    expect(tresc.body).toContain('12.12.2026 – 13.12.2026');
   });
 });

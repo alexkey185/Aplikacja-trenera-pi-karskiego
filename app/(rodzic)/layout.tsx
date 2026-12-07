@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Shield } from 'lucide-react';
 import { AppBackground } from '@/components/AppBackground';
-import { OdswiezPrzyPowrocie } from '@/components/OdswiezPrzyPowrocie';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { RodzicBottomNav } from '@/components/RodzicBottomNav';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
@@ -11,7 +10,6 @@ import { ToastListener } from '@/components/ToastListener';
 import { WylogujButton } from '@/components/WylogujButton';
 import { getAuthUserId } from '@/lib/auth';
 import { getDruzyny } from '@/lib/druzyny';
-import { getNoweDecyzjeCount } from '@/lib/powiadomienia-liczniki';
 
 const LINKI_NAWIGACJI = [
   { href: '/rodzic', label: 'Panel' },
@@ -34,7 +32,7 @@ export default async function RodzicLayout({
   const userId = await getAuthUserId();
   if (!userId) redirect('/auth/login');
 
-  const [druzyny, noweDecyzje] = await Promise.all([getDruzyny(), getNoweDecyzjeCount()]);
+  const druzyny = await getDruzyny();
   const maPanelTrenera = druzyny.some((druzyna) => druzyna.rola !== 'rodzic');
 
   return (
@@ -66,11 +64,6 @@ export default async function RodzicLayout({
                 className="rounded-lg px-3 py-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-1 hover:text-fg"
               >
                 {link.label}
-                {link.href === '/rodzic' && noweDecyzje > 0 && (
-                  <span className="ml-1.5 inline-flex min-w-4 items-center justify-center rounded-full border border-yellow-400/40 bg-yellow-500/20 px-1 text-[10px] font-bold text-warn-soft">
-                    {noweDecyzje}
-                  </span>
-                )}
               </Link>
             ))}
           </nav>
@@ -94,7 +87,7 @@ export default async function RodzicLayout({
         <div className="mx-auto w-full max-w-4xl p-4 md:p-6">{children}</div>
       </main>
 
-      <RodzicBottomNav noweDecyzje={noweDecyzje} />
+      <RodzicBottomNav />
 
       <Suspense fallback={null}>
         <ToastListener />
@@ -102,9 +95,6 @@ export default async function RodzicLayout({
       <ServiceWorkerRegister />
       {/* Zachęta do instalacji PWA — na iPhone bez instalacji push w ogóle nie działa. */}
       <PWAInstallPrompt wariant="rodzic" />
-      {/* Plakietka „nowe decyzje” liczy się na serwerze, więc odświeżamy ją,
-          gdy rodzic wraca do aplikacji po przerwie. */}
-      <OdswiezPrzyPowrocie />
     </div>
   );
 }

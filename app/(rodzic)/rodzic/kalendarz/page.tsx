@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Users } from 'lucide-react';
 import { getRodzicKalendarz, type WydarzenieKalendarza } from '@/lib/rodzic';
-import { jestStatusemNieobecnosci, STATUS_NIEOBECNOSCI_KLASA } from '@/lib/nieobecnosci';
+import { STATUS_DEKLARACJI_KLASA } from '@/lib/deklaracje';
 import {
   DAYS_SHORT,
   MONTHS_PL,
@@ -108,7 +108,7 @@ export default async function RodzicKalendarzPage({
           Kalendarz
         </h1>
         <p className="mt-1 text-sm text-fg-muted">
-          Zajęcia drużyn Twoich dzieci — obecność i zgłoszone nieobecności.
+          Zajęcia drużyn Twoich dzieci — obecność zapisana przez trenera i Twoje deklaracje.
         </p>
       </header>
       <section className="mb-5 rounded-3xl border border-line bg-surface-1/80 p-4 shadow-2xl shadow-black/60 animate-fadeIn">
@@ -282,7 +282,7 @@ export default async function RodzicKalendarzPage({
                               const obecnosc = wydarzenie.statusy.find(
                                 (wpis) => wpis.zawodnikId === dziecko.id,
                               );
-                              const zgloszenie = wydarzenie.zgloszenia.find(
+                              const deklaracja = wydarzenie.deklaracje.find(
                                 (wpis) => wpis.zawodnikId === dziecko.id,
                               );
                               const statusObecnosci = obecnosc
@@ -298,13 +298,15 @@ export default async function RodzicKalendarzPage({
                                     <span className={`font-semibold ${statusObecnosci.klasa}`}>
                                       {statusObecnosci.label}
                                     </span>
-                                  ) : zgloszenie && jestStatusemNieobecnosci(zgloszenie.status) ? (
+                                  ) : deklaracja &&
+                                    (deklaracja.status === 'obecny' ||
+                                      deklaracja.status === 'nieobecny') ? (
                                     <span
-                                      className={`rounded-full border px-1.5 text-[9px] font-semibold ${STATUS_NIEOBECNOSCI_KLASA[zgloszenie.status]}`}
+                                      className={`rounded-full border px-1.5 text-[9px] font-semibold ${STATUS_DEKLARACJI_KLASA[deklaracja.status]}`}
                                     >
-                                      {zgloszenie.status === 'zaakceptowane'
-                                        ? 'nieobecność'
-                                        : 'zgłoszona'}
+                                      {deklaracja.status === 'nieobecny'
+                                        ? 'zgłoszona nieobecność'
+                                        : 'zgłoszona obecność'}
                                     </span>
                                   ) : (
                                     <span className="text-fg-muted">brak wpisu</span>
