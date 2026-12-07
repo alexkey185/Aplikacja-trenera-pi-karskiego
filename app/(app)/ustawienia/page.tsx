@@ -7,7 +7,7 @@ import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { PushToggle } from '@/components/PushToggle';
 import { ProfilForm } from './ProfilForm';
-import { wyloguj } from '../profil/actions';
+import { wyloguj } from '@/lib/auth-akcje';
 
 export default async function UstawieniaPage() {
   const druzynaId = await getActiveDruzynaIdFast();

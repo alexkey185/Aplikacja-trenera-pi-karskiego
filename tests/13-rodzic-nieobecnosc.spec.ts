@@ -106,5 +106,17 @@ test.describe('Rodzic: zgłoszenie nieobecności → decyzja trenera → powiado
     await expect(
       page.getByRole('navigation', { name: 'Nawigacja rodzica' }).getByText(/\d+/),
     ).toBeHidden({ timeout: 15000 });
+
+    // ── 5. Rodzic może się wylogować ───────────────────────────────────
+    // Przycisk stoi w nagłówku jako sama ikona, więc nazwę bierze z
+    // `aria-label` — szukamy po roli, nie po widocznym tekście.
+    await page.getByRole('button', { name: /wyloguj się/i }).click();
+
+    const dialogWylogowania = page.getByRole('dialog');
+    await expect(dialogWylogowania).toBeVisible();
+    await dialogWylogowania.getByRole('button', { name: /^wyloguj$/i }).click();
+
+    await page.waitForURL(/auth\/login/, { timeout: 20000 });
+    await expect(page.locator('input[type="email"]')).toBeVisible();
   });
 });

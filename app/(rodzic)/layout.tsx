@@ -1,9 +1,11 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Shield } from 'lucide-react';
 import { AppBackground } from '@/components/AppBackground';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
+import { WylogujButton } from '@/components/WylogujButton';
 import { getAuthUserId } from '@/lib/auth';
 import { getDruzyny } from '@/lib/druzyny';
 import { getNoweDecyzjeCount } from '@/lib/powiadomienia-liczniki';
@@ -30,7 +32,15 @@ export default async function RodzicLayout({
     <div className="flex min-h-screen w-full flex-col bg-surface-0">
       <AppBackground />
 
-      <header className="relative z-10 flex items-center justify-between gap-3 px-4 pt-5 md:px-6">
+      {/*
+        Logo | nawigacja rodzica | akcje konta.
+        Na 360 px „Panel trenera" chowa etykietę i zostaje sama ikona
+        (nazwę trzyma `aria-label`), bo logo + dwa linki nawigacji + dwie akcje
+        nie mieszczą się w jednej linii. Wylogowanie jest tu, a nie na końcu
+        panelu, bo rodzic na telefonie nie ma dolnej nawigacji — po długiej
+        stronie nie miałby jak do niego dojść.
+      */}
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 pt-5 md:px-6">
         <Link href="/rodzic" className="text-3xl font-black tracking-tighter text-fg">
           talent<span className="text-ok">.</span>
         </Link>
@@ -60,11 +70,15 @@ export default async function RodzicLayout({
           {maPanelTrenera && (
             <Link
               href="/dashboard"
-              className="rounded-xl border border-line bg-surface-1/70 px-3 py-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-1"
+              aria-label="Panel trenera"
+              title="Panel trenera"
+              className="flex h-9 items-center gap-2 rounded-xl border border-line bg-surface-1/70 px-2.5 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-1 hover:text-fg"
             >
-              Panel trenera
+              <Shield className="h-4 w-4" />
+              <span className="hidden sm:inline">Panel trenera</span>
             </Link>
           )}
+          <WylogujButton kompakt />
         </div>
       </header>
 

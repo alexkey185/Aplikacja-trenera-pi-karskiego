@@ -55,14 +55,6 @@ export async function zaktualizujProfil(
   return { success: true };
 }
 
-export async function wyloguj() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  const cookieStore = await cookies();
-  cookieStore.delete(ACTIVE_DRUZYNA_COOKIE);
-  redirect('/auth/login');
-}
-
 export async function usunKonto(): Promise<{ error?: string }> {
   const supabase = await createClient();
 

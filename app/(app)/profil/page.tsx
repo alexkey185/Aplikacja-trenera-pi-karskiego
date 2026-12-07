@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
-import { wyloguj } from './actions';
+import { wyloguj } from '@/lib/auth-akcje';
 import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { ClubLogoUpload } from '@/components/ClubLogoUpload';
 import { PageHeader } from '@/components/PageHeader';
