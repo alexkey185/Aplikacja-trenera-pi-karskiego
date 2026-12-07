@@ -1,7 +1,11 @@
 import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdzenia';
 import { sortujPoGodzinie, wybierzNadchodzace } from '@/lib/dashboard-prezentacja';
 import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
-import type { AttendanceToCheck, TreningZObecnoscia } from '@/lib/dashboard-types';
+import type {
+  AttendanceToCheck,
+  DruzynaPulpitu,
+  TreningZObecnoscia,
+} from '@/lib/dashboard-types';
 import { PodsumowanieDniaMobile } from './mobile/PodsumowanieDniaMobile';
 import { StopkaMobile } from './mobile/StopkaMobile';
 import { TydzienMobile } from './mobile/TydzienMobile';
@@ -27,6 +31,7 @@ export function DashboardMobile({
   frekwencjaMiesiaca,
   attendanceToCheck,
   deklaracje = {},
+  druzyna = null,
 }: {
   dniISO: string[];
   poniedzialekISO: string;
@@ -39,6 +44,7 @@ export function DashboardMobile({
   frekwencjaMiesiaca: { obecni: number; total: number };
   attendanceToCheck: AttendanceToCheck[];
   deklaracje?: Record<number, PodsumowanieDeklaracji>;
+  druzyna?: DruzynaPulpitu | null;
 }) {
   const dzisiajEvents = sortujPoGodzinie(eventMap[dzisISO] ?? []);
   const wszystkieWydarzenia = Object.values(eventMap).flat();
@@ -53,6 +59,7 @@ export function DashboardMobile({
           dzisISO={dzisISO}
           dzisiajEvents={dzisiajEvents}
           deklaracje={deklaracje}
+          druzyna={druzyna}
         />
       )}
 
@@ -67,7 +74,11 @@ export function DashboardMobile({
         eventMap={eventMap}
       />
 
-      <StopkaMobile frekwencjaMiesiaca={frekwencjaMiesiaca} nadchodzace={nadchodzace} />
+      <StopkaMobile
+        frekwencjaMiesiaca={frekwencjaMiesiaca}
+        nadchodzace={nadchodzace}
+        druzyna={druzyna}
+      />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'; // <-- DODANY IMPORT
 import { Users, ChevronDown, Check, Settings } from 'lucide-react';
 
 import { useMounted } from '@/lib/use-mounted';
+import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import type { Druzyna } from '@/lib/druzyny-types';
 import { zmienAktywnaDruzyne } from '@/app/(app)/actions';
 
@@ -100,6 +101,12 @@ export function TopBar({
                 }}
               >
                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingRight: '8px' }}>
+                  <span
+                    aria-hidden
+                    className={`mr-2 inline-block h-2 w-2 flex-shrink-0 rounded-full align-middle ${getKolorDruzyny(
+                      d.kolor,
+                    )}`}
+                  />
                   {d.nazwa}
                 </span>
                 {d.id === activeId && <Check size={16} />}

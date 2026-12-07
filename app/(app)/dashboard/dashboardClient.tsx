@@ -7,6 +7,7 @@ import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdze
 import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
+  DruzynaPulpitu,
   StatsMap,
   TreningZObecnoscia,
 } from '@/lib/dashboard-types';
@@ -34,6 +35,7 @@ export function DashboardClient({
   frekwencjaMiesiaca,
   attendanceToCheck,
   deklaracje = {},
+  druzyna = null,
 }: {
   initialDni: string[];
   poniedzialekISO: string;
@@ -46,6 +48,7 @@ export function DashboardClient({
   frekwencjaMiesiaca: { obecni: number; total: number };
   attendanceToCheck: AttendanceToCheck[];
   deklaracje?: Record<number, PodsumowanieDeklaracji>;
+  druzyna?: DruzynaPulpitu | null;
 }) {
   const dzisStr = getDzisISO();
   const dzisWTygodniu = dzisStr >= poniedzialekISO && dzisStr <= niedzielaISO;
@@ -79,6 +82,8 @@ export function DashboardClient({
           dzisISO={dzisStr}
           wydarzeniaDzis={wydarzeniaDzis}
           deklaracje={deklaracje}
+          druzyna={druzyna}
+          frekwencjaMiesiaca={frekwencjaMiesiaca}
         />
       )}
 
@@ -99,6 +104,7 @@ export function DashboardClient({
         eventMap={eventMap}
         dzisISO={dzisStr}
         frekwencjaMiesiaca={frekwencjaMiesiaca}
+        druzyna={druzyna}
       />
 
       {isModalOpen && (

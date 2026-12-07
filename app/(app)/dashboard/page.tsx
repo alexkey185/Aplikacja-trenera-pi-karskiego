@@ -25,6 +25,9 @@ import type {
 
 export const dynamic = 'force-dynamic';
 
+/** Jak daleko w przód pulpitu szuka „nadchodzących” wydarzeń (dni po niedzieli). */
+const OKNO_NADCHODZACYCH_DNI = 120;
+
 /** Wiersz z tabeli `treningi` albo z RPC `get_treningi_z_frekwencja`.
  *  Pola opcjonalne, bo każde zapytanie pobiera inny zestaw kolumn. */
 type TreningRow = {
@@ -40,6 +43,7 @@ type TreningRow = {
   wynik_gospodarzy?: number | null;
   wynik_gosci?: number | null;
   druzyna_nazwa?: string | null;
+  druzyna_kolor?: string | null;
   obecni?: number | null;
   nieobecni?: number | null;
 };
@@ -58,6 +62,7 @@ function doWydarzenia(t: TreningRow): TreningZObecnoscia {
     wynik_gospodarzy: t.wynik_gospodarzy ?? null,
     wynik_gosci: t.wynik_gosci ?? null,
     druzyna_nazwa: t.druzyna_nazwa ?? null,
+    druzyna_kolor: t.druzyna_kolor ?? null,
     obecnosc: [],
   };
 }
@@ -101,32 +106,48 @@ export default async function Dashboard({
     addDays(new Date(dzisStr + 'T00:00:00'), -30),
   );
 
-  const [tydzienRes, nadchodzaceRes, miesiacRes] = await Promise.all([
+  const [tydzienRes, nadchodzaceRes, miesiacRes, frekwencjaRes] = await Promise.all([
     supabase.rpc('get_treningi_z_frekwencja', {
       p_druzyna_ids: teamIds,
       p_od: odTygodnia,
       p_do: doTygodnia,
     }),
+    // „Nadchodzące” po bieżącym tygodniu również przez RPC: tylko on dokłada
+    // `druzyna_nazwa` i `druzyna_kolor`, a kolor decyduje o oznaczeniu karty.
     supabase
-      .from('treningi')
+      .rpc('get_treningi_z_frekwencja', {
+        p_druzyna_ids: teamIds,
+        p_od: toISO(addDays(niedziela, 1)),
+        p_do: toISO(addDays(niedziela, OKNO_NADCHODZACYCH_DNI)),
+      })
       .select(
-        'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci',
-      )
-      .in('druzyna_id', teamIds)
-      .gt('data', doTygodnia)
-      .order('data', { ascending: true })
-      .order('godzina', { ascending: true })
-      .limit(5),
+        'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_nazwa, druzyna_kolor',
+      ),
     supabase.rpc('get_treningi_z_frekwencja', {
       p_druzyna_ids: teamIds,
       p_od: startOknaPrzypomnien,
       p_do: koniecMiesiaca,
     }).select('id,data,godzina,typ,przeciwnik,druzyna_nazwa,obecni,nieobecni'),
+    // Frekwencja miesiąca liczy się zawsze z aktywnej drużyny: przełączenie
+    // drużyny w selektorze ma zmienić statystyki, a nie tylko nazwę w nagłówku.
+    supabase
+      .rpc('get_treningi_z_frekwencja', {
+        p_druzyna_ids: [druzynaId],
+        p_od: startMiesiaca,
+        p_do: koniecMiesiaca,
+      })
+      .select('obecni, nieobecni'),
   ]);
 
   const tydzien = (tydzienRes.data ?? []) as TreningRow[];
-  const nadchodzace = (nadchodzaceRes.data ?? []) as TreningRow[];
+  const nadchodzace = ((nadchodzaceRes.data ?? []) as TreningRow[])
+    .sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina))
+    .slice(0, 5);
   const treningiWOkresie = (miesiacRes.data ?? []) as MonthlyAttendanceEvent[];
+  const wpisyFrekwencji = (frekwencjaRes.data ?? []) as {
+    obecni: number | null;
+    nieobecni: number | null;
+  }[];
 
   const eventMap: Record<string, TreningZObecnoscia[]> = {};
   [...tydzien, ...nadchodzace].forEach((t) => {
@@ -155,15 +176,17 @@ export default async function Dashboard({
 
   let miesObecni = 0;
   let miesTotal = 0;
+  for (const wpis of wpisyFrekwencji) {
+    const obecni = Number(wpis.obecni ?? 0);
+    const nieobecni = Number(wpis.nieobecni ?? 0);
+    miesObecni += obecni;
+    miesTotal += obecni + nieobecni;
+  }
+
   const attendanceToCheck: AttendanceToCheck[] = [];
   for (const t of treningiWOkresie) {
     const obecni = Number(t.obecni ?? 0);
     const nieobecni = Number(t.nieobecni ?? 0);
-
-    if (t.data >= startMiesiaca && t.data <= koniecMiesiaca) {
-      miesObecni += obecni;
-      miesTotal += obecni + nieobecni;
-    }
 
     if (obecni + nieobecni === 0 && isEventStartPassed(t.data, t.godzina, teraz)) {
       attendanceToCheck.push({
@@ -185,6 +208,12 @@ export default async function Dashboard({
     toISO(addDays(poniedzialek, i)),
   );
   const jestWTygodniu = dzisStr >= odTygodnia && dzisStr <= doTygodnia;
+
+  // Nazwa i kolor aktywnej drużyny — powitanie i karta frekwencji podpisują się
+  // nimi, żeby było widać, czyje statystyki trener właśnie widzi.
+  const druzynaPulpitu = activeDruzyna
+    ? { nazwa: activeDruzyna.nazwa, kolor: activeDruzyna.kolor }
+    : null;
 
   return (
     <div className="w-full max-w-screen-2xl">
@@ -210,6 +239,7 @@ export default async function Dashboard({
           frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
           attendanceToCheck={attendanceToCheck}
           deklaracje={deklaracje}
+          druzyna={druzynaPulpitu}
         />
       ) : (
         <>
@@ -225,6 +255,7 @@ export default async function Dashboard({
             frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
             attendanceToCheck={attendanceToCheck}
             deklaracje={deklaracje}
+            druzyna={druzynaPulpitu}
           />
           <NewEventFAB desktopOnly />
         </>

@@ -3,24 +3,33 @@
 import Link from 'next/link';
 import { BarChart3 as BarChart3Icon, Clock } from 'lucide-react';
 import {
+  getKolorBadge,
   getKolorBorder,
+  getKolorDruzyny,
   kolorPaskaFrekwencji,
   obliczProcentFrekwencji,
   wybierzNadchodzace,
 } from '@/lib/dashboard-prezentacja';
-import type { TreningZObecnoscia } from '@/lib/dashboard-types';
+import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
  * Prawa kolumna pulpitu desktopowego: „Nadchodzące” i karta frekwencji.
+ *
+ * Karta frekwencji dotyczy WYŁĄCZNIE aktywnej drużyny (selektor w nagłówku ma
+ * zmieniać statystyki), więc podpisujemy ją nazwą drużyny w jej kolorze.
+ * „Nadchodzące” pokazuje wydarzenia wszystkich drużyn klubu — każda karta ma
+ * pasek i kropkę w kolorze swojej drużyny.
  */
 export function PanelBocznyDesktop({
   eventMap,
   dzisISO,
   frekwencjaMiesiaca,
+  druzyna = null,
 }: {
   eventMap: Record<string, TreningZObecnoscia[]>;
   dzisISO: string;
   frekwencjaMiesiaca: { obecni: number; total: number };
+  druzyna?: DruzynaPulpitu | null;
 }) {
   const nadchodzace = wybierzNadchodzace(Object.values(eventMap).flat(), dzisISO);
   const procent = obliczProcentFrekwencji(frekwencjaMiesiaca);
@@ -55,8 +64,14 @@ export function PanelBocznyDesktop({
                   </div>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="mb-0.5 truncate text-[10px] uppercase text-fg-muted">
-                    {trening.druzyna_nazwa}
+                  <div className="mb-0.5 flex items-center gap-1.5 text-[10px] uppercase text-fg-muted">
+                    <span
+                      aria-hidden
+                      className={`h-2 w-2 flex-shrink-0 rounded-full ${getKolorDruzyny(
+                        trening.druzyna_kolor,
+                      )}`}
+                    />
+                    <span className="truncate">{trening.druzyna_nazwa}</span>
                   </div>
                   <div className="truncate text-xs font-semibold capitalize text-fg">
                     {trening.godzina} · {trening.typ}
@@ -73,11 +88,20 @@ export function PanelBocznyDesktop({
       </div>
 
       <div className="rounded-3xl border border-surface-2 bg-surface-1/90 p-5 shadow-xl shadow-black/40">
-        <div className="mb-4 flex items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <BarChart3Icon className="h-3.5 w-3.5 text-ok" />
           <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
             Frekwencja - {new Date().toLocaleDateString('pl-PL', { month: 'long' })}
           </h2>
+          {druzyna && (
+            <span
+              className={`ml-auto max-w-full truncate rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${getKolorBadge(
+                druzyna.kolor,
+              )}`}
+            >
+              {druzyna.nazwa}
+            </span>
+          )}
         </div>
         <div className="mb-2 flex items-baseline gap-2">
           <span className="text-5xl font-black leading-none text-fg">{procent ?? '—'}</span>

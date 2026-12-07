@@ -1,16 +1,21 @@
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, CheckCircle2, MapPin } from 'lucide-react';
+import { CalendarDays, CheckCircle2, MapPin } from 'lucide-react';
 import { LicznikDeklaracji } from '@/components/LicznikDeklaracji';
-import { formatLiczbeWydarzen } from '@/lib/dashboard-prezentacja';
+import {
+  formatLiczbeWydarzen,
+  getKolorBadge,
+  getKolorBorder,
+} from '@/lib/dashboard-prezentacja';
 import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
-import type { TreningZObecnoscia } from '@/lib/dashboard-types';
+import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
- * Karta „Dzisiaj” w widoku mobilnym pulpitu: powitanie i wyłącznie dzisiejsze
- * wydarzenia. Gdy nic nie jest zaplanowane, karta zostaje i mówi wprost
- * „Dziś brak zajęć” z linkiem do kalendarza — wcześniej w tym miejscu pojawiał
- * się najbliższy trening z innego dnia pod nagłówkiem „Dzisiaj · … · 0 wydarzeń”,
- * co czytało się jak sprzeczność.
+ * Karta „Dzisiaj” w widoku mobilnym pulpitu: powitanie, plakietka aktywnej
+ * drużyny i wyłącznie dzisiejsze wydarzenia.
+ *
+ * Tak jak na desktopie nie ma tu pustego stanu „Dziś brak zajęć” — gdy dzień
+ * jest wolny, karta pokazuje samo powitanie, a plan trener widzi w tygodniu
+ * poniżej.
  *
  * `deklaracje` = liczniki odpowiedzi rodziców per wydarzenie.
  */
@@ -18,10 +23,12 @@ export function PodsumowanieDniaMobile({
   dzisISO,
   dzisiajEvents,
   deklaracje = {},
+  druzyna = null,
 }: {
   dzisISO: string;
   dzisiajEvents: TreningZObecnoscia[];
   deklaracje?: Record<number, PodsumowanieDeklaracji>;
+  druzyna?: DruzynaPulpitu | null;
 }) {
   const dataDzis = new Date(dzisISO + 'T00:00:00').toLocaleDateString('pl-PL', {
     day: 'numeric',
@@ -40,17 +47,33 @@ export function PodsumowanieDniaMobile({
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-bold text-fg">Cześć trenerze!</h2>
           <p className="mt-0.5 text-xs text-fg-muted">
-            Dzisiaj · <span className="capitalize">{dataDzis}</span> · {dzisiajEvents.length}{' '}
-            {formatLiczbeWydarzen(dzisiajEvents.length)}
+            Dzisiaj · <span className="capitalize">{dataDzis}</span>
+            {dzisiajEvents.length > 0 && (
+              <>
+                {' · '}
+                {dzisiajEvents.length} {formatLiczbeWydarzen(dzisiajEvents.length)}
+              </>
+            )}
           </p>
+          {druzyna && (
+            <span
+              className={`mt-2 inline-flex max-w-full truncate rounded-md border px-2 py-0.5 text-[10px] font-bold ${getKolorBadge(
+                druzyna.kolor,
+              )}`}
+            >
+              {druzyna.nazwa}
+            </span>
+          )}
 
-          {dzisiajEvents.length > 0 ? (
+          {dzisiajEvents.length > 0 && (
             <div className="mt-3 space-y-2">
               {dzisiajEvents.map((wydarzenie) => (
                 <Link
                   key={wydarzenie.id}
                   href={`/kalendarz/${wydarzenie.id}/obecnosc`}
-                  className="block rounded-xl border border-line-soft bg-surface-0/50 p-3 active:bg-surface-2"
+                  className={`block rounded-xl border border-line-soft border-l-4 bg-surface-0/50 p-3 active:bg-surface-2 ${getKolorBorder(
+                    wydarzenie.druzyna_kolor,
+                  )}`}
                 >
                   <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-1">
@@ -78,17 +101,6 @@ export function PodsumowanieDniaMobile({
                   </div>
                 </Link>
               ))}
-            </div>
-          ) : (
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <p className="text-sm text-fg-muted">Dziś brak zajęć.</p>
-              <Link
-                href="/kalendarz"
-                className="flex flex-shrink-0 items-center gap-1 rounded-lg border border-line px-2.5 py-2 text-xs font-bold text-fg-soft"
-              >
-                Kalendarz
-                <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
           )}
         </div>

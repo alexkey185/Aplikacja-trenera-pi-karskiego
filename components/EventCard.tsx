@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { MapPin, Clock, ClipboardCheck, Pencil } from 'lucide-react';
 import { DeleteEventButtonLazy } from '@/components/DeleteEventButtonLazy';
+import { getKolorBadge, getKolorBorder } from '@/lib/dashboard-prezentacja';
 
 type EventCardProps = {
   trening: {
@@ -20,34 +21,6 @@ type EventCardProps = {
   };
   variant?: 'full' | 'compact';
   stats?: { obecni: number; nieobecni: number };
-};
-
-const getKolorBorder = (kolor: string | null | undefined) => {
-  switch (kolor) {
-    case 'green': return 'border-l-green-500';
-    case 'blue': return 'border-l-blue-500';
-    case 'purple': return 'border-l-purple-500';
-    case 'orange': return 'border-l-orange-500';
-    case 'red': return 'border-l-red-500';
-    case 'yellow': return 'border-l-yellow-500';
-    case 'pink': return 'border-l-pink-500';
-    case 'slate': return 'border-l-slate-500';
-    default: return 'border-l-blue-500';
-  }
-};
-
-const getKolorBadge = (kolor: string | null | undefined) => {
-  switch (kolor) {
-    case 'green': return 'bg-green-500/10 text-ok border-green-500/20';
-    case 'blue': return 'bg-blue-500/10 text-info border-blue-500/20';
-    case 'purple': return 'bg-purple-500/10 text-fun border-purple-500/20';
-    case 'orange': return 'bg-orange-500/10 text-warn border-orange-500/20';
-    case 'red': return 'bg-red-500/10 text-danger border-red-500/20';
-    case 'yellow': return 'bg-yellow-500/10 text-warn border-yellow-500/20';
-    case 'pink': return 'bg-pink-500/10 text-fun border-pink-500/20';
-    case 'slate': return 'bg-overlay-2 text-fg-muted border-line';
-    default: return 'bg-blue-500/10 text-info border-blue-500/20';
-  }
 };
 
 export function EventCard({ trening, variant = 'full', stats }: EventCardProps) {

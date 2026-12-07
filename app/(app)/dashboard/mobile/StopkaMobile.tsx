@@ -1,23 +1,30 @@
 import Link from 'next/link';
 import { BarChart3, ChevronRight, Clock, Plus, Users } from 'lucide-react';
 import {
+  getKolorBadge,
   getKolorBorder,
   kolorPaskaFrekwencji,
   obliczProcentFrekwencji,
 } from '@/lib/dashboard-prezentacja';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
-import type { TreningZObecnoscia } from '@/lib/dashboard-types';
+import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
  * Dolna część pulpitu mobilnego: karta frekwencji, nadchodzące wydarzenia,
  * szybkie akcje i przycisk dodawania wydarzenia (FAB).
+ *
+ * Frekwencja dotyczy aktywnej drużyny, więc karta podpisuje się jej nazwą
+ * w kolorze drużyny — po przełączeniu drużyny w nagłówku widać, czyje to
+ * statystyki.
  */
 export function StopkaMobile({
   frekwencjaMiesiaca,
   nadchodzace,
+  druzyna = null,
 }: {
   frekwencjaMiesiaca: { obecni: number; total: number };
   nadchodzace: TreningZObecnoscia[];
+  druzyna?: DruzynaPulpitu | null;
 }) {
   const procent = obliczProcentFrekwencji(frekwencjaMiesiaca);
 
@@ -27,11 +34,20 @@ export function StopkaMobile({
         href="/statystyki"
         className="mb-4 block rounded-2xl border border-line bg-surface-1/70 p-4 active:bg-surface-2"
       >
-        <div className="mb-3 flex items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <BarChart3 className="h-4 w-4 text-ok" />
           <span className="text-xs font-bold uppercase tracking-widest text-fg-soft">
             Frekwencja · {new Date().toLocaleDateString('pl-PL', { month: 'long' })}
           </span>
+          {druzyna && (
+            <span
+              className={`ml-auto max-w-full truncate rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${getKolorBadge(
+                druzyna.kolor,
+              )}`}
+            >
+              {druzyna.nazwa}
+            </span>
+          )}
         </div>
         <div className="mb-2 flex items-baseline gap-2">
           <span className="text-4xl font-black leading-none tabular-nums text-fg">

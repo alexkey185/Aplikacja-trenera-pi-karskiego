@@ -59,6 +59,34 @@ export function getKolorBorder(kolor: string | null | undefined): string {
 }
 
 /**
+ * Plakietka w kolorze drużyny (tło + tekst + ramka) — np. nazwa drużyny przy
+ * wydarzeniu. Kolory tekstu to tokeny motywu, więc plakietka jest czytelna
+ * także w jasnym motywie.
+ */
+export function getKolorBadge(kolor: string | null | undefined): string {
+  switch (kolor) {
+    case 'green':
+      return 'bg-green-500/10 text-ok border-green-500/20';
+    case 'blue':
+      return 'bg-blue-500/10 text-info border-blue-500/20';
+    case 'purple':
+      return 'bg-purple-500/10 text-fun border-purple-500/20';
+    case 'orange':
+      return 'bg-orange-500/10 text-warn border-orange-500/20';
+    case 'red':
+      return 'bg-red-500/10 text-danger border-red-500/20';
+    case 'yellow':
+      return 'bg-yellow-500/10 text-warn border-yellow-500/20';
+    case 'pink':
+      return 'bg-pink-500/10 text-fun border-pink-500/20';
+    case 'slate':
+      return 'bg-overlay-2 text-fg-muted border-line';
+    default:
+      return 'bg-blue-500/10 text-info border-blue-500/20';
+  }
+}
+
+/**
  * Polska odmiana rzeczownika „wydarzenie” po liczbie.
  * 1 → wydarzenie, 2–4 (poza 12–14) → wydarzenia, reszta → wydarzeń.
  */

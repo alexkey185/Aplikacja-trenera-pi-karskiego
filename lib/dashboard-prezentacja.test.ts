@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatDzienTyg,
   formatLiczbeWydarzen,
+  getKolorBadge,
   getKolorBorder,
   getKolorDruzyny,
   kolorPaskaFrekwencji,
@@ -56,6 +57,14 @@ describe('kolory druzyny', () => {
 
     expect(getKolorBorder('orange')).toBe('border-l-orange-500');
     expect(getKolorBorder(undefined)).toBe('border-l-blue-500');
+  });
+
+  it('plakietka uzywa tokenow motywu i ma bezpieczny fallback', () => {
+    expect(getKolorBadge('green')).toBe('bg-green-500/10 text-ok border-green-500/20');
+    expect(getKolorBadge('purple')).toBe('bg-purple-500/10 text-fun border-purple-500/20');
+    expect(getKolorBadge('slate')).toBe('bg-overlay-2 text-fg-muted border-line');
+    expect(getKolorBadge(null)).toBe('bg-blue-500/10 text-info border-blue-500/20');
+    expect(getKolorBadge('nieznany')).toBe('bg-blue-500/10 text-info border-blue-500/20');
   });
 });
 
