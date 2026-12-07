@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Raport: deklaracje obecności — mój-trener.pl</title>
+<style>
+  @page { size: A4; margin: 15mm 14mm 17mm; }
+
+  :root {
+    --ink: #10161c;
+    --ink-2: #3d4a56;
+    --muted: #6d7a87;
+    --line: #dde3e9;
+    --soft: #f4f7f9;
+    --ok: #15803d;
+    --ok-bg: #ecfdf3;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --brand: #16a34a;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: var(--ink);
+    font: 10pt/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  h1, h2, h3, h4 { margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
+  h2 {
+    font-size: 15pt;
+    margin: 0 0 6pt;
+    padding-bottom: 4pt;
+    border-bottom: 1.5pt solid var(--ink);
+    page-break-after: avoid;
+  }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 9pt 0 3pt; color: var(--ink-2); text-transform: uppercase; letter-spacing: .08em; }
+  p { margin: 0 0 5pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 15pt; }
+  li { margin: 0 0 2.5pt; }
+  code, .mono {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 8.4pt;
+    background: var(--soft);
+    border: .5pt solid var(--line);
+    border-radius: 2pt;
+    padding: 0 2.5pt;
+  }
+  section { margin: 0 0 14pt; }
+  .avoid { page-break-inside: avoid; }
+
+  /* ── nagłówek dokumentu ── */
+  .doc-head { border-top: 5pt solid var(--brand); padding-top: 10pt; margin-bottom: 14pt; }
+  .kicker {
+    font-size: 7.5pt; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--brand); margin-bottom: 4pt;
+  }
+  .doc-head h1 { font-size: 23pt; letter-spacing: -0.02em; }
+  .doc-head .lead { font-size: 10.5pt; color: var(--ink-2); margin-top: 6pt; max-width: 150mm; }
+
+  .meta {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6pt;
+    margin-top: 12pt; border: .75pt solid var(--line); border-radius: 3pt;
+    background: var(--soft); padding: 8pt 10pt;
+  }
+  .meta div { font-size: 8pt; color: var(--muted); }
+  .meta strong { display: block; font-size: 9.5pt; color: var(--ink); margin-top: 1pt; }
+
+  /* ── karty i boxy ── */
+  .card {
+    border: .75pt solid var(--line); border-radius: 3pt;
+    padding: 8pt 10pt; margin: 0 0 7pt; page-break-inside: avoid;
+  }
+  .card > :last-child { margin-bottom: 0; }
+  .card h4 { margin-top: 0; }
+
+  .note, .warn, .bad, .good {
+    border-left: 3pt solid var(--muted); border-radius: 0 3pt 3pt 0;
+    padding: 6pt 9pt; margin: 0 0 7pt; font-size: 9.2pt; page-break-inside: avoid;
+  }
+  .note { background: var(--soft); border-left-color: var(--ink-2); }
+  .warn { background: var(--warn-bg); border-left-color: var(--warn); }
+  .bad { background: var(--danger-bg); border-left-color: var(--danger); }
+  .good { background: var(--ok-bg); border-left-color: var(--ok); }
+
+  /* ── tabele ── */
+  table { width: 100%; border-collapse: collapse; margin: 0 0 8pt; font-size: 8.8pt; }
+  thead th {
+    text-align: left; font-size: 7.4pt; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--muted); border-bottom: 1pt solid var(--ink); padding: 3pt 5pt 3pt 0;
+  }
+  tbody td { padding: 3.5pt 5pt 3.5pt 0; border-bottom: .5pt solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .pill {
+    display: inline-block; font-size: 7.2pt; font-weight: 700; letter-spacing: .04em;
+    text-transform: uppercase; border-radius: 999pt; padding: 1pt 5pt; border: .5pt solid currentColor;
+  }
+  .pill.ok { color: var(--ok); background: var(--ok-bg); }
+  .pill.no { color: var(--danger); background: var(--danger-bg); }
+  .pill.mid { color: var(--warn); background: var(--warn-bg); }
+
+  /* ── pytania ── */
+  .q {
+    border: .75pt solid var(--line); border-left: 3pt solid var(--brand);
+    border-radius: 0 3pt 3pt 0; padding: 7pt 10pt; margin: 0 0 7pt; page-break-inside: avoid;
+  }
+  .q-head { display: flex; gap: 6pt; align-items: baseline; margin-bottom: 3pt; }
+  .q-no {
+    font-size: 8pt; font-weight: 800; color: #fff; background: var(--brand);
+    border-radius: 2pt; padding: 0 4pt; flex: 0 0 auto;
+  }
+  .q-title { font-weight: 700; font-size: 9.6pt; }
+  .q-body { font-size: 9pt; color: var(--ink-2); margin: 0; }
+  .q-default {
+    font-size: 8.6pt; margin: 3pt 0 0; padding: 3pt 6pt;
+    background: var(--soft); border-radius: 2pt; color: var(--ink);
+  }
+  .q-default b { color: var(--brand); }
+
+  .small { font-size: 8.6pt; color: var(--ink-2); }
+  .muted { color: var(--muted); }
+  .section-break { page-break-before: always; }
+  .footnote { font-size: 8pt; color: var(--muted); margin-top: 10pt; }
+</style>
+</head>
+<body>
+
+<header class="doc-head">
+  <div class="kicker">Raport wdrożeniowy · mój-trener.pl</div>
+  <h1>Deklaracje obecności:<br>obecny / nieobecny jednym kliknięciem</h1>
+  <p class="lead">
+    Podsumowanie prac, które zastąpiły flow „rodzic zgłasza nieobecność → trener akceptuje lub odrzuca”
+    neutralną deklaracją dwustanową. Dokument zawiera też pytania otwarte wymagające Twojej decyzji
+    oraz kwestie otwarte o charakterze technicznym i operacyjnym.
+  </p>
+  <div class="meta">
+    <div>Data raportu<strong>7 grudnia 2026</strong></div>
+    <div>Commity na <span class="mono">main</span><strong>c912241 + 60398bb</strong></div>
+    <div>Migracja<strong>20261207120000</strong></div>
+    <div>Bramki jakości<strong>wszystkie zielone</strong></div>
+    <div>Poprawka po raporcie<strong>karta „Dzisiaj” bez bloku najbliższego wydarzenia</strong></div>
+  </div>
+</header>
+
+<section>
+  <h2>1. Streszczenie</h2>
+  <ul>
+    <li><b>Rodzic deklaruje jednym kliknięciem.</b> Dwa przyciski — <i>Obecny</i> / <i>Nieobecny</i> — startują w stanie neutralnym (nic nie jest zaznaczone). Nieobecność odsłania wybór powodu. Ponowne kliknięcie w zaznaczony przycisk cofa odpowiedź, więc „zmiana zdania” nie wymaga szukania osobnej akcji.</li>
+    <li><b>Akceptacja trenera zniknęła całkowicie.</b> Nie ma przycisków <i>Akceptuj</i>/<i>Odrzuć</i>, sekcji „Decyzje trenera”, plakietek „do decyzji”, e-maili o decyzji ani powiadomień o rozpatrzeniu. Kadra tylko czyta.</li>
+    <li><b>Trener widzi licznik przy dzisiejszych wydarzeniach:</b> <span class="mono">3 obecnych · 1 nieobecny</span>, a gdy nikt nie odpowiedział — <i>Brak deklaracji rodziców</i>. Licznik jest na pulpicie (desktop i mobile), a pełna lista z powodami — na ekranie obecności.</li>
+    <li><b>Nowa tabela <span class="mono">deklaracje_obecnosci</span></b> z kluczem unikalnym <span class="mono">(trening_id, zawodnik_id)</span> i RLS: rodzic pisze wyłącznie dla własnych dzieci z właściwej drużyny, kadra tylko czyta. Migracja jest już wgrana na bazę (8/8).</li>
+    <li><b>Wszystko zweryfikowane i wypchnięte.</b> <span class="mono">tsc</span>, <span class="mono">eslint</span>, 122 testy Vitest, <span class="mono">next build</span>, kontrola migracji i typów — zielone; 6 specyfikacji Playwright przeszło, w tym dwa nowe scenariusze end-to-end.</li>
+  </ul>
+  <div class="note">
+    <b>Skutek biznesowy w jednym zdaniu:</b> trener przestaje być „zatwierdzającym” nieobecności,
+    a staje się odbiorcą informacji. Rodzic odpowiada jednym gestem — bez formularza i bez czekania na decyzję.
+  </div>
+</section>
+
+<section>
+  <h2>2. Co dokładnie zostało zrobione</h2>
+
+  <h3>2.1. Baza danych — nowa tabela i polityki</h3>
+  <p>
+    Migracja <span class="mono">supabase/migrations/20261207120000_deklaracje_obecnosci.sql</span>
+    tworzy jedną tabelę, dwa indeksy, funkcję pomocniczą i cztery polityki. Wgrana przez
+    <span class="mono">supabase db push</span> — repozytorium i baza są zgodne w 8/8 migracjach.
+  </p>
+  <table>
+    <thead>
+      <tr><th style="width:36mm">Kolumna</th><th style="width:32mm">Typ</th><th>Znaczenie / ograniczenie</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="mono">id</td><td class="mono">uuid PK</td><td>klucz wiersza</td></tr>
+      <tr><td class="mono">trening_id</td><td class="mono">bigint → treningi</td><td><span class="mono">ON DELETE CASCADE</span> — deklaracja znika razem z wydarzeniem</td></tr>
+      <tr><td class="mono">zawodnik_id</td><td class="mono">bigint → zawodnicy</td><td><span class="mono">ON DELETE CASCADE</span>; razem z <span class="mono">trening_id</span> tworzy klucz unikalny</td></tr>
+      <tr><td class="mono">zglaszajacy_id</td><td class="mono">uuid → auth.users</td><td>kto zadeklarował; polityki wymagają <span class="mono">auth.uid()</span></td></tr>
+      <tr><td class="mono">status</td><td class="mono">text</td><td><span class="mono">CHECK IN ('obecny','nieobecny')</span></td></tr>
+      <tr><td class="mono">powod</td><td class="mono">text null</td><td><span class="mono">CHECK</span> na cztery wartości: <i>choroba, wyjazd, sprawy_rodzinne, inne</i></td></tr>
+      <tr><td class="mono">created_at / updated_at</td><td class="mono">timestamptz</td><td>ślad czasu odpowiedzi i ostatniej zmiany zdania</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Kontrola dostępu</h4>
+  <table>
+    <thead><tr><th style="width:24mm">Operacja</th><th>Kto i na jakich warunkach</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">SELECT</td><td>rodzic danego zawodnika <b>lub</b> kadra jego drużyny (trener, admin, właściciel) — tylko odczyt</td></tr>
+      <tr><td class="mono">INSERT</td><td>wyłącznie opiekun <b>i</b> tylko gdy zawodnik gra w drużynie tego wydarzenia (<span class="mono">player_in_event_team</span>) <b>i</b> <span class="mono">zglaszajacy_id = auth.uid()</span></td></tr>
+      <tr><td class="mono">UPDATE</td><td>wyłącznie opiekun; <span class="mono">zglaszajacy_id</span> musi pozostać sobą</td></tr>
+      <tr><td class="mono">DELETE</td><td>wyłącznie opiekun (cofnięcie deklaracji)</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <b>Dlaczego <span class="mono">SECURITY DEFINER</span>:</b> polityka musi odpowiedzieć „czy ten zawodnik jest
+    w drużynie tego wydarzenia”, a rodzic nie widzi przez RLS wierszy <span class="mono">treningi</span> obcych
+    drużyn. Funkcja <span class="mono">player_in_event_team</span> robi to jedno sprawdzenie poza RLS, więc
+    polityka działa bez rozszerzania widoczności cudzych wydarzeń.
+  </div>
+  <p class="small">
+    Wiersze <span class="mono">zgloszenia_nieobecnosci</span> (stary flow) i <span class="mono">panel_odczyty</span>
+    (plakietki „nowe decyzje”) <b>zostały w bazie</b> — aplikacja ich już nie czyta ani nie zapisuje. Historia nie
+    jest niszczona, a ich usunięcie to osobna, krótka migracja — czeka na Twoją decyzję (pytanie 9).
+  </p>
+</section>
+
+<section>
+  <h3>2.2. Warstwa danych i reguły biznesowe</h3>
+  <div class="card">
+    <h4>Nowe pliki</h4>
+    <ul class="small">
+      <li><span class="mono">lib/deklaracje.ts</span> — statusy, słownik powodów, etykiety, <span class="mono">podsumujDeklaracje()</span>, <span class="mono">etykietaLicznika()</span> z polską odmianą („1 obecny”, „3 obecnych”). Czyste funkcje, trafia do bundla przeglądarki.</li>
+      <li><span class="mono">lib/deklaracje-trener.ts</span> — <span class="mono">getDeklaracjeDlaTreningu()</span> (lista z powodami, nieobecności na górze) i <span class="mono">getPodsumowaniaDeklaracji()</span> (liczniki dla wielu wydarzeń naraz; dla nieznanych id zwraca zera, więc UI nie musi rozróżniać „brak danych” od „nikt nie odpowiedział”).</li>
+      <li><span class="mono">lib/deklaracje.test.ts</span> — testy jednostkowe zliczania i odmiany liczebników.</li>
+      <li><span class="mono">lib/rodzic.ts</span> — przebudowany: <span class="mono">DzieckoNaWydarzeniu</span> niesie teraz <span class="mono">{ deklaracjaId, status, powod }</span> zamiast obiektu zgłoszenia; panel, karta dziecka i kalendarz czytają <span class="mono">deklaracje_obecnosci</span>.</li>
+    </ul>
+  </div>
+
+  <h4>Reguły zapisu (lustrzane do RLS)</h4>
+  <table>
+    <thead><tr><th style="width:52mm">Reguła</th><th>Jak działa</th></tr></thead>
+    <tbody>
+      <tr><td>Kto może deklarować</td><td>tylko opiekun zawodnika — jawna weryfikacja w <span class="mono">zawodnik_opiekunowie</span> daje czytelny komunikat, zamiast pustego wyniku z RLS</td></tr>
+      <tr><td>Zgodność drużyny</td><td>wydarzenie musi dotyczyć drużyny zawodnika; inaczej „Wydarzenie nie dotyczy drużyny tego zawodnika.”</td></tr>
+      <tr><td>Powód</td><td>wymagany wyłącznie przy <i>nieobecny</i>; przy <i>obecny</i> zapisujemy <span class="mono">powod = null</span></td></tr>
+      <tr><td>Termin</td><td>blokada po godzinie rozpoczęcia zajęć: „Zajęcia już się zaczęły — obecność zapisuje trener.”</td></tr>
+      <tr><td>Limit</td><td>80 operacji na godzinę na użytkownika i akcję (ochrona przed podwójnym kliknięciem i pętlą)</td></tr>
+      <tr><td>Idempotencja</td><td>jeden wiersz na parę (wydarzenie, zawodnik): zmiana zdania = <span class="mono">UPDATE</span>, rezygnacja = <span class="mono">DELETE</span></td></tr>
+      <tr><td>Neutralność</td><td>drugie kliknięcie w zaznaczony <i>Obecny</i> usuwa wiersz; przy nieobecności służy do tego „Wyczyść” (jej przycisk otwiera wybór powodu)</td></tr>
+      <tr><td>Powiadomienie</td><td>push do kadry tylko przy <b>nowej</b> nieobecności (przejście z braku/„obecny” na „nieobecny”); zmiana zdania w drugą stronę nie zaśmieca telefonów</td></tr>
+      <tr><td>Odświeżanie</td><td>po zapisie rewalidowane są: pulpit rodzica, karta dziecka, kalendarz rodzica, pulpit trenera i ekran obecności</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h3>2.3. Interfejs rodzica</h3>
+  <p>
+    <span class="mono">app/(rodzic)/rodzic/ObecnoscSzybka.tsx</span> jest jedynym komponentem deklaracji —
+    używany na pulpicie rodzica (<span class="mono">/rodzic</span>) i na karcie dziecka
+    (<span class="mono">/rodzic/dziecko/[id]</span>), więc zachowanie jest identyczne w obu miejscach.
+    Powstał w commicie <span class="mono">c912241</span> jako „szybka obecność z listy najbliższych zajęć”,
+    a w <span class="mono">60398bb</span> został przepisany na model obecny/nieobecny bez akceptacji trenera.
+  </p>
+  <ul>
+    <li><b>Stan startowy neutralny:</b> żaden przycisk nie jest wciśnięty (<span class="mono">aria-pressed=false</span>), więc aplikacja nie sugeruje odpowiedzi, której rodzic nie udzielił.</li>
+    <li><b>Jedno kliknięcie = zapis:</b> „Obecny” wysyła formularz od razu. „Nieobecny” odsłania cztery powody (Choroba, Wyjazd, Sprawy rodzinne, Inne) — dopiero wybór powodu zapisuje deklarację.</li>
+    <li><b>Cofnięcie:</b> ponowne kliknięcie zaznaczonego „Obecny” albo „Wyczyść” przy nieobecności przywraca stan neutralny.</li>
+    <li><b>Dostępność i mobile:</b> każdy cel dotykowy ma min. 44 px (<span class="mono">min-h-11</span>), przyciski są prawdziwymi <span class="mono">submit</span>, więc deklaracja działa także bez JavaScriptu.</li>
+    <li><b>Po starcie zajęć</b> zamiast przycisków pojawia się wyjaśnienie, że obecność zapisuje trener — bez martwych kontrolek.</li>
+    <li><b>Karta dziecka:</b> sekcja przemianowana na „Twoje deklaracje obecności”; stary rozwijany formularz zgłoszenia nieobecności (z komentarzem) został usunięty razem z plikiem <span class="mono">NieobecnoscAkcje.tsx</span>.</li>
+  </ul>
+</section>
+
+<section>
+  <h3>2.4. Widok trenera — powitanie i licznik przy dzisiejszych wydarzeniach</h3>
+  <p>
+    <span class="mono">components/LicznikDeklaracji.tsx</span> pokazuje <b>„3 obecnych · 1 nieobecny”</b>
+    (zielona i czerwona ikona + polska odmiana), a przy zerze — <i>Brak deklaracji rodziców</i>. Komponent
+    celowo nie znika przy zerze: „nikt nie odpowiedział” też jest informacją przed treningiem.
+  </p>
+  <ul>
+    <li><b>Gdzie:</b> karta „Dzisiaj” na pulpicie trenera — desktop (<span class="mono">PodsumowanieDniaDesktop.tsx</span>) i mobile (<span class="mono">PodsumowanieDniaMobile.tsx</span>, mniejszy wariant <span class="mono">xs</span>). Karta wita trenera („Cześć trenerze!”) i pokazuje wyłącznie dzisiejsze wydarzenia; gdy dziś nic nie ma, mówi „Dziś brak zajęć” i linkuje do kalendarza — bez podpowiadania treningu z innego dnia.</li>
+    <li><b>Zakres liczb:</b> licznik liczy się dla wydarzeń z 7-dniowego pulpitu i najbliższych nadchodzących (limit 5), pobieranych jednym zapytaniem po <span class="mono">trening_id</span>, bez N+1; wyświetla się przy dzisiejszych pozycjach.</li>
+    <li><b>Odporność:</b> gdy zapytanie o deklaracje padnie, błąd idzie do logów, a pulpit renderuje się z zerami. Dodatek nie może wywalić głównego ekranu.</li>
+    <li><b>Pełna lista:</b> <span class="mono">components/DeklaracjeObecnosci.tsx</span> na <span class="mono">/kalendarz/[id]/obecnosc</span> — imię, nazwisko, status, powód; nieobecni na górze, bo to oni wymagają reakcji na zajęciach. Sekcja jest tylko do odczytu.</li>
+  </ul>
+  <div class="warn">
+    <b>Uwaga interpretacyjna:</b> „X obecnych” to <b>deklaracje rodziców</b>, a nie frekwencja zapisana przez
+    trenera. Przed zajęciami to najlepsze dostępne oszacowanie, ale po zajęciach miarodajna jest lista obecności.
+  </div>
+</section>
+
+<section>
+  <h3>2.5. Powiadomienia — push zamiast e-maili o decyzji</h3>
+  <ul>
+    <li><span class="mono">lib/powiadomienia-tresci.ts</span> i <span class="mono">lib/powiadomienia-wysylka.ts</span> zostały przepisane na jedną funkcję <span class="mono">powiadomKadreOZgloszeniu()</span> — push do właściciela, trenera i admina drużyny.</li>
+    <li>Treści o „zgłoszeniu do rozpatrzenia” i „decyzji trenera” usunięte; w tym flow nie ma już maili.</li>
+    <li>Powiadomienie leci tylko przy nowej nieobecności, więc zmiana zdania i cofnięcie nie generują hałasu.</li>
+    <li>Przy okazji naprawiony błąd w wysyłce: identyfikator członka kadry czytany z <span class="mono">czlonek.user_id</span> (pierwsza wersja brała całą tablicę).</li>
+  </ul>
+</section>
+
+<section>
+  <h3>2.6. Porządki — co zniknęło z kodu</h3>
+  <table>
+    <thead><tr><th style="width:82mm">Usunięte</th><th>Powód</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">components/ZgloszeniaNieobecnosci.tsx</td><td>sekcja „Decyzje trenera” z Akceptuj/Odrzuć</td></tr>
+      <tr><td class="mono">components/OznaczOdczytane.tsx</td><td>zerowanie plakietki nowych decyzji</td></tr>
+      <tr><td class="mono">components/OdswiezPrzyPowrocie.tsx</td><td>odświeżanie plakietki po powrocie do aplikacji — brak konsumenta</td></tr>
+      <tr><td class="mono">app/(rodzic)/rodzic/dziecko/[id]/NieobecnoscAkcje.tsx</td><td>formularz zgłoszenia z komentarzem</td></tr>
+      <tr><td class="mono">lib/nieobecnosci.ts, -akcje.ts, -trener.ts, .test.ts</td><td>cała warstwa zgłoszeń i decyzji</td></tr>
+      <tr><td class="mono">lib/powiadomienia-liczniki.ts</td><td>liczenie „nowych decyzji”</td></tr>
+      <tr><td class="mono">oznaczPanelOdczytany()</td><td>martwa akcja zapisu znacznika odczytu panelu</td></tr>
+      <tr><td class="mono">prop pulpitBadge w components/BottomNav.tsx</td><td>plakietka „do decyzji” w nawigacji trenera</td></tr>
+      <tr><td class="mono">tests/13-rodzic-nieobecnosc.spec.ts</td><td>zastąpiony przez nowy test deklaracji</td></tr>
+      <tr><td class="mono">znajdzNajblizszeWydarzenie()</td><td>po poprawce karty „Dzisiaj” nie ma konsumenta — karta nie podpowiada już treningu z innego dnia (razem z nią 4 testy jednostkowe)</td></tr>
+    </tbody>
+  </table>
+  <p class="small">
+    Bilans całości: <b>47 zmian plików, +1647 / −2023 linii</b> w dwóch commitach —
+    <span class="mono">c912241</span> (5 plików, +435/−48; pierwsza wersja szybkiej obecności)
+    i <span class="mono">60398bb</span> (42 pliki, +1212/−1975; wymiana flow zgłoszeń na deklaracje).
+    Usunięte zostały wyłącznie elementy flow decyzji — żaden inny obszar aplikacji nie został tknięty.
+  </p>
+</section>
+<section>
+  <h3>2.7. Testy i dokumentacja</h3>
+  <table>
+    <thead><tr><th style="width:60mm">Plik</th><th>Co sprawdza</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">tests/15-rodzic-szybka-obecnosc.spec.ts</td><td>nowy w <span class="mono">c912241</span>, rozszerzony w <span class="mono">60398bb</span>: neutralny start → nieobecność z powodem → zmiana na obecnego → cofnięcie; brak podwójnego wiersza</td></tr>
+      <tr><td class="mono">tests/13-rodzic-deklaracje.spec.ts</td><td><b>nowy:</b> pełna ścieżka rodzic → trener; licznik „1 nieobecny” na pulpicie trenera; asercja, że <b>nie ma</b> przycisków Akceptuj/Odrzuć</td></tr>
+      <tr><td class="mono">lib/deklaracje.test.ts</td><td>zliczanie, pomijanie nieznanych statusów, polska odmiana liczebników</td></tr>
+      <tr><td class="mono">lib/powiadomienia-tresci.test.ts</td><td>treść pusha o nieobecności; usunięte asercje o decyzji</td></tr>
+      <tr><td class="mono">tests/rodzic-dane.ts</td><td>sprzątanie danych testowych celuje teraz w <span class="mono">deklaracje_obecnosci</span></td></tr>
+      <tr><td class="mono">README.md, supabase/README.md</td><td>opis panelu rodzica, licznik trenera, 8/8 migracji, powiadomienia tylko push</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="avoid">
+  <h2>3. Weryfikacja</h2>
+  <table>
+    <thead><tr><th style="width:56mm">Bramka</th><th style="width:20mm">Wynik</th><th>Szczegóły</th></tr></thead>
+    <tbody>
+      <tr><td><span class="mono">tsc --noEmit</span></td><td><span class="pill ok">OK</span></td><td>0 błędów typów, także w wygenerowanych typach bazy</td></tr>
+      <tr><td><span class="mono">eslint .</span></td><td><span class="pill ok">OK</span></td><td>0 błędów i 0 ostrzeżeń</td></tr>
+      <tr><td><span class="mono">vitest run</span></td><td><span class="pill ok">122/122</span></td><td>10 plików testowych, czas ok. 0,6 s (cztery testy usuniętej funkcji <span class="mono">znajdzNajblizszeWydarzenie</span> poszły razem z nią)</td></tr>
+      <tr><td><span class="mono">next build</span></td><td><span class="pill ok">OK</span></td><td>kompilacja bez ostrzeżeń; wszystkie trasy <span class="mono">/rodzic*</span> i <span class="mono">/kalendarz/[id]/obecnosc</span> zbudowane</td></tr>
+      <tr><td><span class="mono">check:migrations</span> + drift</td><td><span class="pill ok">8/8</span></td><td>repozytorium = zdalna baza, brak rozjazdu</td></tr>
+      <tr><td><span class="mono">types:check</span></td><td><span class="pill ok">OK</span></td><td><span class="mono">database.types.ts</span> zgodny ze schematem (tabela + funkcja)</td></tr>
+      <tr><td>Playwright — 13, 14, 15</td><td><span class="pill ok">3/3</span></td><td>nowe scenariusze deklaracji + nawigacja i ustawienia rodzica</td></tr>
+      <tr><td>Playwright — 04, 09, 11</td><td><span class="pill ok">3/3</span></td><td>regresja: wejście w obecność, zapis listy obecności, responsywność</td></tr>
+    </tbody>
+  </table>
+  <div class="good">
+    <b>Stan repozytorium:</b> dwa commity na <span class="mono">main</span> —
+    <span class="mono">c912241</span> (szybka obecność) i <span class="mono">60398bb</span> (deklaracje + licznik).
+    <span class="mono">origin/main</span> wskazuje <span class="mono">60398bb</span>, czyli wszystko jest wypchnięte.
+    Poza commitami pozostały wyłącznie niepowiązane pliki demo (folder
+    <span class="mono">docs/propozycja-efektow-wielopole.*</span>, <span class="mono">motyw-demo.html</span>,
+    <span class="mono">wielopole-wow-demo.html</span>, <span class="mono">scripts/wielopole-pdf.mjs</span>)
+    oraz materiał tego raportu.
+  </div>
+</section>
+<section>
+  <h2>4. Co to zmienia w danych i w zachowaniu aplikacji</h2>
+  <ul>
+    <li><b>„Obecny” też jest wierszem w bazie.</b> Wcześniej zapisywana była tylko nieobecność; teraz deklaracja obecności jest pełnoprawnym rekordem. Dzięki temu licznik może pokazać „3 obecnych”, ale oznacza to <i>zadeklarowanych</i> obecnych, a nie obecność potwierdzoną przez trenera.</li>
+    <li><b>Jeden wiersz na parę (wydarzenie, zawodnik).</b> Zmiana zdania nadpisuje rekord (z nowym <span class="mono">updated_at</span>), rezygnacja go usuwa. Nie ma ryzyka dwóch sprzecznych deklaracji ani stanu „oczekuje”.</li>
+    <li><b>Dane historyczne są nietknięte.</b> <span class="mono">zgloszenia_nieobecnosci</span> zostaje w bazie, ale aplikacja jej nie wyświetla. Frekwencja po zajęciach nadal pochodzi z tabeli <span class="mono">obecnosci</span> — deklaracje jej nie modyfikują.</li>
+    <li><b>Kaskada przy porządkach.</b> Usunięcie wydarzenia albo zawodnika usuwa powiązane deklaracje, więc dane demo i konta testowe nie zostawiają sierot.</li>
+    <li><b>Brak regresji w ścieżce trenera:</b> lista obecności, statystyki frekwencji i kalendarz działają jak wcześniej — zniknęła tylko sekcja decyzji, a doszedł podgląd deklaracji.</li>
+  </ul>
+
+  <h4>Decyzje, które podjąłem samodzielnie (możesz je zawetować)</h4>
+  <table>
+    <thead><tr><th style="width:60mm">Decyzja</th><th>Uzasadnienie</th></tr></thead>
+    <tbody>
+      <tr><td>Start neutralny, nie „domyślnie obecny”</td><td>domyślne „obecny” byłoby odpowiedzią w imieniu rodzica i zawyżało licznik</td></tr>
+      <tr><td>Blokada zapisu po godzinie rozpoczęcia</td><td>po starcie obowiązuje lista trenera; zapobiega nadpisaniu frekwencji z zajęć</td></tr>
+      <tr><td>Powód wymagany przy nieobecności</td><td>trener potrzebuje kontekstu (choroba vs wyjazd), a wybór to jedno dotknięcie</td></tr>
+      <tr><td>Push tylko przy nowej nieobecności</td><td>mniej hałasu; zmiana zdania i cofnięcie nie wymagają reakcji kadry</td></tr>
+      <tr><td>Bez e-maili w tym flow</td><td>decyzja nie istnieje, więc nie ma o czym pisać mailem; push wystarcza</td></tr>
+      <tr><td>Stare tabele zostają</td><td>odwracalność i brak niepotrzebnej migracji niszczącej dane</td></tr>
+      <tr><td>Licznik widoczny także przy zerze</td><td>„nikt nie odpowiedział” to użyteczna informacja przed treningiem</td></tr>
+    </tbody>
+  </table>
+</section>
+<section class="section-break">
+  <h2>5. Pytania otwarte — potrzebuję Twojej decyzji</h2>
+  <p class="small">
+    Każde pytanie ma proponowaną odpowiedź domyślną. Wystarczy, że potwierdzisz „wszystkie domyślne”
+    albo wskażesz numery do zmiany.
+  </p>
+
+  <div class="q">
+    <div class="q-head"><span class="q-no">1</span><span class="q-title">Czy trener ma widzieć, kto <i>nie</i> zadeklarował?</span></div>
+    <p class="q-body">Licznik mówi dziś „3 obecnych · 1 nieobecny”, ale nie pokazuje, że pozostałe 12 osób milczy. Lista obecności wyświetla tylko złożone deklaracje.</p>
+    <p class="q-default"><b>Proponuję:</b> dodać wiersz „Bez deklaracji: 12” z rozwijaną listą imion — to najczęstsze pytanie trenera przed treningiem.</p>
+  </div>
+
+  <div class="q">
+    <div class="q-head"><span class="q-no">2</span><span class="q-title">Blokada po rozpoczęciu zajęć — twarda czy z oknem łaski?</span></div>
+    <p class="q-body">Po godzinie startu rodzic nie może już nic zmienić (komunikat: „obecność zapisuje trener”). W praktyce spóźnienia i nagłe zdarzenia zdarzają się już po starcie.</p>
+    <p class="q-default"><b>Proponuję:</b> zostawić twardą blokadę — trener jest na miejscu i widzi, kto przyszedł. Alternatywa: edycja do 15–30 min po starcie.</p>
+  </div>
+
+  <div class="q">
+    <div class="q-head"><span class="q-no">3</span><span class="q-title">Czy trener powinien móc nadpisać deklarację rodzica?</span></div>
+    <p class="q-body">Kadra ma dziś wyłącznie odczyt — RLS nie pozwala jej pisać. Gdy nieobecność jest zgłoszona telefonicznie albo rodzic nie korzysta z aplikacji, trener nie ma jak odnotować deklaracji za niego.</p>
+    <p class="q-default"><b>Proponuję:</b> nie dawać kadrze zapisu — od tego jest lista obecności po zajęciach. Jeśli chcesz, dodam osobną akcję „zapisz w imieniu rodzica” z widocznym autorem.</p>
+  </div>
+
+  <div class="q">
+    <div class="q-head"><span class="q-no">4</span><span class="q-title">Czy push ma lecieć także przy odwołaniu nieobecności?</span></div>
+    <p class="q-body">Kadra dostaje powiadomienie tylko przy nowej nieobecności. Gdy rodzic zmieni zdanie na „obecny”, trener nie dostaje żadnego sygnału.</p>
+    <p class="q-default"><b>Proponuję:</b> zostawić jak jest — mniej powiadomień, mniej szumu. Ewentualnie osobny, cichy push „<i>Anna będzie jednak obecna</i>”.</p>
+  </div>
+
+  <div class="q">
+    <div class="q-head"><span class="q-no">5</span><span class="q-title">Czy rodzic ma dostawać przypomnienie o deklaracji?</span></div>
+    <p class="q-body">Deklaracja jest dobrowolna i nic o niej nie przypomina — jeśli rodzic nie wejdzie do aplikacji, trener widzi „Brak deklaracji rodziców”.</p>
+    <p class="q-default"><b>Proponuję:</b> push do rodziców dzień przed zajęciami (ok. 18:00) z prośbą o jedno kliknięcie — wymaga nowego crona i respektowania ustawień push.</p>
+  </div>
+
+  <div class="q">
+    <div class="q-head"><span class="q-no">6</span><span class="q-title">Czy licznik ma być „na żywo”?</span></div>
+    <p class="q-body">Licznik renderuje się na serwerze przy wejściu na pulpit (i po akcji rodzica). Jeśli trener trzyma pulpit otwarty, liczby nie zmienią się same.</p>
+    <p class="q-default"><b>Proponuję:</b> zostawić bez realtime — trener zagląda na pulpit przed treningiem. Alternatywa: odświeżanie co 30–60 s albo Supabase Realtime.</p>
+  </div>
+</section>
+<section>
+  <div class="q">
+    <div class="q-head"><span class="q-no">7</span><span class="q-title">Czy deklaracje mają być widoczne w kalendarzu trenera?</span></div>
+    <p class="q-body">Teraz widać je tylko przy kartach na pulpicie i na ekranie obecności danego wydarzenia. W widoku tygodnia i miesiąca nie ma żadnej plakietki.</p>
+    <p class="q-default"><b>Proponuję:</b> dodać dyskretny licznik przy wydarzeniach w widoku tygodnia (te same dane, bez dodatkowych zapytań).</p>
+  </div>
+
+  <div class="q">
+    <div class="q-head"><span class="q-no">8</span><span class="q-title">Czy „Inne” ma wymagać krótkiego komentarza?</span></div>
+    <p class="q-body">Słownik to Choroba, Wyjazd, Sprawy rodzinne, Inne. Przy „Inne” trener nie wie, o co chodzi.</p>
+    <p class="q-default"><b>Proponuję:</b> zostawić bez komentarza — mniej tarcia, szczegóły ustalacie telefonicznie. Alternatywa: opcjonalne pole tekstowe (do 140 znaków) z krótkim opisem.</p>
+  </div>
+
+  <div class="q">
+    <div class="q-head"><span class="q-no">9</span><span class="q-title">Usunąć stare tabele zgłoszeń i odczytów?</span></div>
+    <p class="q-body">Chodzi o <span class="mono">zgloszenia_nieobecnosci</span> i <span class="mono">panel_odczyty</span> — kod ich nie używa. Zajmują miejsce i mogą mylić przy dalszym rozwoju (np. gdy ktoś napisze raport na starej tabeli).</p>
+    <p class="q-default"><b>Proponuję:</b> zostawić je na 1–2 tygodnie po wdrożeniu, potem usunąć jedną migracją. Powiedz, kiedy mam to zrobić.</p>
+  </div>
+
+  <div class="q">
+    <div class="q-head"><span class="q-no">10</span><span class="q-title">Klucze VAPID na produkcji — ustawiasz sam?</span></div>
+    <p class="q-body">Lokalnie klucze są w <span class="mono">.env.local</span>. Na Vercelu muszą być <span class="mono">NEXT_PUBLIC_VAPID_PUBLIC_KEY</span> i <span class="mono">VAPID_PRIVATE_KEY</span>; bez nich deklaracja zapisze się poprawnie, ale push do kadry nie poleci (cichy błąd w logach).</p>
+    <p class="q-default"><b>Proponuję:</b> ustaw je w Vercel → Settings → Environment Variables (Production i Preview) i zrób redeploy. Mogę przygotować instrukcję krok po kroku.</p>
+  </div>
+
+  <div class="q">
+    <div class="q-head"><span class="q-no">11</span><span class="q-title">Czy po starcie zajęć rodzic ma widzieć własną deklarację?</span></div>
+    <p class="q-body">Po godzinie startu przyciski znikają i zostaje samo wyjaśnienie „obecność zapisuje trener” — rodzic nie widzi, co wcześniej zadeklarował.</p>
+    <p class="q-default"><b>Proponuję:</b> dodać linię „Zadeklarowano: nieobecny (choroba)” nad wyjaśnieniem, żeby rodzic miał potwierdzenie zapisu.</p>
+  </div>
+</section>
+<section>
+  <h2>6. Kwestie otwarte ogólnie (bez decyzji produktowej)</h2>
+  <table>
+    <thead><tr><th style="width:52mm">Temat</th><th>Stan i ryzyko</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Push na produkcji</td>
+        <td>Wymaga kluczy VAPID w środowisku Vercela. Bez nich deklaracja zapisze się, ale kadra nie dostanie powiadomienia — kod loguje błąd, użytkownik nie widzi różnicy. To najbardziej „cichy” punkt wdrożenia.</td>
+      </tr>
+      <tr>
+        <td>Kolejność wdrożenia</td>
+        <td>Migracja jest już na bazie produkcyjnej, kod dopiero jedzie z commita. Nowa tabela leży odłogiem do czasu deployu, więc kolejność jest bezpieczna — ale warto potwierdzić na Vercelu zielony build.</td>
+      </tr>
+      <tr>
+        <td>Pokrycie testami</td>
+        <td>Brak automatycznego testu blokady „po starcie zajęć”; brak testów polityk RLS (sprawdzone ręcznie przez E2E jako rodzic). W tej iteracji uruchomiono 6 specyfikacji Playwright, nie cały zestaw — pełny przebieg wykona CI.</td>
+      </tr>
+      <tr>
+        <td>Reset demo</td>
+        <td>Cron o 04:00 UTC odtwarza dane demo; deklaracje znikają kaskadą razem z wydarzeniami. Jeśli demo ma pokazywać licznik, trzeba dosiać przykładowe deklaracje w seedzie.</td>
+      </tr>
+      <tr>
+        <td>Semantyka liczb</td>
+        <td>„X obecnych” = deklaracje, nie frekwencja. Jeśli powstaną raporty lub statystyki, deklaracji nie wolno mieszać z tabelą <span class="mono">obecnosci</span> — to dwa różne źródła prawdy.</td>
+      </tr>
+      <tr>
+        <td>Wydajność agregacji</td>
+        <td>Liczniki liczone w JS z jednego zapytania po <span class="mono">trening_id</span>. Przy obecnej skali (kilkanaście wydarzeń, dziesiątki zawodników) to nic; przy dużej lidze warto przenieść do RPC z <span class="mono">GROUP BY</span>.</td>
+      </tr>
+      <tr>
+        <td>Martwe pole w modelu</td>
+        <td><span class="mono">DzieckoNaWydarzeniu.deklaracjaId</span> jest przekazywane, ale UI go nie używa (cofnięcie działa po parze wydarzenie–zawodnik). Zostawione jako gotowe do wykorzystania, np. przy edycji deklaracji przez trenera.</td>
+      </tr>
+      <tr>
+        <td>Pliki niepowiązane z zadaniem</td>
+        <td>W katalogu roboczym leżą niezacommitowane materiały demo (<span class="mono">docs/propozycja-efektow-wielopole.*</span>, <span class="mono">motyw-demo.html</span>, <span class="mono">wielopole-wow-demo.html</span>, <span class="mono">scripts/wielopole-pdf.mjs</span>). Nie dotykałem ich.</td>
+      </tr>
+      <tr>
+        <td>Dokumentacja liczby testów</td>
+        <td>README nie podaje liczby testów Vitest, więc po zmianie (122) nie ma czego aktualizować — warto o tym pamiętać, jeśli kiedyś taka liczba trafi do dokumentacji.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+<section class="section-break">
+  <h2>7. Załącznik — zakres zmian w plikach</h2>
+
+  <h4>Nowe pliki</h4>
+  <p class="small mono" style="line-height:1.7">
+    supabase/migrations/20261207120000_deklaracje_obecnosci.sql<br>
+    lib/deklaracje.ts · lib/deklaracje-trener.ts · lib/deklaracje.test.ts<br>
+    components/LicznikDeklaracji.tsx · components/DeklaracjeObecnosci.tsx<br>
+    tests/13-rodzic-deklaracje.spec.ts<br>
+    (w commitcie c912241) app/(rodzic)/rodzic/ObecnoscSzybka.tsx · tests/15-rodzic-szybka-obecnosc.spec.ts
+  </p>
+
+  <h4>Zmienione</h4>
+  <p class="small mono" style="line-height:1.7">
+    app/(rodzic)/rodzic/actions.ts · app/(rodzic)/rodzic/ObecnoscSzybka.tsx<br>
+    app/(rodzic)/rodzic/page.tsx · app/(rodzic)/rodzic/dziecko/[id]/page.tsx<br>
+    app/(rodzic)/rodzic/kalendarz/page.tsx · app/(rodzic)/layout.tsx · app/(app)/layout.tsx<br>
+    app/(app)/dashboard/{page.tsx, dashboardClient.tsx, DashboardMobile.tsx}<br>
+    app/(app)/dashboard/desktop/PodsumowanieDniaDesktop.tsx<br>
+    app/(app)/dashboard/mobile/PodsumowanieDniaMobile.tsx<br>
+    app/(app)/kalendarz/[id]/obecnosc/page.tsx<br>
+    components/BottomNav.tsx · components/RodzicBottomNav.tsx<br>
+    lib/rodzic.ts · lib/powiadomienia-tresci.ts (+test) · lib/powiadomienia-wysylka.ts<br>
+    lib/powiadomienia-akcje.ts · lib/supabase/database.types.ts (generowane)<br>
+    tests/15-rodzic-szybka-obecnosc.spec.ts · tests/rodzic-dane.ts<br>
+    README.md · supabase/README.md
+  </p>
+
+  <h4>Usunięte</h4>
+  <p class="small mono" style="line-height:1.7">
+    lib/nieobecnosci.ts · lib/nieobecnosci.test.ts · lib/nieobecnosci-akcje.ts<br>
+    lib/nieobecnosci-trener.ts · lib/powiadomienia-liczniki.ts<br>
+    components/ZgloszeniaNieobecnosci.tsx · components/OznaczOdczytane.tsx<br>
+    components/OdswiezPrzyPowrocie.tsx<br>
+    app/(rodzic)/rodzic/dziecko/[id]/NieobecnoscAkcje.tsx<br>
+    tests/13-rodzic-nieobecnosc.spec.ts
+  </p>
+
+  <h4>Jak odtworzyć ten dokument</h4>
+  <p class="small">
+    Raport powstaje z pliku <span class="mono">docs/raport-deklaracje-obecnosci.html</span> przez Chromium
+    (Playwright), tym samym mechanizmem co wcześniejsze materiały PDF w projekcie:
+    <span class="mono">node scripts/raport-deklaracje-pdf.mjs</span>. Format A4, marginesy 15/14/17 mm,
+    nagłówek i stopka z numeracją stron.
+  </p>
+
+  <p class="footnote">
+    Dokument wygenerowany 7 grudnia 2026 na podstawie stanu repozytorium <span class="mono">mój-trener</span>
+    (commity <span class="mono">c912241</span> i <span class="mono">60398bb</span>, <span class="mono">origin/main</span>)
+    oraz bazy Supabase w wersji 8/8 migracji.
+  </p>
+</section>
+</body>
+</html>

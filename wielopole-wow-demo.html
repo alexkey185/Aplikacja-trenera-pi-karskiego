@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KS Wielopole — demo efektów „wow”</title>
+<meta name="description" content="Propozycja animacji dla kswielopole.rybnik.pl — boisko rysowane scrollem, liczniki, karty roczników, magnetyczny CTA. Czysty HTML/CSS/JS, bez bibliotek.">
+<script>document.documentElement.className += ' js';</script>
+<style>
+:root{
+  color-scheme:dark;
+  --red:#e21e22;
+  --red-dark:#a80f16;
+  --gold:#efc62c;
+  --ink:#0e1114;
+  --ink-2:#151a1f;
+  --ink-3:#1d232a;
+  --line:#2b323a;
+  --paper:#f7f8fa;
+  --muted:#94a1af;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --shadow:0 22px 50px -28px rgb(0 0 0 / 85%);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:var(--ui);font-size:16px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3{margin:0;font-weight:800;line-height:1.02;letter-spacing:-0.025em;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+.wrap{width:min(1120px,100% - 32px);margin-inline:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.eyebrow{display:inline-block;margin-bottom:14px;color:var(--gold);font-size:12px;font-weight:750;letter-spacing:.18em;text-transform:uppercase}
+
+/* ——— 1. intro: herb + piłka ——— */
+#intro{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:var(--ink);animation:introOut .5s ease 1.15s forwards}
+#intro .badge-crest{display:grid;gap:14px;justify-items:center;animation:crestIn .7s cubic-bezier(.2,.9,.2,1) both}
+#intro .ring{display:grid;width:96px;height:96px;place-items:center;border:3px solid var(--red);border-radius:50%;box-shadow:0 0 0 6px rgb(239 198 44 / 18%);font-size:22px;font-weight:800;letter-spacing:.08em}
+#intro .name{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;opacity:0;animation:fadeIn .5s ease .45s forwards}
+@keyframes crestIn{from{opacity:0;transform:scale(.7) translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{to{opacity:1}}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
+
+/* ——— 2. nawigacja ——— */
+.nav{position:sticky;top:0;z-index:40;background:rgb(14 17 20 / 82%);border-bottom:1px solid rgb(255 255 255 / 7%);backdrop-filter:blur(12px)}
+.nav-in{display:flex;align-items:center;gap:14px;min-height:66px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;text-decoration:none}
+.brand-mark{display:grid;width:36px;height:36px;place-items:center;border:2px solid var(--red);border-radius:50%;font-size:11px;font-weight:800;letter-spacing:.04em}
+.brand small{display:block;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.nav-links{display:flex;gap:22px;margin-left:auto;font-size:14px;font-weight:600;color:#cfd8e3}
+.nav-links a{text-decoration:none;padding:6px 0;border-bottom:2px solid transparent;transition:color .18s ease,border-color .18s ease}
+.nav-links a:hover,.nav-links a:focus-visible{color:#fff;border-color:var(--red)}
+.demo-pill{flex:none;margin-left:8px;padding:5px 10px;border:1px dashed #46505c;border-radius:999px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+@media (max-width:760px){.nav-links{display:none}.demo-pill{margin-left:auto}}
+@media (max-width:430px){
+  .nav-in{gap:9px;min-height:60px}
+  .brand small{font-size:9px;letter-spacing:.06em}
+  .demo-pill{padding:4px 7px;font-size:9px;letter-spacing:.05em}
+}
+
+/* ——— 3. HERO (rysowane tło + wjeżdżające słowa) ——— */
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(46px,7.5vw,92px) 0 clamp(42px,6vw,74px)}
+.hero-bg{position:absolute;inset:-10% -6% -26%;z-index:-1;will-change:transform}
+.hero-bg .grass{position:absolute;inset:0;background:
+  radial-gradient(75% 62% at 80% -12%,rgb(226 30 34 / 32%),transparent 62%),
+  radial-gradient(58% 54% at 6% 110%,rgb(239 198 44 / 15%),transparent 66%),
+  repeating-linear-gradient(90deg,rgb(255 255 255 / 3.5%) 0 64px,transparent 64px 128px)}
+.hero-bg .ring{position:absolute;top:-15vw;right:-13vw;width:50vw;aspect-ratio:1;border:2px solid rgb(239 198 44 / 15%);border-radius:50%}
+.hero-bg .ring::after{content:"";position:absolute;inset:17%;border:2px solid rgb(255 255 255 / 7%);border-radius:50%}
+.hero-in{display:grid;gap:24px;max-width:840px}
+.badge{display:inline-flex;width:fit-content;align-items:center;gap:10px;padding:8px 15px;border:1px solid #3b444e;border-radius:999px;background:rgb(255 255 255 / 5%);font-size:12.5px;font-weight:650;letter-spacing:.02em;animation:fadeIn .6s ease 1.05s both}
+.badge .dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgb(226 30 34 / 65%);animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{70%,100%{box-shadow:0 0 0 15px rgb(226 30 34 / 0%)}}
+.hero-title{font-size:clamp(36px,7.2vw,82px);text-transform:uppercase;letter-spacing:-.035em}
+.hero-title .gold{color:var(--gold)}
+.w{display:inline-block;animation:wordUp .85s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(1.15s + var(--i) * .075s)}
+@keyframes wordUp{from{opacity:0;transform:translateY(26px) rotate(1.5deg)}to{opacity:1;transform:none}}
+.hero-lede{max-width:58ch;color:#c7d2dd;font-size:clamp(15px,1.55vw,18px);animation:fadeIn .7s ease 1.7s both}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;animation:fadeIn .7s ease 1.85s both}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px 24px;color:var(--muted);font-size:13px;animation:fadeIn .7s ease 2s both}
+.hero-meta b{color:var(--paper);font-weight:700}
+
+/* ——— 4. przyciski ——— */
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;padding:15px 26px;overflow:hidden;border:1px solid transparent;border-radius:12px;font:inherit;font-size:15px;font-weight:750;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,border-color .2s ease,background-color .2s ease}
+.btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.btn-primary{background:var(--red);color:#fff;box-shadow:0 16px 34px -18px rgb(226 30 34 / 95%)}
+.btn-primary::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 36%,rgb(255 255 255 / 42%) 50%,transparent 64%);transform:translateX(-130%);animation:sheen 5.5s ease-in-out 2.4s infinite}
+@keyframes sheen{0%,64%{transform:translateX(-130%)}88%,100%{transform:translateX(130%)}}
+.btn-ghost{border-color:#3d4650;background:rgb(255 255 255 / 6%);color:var(--paper)}
+.btn-ghost:hover{background:rgb(255 255 255 / 11%);border-color:#5a6470}
+.btn .arw{transition:transform .2s ease}
+.btn:hover .arw{transform:translateX(4px)}
+
+/* ——— 5. reveal przy scrollu ——— */
+.rv{transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
+.js .rv{opacity:0;transform:translateY(24px)}
+.js .rv.in{opacity:1;transform:none}
+
+/* ——— 6. liczniki ——— */
+.stats{border-block:1px solid rgb(255 255 255 / 7%);background:var(--ink-2)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:rgb(255 255 255 / 7%)}
+.stat{padding:clamp(20px,3vw,32px);background:var(--ink-2)}
+.stat b{display:block;color:var(--gold);font-size:clamp(28px,4.2vw,48px);font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:9px;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+@media (max-width:700px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ——— 7. boisko rysowane scrollem (sticky) ——— */
+.pitch-sec{position:relative;height:260vh;background:radial-gradient(65% 45% at 50% 42%,rgb(226 30 34 / 9%),transparent 72%),var(--ink)}
+.pitch-sticky{position:sticky;top:0;display:grid;height:100vh;place-items:center;padding:clamp(96px,14vh,126px) 0 clamp(44px,7vh,64px);overflow:hidden}
+.pitch-copy{position:absolute;top:calc(66px + clamp(8px,1.6vh,16px));right:0;left:0;padding-inline:16px;text-align:center}
+.pitch-copy h2{font-size:clamp(21px,3.2vw,36px);text-transform:uppercase}
+.pitch-copy p{margin-top:8px;color:var(--muted);font-size:13.5px}
+.pitch-svg{display:block;width:min(860px,92vw);height:auto;margin-inline:auto;overflow:visible}
+.pitch-svg .ln{fill:none;stroke:rgb(239 198 44 / 78%);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.pitch-svg .ln.dim{stroke:rgb(255 255 255 / 16%)}
+.pitch-svg .dr{opacity:0;transition:opacity .35s ease}
+.pitch-svg.is-drawn .dr{opacity:1}
+#ball{filter:drop-shadow(0 8px 14px rgb(0 0 0 / 60%))}
+.pitch-note{position:absolute;bottom:clamp(12px,3vh,28px);right:0;left:0;color:#77828f;font-size:10.5px;font-weight:700;letter-spacing:.16em;text-align:center;text-transform:uppercase}
+
+/* ——— 8. roczniki: poziomy snap + tilt 3D ——— */
+.roc{padding:clamp(44px,7vw,84px) 0 clamp(30px,5vw,56px)}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:24px}
+.sec-head h2{font-size:clamp(24px,4.2vw,44px);text-transform:uppercase}
+.sec-head p{max-width:46ch;color:var(--muted);font-size:14.5px}
+.rail{display:flex;gap:16px;padding:6px 2px 26px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.rail::-webkit-scrollbar{height:6px}
+.rail::-webkit-scrollbar-thumb{background:#333b44;border-radius:9px}
+.card{position:relative;flex:0 0 clamp(214px,25vw,262px);padding:22px;border:1px solid rgb(255 255 255 / 9%);border-radius:16px;background:linear-gradient(158deg,var(--ink-3),#11161b);box-shadow:var(--shadow);scroll-snap-align:start;transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s ease,box-shadow .3s ease;will-change:transform}
+.card:hover{border-color:rgb(226 30 34 / 55%);box-shadow:0 26px 58px -28px rgb(226 30 34 / 60%)}
+.card .kicker{color:var(--gold);font-size:10.5px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}
+.card .num{margin-top:6px;font-size:clamp(28px,3.4vw,38px);font-weight:800;letter-spacing:-.045em}
+.card dl{display:grid;gap:7px;margin:16px 0 16px;font-size:12.5px;color:var(--muted)}
+.card dl div{display:flex;justify-content:space-between;gap:10px;padding-top:7px;border-top:1px dashed rgb(255 255 255 / 9%)}
+.card dl b{color:var(--paper);font-weight:650}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:10.5px;font-weight:750;letter-spacing:.05em}
+.tag.open{background:rgb(34 197 94 / 14%);color:#5ee59b}
+.tag.full{background:rgb(255 255 255 / 7%);color:var(--muted)}
+
+/* ——— 9. marquee wartości ——— */
+.mq{--sk:0deg;overflow:hidden;border-block:1px solid rgb(255 255 255 / 8%);background:var(--red);padding-block:13px}
+.mq-track{display:flex;width:max-content;animation:mq 26s linear infinite}
+.mq:hover .mq-track,.mq:focus-within .mq-track{animation-play-state:paused}
+.mq span{display:inline-flex;align-items:center;gap:24px;padding-inline:24px;color:#fff;font-size:clamp(12px,1.5vw,16px);font-weight:800;letter-spacing:.15em;text-transform:uppercase;white-space:nowrap;transform:skewX(var(--sk));transition:transform .32s ease-out}
+.mq span::after{content:"◆";font-size:8px;opacity:.65}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ——— 10. finał + magnetyczny CTA + stopka ——— */
+.final{padding:clamp(54px,8vw,100px) 0;text-align:center;background:radial-gradient(58% 70% at 50% 0%,rgb(226 30 34 / 24%),transparent 66%),var(--ink)}
+.final h2{font-size:clamp(26px,4.8vw,52px);text-transform:uppercase}
+.final p{max-width:52ch;margin:14px auto 0;color:#c7d2dd}
+.btn-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}
+.magnet{display:inline-block;transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.foot{border-top:1px solid rgb(255 255 255 / 8%);padding:26px 0 92px;color:var(--muted);font-size:12.5px}
+.foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+.foot b{color:var(--paper);font-weight:650}
+
+/* ——— 11. sukcesy: poziomy pin przewijany scrollem ——— */
+.pin-sec{position:relative;height:260vh;background:linear-gradient(180deg,var(--ink-2),var(--ink));border-block:1px solid rgb(255 255 255 / 7%)}
+.pin-sticky{position:sticky;top:0;display:grid;grid-template-rows:auto 1fr auto;gap:clamp(12px,2.4vh,26px);height:100vh;padding:calc(66px + clamp(10px,2.6vh,26px)) 0 clamp(24px,4.5vh,46px);overflow:hidden}
+.pin-head{width:min(1120px,100% - 32px);margin-inline:auto}
+.pin-head h2{margin-top:6px;font-size:clamp(23px,3.6vw,40px);text-transform:uppercase}
+.pin-head p{max-width:64ch;margin-top:8px;color:var(--muted);font-size:14px}
+.pin-viewport{align-self:center;overflow:hidden}
+.pin-track{display:flex;gap:18px;width:max-content;padding-inline:max(16px,calc((100vw - 1120px) / 2));will-change:transform}
+.panel{flex:0 0 clamp(236px,30vw,340px);padding:22px;border:1px solid rgb(255 255 255 / 9%);border-radius:18px;background:linear-gradient(158deg,var(--ink-3),#11161b);box-shadow:var(--shadow)}
+.panel .kicker{color:var(--gold);font-size:10.5px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}
+.panel h3{margin-top:8px;font-size:clamp(20px,2.4vw,26px);text-transform:uppercase}
+.panel p{margin-top:10px;color:#bcc7d2;font-size:13.5px}
+.panel .big{margin-top:14px;color:var(--gold);font-size:clamp(30px,4.4vw,44px);font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.pin-hint{color:#77828f;font-size:10.5px;font-weight:700;letter-spacing:.16em;text-align:center;text-transform:uppercase}
+@media (max-width:760px){
+  .pin-sec{height:auto}
+  .pin-sticky{position:static;display:block;height:auto;padding:clamp(44px,7vw,72px) 0;overflow:visible}
+  .pin-head{padding-inline:16px}
+  .pin-viewport{margin-top:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .pin-viewport::-webkit-scrollbar{display:none}
+  .pin-track{transform:none!important;padding-inline:16px}
+  .panel{scroll-snap-align:start}
+  .pin-hint{margin-top:14px}
+}
+
+/* ——— 12. galeria: clip-path + poświata ——— */
+.gal{padding:clamp(44px,7vw,84px) 0 clamp(40px,6vw,72px)}
+.gal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.shot{position:relative;margin:0;overflow:hidden;border:1px solid rgb(255 255 255 / 10%);border-radius:16px;background:var(--ink-3)}
+.shot-art{display:block;aspect-ratio:4/5;transition:transform .6s cubic-bezier(.2,.8,.2,1),clip-path .85s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
+.js .shot .shot-art{clip-path:inset(0 0 100% 0)}
+.js .shot.in .shot-art{clip-path:inset(0 0 0 0)}
+.shot:hover .shot-art{transform:scale(1.06)}
+.shot::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgb(255 255 255 / 16%) 50%,transparent 58%);transform:translateX(-120%)}
+.shot:hover::after{transform:translateX(120%);transition:transform .75s ease}
+.shot figcaption{position:absolute;right:10px;bottom:10px;left:10px;padding:7px 10px;border-radius:9px;background:rgb(11 14 17 / 78%);backdrop-filter:blur(6px);color:var(--paper);font-size:11.5px;font-weight:700;letter-spacing:.05em}
+.art-1{background:repeating-linear-gradient(90deg,rgb(255 255 255 / 5%) 0 26px,transparent 26px 52px),radial-gradient(70% 60% at 80% 10%,rgb(226 30 34 / 55%),transparent 62%),linear-gradient(160deg,#1c3a24,#0d1610)}
+.art-2{background:radial-gradient(60% 50% at 20% 90%,rgb(239 198 44 / 58%),transparent 66%),linear-gradient(160deg,#2a1626,#0d1116)}
+.art-3{background:radial-gradient(circle at 50% 44%,rgb(247 248 250 / 92%) 0 11%,transparent 12%),conic-gradient(from 45deg at 50% 44%,rgb(226 30 34 / 45%),rgb(239 198 44 / 45%),rgb(226 30 34 / 45%)),linear-gradient(160deg,#12181f,#0b0f13)}
+.art-4{background:repeating-linear-gradient(-45deg,rgb(226 30 34 / 22%) 0 10px,transparent 10px 22px),linear-gradient(160deg,#232a33,#0d1116)}
+@media (max-width:860px){.gal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ——— 13. spis efektów ——— */
+.chips{position:fixed;z-index:50;right:0;bottom:14px;left:0;display:flex;gap:4px;width:fit-content;max-width:calc(100% - 16px);margin-inline:auto;overflow-x:auto;padding:5px;border:1px solid rgb(255 255 255 / 11%);border-radius:999px;background:rgb(14 17 20 / 88%);backdrop-filter:blur(12px);scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips a{padding:7px 11px;border-radius:999px;color:#cfd8e3;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap}
+.chips a:hover,.chips a:focus-visible{background:var(--red);color:#fff}
+@media (max-width:640px){
+  .chips{width:calc(100% - 24px);max-width:none;padding:5px 10px;overflow-x:auto;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
+  .chips a{padding:5px 8px;font-size:10px;letter-spacing:.02em}
+}
+
+/* ——— 14. pasek postępu z piłką ——— */
+.prog{position:fixed;z-index:60;top:0;right:0;left:0;height:3px;background:rgb(255 255 255 / 7%);pointer-events:none}
+.prog-bar{position:absolute;inset:0;background:linear-gradient(90deg,var(--red),var(--gold));transform:scaleX(var(--p,0));transform-origin:0 50%;will-change:transform}
+.prog-ball{position:absolute;top:50%;left:calc(var(--p,0) * 100%);width:13px;height:13px;translate:-50% -50%;rotate:calc(var(--p,0) * 900deg);border-radius:50%;background:var(--paper);box-shadow:0 0 0 2px #0b0e11,0 6px 12px rgb(0 0 0 / 55%);will-change:translate,rotate}
+.prog-ball::after{content:"";position:absolute;inset:2.5px;background:#0b0e11;clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%)}
+
+/* ——— 15. reflektor za kursorem w hero ——— */
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--spot,0);background:radial-gradient(340px circle at var(--mx,50%) var(--my,40%),rgb(239 198 44 / 14%),rgb(226 30 34 / 8%) 44%,transparent 72%);transition:opacity .45s ease}
+
+/* ——— 16. tekst kinowy: słowa zapalają się przy scrollu ——— */
+.manifest{padding:clamp(46px,7vw,86px) 0;border-top:1px solid rgb(255 255 255 / 7%)}
+.manifest-in{display:grid;gap:10px;max-width:940px}
+.scrub{margin-top:4px;font-size:clamp(21px,3.3vw,37px);font-weight:800;line-height:1.26;letter-spacing:-.025em;text-wrap:pretty}
+.scrub .sw{transition:color .28s ease}
+.js .scrub .sw{color:rgb(255 255 255 / 17%)}
+.js .scrub .sw.on{color:var(--paper)}
+.js .scrub .sw.gold.on{color:var(--gold)}
+.manifest .sub{color:var(--muted);font-size:13.5px}
+
+/* ——— 17. dostępność: bez ruchu = bez animacji ——— */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  #intro{display:none}
+  .w,.badge,.hero-lede,.hero-cta,.hero-meta,.btn-primary::after,.badge .dot,.mq-track{animation:none!important}
+  .rv,.js .rv{opacity:1;transform:none;transition:none}
+  .card{transition:none}
+  .pitch-sec{height:auto}
+  .pitch-sticky{position:static;display:block;height:auto;padding:clamp(88px,12vh,116px) 0 42px;overflow:visible}
+  .pitch-copy{position:static;margin-bottom:26px}
+  .pitch-svg .dr{opacity:1!important;stroke-dasharray:none!important;stroke-dashoffset:0!important}
+  .pitch-note{display:none}
+  .prog-ball{display:none}
+  .hero::after{display:none}
+  .js .scrub .sw{color:var(--paper)}
+  .js .scrub .sw.gold{color:var(--gold)}
+  .mq span{transform:none!important;transition:none}
+  .pin-sec{height:auto}
+  .pin-sticky{position:static;display:block;height:auto;padding:clamp(44px,7vw,72px) 0;overflow:visible}
+  .pin-viewport{overflow-x:auto;scroll-snap-type:x mandatory}
+  .pin-track{transform:none!important}
+  .pin-hint{margin-top:14px}
+  .js .shot .shot-art{clip-path:none}
+  .shot-art{transition:none}
+  .shot:hover .shot-art{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="prog" aria-hidden="true">
+  <span class="prog-bar"></span>
+  <span class="prog-ball"></span>
+</div>
+
+<div id="intro" aria-hidden="true">
+  <div class="badge-crest"><span class="ring">KSW</span><span class="name">Wielopole · Rybnik</span></div>
+</div>
+
+<a class="sr" href="#hero">Przejdź do treści</a>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#hero">
+      <span class="brand-mark" aria-hidden="true">KSW</span>
+      <span>KS Wielopole<small>Szkółka piłkarska · Rybnik</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Menu">
+      <a href="#liczby">Klub</a>
+      <a href="#boisko">Boisko</a>
+      <a href="#roczniki">Roczniki</a>
+      <a href="#zapisy">Zapisy</a>
+    </nav>
+    <span class="demo-pill">Demo efektów</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="hero">
+    <div class="hero-bg" aria-hidden="true"><span class="grass"></span><span class="ring"></span></div>
+    <div class="wrap hero-in">
+      <p class="badge"><span class="dot" aria-hidden="true"></span>Nabór 2025/2026 — trwa</p>
+      <h1 class="hero-title">
+        <span class="w" style="--i:0">Mały</span> <span class="w" style="--i:1">krok,</span>
+        <span class="w gold" style="--i:2">duże</span> <span class="w" style="--i:3">boisko</span>
+      </h1>
+      <p class="hero-lede">Szkółka piłkarska KS Wielopole w Rybniku. Roczniki 2011–2020, treningi we wtorki, środy i piątki — technika, współpraca i radość z gry od pierwszego kontaktu z piłką.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#zapisy">Zapisz na pierwszy trening <span class="arw" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="tel:+48504956220"><span aria-hidden="true">☎</span> 504 956 220</a>
+      </div>
+      <p class="hero-meta">
+        <span>📍 ul. Podleśna 21 B, Rybnik Wielopole</span>
+        <span>⏱ <b>Wt · Śr · Pt</b> 16:00–20:00</span>
+        <span>⚽ Boisko klubowe · hala · Orlik</span>
+      </p>
+    </div>
+  </section>
+
+  <section class="stats" id="liczby" aria-label="Klub w liczbach">
+    <div class="stats-grid">
+      <div class="stat"><b data-to="10">0</b><span>roczników</span></div>
+      <div class="stat"><b data-to="5">0</b><span>trenerów</span></div>
+      <div class="stat"><b data-to="3">0</b><span>treningi w tygodniu</span></div>
+      <div class="stat"><b data-to="1">0</b><span>drużyna, jedna rodzina</span></div>
+    </div>
+  </section>
+
+  <section class="manifest" id="idea" aria-labelledby="idea-h">
+    <div class="wrap manifest-in">
+      <span class="eyebrow">Nasza idea</span>
+      <h2 id="idea-h" class="sr">Nasza idea</h2>
+      <p class="scrub" data-scrub>Nie szukamy dzieci, które już grają. Bierzemy te, które dopiero chcą — i przez dwa treningi w tygodniu uczymy je, że piłka to nie rywal, a kolega z drużyny.</p>
+      <p class="sub">Zdanie zapala się słowo po słowie w rytm przewijania — bez wideo i bez bibliotek.</p>
+    </div>
+  </section>
+
+  <section class="pitch-sec" id="boisko" aria-labelledby="boisko-h">
+    <div class="pitch-sticky">
+      <div class="pitch-copy">
+        <h2 id="boisko-h">Boisko rysowane scrollem</h2>
+        <p>Linie kreślą się wraz z przewijaniem, a piłka toczy się po obrysie. Ten sam mechanizm oprowadzi rodzica po lokalizacjach treningów.</p>
+      </div>
+      <svg class="pitch-svg" viewBox="0 0 900 560" role="img" aria-label="Schemat boiska piłkarskiego rysowany przy przewijaniu">
+        <path id="ballPath" class="ln dr" d="M 26 20 H 874 A 6 6 0 0 1 880 26 V 534 A 6 6 0 0 1 874 540 H 26 A 6 6 0 0 1 20 534 V 26 A 6 6 0 0 1 26 20 Z"/>
+        <g>
+          <line class="ln dr" x1="450" y1="20" x2="450" y2="540"/>
+          <circle class="ln dr" cx="450" cy="280" r="72"/>
+          <circle class="ln dr dim" cx="450" cy="280" r="4"/>
+          <rect class="ln dr" x="20" y="130" width="126" height="300"/>
+          <rect class="ln dr dim" x="20" y="198" width="52" height="164"/>
+          <rect class="ln dr" x="754" y="130" width="126" height="300"/>
+          <rect class="ln dr dim" x="828" y="198" width="52" height="164"/>
+          <path class="ln dr" d="M146 212 A 58 58 0 0 1 146 348"/>
+          <path class="ln dr" d="M754 212 A 58 58 0 0 0 754 348"/>
+          <circle class="ln dr dim" cx="112" cy="280" r="4"/>
+          <circle class="ln dr dim" cx="788" cy="280" r="4"/>
+        </g>
+        <g id="ball" transform="translate(26,20)">
+          <circle r="11" fill="#f7f8fa"/>
+          <circle r="11" fill="none" stroke="#0b0e11" stroke-width="1.5"/>
+          <path d="M0 -5.5 5.2 -1.7 3.2 4.5 H-3.2 L-5.2 -1.7 Z" fill="#0b0e11"/>
+          <path d="M0 5.5 V10 M-9.5 1.8 -13.5 3.6 M9.5 1.8 13.5 3.6" stroke="#0b0e11" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <p class="pitch-note">przewiń, aby narysować boisko</p>
+    </div>
+  </section>
+
+  <section class="roc" id="roczniki" aria-labelledby="roc-h">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <div>
+          <span class="eyebrow">Drużyny</span>
+          <h2 id="roc-h">Roczniki 2011–2020</h2>
+        </div>
+        <p>Przeciągnij w bok (na telefonie palcem) — karty zatrzymują się na kolejnych rocznikach i delikatnie przechylają pod kursorem.</p>
+      </div>
+      <div class="rail" tabindex="0" role="region" aria-label="Roczniki — przewiń w poziomie">
+        <article class="card rv" style="--d:.02s">
+          <p class="kicker">Rocznik</p>
+          <p class="num">2019/2020</p>
+          <dl>
+            <div><dt>Treningi</dt><b>Wt · Śr · Pt</b></div>
+            <div><dt>Start</dt><b>16:00</b></div>
+          </dl>
+          <span class="tag open">● Zapisy otwarte</span>
+        </article>
+        <article class="card rv" style="--d:.06s">
+          <p class="kicker">Rocznik</p>
+          <p class="num">2018</p>
+          <dl>
+            <div><dt>Treningi</dt><b>Wt · Pt</b></div>
+            <div><dt>Start</dt><b>16:30</b></div>
+          </dl>
+          <span class="tag open">● Zapisy otwarte</span>
+        </article>
+        <article class="card rv" style="--d:.1s">
+          <p class="kicker">Rocznik</p>
+          <p class="num">2017</p>
+          <dl>
+            <div><dt>Treningi</dt><b>Śr · Pt</b></div>
+            <div><dt>Start</dt><b>17:00</b></div>
+          </dl>
+          <span class="tag open">● Zapisy otwarte</span>
+        </article>
+        <article class="card rv" style="--d:.14s">
+          <p class="kicker">Rocznik</p>
+          <p class="num">2016</p>
+          <dl>
+            <div><dt>Treningi</dt><b>Wt · Śr</b></div>
+            <div><dt>Start</dt><b>17:00</b></div>
+          </dl>
+          <span class="tag full">Lista rezerwowa</span>
+        </article>
+        <article class="card rv" style="--d:.18s">
+          <p class="kicker">Rocznik</p>
+          <p class="num">2015</p>
+          <dl>
+            <div><dt>Treningi</dt><b>Wt · Pt</b></div>
+            <div><dt>Start</dt><b>17:30</b></div>
+          </dl>
+          <span class="tag open">● Zapisy otwarte</span>
+        </article>
+        <article class="card rv" style="--d:.22s">
+          <p class="kicker">Rocznik</p>
+          <p class="num">2014</p>
+          <dl>
+            <div><dt>Treningi</dt><b>Śr · Pt</b></div>
+            <div><dt>Start</dt><b>18:00</b></div>
+          </dl>
+          <span class="tag full">Lista rezerwowa</span>
+        </article>
+        <article class="card rv" style="--d:.26s">
+          <p class="kicker">Rocznik</p>
+          <p class="num">2011/2012</p>
+          <dl>
+            <div><dt>Treningi</dt><b>Wt · Śr · Pt</b></div>
+            <div><dt>Start</dt><b>18:30</b></div>
+          </dl>
+          <span class="tag open">● Zapisy otwarte</span>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="pin-sec" id="sukcesy" aria-labelledby="suk-h">
+    <div class="pin-sticky">
+      <div class="pin-head">
+        <span class="eyebrow">Osiągnięcia</span>
+        <h2 id="suk-h">Co zostaje z dziecka po sezonie</h2>
+        <p>Sekcja jest przypięta, a karty jadą w bok razem z pionowym scrollem. Na telefonie ten sam pasek przewraca się w zwykłe przesuwanie palcem.</p>
+      </div>
+      <div class="pin-viewport" role="region" aria-label="Osiągnięcia klubu — przewiń w poziomie">
+        <div class="pin-track">
+          <article class="panel">
+            <p class="kicker">Sezon 2025/2026</p>
+            <h3>Pierwszy gwizdek</h3>
+            <p class="big">190</p>
+            <p>dzieci na treningach w ciągu roku — od czterolatków z rodzicem do juniorów starszych.</p>
+          </article>
+          <article class="panel">
+            <p class="kicker">Turnieje</p>
+            <h3>Gramy wszędzie</h3>
+            <p class="big">12</p>
+            <p>turniejów w sezonie, od hali w Rybniku po trawę w Żorach. Cztery puchary wracają na Podleśną.</p>
+          </article>
+          <article class="panel">
+            <p class="kicker">Kadra</p>
+            <h3>Trenerzy z licencją</h3>
+            <p class="big">5</p>
+            <p>trenerów z kursem UEFA Grassroots C, w tym dwie osoby po AWF. Jeden trener na dwunastu zawodników.</p>
+          </article>
+          <article class="panel">
+            <p class="kicker">Rodziny</p>
+            <h3>Kibice z Podleśnej</h3>
+            <p class="big">60</p>
+            <p>rodziców, dziadków i absolwentów, którzy wożą na turnieje, grillują i trzymają flagi.</p>
+          </article>
+          <article class="panel">
+            <p class="kicker">Po sezonie</p>
+            <h3>Zostaje nawyk</h3>
+            <p class="big">3×</p>
+            <p>w tygodniu ruchu — tyle wystarczy, żeby dziecko wróciło do szkoły z lepszą kondycją i głową.</p>
+          </article>
+        </div>
+      </div>
+      <p class="pin-hint">przewiń — karty jadą w bok</p>
+    </div>
+  </section>
+
+  <div class="mq" id="wartosci" aria-hidden="true">
+    <div class="mq-track">
+      <span>Technika</span><span>Współpraca</span><span>Fair play</span><span>Radość z gry</span><span>Koordynacja</span><span>Wytrwałość</span>
+      <span>Technika</span><span>Współpraca</span><span>Fair play</span><span>Radość z gry</span><span>Koordynacja</span><span>Wytrwałość</span>
+    </div>
+  </div>
+
+  <section class="gal" id="galeria" aria-labelledby="gal-h">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <div>
+          <span class="eyebrow">Klub w obiektywie</span>
+          <h2 id="gal-h">Wtorek, 16:40, boisko</h2>
+        </div>
+        <p>Kafelki odsłaniają się od dołu przez <b>clip-path</b>, a pod kursorem przechodzi po nich pas światła. Zdjęcia podmienimy na prawdziwe z klubu.</p>
+      </div>
+      <div class="gal-grid">
+        <figure class="shot" style="--d:0s"><span class="shot-art art-1" aria-hidden="true"></span><figcaption>Rozgrzewka</figcaption></figure>
+        <figure class="shot" style="--d:.08s"><span class="shot-art art-2" aria-hidden="true"></span><figcaption>Małe gry</figcaption></figure>
+        <figure class="shot" style="--d:.16s"><span class="shot-art art-3" aria-hidden="true"></span><figcaption>Turniej w Rybniku</figcaption></figure>
+        <figure class="shot" style="--d:.24s"><span class="shot-art art-4" aria-hidden="true"></span><figcaption>Kibice z Podleśnej</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="final" id="zapisy">
+    <div class="wrap">
+      <span class="eyebrow rv">Mój pierwszy trening</span>
+      <h2 class="rv" style="--d:.05s">Przyjdź raz. Zobacz, jak dziecko wychodzi z boiska.</h2>
+      <p class="rv" style="--d:.1s">Pierwszy trening jest bezpłatny i bez zobowiązań. Wystarczą buty, bidon i dobry humor — resztą zajmą się trenerzy.</p>
+      <div class="btn-row rv" style="--d:.15s">
+        <span class="magnet"><a class="btn btn-primary" href="tel:+48504956220">Zadzwoń i zapisz dziecko <span class="arw" aria-hidden="true">→</span></a></span>
+        <span class="magnet"><a class="btn btn-ghost" href="mailto:kswielopole.rybnik@wp.pl">kswielopole.rybnik@wp.pl</a></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p><b>KS Wielopole</b> · ul. Podleśna 21 B, 44-207 Rybnik Wielopole · tel. 504 956 220</p>
+    <p>Demo efektów — nieoficjalna makieta. Liczby i godziny są przykładowe.</p>
+  </div>
+</footer>
+
+<nav class="chips" aria-label="Spis efektów w demo">
+  <a href="#hero">1–3 · Start</a>
+  <a href="#liczby">4 · Liczniki</a>
+  <a href="#idea">5 · Tekst</a>
+  <a href="#boisko">6 · Boisko</a>
+  <a href="#roczniki">7 · Karty</a>
+  <a href="#wartosci">8 · Marquee</a>
+  <a href="#sukcesy">9 · Sukcesy</a>
+  <a href="#galeria">10 · Galeria</a>
+  <a href="#zapisy">11 · Magnes</a>
+</nav>
+
+<script>
+(function () {
+  'use strict';
+
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hoverable = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var clamp01 = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+  var easeOut = function (t) { return 1 - Math.pow(1 - t, 3); };
+
+  /* — 1. reveal przy scrollu — */
+  var revealables = $$('.rv, .rail, .shot');
+  if (reduce || !('IntersectionObserver' in window)) {
+    revealables.forEach(function (el) { el.classList.add('in'); });
+  } else {
+    var revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) { return; }
+        entry.target.classList.add('in');
+        // karty w poziomym pasku są przycinane przez overflow rodzica,
+        // więc odsłaniamy całą grupę, gdy widoczny jest sam pasek
+        if (entry.target.classList.contains('rail')) {
+          $$('.card', entry.target).forEach(function (card) { card.classList.add('in'); });
+        }
+        revealObserver.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
+    revealables.forEach(function (el) { revealObserver.observe(el); });
+  }
+
+  /* — 2. liczniki — */
+  var counters = $$('.stat b[data-to]');
+  var runCounter = function (el) {
+    var to = parseFloat(el.getAttribute('data-to')) || 0;
+    if (reduce) { el.textContent = String(to); return; }
+    var start = null;
+    var duration = 1100;
+    var step = function (now) {
+      if (start === null) { start = now; }
+      var t = clamp01((now - start) / duration);
+      el.textContent = String(Math.round(to * easeOut(t)));
+      if (t < 1) { window.requestAnimationFrame(step); }
+    };
+    window.requestAnimationFrame(step);
+  };
+  if (!('IntersectionObserver' in window)) {
+    counters.forEach(function (el) { el.textContent = el.getAttribute('data-to'); });
+  } else {
+    var counterObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          runCounter(entry.target);
+          counterObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    counters.forEach(function (el) { counterObserver.observe(el); });
+  }
+  /* — 3. boisko rysowane scrollem — */
+  var pitchSec = $('#boisko');
+  var pitchSvg = $('.pitch-svg');
+  var ballPath = $('#ballPath');
+  var ballGroup = $('#ball');
+  var pitchVisible = false;
+  var drawPitch = null;
+
+  if (!reduce && pitchSec && pitchSvg && ballPath && ballGroup) {
+    var perimeterLen = ballPath.getTotalLength();
+    var drawItems = $$('.pitch-svg .dr').map(function (el) {
+      var len = el.getTotalLength();
+      el.style.strokeDasharray = String(len);
+      el.style.strokeDashoffset = String(len);
+      return { el: el, len: len, perimeter: el === ballPath };
+    });
+    var innerItems = drawItems.filter(function (it) { return !it.perimeter; });
+    pitchSvg.classList.add('is-drawn');
+
+    drawPitch = function () {
+      var rect = pitchSec.getBoundingClientRect();
+      var span = pitchSec.offsetHeight - window.innerHeight;
+      var raw = span > 0 ? -rect.top / span : 1;
+      var progress = clamp01(raw / 0.86);
+
+      var outline = clamp01(progress / 0.62);
+      var eased = outline * outline * (3 - 2 * outline);
+      ballPath.style.strokeDashoffset = String(perimeterLen * (1 - eased));
+
+      var travelled = perimeterLen * eased;
+      var point = ballPath.getPointAtLength(travelled);
+      var deg = ((travelled / 11) * (180 / Math.PI)) % 360;
+      ballGroup.setAttribute('transform', 'translate(' + point.x.toFixed(2) + ' ' + point.y.toFixed(2) + ') rotate(' + deg.toFixed(1) + ')');
+
+      innerItems.forEach(function (it, index) {
+        var from = 0.3 + (index / Math.max(innerItems.length - 1, 1)) * 0.34;
+        var local = clamp01((progress - from) / 0.34);
+        it.el.style.strokeDashoffset = String(it.len * (1 - local));
+      });
+    };
+
+    drawPitch();
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        pitchVisible = entries[0].isIntersecting;
+        if (pitchVisible) { requestFrame(); }
+      }, { threshold: 0 }).observe(pitchSec);
+    } else {
+      pitchVisible = true;
+    }
+  }
+
+  /* — 4. pasek postępu z piłką — */
+  var docEl = document.documentElement;
+  function paintProgress() {
+    var max = docEl.scrollHeight - window.innerHeight;
+    docEl.style.setProperty('--p', (max > 0 ? clamp01(window.scrollY / max) : 0).toFixed(4));
+  }
+
+  /* — 5. tekst kinowy: słowa zapalają się przy scrollu — */
+  var scrubEl = $('[data-scrub]');
+  var scrubWords = [];
+  var scrubLit = -1;
+  var scrubVisible = false;
+  var goldWords = ['chcą', 'kolega', 'drużyny'];
+
+  function paintScrub() {
+    if (!scrubEl || !scrubWords.length) { return; }
+    var rect = scrubEl.getBoundingClientRect();
+    var vh = window.innerHeight;
+    var p = clamp01((vh * 0.86 - rect.top) / (rect.height + vh * 0.46));
+    var count = Math.round(p * scrubWords.length);
+    if (count === scrubLit) { return; }
+    scrubLit = count;
+    for (var i = 0; i < scrubWords.length; i++) {
+      scrubWords[i].classList.toggle('on', i < count);
+    }
+  }
+
+  if (scrubEl) {
+    var rawWords = scrubEl.textContent.trim().split(/\s+/);
+    scrubEl.textContent = '';
+    rawWords.forEach(function (word) {
+      var span = document.createElement('span');
+      var bare = word.toLowerCase().replace(/[^a-ząćęłńóśźż]/g, '');
+      span.className = goldWords.indexOf(bare) > -1 ? 'sw gold' : 'sw';
+      span.textContent = word;
+      scrubEl.appendChild(span);
+      scrubEl.appendChild(document.createTextNode(' '));
+    });
+    scrubWords = $$('.sw', scrubEl);
+
+    if (reduce) {
+      scrubWords.forEach(function (w) { w.classList.add('on'); });
+    } else if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        scrubVisible = entries[0].isIntersecting;
+        if (scrubVisible) { paintScrub(); requestFrame(); }
+      }, { threshold: 0 }).observe(scrubEl);
+    } else {
+      scrubVisible = true;
+    }
+  }
+
+  /* — 6. sukcesy: poziomy pin przewijany scrollem — */
+  var pinSec = $('#sukcesy');
+  var pinViewport = $('.pin-viewport');
+  var pinTrack = $('.pin-track');
+  var pinMax = 0;
+  var pinOn = false;
+
+  function paintPin() {
+    if (!pinOn || !pinSec || !pinTrack) { return; }
+    var span = pinSec.offsetHeight - window.innerHeight;
+    var rect = pinSec.getBoundingClientRect();
+    var p = span > 0 ? clamp01(-rect.top / span) : 0;
+    pinTrack.style.transform = 'translate3d(' + (-pinMax * p).toFixed(1) + 'px,0,0)';
+  }
+
+  function measurePin() {
+    if (!pinSec || !pinViewport || !pinTrack) { return; }
+    pinOn = !reduce && window.matchMedia('(min-width: 761px)').matches;
+    if (!pinOn) { pinTrack.style.transform = ''; return; }
+    pinMax = Math.max(0, pinTrack.scrollWidth - pinViewport.clientWidth);
+    paintPin();
+  }
+
+  /* — 7. marquee: skos i tempo zależne od prędkości scrolla — */
+  var mq = $('.mq');
+  var mqTrack = $('.mq-track');
+  var mqAnim = null;
+  var mqTimer = null;
+  try {
+    var mqAnims = mqTrack && mqTrack.getAnimations ? mqTrack.getAnimations() : [];
+    if (mqAnims && mqAnims.length) { mqAnim = mqAnims[0]; }
+  } catch (err) { mqAnim = null; }
+
+  function paintMq(speed) {
+    if (!mq || reduce) { return; }
+    mq.style.setProperty('--sk', Math.max(-7, Math.min(7, speed * 0.42)).toFixed(2) + 'deg');
+    if (mqAnim) { mqAnim.playbackRate = 1 + Math.min(Math.abs(speed) * 0.05, 3.5); }
+    if (mqTimer) { window.clearTimeout(mqTimer); }
+    mqTimer = window.setTimeout(function () {
+      mq.style.setProperty('--sk', '0deg');
+      if (mqAnim) { mqAnim.playbackRate = 1; }
+    }, 150);
+  }
+
+  /* — 8. parallax hero, reflektor za kursorem, pętla scrolla — */
+  var hero = $('#hero');
+  var heroBg = $('.hero-bg');
+  var ticking = false;
+  var lastY = window.scrollY;
+
+  if (hoverable && !reduce && hero) {
+    hero.addEventListener('pointermove', function (event) {
+      var heroRect = hero.getBoundingClientRect();
+      hero.style.setProperty('--mx', (event.clientX - heroRect.left).toFixed(0) + 'px');
+      hero.style.setProperty('--my', (event.clientY - heroRect.top).toFixed(0) + 'px');
+      hero.style.setProperty('--spot', '1');
+    });
+    hero.addEventListener('pointerleave', function () { hero.style.setProperty('--spot', '0'); });
+  }
+
+  function onFrame() {
+    ticking = false;
+    var y = window.scrollY;
+    var speed = y - lastY;
+    lastY = y;
+
+    paintProgress();
+    if (pitchVisible && drawPitch) { drawPitch(); }
+    if (scrubVisible) { paintScrub(); }
+    if (pinOn) { paintPin(); }
+    if (hero && heroBg && y < hero.offsetHeight + 400) {
+      heroBg.style.transform = 'translate3d(0,' + (y * 0.16).toFixed(1) + 'px,0)';
+    }
+    if (Math.abs(speed) > 0.4) { paintMq(speed); }
+  }
+
+  function requestFrame() {
+    if (ticking || reduce) { return; }
+    ticking = true;
+    window.requestAnimationFrame(onFrame);
+  }
+
+  function onResize() {
+    measurePin();
+    requestFrame();
+  }
+
+  window.addEventListener('scroll', requestFrame, { passive: true });
+  window.addEventListener('resize', onResize);
+
+  paintProgress();
+  measurePin();
+  if (!reduce) { paintScrub(); }
+
+  /* — 9. karty roczników: przechył 3D — */
+  if (hoverable && !reduce) {
+    $$('.card').forEach(function (card) {
+      card.addEventListener('pointermove', function (event) {
+        var rect = card.getBoundingClientRect();
+        var ry = ((event.clientX - rect.left) / rect.width - 0.5) * 9;
+        var rx = ((event.clientY - rect.top) / rect.height - 0.5) * -7;
+        card.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+        card.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+      });
+      card.addEventListener('pointerleave', function () {
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--ry', '0deg');
+      });
+    });
+  }
+
+  /* — 10. magnetyczny przycisk CTA — */
+  if (hoverable && !reduce) {
+    $$('.btn-row').forEach(function (row) {
+      var magnets = $$('.magnet', row);
+      row.addEventListener('pointermove', function (event) {
+        magnets.forEach(function (magnet) {
+          var rect = magnet.getBoundingClientRect();
+          var cx = rect.left + rect.width / 2;
+          var cy = rect.top + rect.height / 2;
+          var dx = event.clientX - cx;
+          var dy = event.clientY - cy;
+          var pull = 1 - Math.min(Math.hypot(dx, dy), 200) / 200;
+          magnet.style.transform = 'translate3d(' + (dx / 12 * pull).toFixed(2) + 'px,' + (dy / 18 * pull).toFixed(2) + 'px,0)';
+        });
+      });
+      row.addEventListener('pointerleave', function () {
+        magnets.forEach(function (magnet) { magnet.style.transform = ''; });
+      });
+    });
+  }
+
+})();
+</script>
+</body>
+</html>
