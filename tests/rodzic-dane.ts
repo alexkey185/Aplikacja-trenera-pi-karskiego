@@ -122,8 +122,14 @@ export function najblizszyTermin(): { data: string; godzina: string } {
 /**
  * Tworzy komplet danych dla jednego przebiegu testu. Nazwisko ma sufiks czasu,
  * żeby powtórzone przebiegi nie myliły się na listach trenera.
+ *
+ * `opcje.miejsce` pozwala oznaczyć wydarzenie unikalną nazwą obiektu — testy
+ * rodzica dzielą jedno konto, więc po tekście miejsca najłatwiej trafić w swoją
+ * kartę na liście „Najbliższe wydarzenia”.
  */
-export async function przygotujDaneRodzica(): Promise<DaneRodzica> {
+export async function przygotujDaneRodzica(
+  opcje: { miejsce?: string } = {},
+): Promise<DaneRodzica> {
   const admin = klientAdmin();
 
   const { data: lista, error: bladListy } = await admin.auth.admin.listUsers({
@@ -188,7 +194,7 @@ export async function przygotujDaneRodzica(): Promise<DaneRodzica> {
       data: termin.data,
       godzina: termin.godzina,
       typ: 'trening',
-      miejsce: 'Boisko E2E',
+      miejsce: opcje.miejsce ?? 'Boisko E2E',
     })
     .select('id')
     .single();

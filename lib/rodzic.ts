@@ -43,6 +43,27 @@ export type NadchodzaceWydarzenie = {
   druzynaNazwa: string;
 };
 
+/** Stan obecności jednego dziecka na jednym wydarzeniu (panel rodzica). */
+export type DzieckoNaWydarzeniu = {
+  zawodnikId: number;
+  imie: string;
+  /** Id zgłoszenia nieobecności (oczekującego lub zaakceptowanego) albo `null`. */
+  zgloszenieId: string | null;
+  status: StatusNieobecnosci | null;
+};
+
+/**
+ * Wydarzenie z listy „Najbliższe wydarzenia” razem z dziećmi opiekuna, których
+ * dotyczy (ta sama drużyna).
+ *
+ * Bez tego rodzic musiałby wejść w kartę zawodnika, żeby zgłosić nieobecność —
+ * a robi to w biegu, przed treningiem. Panel dostaje więc komplet danych do
+ * oznaczenia obecności jednym kliknięciem.
+ */
+export type WydarzenieRodzica = NadchodzaceWydarzenie & {
+  dzieci: DzieckoNaWydarzeniu[];
+};
+
 const PUSTA_FREKWENCJA: Frekwencja = {
   obecny: 0,
   spozniony: 0,
@@ -53,7 +74,7 @@ const PUSTA_FREKWENCJA: Frekwencja = {
 };
 
 export const getRodzicPanel = cache(
-  async (): Promise<{ dzieci: MojeDziecko[]; wydarzenia: NadchodzaceWydarzenie[] }> => {
+  async (): Promise<{ dzieci: MojeDziecko[]; wydarzenia: WydarzenieRodzica[] }> => {
     const userId = await getAuthUserId();
     if (!userId) return { dzieci: [], wydarzenia: [] };
 
@@ -141,20 +162,38 @@ export const getRodzicPanel = cache(
     // wypychając z listy to, co rzeczywiście jest przed nami.
     const terazGodzina = new Date().toTimeString().slice(0, 5);
 
-    const { data: treningi, error: treningiError } = await supabase
-      .from('treningi')
-      .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
-      .in('druzyna_id', druzynaIds)
-      .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
-      .order('data', { ascending: true })
-      .order('godzina', { ascending: true })
-      .limit(5);
+    const [{ data: treningi, error: treningiError }, { data: zgloszenia, error: zgloszeniaError }] =
+      await Promise.all([
+        supabase
+          .from('treningi')
+          .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
+          .in('druzyna_id', druzynaIds)
+          .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
+          .order('data', { ascending: true })
+          .order('godzina', { ascending: true })
+          .limit(5),
+        // Zgłoszenia, które dotyczą jeszcze przyszłych zajęć. Bez tego panel
+        // nie wie, że nieobecność jest już zgłoszona, i pokazywałby przycisk
+        // „Nieobecny” drugi raz (akcja i tak by go odrzuciła, ale rodzic
+        // dostałby błąd zamiast stanu).
+        supabase
+          .from('zgloszenia_nieobecnosci')
+          .select('id, zawodnik_id, trening_id, data_od, data_do, status')
+          .in('zawodnik_id', zawodnikIds)
+          .neq('status', 'odrzucone')
+          .gte('data_do', getDzisISO()),
+      ]);
 
     if (treningiError) {
       throw new Error(`Nie udało się pobrać wydarzeń: ${treningiError.message}`);
     }
+    if (zgloszeniaError) {
+      throw new Error(`Nie udało się pobrać zgłoszeń nieobecności: ${zgloszeniaError.message}`);
+    }
 
-    const wydarzenia: NadchodzaceWydarzenie[] = (treningi ?? []).map((trening) => ({
+    const wszystkieZgloszenia = zgloszenia ?? [];
+
+    const wydarzenia: WydarzenieRodzica[] = (treningi ?? []).map((trening) => ({
       id: trening.id,
       data: trening.data,
       godzina: trening.godzina,
@@ -163,6 +202,31 @@ export const getRodzicPanel = cache(
       przeciwnik: trening.przeciwnik,
       druzynaId: trening.druzyna_id,
       druzynaNazwa: druzynyMap.get(trening.druzyna_id)?.nazwa ?? 'Drużyna',
+      dzieci: lista
+        .filter((zawodnik) => zawodnik.druzyna_id === trening.druzyna_id)
+        .map((zawodnik) => {
+          // Zgłoszenie może być przypięte do konkretnych zajęć (`trening_id`)
+          // albo obejmować zakres dni (`trening_id = null`) — tak jak liczy to
+          // kalendarz rodzica, żeby obie listy mówiły to samo.
+          const zgloszenie = wszystkieZgloszenia.find(
+            (wpis) =>
+              wpis.zawodnik_id === zawodnik.id &&
+              (wpis.trening_id === trening.id ||
+                (wpis.trening_id === null &&
+                  trening.data >= wpis.data_od &&
+                  trening.data <= wpis.data_do)),
+          );
+          return {
+            zawodnikId: zawodnik.id,
+            imie: zawodnik.imie,
+            zgloszenieId: zgloszenie?.id ?? null,
+            status: zgloszenie
+              ? jestStatusemNieobecnosci(zgloszenie.status)
+                ? zgloszenie.status
+                : 'zgloszone'
+              : null,
+          };
+        }),
     }));
 
     return { dzieci, wydarzenia };

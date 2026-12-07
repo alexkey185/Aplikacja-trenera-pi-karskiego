@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { getAuthUser } from '@/lib/auth';
 import { getRodzicPanel } from '@/lib/rodzic';
-import { formatDataKrotka } from '@/lib/dates';
+import { formatDataKrotka, isEventStartPassed } from '@/lib/dates';
 import { getDecyzjeRodzica } from '@/lib/powiadomienia-liczniki';
 import { opisZakresu, formatDzien } from '@/lib/powiadomienia-tresci';
 import { POWOD_LABEL } from '@/lib/nieobecnosci';
@@ -20,6 +20,7 @@ import { emailSkonfigurowany } from '@/lib/email';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { PushToggle } from '@/components/PushToggle';
 import { OznaczOdczytane } from '@/components/OznaczOdczytane';
+import { ObecnoscSzybka } from './ObecnoscSzybka';
 
 const KOLORY: Record<string, string> = {
   green: 'from-green-400 to-green-700',
@@ -216,52 +217,90 @@ export default async function RodzicPage() {
               <ul className="space-y-2">
                 {wydarzenia.map((wydarzenie) => {
                   const znacznik = znacznikDnia(wydarzenie.data, wydarzenie.godzina);
+                  // Po rozpoczęciu zajęć zgłoszenie i tak zostanie odrzucone
+                  // przez akcję — nie pokazujemy wtedy martwych przycisków.
+                  const moznaZglosic = !isEventStartPassed(
+                    wydarzenie.data,
+                    wydarzenie.godzina,
+                  );
                   return (
                   <li
                     key={wydarzenie.id}
-                    className={`flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-lg shadow-black/30 ${
+                    className={`rounded-2xl border px-4 py-3 shadow-lg shadow-black/30 ${
                       znacznik?.pilny
                         ? 'border-green-500/50 bg-green-500/[0.07]'
                         : 'border-line bg-surface-1/80'
                     }`}
                   >
-                    <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
-                      <span className="text-[10px] font-bold uppercase text-ok">
-                        {(TYP_LABEL[wydarzenie.typ] ?? 'Wyd').slice(0, 3)}
-                      </span>
-                      <span className="text-[10px] text-fg-muted">
-                        {wydarzenie.godzina.slice(0, 5)}
-                      </span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-fg">
-                        {TYP_LABEL[wydarzenie.typ] ?? wydarzenie.typ}
-                        {wydarzenie.przeciwnik && (
-                          <span className="font-normal text-fg-muted"> vs {wydarzenie.przeciwnik}</span>
-                        )}
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
+                        <span className="text-[10px] font-bold uppercase text-ok">
+                          {(TYP_LABEL[wydarzenie.typ] ?? 'Wyd').slice(0, 3)}
+                        </span>
+                        <span className="text-[10px] text-fg-muted">
+                          {wydarzenie.godzina.slice(0, 5)}
+                        </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
-                        <span className="capitalize">{formatDataKrotka(wydarzenie.data)}</span>
-                        {znacznik && (
-                          <span
-                            className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest ${
-                              znacznik.pilny
-                                ? 'border-green-400/40 bg-green-500/20 text-ok-soft'
-                                : 'border-line bg-overlay-1 text-fg-muted'
-                            }`}
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-fg">
+                          {TYP_LABEL[wydarzenie.typ] ?? wydarzenie.typ}
+                          {wydarzenie.przeciwnik && (
+                            <span className="font-normal text-fg-muted"> vs {wydarzenie.przeciwnik}</span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
+                          <span className="capitalize">{formatDataKrotka(wydarzenie.data)}</span>
+                          {znacznik && (
+                            <span
+                              className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest ${
+                                znacznik.pilny
+                                  ? 'border-green-400/40 bg-green-500/20 text-ok-soft'
+                                  : 'border-line bg-overlay-1 text-fg-muted'
+                              }`}
+                            >
+                              {znacznik.etykieta}
+                            </span>
+                          )}
+                          {wydarzenie.miejsce && (
+                            <span className="inline-flex min-w-0 items-center gap-1">
+                              <MapPin className="h-3 w-3 flex-shrink-0" />
+                              <span className="truncate">{wydarzenie.miejsce}</span>
+                            </span>
+                          )}
+                          <span className="truncate text-fg-faint">{wydarzenie.druzynaNazwa}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Obecność oznaczana od razu tutaj — bez wchodzenia w kartę
+                        dziecka. Przy dwójce dzieci z tej samej drużyny każde ma
+                        własny komplet przycisków podpisany imieniem. */}
+                    {wydarzenie.dzieci.length > 0 && (
+                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                        {wydarzenie.dzieci.map((dziecko) => (
+                          <div
+                            key={dziecko.zawodnikId}
+                            role="group"
+                            aria-label={`Obecność: ${dziecko.imie}`}
+                            className="flex min-w-0 flex-1 flex-col gap-1"
                           >
-                            {znacznik.etykieta}
-                          </span>
-                        )}
-                        {wydarzenie.miejsce && (
-                          <span className="inline-flex min-w-0 items-center gap-1">
-                            <MapPin className="h-3 w-3 flex-shrink-0" />
-                            <span className="truncate">{wydarzenie.miejsce}</span>
-                          </span>
-                        )}
-                        <span className="truncate text-fg-faint">{wydarzenie.druzynaNazwa}</span>
+                            {wydarzenie.dzieci.length > 1 && (
+                              <span className="text-[10px] font-bold uppercase tracking-widest text-fg-muted">
+                                {dziecko.imie}
+                              </span>
+                            )}
+                            <ObecnoscSzybka
+                              zawodnikId={dziecko.zawodnikId}
+                              treningId={wydarzenie.id}
+                              imie={dziecko.imie}
+                              zgloszenieId={dziecko.zgloszenieId}
+                              status={dziecko.status}
+                              moznaZglosic={moznaZglosic}
+                            />
+                          </div>
+                        ))}
                       </div>
-                    </div>
+                    )}
                   </li>
                   );
                 })}
