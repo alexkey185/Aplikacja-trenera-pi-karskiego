@@ -76,15 +76,17 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await expect(page.getByRole('button', { name: 'Akceptuj' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Odrzuć' })).toHaveCount(0);
 
-    // ── 3. Lista obecności: deklaracja z powodem, tylko do odczytu ──────
+    // ── 3. Lista obecności: trener nie widzi deklaracji rodziców ────────
+    // Rodzic może ją zmienić aż do godziny rozpoczęcia zajęć, więc trener
+    // dostaje tylko własne odhaczanie — bez podglądu deklaracji.
     await page.goto(`/kalendarz/${dane.treningId}/obecnosc`);
-    const sekcja = page.locator('section[aria-label="Deklaracje obecności rodziców"]');
-    await expect(sekcja).toBeVisible({ timeout: 20000 });
 
-    const wiersz = sekcja.locator('li').filter({ hasText: dane.nazwisko }).first();
-    await expect(wiersz).toContainText('Choroba');
-    await expect(wiersz).toContainText('Nieobecny');
-    await expect(sekcja.getByRole('button', { name: /Akceptuj|Odrzuć/i })).toHaveCount(0);
+    const sekcjaDeklaracji = page.locator('section[aria-label="Deklaracje obecności rodziców"]');
+    await expect(sekcjaDeklaracji).toHaveCount(0);
+
+    const wiersz = page.locator('li').filter({ hasText: dane.nazwisko }).first();
+    await expect(wiersz).toBeVisible({ timeout: 20000 });
+    await expect(wiersz).toContainText('Nieodnotowano');
 
     // ── 4. Deklaracja rodzica zostaje bez zmian ─────────────────────────
     await zaloguj(page, dane.email, dane.haslo);

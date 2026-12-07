@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  etykietaDruzyny,
   formatDzienTyg,
   formatLiczbeWydarzen,
   getKolorBadge,
@@ -175,5 +176,24 @@ describe('wybierzDniMobile', () => {
 describe('formatDzienTyg', () => {
   it('zwraca krotka nazwe dnia bez kropki', () => {
     expect(formatDzienTyg(new Date('2026-12-07T00:00:00'))).toBe('pon');
+  });
+});
+
+describe('etykietaDruzyny', () => {
+  it('woli rocznik, bo miesci sie na waskim ekranie', () => {
+    expect(etykietaDruzyny({ druzyna_rocznik: 2019, druzyna_nazwa: 'KS Wielopole 2019' })).toBe(
+      '2019',
+    );
+  });
+
+  it('bez rocznika pokazuje nazwe druzyny', () => {
+    expect(etykietaDruzyny({ druzyna_rocznik: null, druzyna_nazwa: 'KS Wielopole' })).toBe(
+      'KS Wielopole',
+    );
+  });
+
+  it('bez danych o druzynie nie renderuje niczego', () => {
+    expect(etykietaDruzyny({})).toBeNull();
+    expect(etykietaDruzyny({ druzyna_rocznik: null, druzyna_nazwa: '   ' })).toBeNull();
   });
 });

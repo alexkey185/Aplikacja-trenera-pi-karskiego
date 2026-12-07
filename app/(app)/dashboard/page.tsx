@@ -48,7 +48,7 @@ type TreningRow = {
   nieobecni?: number | null;
 };
 
-function doWydarzenia(t: TreningRow): TreningZObecnoscia {
+function doWydarzenia(t: TreningRow, druzynaRocznik: number | null): TreningZObecnoscia {
   return {
     id: t.id,
     data: t.data,
@@ -63,6 +63,7 @@ function doWydarzenia(t: TreningRow): TreningZObecnoscia {
     wynik_gosci: t.wynik_gosci ?? null,
     druzyna_nazwa: t.druzyna_nazwa ?? null,
     druzyna_kolor: t.druzyna_kolor ?? null,
+    druzyna_rocznik: druzynaRocznik,
     obecnosc: [],
   };
 }
@@ -105,39 +106,49 @@ export default async function Dashboard({
   const startOknaPrzypomnien = toISO(
     addDays(new Date(dzisStr + 'T00:00:00'), -30),
   );
+  const koniecOknaNadchodzacych = toISO(addDays(niedziela, OKNO_NADCHODZACYCH_DNI));
 
-  const [tydzienRes, nadchodzaceRes, miesiacRes, frekwencjaRes] = await Promise.all([
-    supabase.rpc('get_treningi_z_frekwencja', {
-      p_druzyna_ids: teamIds,
-      p_od: odTygodnia,
-      p_do: doTygodnia,
-    }),
-    // „Nadchodzące” po bieżącym tygodniu również przez RPC: tylko on dokłada
-    // `druzyna_nazwa` i `druzyna_kolor`, a kolor decyduje o oznaczeniu karty.
-    supabase
-      .rpc('get_treningi_z_frekwencja', {
+  const [tydzienRes, nadchodzaceRes, miesiacRes, frekwencjaRes, druzynyWydarzenRes] =
+    await Promise.all([
+      supabase.rpc('get_treningi_z_frekwencja', {
         p_druzyna_ids: teamIds,
-        p_od: toISO(addDays(niedziela, 1)),
-        p_do: toISO(addDays(niedziela, OKNO_NADCHODZACYCH_DNI)),
-      })
-      .select(
-        'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_nazwa, druzyna_kolor',
-      ),
-    supabase.rpc('get_treningi_z_frekwencja', {
-      p_druzyna_ids: teamIds,
-      p_od: startOknaPrzypomnien,
-      p_do: koniecMiesiaca,
-    }).select('id,data,godzina,typ,przeciwnik,druzyna_nazwa,obecni,nieobecni'),
-    // Frekwencja miesiąca liczy się zawsze z aktywnej drużyny: przełączenie
-    // drużyny w selektorze ma zmienić statystyki, a nie tylko nazwę w nagłówku.
-    supabase
-      .rpc('get_treningi_z_frekwencja', {
-        p_druzyna_ids: [druzynaId],
-        p_od: startMiesiaca,
+        p_od: odTygodnia,
+        p_do: doTygodnia,
+      }),
+      // „Nadchodzące” po bieżącym tygodniu również przez RPC: tylko on dokłada
+      // `druzyna_nazwa` i `druzyna_kolor`, a kolor decyduje o oznaczeniu karty.
+      supabase
+        .rpc('get_treningi_z_frekwencja', {
+          p_druzyna_ids: teamIds,
+          p_od: toISO(addDays(niedziela, 1)),
+          p_do: koniecOknaNadchodzacych,
+        })
+        .select(
+          'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_nazwa, druzyna_kolor',
+        ),
+      supabase.rpc('get_treningi_z_frekwencja', {
+        p_druzyna_ids: teamIds,
+        p_od: startOknaPrzypomnien,
         p_do: koniecMiesiaca,
-      })
-      .select('obecni, nieobecni'),
-  ]);
+      }).select('id,data,godzina,typ,przeciwnik,druzyna_nazwa,obecni,nieobecni'),
+      // Frekwencja miesiąca liczy się zawsze z aktywnej drużyny: przełączenie
+      // drużyny w selektorze ma zmienić statystyki, a nie tylko nazwę w nagłówku.
+      supabase
+        .rpc('get_treningi_z_frekwencja', {
+          p_druzyna_ids: [druzynaId],
+          p_od: startMiesiaca,
+          p_do: koniecMiesiaca,
+        })
+        .select('obecni, nieobecni'),
+      // RPC nie zwraca `druzyna_id`, a widok mobilny podpisuje wydarzenie
+      // rocznikiem drużyny. Jedno lekkie zapytanie po parę id → drużyna
+      // wystarcza, żeby dokleić rocznik do wydarzeń z obu okien.
+      supabase
+        .from('treningi')
+        .select('id, druzyna_id')
+        .gte('data', odTygodnia)
+        .lte('data', koniecOknaNadchodzacych),
+    ]);
 
   const tydzien = (tydzienRes.data ?? []) as TreningRow[];
   const nadchodzace = ((nadchodzaceRes.data ?? []) as TreningRow[])
@@ -149,10 +160,22 @@ export default async function Dashboard({
     nieobecni: number | null;
   }[];
 
+  // Rocznik drużyny per wydarzenie: RPC zwraca tylko nazwę i kolor, więc
+  // mapujemy id treningu → drużyna_id → rocznik.
+  const rocznikDruzyny = new Map<string, number | null>(
+    druzyny.map((druzyna) => [druzyna.id, druzyna.rocznik]),
+  );
+  const rocznikWydarzenia = new Map<number, number | null>(
+    (druzynyWydarzenRes.data ?? []).map((wiersz) => [
+      wiersz.id,
+      wiersz.druzyna_id ? (rocznikDruzyny.get(wiersz.druzyna_id) ?? null) : null,
+    ]),
+  );
+
   const eventMap: Record<string, TreningZObecnoscia[]> = {};
   [...tydzien, ...nadchodzace].forEach((t) => {
     if (!eventMap[t.data]) eventMap[t.data] = [];
-    eventMap[t.data].push(doWydarzenia(t));
+    eventMap[t.data].push(doWydarzenia(t, rocznikWydarzenia.get(t.id) ?? null));
   });
 
   const stats: Record<string, { obecni: number; nieobecni: number }> = {};

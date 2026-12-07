@@ -21,6 +21,12 @@ export type TreningZObecnoscia = {
   obecnosc: { trening_id: number; status: string }[] | null;
   druzyna_kolor?: string | null;
   druzyna_nazwa?: string | null;
+  /**
+   * Rocznik drużyny (`druzyny.rocznik`). RPC go nie zwraca, więc doklejamy go
+   * w `page.tsx` — w widoku mobilnym to on identyfikuje drużynę, bo sam kolor
+   * nie mówi, czyje to zajęcia.
+   */
+  druzyna_rocznik?: number | null;
 };
 
 export type StatsMap = Record<string, { obecni: number; nieobecni: number }>;

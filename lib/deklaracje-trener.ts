@@ -1,69 +1,15 @@
 import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
-import {
-  jestStatusemDeklaracji,
-  podsumujDeklaracje,
-  type DeklaracjaNaTreningu,
-  type PodsumowanieDeklaracji,
-} from '@/lib/deklaracje';
+import { podsumujDeklaracje, type PodsumowanieDeklaracji } from '@/lib/deklaracje';
 
 /**
  * Zapytania o deklaracje obecności po stronie kadry.
  *
- * RLS `deklaracje_select` przepuszcza opiekunów i kadrę drużyny zawodnika,
- * więc filtr `druzyna_id` poniżej jest tylko uszczelnieniem zapytania.
- * Kadra nigdy nie zapisuje deklaracji — robi to wyłącznie rodzic.
+ * Kadra nie widzi pojedynczych deklaracji — rodzic może je zmieniać aż do
+ * godziny rozpoczęcia zajęć, więc lista imion byłaby myląca. Trener dostaje
+ * tylko liczniki („X obecnych · Y nieobecnych”), a obecność i tak odhacza sam.
  */
-
-type Wiersz = {
-  id: string;
-  zawodnik_id: number;
-  status: string;
-  powod: string | null;
-  zawodnicy: { imie: string; nazwisko: string; druzyna_id: string } | null;
-};
-
-const KOLUMNY = 'id, zawodnik_id, status, powod, zawodnicy!inner(imie, nazwisko, druzyna_id)';
-
-function doWidoku(wiersz: Wiersz): DeklaracjaNaTreningu {
-  return {
-    id: wiersz.id,
-    zawodnikId: wiersz.zawodnik_id,
-    zawodnik: wiersz.zawodnicy
-      ? `${wiersz.zawodnicy.imie} ${wiersz.zawodnicy.nazwisko}`
-      : `Zawodnik #${wiersz.zawodnik_id}`,
-    status: jestStatusemDeklaracji(wiersz.status) ? wiersz.status : 'obecny',
-    powod: wiersz.powod,
-  };
-}
-
-/** Nieobecności na górze — to one wymagają reakcji trenera na zajęciach. */
-function sortuj(wynik: DeklaracjaNaTreningu[]): DeklaracjaNaTreningu[] {
-  return wynik.sort(
-    (a, b) => Number(b.status === 'nieobecny') - Number(a.status === 'nieobecny'),
-  );
-}
-
-/** Deklaracje rodziców dotyczące jednego wydarzenia. */
-export async function getDeklaracjeDlaTreningu(
-  treningId: number,
-  druzynaId: string,
-): Promise<DeklaracjaNaTreningu[]> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from('deklaracje_obecnosci')
-    .select(KOLUMNY)
-    .eq('trening_id', treningId)
-    .eq('zawodnicy.druzyna_id', druzynaId);
-
-  if (error) {
-    throw new Error(`Nie udało się pobrać deklaracji obecności: ${error.message}`);
-  }
-
-  return sortuj(((data ?? []) as unknown as Wiersz[]).map(doWidoku));
-}
 
 /**
  * Liczniki deklaracji dla wielu wydarzeń naraz — zasila podgląd

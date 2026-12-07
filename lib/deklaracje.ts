@@ -43,15 +43,6 @@ export function jestStatusemDeklaracji(value: unknown): value is StatusDeklaracj
   return value === 'obecny' || value === 'nieobecny';
 }
 
-/** Jedna deklaracja rodzica w widoku kadry (`/kalendarz/[id]/obecnosc`). */
-export type DeklaracjaNaTreningu = {
-  id: string;
-  zawodnikId: number;
-  zawodnik: string;
-  status: StatusDeklaracji;
-  powod: string | null;
-};
-
 /** Licznik zgłoszeń jednego wydarzenia. */
 export type PodsumowanieDeklaracji = {
   obecni: number;

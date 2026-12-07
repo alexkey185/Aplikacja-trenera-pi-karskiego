@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { BarChart3, ChevronRight, Clock, Plus, Users } from 'lucide-react';
 import {
+  etykietaDruzyny,
   getKolorBadge,
   getKolorBorder,
   kolorPaskaFrekwencji,
@@ -79,6 +80,7 @@ export function StopkaMobile({
           <div className="space-y-1.5">
             {nadchodzace.map((trening) => {
               const data = new Date(trening.data + 'T00:00:00');
+              const etykieta = etykietaDruzyny(trening);
               return (
                 <Link
                   key={trening.id}
@@ -95,9 +97,20 @@ export function StopkaMobile({
                   </div>
                   <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold capitalize text-fg">
-                      {trening.typ}
-                      {trening.przeciwnik ? ` vs ${trening.przeciwnik}` : ''}
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-sm font-semibold capitalize text-fg">
+                        {trening.typ}
+                        {trening.przeciwnik ? ` vs ${trening.przeciwnik}` : ''}
+                      </span>
+                      {etykieta && (
+                        <span
+                          className={`flex-shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${getKolorBadge(
+                            trening.druzyna_kolor,
+                          )}`}
+                        >
+                          {etykieta}
+                        </span>
+                      )}
                     </div>
                     <div className="truncate text-xs text-fg-muted">
                       {trening.godzina}

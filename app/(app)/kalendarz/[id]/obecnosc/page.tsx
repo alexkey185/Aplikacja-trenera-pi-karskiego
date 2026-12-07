@@ -4,8 +4,6 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
 import { ObecnoscForm } from './ObecnoscForm';
-import { DeklaracjeObecnosci } from '@/components/DeklaracjeObecnosci';
-import { getDeklaracjeDlaTreningu } from '@/lib/deklaracje-trener';
 import { ArrowLeft, Users, Calendar as CalendarIcon, Clock, MapPin, Pencil, Trophy, Activity } from 'lucide-react';
 
 export default async function Obecnosc({ params }: { params: Promise<{ id: string }> }) {
@@ -26,15 +24,13 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
 
   if (errT || !trening) notFound();
 
-  const [{ data: zawodnicy }, { data: obecnosc }, deklaracje] = await Promise.all([
+  // Deklaracji rodziców nie pokazujemy trenerowi: rodzic może ją zmienić aż do
+  // godziny rozpoczęcia zajęć, więc lista „kto się zadeklarował” byłaby
+  // nieaktualna w momencie, w którym trener jej potrzebuje. Trener odhacza
+  // faktyczną obecność na liście poniżej.
+  const [{ data: zawodnicy }, { data: obecnosc }] = await Promise.all([
     supabase.from('zawodnicy').select('id, imie, nazwisko, numer, pozycja').eq('druzyna_id', druzynaId).order('nazwisko', { ascending: true }),
     supabase.from('obecnosc').select('zawodnik_id, status').eq('trening_id', idNum),
-    // Deklaracje są dodatkiem — brak tabeli/polityk (np. migracja jeszcze
-    // nieuruchomiona) nie może wywalić strony obecności.
-    getDeklaracjeDlaTreningu(idNum, druzynaId).catch((err) => {
-      console.error('[Obecnosc] nie udało się pobrać deklaracji obecności:', err);
-      return [];
-    }),
   ]);
 
   const initialStatus: Record<number, string> = {};
@@ -93,8 +89,6 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
           </Link>
         </div>
       </div>
-
-      <DeklaracjeObecnosci deklaracje={deklaracje} />
 
       {!zawodnicy || zawodnicy.length === 0 ? (
         <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-12 text-center animate-fadeIn shadow-xl shadow-black/40">

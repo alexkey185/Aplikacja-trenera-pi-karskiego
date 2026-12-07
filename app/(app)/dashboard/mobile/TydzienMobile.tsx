@@ -1,6 +1,12 @@
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { formatDzienTyg, getKolorBorder, sortujPoGodzinie } from '@/lib/dashboard-prezentacja';
+import {
+  etykietaDruzyny,
+  formatDzienTyg,
+  getKolorBadge,
+  getKolorBorder,
+  sortujPoGodzinie,
+} from '@/lib/dashboard-prezentacja';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
 import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 
@@ -116,28 +122,44 @@ export function TydzienMobile({
 
               {wydarzenia.length > 0 && (
                 <div className="space-y-1 px-2 pb-2">
-                  {wydarzenia.map((trening) => (
-                    <Link
-                      key={trening.id}
-                      href={`/kalendarz/${trening.id}/obecnosc`}
-                      className={`flex items-center gap-3 rounded-xl border-l-4 bg-surface-0/60 p-3 active:bg-surface-2 ${getKolorBorder(
-                        trening.druzyna_kolor,
-                      )}`}
-                    >
-                      <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold capitalize text-fg">
-                          {trening.typ}
-                          {trening.przeciwnik ? ` vs ${trening.przeciwnik}` : ''}
+                  {wydarzenia.map((trening) => {
+                    const etykieta = etykietaDruzyny(trening);
+                    return (
+                      <Link
+                        key={trening.id}
+                        href={`/kalendarz/${trening.id}/obecnosc`}
+                        className={`flex items-center gap-3 rounded-xl border-l-4 bg-surface-0/60 p-3 active:bg-surface-2 ${getKolorBorder(
+                          trening.druzyna_kolor,
+                        )}`}
+                      >
+                        <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <span className="truncate text-sm font-semibold capitalize text-fg">
+                              {trening.typ}
+                              {trening.przeciwnik ? ` vs ${trening.przeciwnik}` : ''}
+                            </span>
+                            {/* Sam kolor krawędzi nie mówi, czyje to zajęcia —
+                                rocznik drużyny rozróżnia dwa treningi tego dnia. */}
+                            {etykieta && (
+                              <span
+                                className={`flex-shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${getKolorBadge(
+                                  trening.druzyna_kolor,
+                                )}`}
+                              >
+                                {etykieta}
+                              </span>
+                            )}
+                          </div>
+                          <div className="truncate text-xs text-fg-muted">
+                            {trening.godzina}
+                            {trening.miejsce ? ` · ${trening.miejsce}` : ''}
+                          </div>
                         </div>
-                        <div className="truncate text-xs text-fg-muted">
-                          {trening.godzina}
-                          {trening.miejsce ? ` · ${trening.miejsce}` : ''}
-                        </div>
-                      </div>
-                      <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
-                    </Link>
-                  ))}
+                        <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
             </div>

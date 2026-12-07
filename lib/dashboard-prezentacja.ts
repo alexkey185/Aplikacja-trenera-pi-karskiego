@@ -87,6 +87,20 @@ export function getKolorBadge(kolor: string | null | undefined): string {
 }
 
 /**
+ * Skrót identyfikujący drużynę przy wydarzeniu: rocznik, a gdy drużyna go nie
+ * ma — nazwa. Na wąskim ekranie sam kolor krawędzi nie wystarcza, żeby
+ * odróżnić zajęcia dwóch drużyn tego samego dnia.
+ */
+export function etykietaDruzyny(trening: {
+  druzyna_rocznik?: number | null;
+  druzyna_nazwa?: string | null;
+}): string | null {
+  if (typeof trening.druzyna_rocznik === 'number') return String(trening.druzyna_rocznik);
+  const nazwa = trening.druzyna_nazwa?.trim();
+  return nazwa ? nazwa : null;
+}
+
+/**
  * Polska odmiana rzeczownika „wydarzenie” po liczbie.
  * 1 → wydarzenie, 2–4 (poza 12–14) → wydarzenia, reszta → wydarzeń.
  */
