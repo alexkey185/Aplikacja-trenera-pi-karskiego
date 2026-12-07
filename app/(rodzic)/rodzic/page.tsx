@@ -16,6 +16,8 @@ import { formatDataKrotka } from '@/lib/dates';
 import { getDecyzjeRodzica } from '@/lib/powiadomienia-liczniki';
 import { opisZakresu, formatDzien } from '@/lib/powiadomienia-tresci';
 import { POWOD_LABEL } from '@/lib/nieobecnosci';
+import { emailSkonfigurowany } from '@/lib/email';
+import { znacznikDnia } from '@/lib/rodzic-czas';
 import { PushToggle } from '@/components/PushToggle';
 import { OznaczOdczytane } from '@/components/OznaczOdczytane';
 
@@ -212,10 +214,16 @@ export default async function RodzicPage() {
               </p>
             ) : (
               <ul className="space-y-2">
-                {wydarzenia.map((wydarzenie) => (
+                {wydarzenia.map((wydarzenie) => {
+                  const znacznik = znacznikDnia(wydarzenie.data, wydarzenie.godzina);
+                  return (
                   <li
                     key={wydarzenie.id}
-                    className="flex items-center gap-3 rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30"
+                    className={`flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-lg shadow-black/30 ${
+                      znacznik?.pilny
+                        ? 'border-green-500/50 bg-green-500/[0.07]'
+                        : 'border-line bg-surface-1/80'
+                    }`}
                   >
                     <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
                       <span className="text-[10px] font-bold uppercase text-ok">
@@ -234,6 +242,17 @@ export default async function RodzicPage() {
                       </div>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
                         <span className="capitalize">{formatDataKrotka(wydarzenie.data)}</span>
+                        {znacznik && (
+                          <span
+                            className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest ${
+                              znacznik.pilny
+                                ? 'border-green-400/40 bg-green-500/20 text-ok-soft'
+                                : 'border-line bg-overlay-1 text-fg-muted'
+                            }`}
+                          >
+                            {znacznik.etykieta}
+                          </span>
+                        )}
                         {wydarzenie.miejsce && (
                           <span className="inline-flex min-w-0 items-center gap-1">
                             <MapPin className="h-3 w-3 flex-shrink-0" />
@@ -244,13 +263,14 @@ export default async function RodzicPage() {
                       </div>
                     </div>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </section>
 
           <section className="mt-6 animate-fadeIn">
-            <PushToggle />
+            <PushToggle emailWlaczony={emailSkonfigurowany()} />
           </section>
         </>
       )}

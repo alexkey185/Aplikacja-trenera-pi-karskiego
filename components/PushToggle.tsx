@@ -44,7 +44,20 @@ async function rejestracjaServiceWorkera(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
 }
 
-export function PushToggle({ className = '' }: { className?: string }) {
+export function PushToggle({
+  className = '',
+  emailWlaczony = false,
+}: {
+  className?: string;
+  /**
+   * Czy na serwerze jest skonfigurowany Resend (`RESEND_API_KEY`).
+   *
+   * Decyduje wyłącznie o treści komunikatu „brak kluczy VAPID”: obiecywanie
+   * e-maila, którego nikt nie wyśle, jest gorsze niż milczenie. Wartość liczy
+   * serwer (`emailSkonfigurowany()`), bo `RESEND_API_KEY` nie trafia do klienta.
+   */
+  emailWlaczony?: boolean;
+}) {
   const [stan, setStan] = useState<Stan>('ladowanie');
   const [zajete, setZajete] = useState(false);
   const [testWyslany, setTestWyslany] = useState(false);
@@ -161,8 +174,9 @@ export function PushToggle({ className = '' }: { className?: string }) {
     niewspierane: 'Ta przeglądarka nie obsługuje powiadomień push.',
     'wymaga-instalacji':
       'Na iPhone dodaj aplikację do ekranu początkowego (Udostępnij → Dodaj do ekranu początkowego) i wróć tutaj.',
-    'brak-kluczy':
-      'Powiadomienia push nie są jeszcze skonfigurowane na serwerze — decyzje trenera i tak zobaczysz w aplikacji i e-mailem.',
+    'brak-kluczy': emailWlaczony
+      ? 'Powiadomienia push nie są jeszcze skonfigurowane na serwerze — decyzje trenera i tak zobaczysz w aplikacji i e-mailem.'
+      : 'Powiadomienia push nie są jeszcze skonfigurowane na serwerze — decyzje trenera i tak zobaczysz w aplikacji, po wejściu w panel.',
     zablokowane:
       'Powiadomienia są zablokowane w ustawieniach przeglądarki. Odblokuj je dla tej strony, żeby włączyć push.',
     wylaczone:

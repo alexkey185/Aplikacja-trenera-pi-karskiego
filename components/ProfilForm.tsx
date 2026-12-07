@@ -3,9 +3,16 @@
 import { useTransition } from 'react';
 import { toast } from 'sonner';
 import { Save } from 'lucide-react';
-import { aktualizujProfil } from '@/app/(app)/ustawienia/actions';
+import { aktualizujProfil } from '@/lib/profil-akcje';
 import type { DruzynaRola } from '@/lib/druzyny-types';
 
+/**
+ * Formularz profilu dla obu paneli.
+ *
+ * Różnica między trenerem a rodzicem to jedno pole: rola w aktywnej drużynie.
+ * Trener przekazuje `rola` (także `null` — wtedy pokazujemy „Brak aktywnej
+ * drużyny”), rodzic nie przekazuje nic i pola po prostu nie ma.
+ */
 export function ProfilForm({
   initialImie,
   initialNazwisko,
@@ -15,7 +22,7 @@ export function ProfilForm({
   initialImie: string;
   initialNazwisko: string;
   email: string;
-  rola: DruzynaRola | null;
+  rola?: DruzynaRola | null;
 }) {
   const [isPending, startTransition] = useTransition();
   const etykietaRoli =
@@ -37,9 +44,9 @@ export function ProfilForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
-          <label className="block text-xs font-semibold text-fg-muted uppercase tracking-wider mb-1.5">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Imię
           </label>
           <input
@@ -47,11 +54,11 @@ export function ProfilForm({
             type="text"
             defaultValue={initialImie}
             placeholder="np. Jan"
-            className="w-full bg-surface-2 text-fg border border-surface-3 rounded-xl px-4 py-2.5 outline-none focus:border-green-400/50 transition-colors"
+            className="w-full rounded-xl border border-surface-3 bg-surface-2 px-4 py-2.5 text-fg outline-none transition-colors focus:border-green-400/50"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-fg-muted uppercase tracking-wider mb-1.5">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Nazwisko
           </label>
           <input
@@ -59,38 +66,40 @@ export function ProfilForm({
             type="text"
             defaultValue={initialNazwisko}
             placeholder="np. Kowalski"
-            className="w-full bg-surface-2 text-fg border border-surface-3 rounded-xl px-4 py-2.5 outline-none focus:border-green-400/50 transition-colors"
+            className="w-full rounded-xl border border-surface-3 bg-surface-2 px-4 py-2.5 text-fg outline-none transition-colors focus:border-green-400/50"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-fg-muted uppercase tracking-wider mb-1.5">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
           Adres E-mail
         </label>
         <input
           type="email"
           value={email}
           disabled
-          className="w-full bg-surface-2/50 text-fg-muted border border-surface-3/50 rounded-xl px-4 py-2.5 outline-none cursor-not-allowed"
+          className="w-full cursor-not-allowed rounded-xl border border-surface-3/50 bg-surface-2/50 px-4 py-2.5 text-fg-muted outline-none"
         />
-        <p className="text-[10px] text-fg-muted mt-1">Adresu e-mail nie można zmienić.</p>
+        <p className="mt-1 text-[10px] text-fg-muted">Adresu e-mail nie można zmienić.</p>
       </div>
 
-      <div>
-        <label className="block text-xs font-semibold text-fg-muted uppercase tracking-wider mb-1.5">
-          Rola w aktywnej drużynie
-        </label>
-        <div className="w-full bg-surface-2/50 text-fg border border-surface-3/50 rounded-xl px-4 py-2.5">
-          {etykietaRoli}
+      {rola !== undefined && (
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+            Rola w aktywnej drużynie
+          </label>
+          <div className="w-full rounded-xl border border-surface-3/50 bg-surface-2/50 px-4 py-2.5 text-fg">
+            {etykietaRoli}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="pt-2">
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center gap-2 bg-green-500 hover:bg-green-400 text-fg font-bold px-5 py-2.5 rounded-xl text-sm transition-all disabled:opacity-60 disabled:cursor-wait"
+          className="inline-flex items-center gap-2 rounded-xl bg-green-500 px-5 py-2.5 text-sm font-bold text-fg transition-all hover:bg-green-400 disabled:cursor-wait disabled:opacity-60"
         >
           <Save className="w-4 h-4" />
           {isPending ? 'Zapisywanie...' : 'Zapisz profil'}

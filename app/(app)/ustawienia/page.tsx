@@ -6,7 +6,8 @@ import { createClient } from '@/lib/supabase/server';
 import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { PushToggle } from '@/components/PushToggle';
-import { ProfilForm } from './ProfilForm';
+import { ProfilForm } from '@/components/ProfilForm';
+import { emailSkonfigurowany } from '@/lib/email';
 import { wyloguj } from '@/lib/auth-akcje';
 
 export default async function UstawieniaPage() {
@@ -72,7 +73,7 @@ export default async function UstawieniaPage() {
             </div>
           </div>
 
-          <PushToggle className="bg-overlay-1/60 shadow-none" />
+          <PushToggle className="bg-overlay-1/60 shadow-none" emailWlaczony={emailSkonfigurowany()} />
         </div>
 
         {/* Karta Profilu z formularzem */}

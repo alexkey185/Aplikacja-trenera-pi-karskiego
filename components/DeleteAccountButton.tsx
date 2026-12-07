@@ -5,10 +5,19 @@ import { usunKonto } from '@/app/(app)/profil/actions';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Trash2, Loader2, AlertTriangle } from 'lucide-react';
 
-export function DeleteAccountButton() {
+export function DeleteAccountButton({ elementy }: { elementy?: string[] }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Panel trenera i panel rodzica usuwają to samo konto, ale tracą różne dane —
+  // lista w potwierdzeniu musi mówić o tym, co użytkownik faktycznie widzi.
+  const listaDanych = elementy ?? [
+    'Lista zawodników',
+    'Wszystkie treningi i wydarzenia',
+    'Historia obecności',
+    'Ustawienia konta',
+  ];
 
   const handleDelete = async () => {
     setLoading(true);
@@ -58,10 +67,9 @@ export function DeleteAccountButton() {
             </p>
             <p>Usunięte zostaną wszystkie Twoje dane:</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li>Lista zawodników</li>
-              <li>Wszystkie treningi i wydarzenia</li>
-              <li>Historia obecności</li>
-              <li>Ustawienia konta</li>
+              {listaDanych.map((element) => (
+                <li key={element}>{element}</li>
+              ))}
             </ul>
             {error && (
               <div className="bg-red-500/15 border border-red-400/40 rounded-xl p-3 text-xs text-danger-soft mt-2">

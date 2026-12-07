@@ -8,12 +8,15 @@ import {
   CheckCircle2,
   Clock,
   FileCheck2,
+  Mail,
   MapPin,
   Trophy,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { getDzieckoSzczegoly } from '@/lib/rodzic';
+import { znacznikDnia } from '@/lib/rodzic-czas';
+import { getKontaktTrenera } from '@/lib/trener-kontakt';
 import { formatDataKrotka, formatPelnePL } from '@/lib/dates';
 import {
   POWOD_LABEL,
@@ -81,6 +84,10 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
   const { dziecko, historia, nieobecnosci, nadchodzace } = dane;
   const frekwencja = dziecko.frekwencja;
   const gradient = KOLORY[dziecko.druzynaKolor] ?? KOLORY.green;
+
+  // E-mail trenera nie jest widoczny przez RLS dla rodzica — patrz
+  // komentarz w `lib/trener-kontakt.ts`. Brak kontaktu = brak sekcji.
+  const kontaktTrenera = await getKontaktTrenera(dziecko.druzynaId);
 
   // Zgłoszenia blokujące ponowne zgłoszenie nieobecności na te same zajęcia.
   const aktywne = nieobecnosci.filter((zgloszenie) => zgloszenie.status !== 'odrzucone');
@@ -189,10 +196,15 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
           <ul className="space-y-2">
             {nadchodzace.map((wydarzenie) => {
               const zgloszenie = zgloszenieDla(wydarzenie.id);
+              const znacznik = znacznikDnia(wydarzenie.data, wydarzenie.godzina);
               return (
                 <li
                   key={wydarzenie.id}
-                  className="rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30"
+                  className={`rounded-2xl border px-4 py-3 shadow-lg shadow-black/30 ${
+                    znacznik?.pilny
+                      ? 'border-green-500/50 bg-green-500/[0.07]'
+                      : 'border-line bg-surface-1/80'
+                  }`}
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
@@ -215,6 +227,17 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                       </div>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
                         <span className="capitalize">{formatPelnePL(wydarzenie.data)}</span>
+                        {znacznik && (
+                          <span
+                            className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest ${
+                              znacznik.pilny
+                                ? 'border-green-400/40 bg-green-500/20 text-ok-soft'
+                                : 'border-line bg-overlay-1 text-fg-muted'
+                            }`}
+                          >
+                            {znacznik.etykieta}
+                          </span>
+                        )}
                         {wydarzenie.miejsce && (
                           <span className="inline-flex min-w-0 items-center gap-1">
                             <MapPin className="h-3 w-3 flex-shrink-0" />
@@ -246,6 +269,29 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
           </ul>
         )}
       </section>
+
+      {kontaktTrenera && (
+        <section className="mb-6 animate-fadeIn">
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30">
+            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1">
+              <Mail className="h-5 w-5 text-ok" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] uppercase tracking-widest text-fg-muted">
+                Kontakt do trenera
+              </div>
+              <div className="truncate text-sm font-semibold text-fg">{kontaktTrenera}</div>
+            </div>
+            <a
+              href={`mailto:${kontaktTrenera}`}
+              className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-xl border border-line bg-overlay-1 px-3 py-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              Napisz
+            </a>
+          </div>
+        </section>
+      )}
 
       <section className="mb-6 animate-fadeIn">
         <div className="mb-3 flex items-center gap-2">

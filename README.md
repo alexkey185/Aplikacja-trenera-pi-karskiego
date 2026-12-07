@@ -119,6 +119,24 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 - Demo tworzy osobne konto z fikcyjnymi danymi. Dodaj do środowiska serwerowego Vercel `SUPABASE_SERVICE_ROLE_KEY` oraz długi, losowy `CRON_SECRET`. `DEMO_ACCOUNT_EMAIL` może pozostać `demo@example.com` albo zostać ustawiony na dedykowany, nieużywany adres.
 - Vercel uruchamia reset demo codziennie o 04:00 UTC. Pierwsze wejście na `/demo` utworzy konto i przykładową drużynę, jeśli jeszcze ich nie ma.
 
+## Panel rodzica (`/rodzic`)
+
+Rodzic widzi wyłącznie własne dzieci (RLS `players_select_parent`) i wydarzenia drużyn, w których ma członkostwo `rodzic` — dlatego ma osobną grupę tras i osobną nawigację.
+
+| Trasa | Co pokazuje |
+| --- | --- |
+| `/rodzic` | dzieci z frekwencją, decyzje trenera, najbliższe zajęcia z etykietą „dziś / jutro / za N dni”, przełącznik push |
+| `/rodzic/dziecko/[id]` | kartę zawodnika, zgłaszanie i anulowanie nieobecności, kontakt do trenera (`mailto:`) |
+| `/rodzic/kalendarz` | miesiąc z zajęciami drużyn dzieci i statusami obecności |
+| `/rodzic/ustawienia` | motyw, push, profil, zmianę hasła, wylogowanie, usunięcie konta |
+
+- Na telefonie nawigacja jest **na dole** (`components/RodzicBottomNav.tsx`: Panel / Kalendarz / Ustawienia, każda pozycja min. 56 px), a pigułki w nagłówku pojawiają się dopiero od `md`. Dzięki temu nagłówek przy 360 px mieści się w jednej linii.
+- Imię z profilu wita rodzica na pulpicie, a wspólna akcja zapisu leży w `lib/profil-akcje.ts` — z niej korzysta też panel trenera.
+- Plakietka „nowe decyzje” liczy się na serwerze, więc `components/OdswiezPrzyPowrocie.tsx` odświeża ją, gdy rodzic wraca do aplikacji (maksymalnie raz na minutę).
+- Kontakt do trenera (`lib/trener-kontakt.ts`) czyta `druzyna_czlonkowie` kluczem `service_role`, bo polityka RLS wpuszcza rodzica tylko do własnego wiersza. Brak klucza, brak adresu albo błąd zapytania = sekcja po prostu się nie renderuje.
+- Etykiety „dziś / jutro / za N dni” liczy `lib/rodzic-czas.ts` w strefie `Europe/Warsaw` (serwer Vercela chodzi w UTC) i pokrywa je `lib/rodzic-czas.test.ts`.
+- Test E2E: `tests/14-rodzic-ustawienia.spec.ts` — dolna nawigacja, cele dotyku, brak poziomego przewijania, karty ustawień, motyw i wylogowanie.
+
 ## Testowanie lokalne
 
 Lokalny Supabase jest odizolowany od danych w `.env.local`. Wymaga Docker Desktop.
@@ -180,6 +198,8 @@ Włączenie push:
 ```bash
 npx web-push generate-vapid-keys   # wklej klucze do .env.local / Vercel → Environment Variables
 ```
+
+Para kluczy jest stała dla projektu: te same wartości muszą trafić do `.env.local` **i** do Vercela (Production + Preview). Subskrypcja zapisana przeglądarką przy jednym kluczu publicznym nie da się odszyfrować kluczem prywatnym z innego projektu. Brak kluczy niczego nie psuje: `PushToggle` pokazuje wtedy „powiadomienia nie są jeszcze skonfigurowane”, a `lib/push.ts` tylko loguje pominięcie.
 
 Zgoda jest **na urządzenie**, nie na konto: rodzic włącza push na telefonie, a laptop może zostać bez powiadomień. Przełącznik jest w `/rodzic` (rodzic) i w **Ustawieniach** (trener), z przyciskiem „Wyślij test”.
 

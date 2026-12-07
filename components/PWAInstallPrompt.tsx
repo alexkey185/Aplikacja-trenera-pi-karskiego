@@ -98,7 +98,7 @@ function subskrybuj(cb: () => void) {
   };
 }
 
-export function PWAInstallPrompt() {
+export function PWAInstallPrompt({ wariant = 'trener' }: { wariant?: 'trener' | 'rodzic' }) {
   const mounted = useMounted();
   const [ukryty, setUkryty] = useState(false);
   const [showIOSInstructions, setShowIOSInstructions] = useState(false);
@@ -150,8 +150,17 @@ export function PWAInstallPrompt() {
 
   if (!visible) return null;
 
+  // Pozycja zależy od layoutu: panel trenera ma sidebar (na desktopie
+  // odsuwamy się od lewej krawędzi), panel rodzica nie ma nic po bokach,
+  // więc karta siada w prawym dolnym rogu. Na telefonie w obu przypadkach
+  // `bottom-24` trzyma ją nad dolną nawigacją.
+  const pozycja =
+    wariant === 'rodzic'
+      ? 'bottom-24 left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-80'
+      : 'bottom-24 left-4 right-20 md:bottom-6 md:left-[16.5rem] md:right-auto md:w-80';
+
   return (
-    <div className="fixed z-40 bottom-24 left-4 right-20 md:bottom-6 md:left-[16.5rem] md:right-auto md:w-80 animate-fadeIn">
+    <div className={`fixed z-40 ${pozycja} animate-fadeIn`}>
       <div className="relative bg-surface-1/95 backdrop-blur-xl border border-green-400/40 rounded-2xl p-4 shadow-2xl shadow-black/60">
         <button
           onClick={handleDismiss}
