@@ -38,7 +38,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Ta sama piła co w ci.yml: `supabase/setup-cli@v1` z `version: latest`
       # pyta GitHub API o najnowsze wydanie, a nad repozytorium CLI wiszą
