@@ -1,73 +1,73 @@
-export default function PlanLoading() {
+/**
+ * Szkielet ładowania kalendarza.
+ *
+ * Musi odwzorować nowy układ (wybór miesiąca + siatka miesiąca + panele po
+ * prawej), a nie starą listę wydarzeń — inaczej po wejściu na ekran treść
+ * „przeskakuje” i wygląda jak błąd renderowania.
+ */
+export default function KalendarzLoading() {
   return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-surface-0">
-      <div className="fixed inset-0 z-10 bg-surface-0/70 md:backdrop-blur-sm" />
+    <div className="w-full pb-24 xl:pb-8" aria-busy="true" aria-label="Ładowanie kalendarza">
+      {/* Wybór miesiąca */}
+      <div className="mb-3 rounded-2xl border border-line bg-surface-1/80 p-2">
+        <div className="mb-1.5 flex items-center justify-between">
+          <div className="h-8 w-8 rounded-lg bg-surface-2/70 animate-pulse" />
+          <div className="h-4 w-28 rounded bg-surface-2/70 animate-pulse" />
+          <div className="h-8 w-8 rounded-lg bg-surface-2/70 animate-pulse" />
+        </div>
+        <div className="flex gap-1">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-9 flex-1 rounded-xl bg-surface-2/60 animate-pulse"
+              style={{ animationDelay: `${i * 40}ms` }}
+            />
+          ))}
+        </div>
+      </div>
 
-      <div className="relative z-20 p-4 md:p-6 pb-28">
-        <div className="max-w-2xl">
-          <header className="mb-6">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl bg-surface-2/70 animate-pulse" />
-              <div>
-                <div className="w-24 h-7 rounded-lg bg-surface-2/70 animate-pulse mb-1" />
-                <div className="w-40 h-3 rounded bg-surface-2/50 animate-pulse" />
-              </div>
-            </div>
-
-            <div className="w-full h-12 rounded-2xl bg-surface-2/60 animate-pulse" />
-          </header>
-
-          {/* Pasek statystyk miesięcznych */}
-          <div className="bg-surface-1/80 border border-line rounded-2xl p-4 mb-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="w-9 h-9 rounded-xl bg-surface-2/70 animate-pulse" />
-              <div className="w-32 h-6 rounded-lg bg-surface-2/70 animate-pulse" />
-              <div className="w-9 h-9 rounded-xl bg-surface-2/70 animate-pulse" />
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-20 rounded-xl bg-surface-2/60 animate-pulse"
-                  style={{ animationDelay: `${i * 100}ms` }}
-                />
-              ))}
-            </div>
+      <div className="grid grid-cols-1 items-start gap-3 md:gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        {/* Siatka miesiąca */}
+        <div className="rounded-2xl border border-line bg-surface-1/90 p-2.5 shadow-lg md:p-4">
+          <div className="mb-1.5 grid grid-cols-7 gap-1">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <div key={i} className="h-3 rounded bg-surface-2/50 animate-pulse" />
+            ))}
           </div>
-
-          {/* Lista wydarzeń */}
-          <div className="space-y-4">
-            {Array.from({ length: 3 }).map((_, grupaIdx) => (
-              <div key={grupaIdx}>
-                <div className="flex items-baseline gap-3 mb-2">
-                  <div className="w-10 h-8 rounded bg-surface-2/70 animate-pulse" />
-                  <div className="w-24 h-4 rounded bg-surface-2/50 animate-pulse" />
-                </div>
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="w-1.5 h-1.5 rounded-full bg-surface-2/70 animate-pulse" />
-                  <div className="flex-1 h-px bg-overlay-2" />
-                </div>
-                <div className="space-y-2">
-                  {Array.from({ length: 2 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className="bg-surface-1/80 border border-line rounded-2xl p-3 flex items-center gap-3"
-                    >
-                      <div className="w-12 h-12 rounded-2xl bg-surface-2/70 animate-pulse flex-shrink-0" />
-                      <div className="w-14 h-6 rounded bg-surface-2/70 animate-pulse" />
-                      <div className="w-px h-10 bg-overlay-2" />
-                      <div className="flex-1">
-                        <div className="w-2/3 h-4 rounded bg-surface-2/70 animate-pulse mb-2" />
-                        <div className="w-1/2 h-3 rounded bg-surface-2/50 animate-pulse" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          <div className="grid grid-cols-7 gap-1">
+            {Array.from({ length: 35 }).map((_, i) => (
+              <div
+                key={i}
+                className="aspect-square rounded-lg bg-surface-2/60 animate-pulse"
+                style={{ animationDelay: `${(i % 7) * 30}ms` }}
+              />
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-3 border-t border-line pt-2.5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-2.5 w-14 rounded bg-surface-2/50 animate-pulse" />
             ))}
           </div>
         </div>
+
+        {/* Panel dnia, statystyki miesiąca, okresy wolne */}
+        <div className="space-y-3">
+          <div className="rounded-2xl border border-line bg-surface-1/80 p-3">
+            <div className="h-4 w-32 rounded bg-surface-2/70 animate-pulse" />
+            <div className="mt-2 space-y-2">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <div key={i} className="h-12 rounded-xl bg-surface-2/60 animate-pulse" />
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="h-14 rounded-xl bg-surface-2/60 animate-pulse" />
+            ))}
+          </div>
+          <div className="h-16 rounded-2xl border border-line bg-surface-1/80 animate-pulse" />
+        </div>
       </div>
-    </main>
+    </div>
   );
 }

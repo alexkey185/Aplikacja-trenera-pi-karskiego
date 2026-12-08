@@ -139,7 +139,7 @@ export default async function Dashboard({
           p_od: startMiesiaca,
           p_do: koniecMiesiaca,
         })
-        .select('obecni, nieobecni'),
+        .select('data, obecni, nieobecni'),
       // RPC nie zwraca `druzyna_id`, a widok mobilny podpisuje wydarzenie
       // rocznikiem drużyny. Jedno lekkie zapytanie po parę id → drużyna
       // wystarcza, żeby dokleić rocznik do wydarzeń z obu okien.
@@ -156,6 +156,7 @@ export default async function Dashboard({
     .slice(0, 5);
   const treningiWOkresie = (miesiacRes.data ?? []) as MonthlyAttendanceEvent[];
   const wpisyFrekwencji = (frekwencjaRes.data ?? []) as {
+    data: string | null;
     obecni: number | null;
     nieobecni: number | null;
   }[];
@@ -200,6 +201,10 @@ export default async function Dashboard({
   let miesObecni = 0;
   let miesTotal = 0;
   for (const wpis of wpisyFrekwencji) {
+    // Tylko treningi, które się odbyły — przyszłe wpisy (np. stara ścieżka
+    // „zgłoszenie → decyzja” zapisywała je przed zajęciami) zaniżały frekwencję.
+    if (wpis.data && wpis.data > dzisStr) continue;
+
     const obecni = Number(wpis.obecni ?? 0);
     const nieobecni = Number(wpis.nieobecni ?? 0);
     miesObecni += obecni;

@@ -210,3 +210,26 @@ html.light .app-bg-desktop {
     var(--color-surface-1) 100%
   );
 }
+
+/* ============================================================
+   EKRAN STARTOWY (/start)
+   ------------------------------------------------------------
+   Wordmark leży w public/ w dwóch wersjach koloru (jasny napis na
+   ciemnym tle i odwrotnie), bo SVG nie da się przemalować tokenem.
+   Motyw wybieramy tą samą klasą, którą next-themes stawia na <html>:
+   `html.light` → ciemny napis, brak klasy (paleta domyślna, ciemna)
+   → jasny napis. Tło ładuje się tylko z reguły, która faktycznie
+   obowiązuje, więc pobieramy jeden plik, a nie dwa.
+   ============================================================ */
+.splash-wordmark {
+  width: min(70vw, 260px);
+  aspect-ratio: 696 / 250;
+  background-image: url('/wordmark-on-dark.svg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+html.light .splash-wordmark {
+  background-image: url('/wordmark-on-light.svg');
+}

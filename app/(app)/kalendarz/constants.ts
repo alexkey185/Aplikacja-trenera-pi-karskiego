@@ -1,15 +1,52 @@
-export const MONTHS_PL = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
-export const MONTHS_PL_GENITIVE = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
-export const DAYS_SHORT = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
-export const DAYS_LONG = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+export const MIESIACE_SKROT = [
+  'Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze',
+  'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru',
+] as const;
 
-export const HOLIDAYS = new Set(['2026-01-01', '2026-01-06', '2026-04-06', '2026-05-01', '2026-05-03', '2026-06-04', '2026-08-15', '2026-11-01', '2026-11-11', '2026-12-25', '2026-12-26']);
-
-export type TypConfigEntry = { color: string; bg: string; border: string; gradient: string; icon: string; label: string; };
-
-export const TYP_CONFIG: Record<string, TypConfigEntry> = {
-  trening: { color: 'bg-blue-500', bg: 'bg-blue-500/15', border: 'border-blue-400/40', gradient: 'from-blue-400 to-blue-600', icon: 'T', label: 'Trening' },
-  mecz: { color: 'bg-red-500', bg: 'bg-red-500/15', border: 'border-red-400/40', gradient: 'from-red-400 to-red-600', icon: 'M', label: 'Mecz' },
-  sparing: { color: 'bg-orange-500', bg: 'bg-orange-500/15', border: 'border-orange-400/40', gradient: 'from-orange-400 to-orange-600', icon: 'S', label: 'Sparing' },
-  turniej: { color: 'bg-purple-500', bg: 'bg-purple-500/15', border: 'border-purple-400/40', gradient: 'from-purple-400 to-purple-600', icon: 'T', label: 'Turniej' },
+/**
+ * Styl wydarzenia w kalendarzu — jeden zestaw kolorów dla siatki, listy dnia
+ * i legendy, żeby kropka w kalendarzu miała ten sam kolor co wiersz wydarzenia.
+ * Kolory odpowiadają opisowi na stronie głównej: trening zielony, sparing
+ * żółty, turniej fioletowy, mecz czerwony.
+ */
+export type StylTypu = {
+  label: string;
+  /** Kropka w siatce miesiąca. */
+  kropka: string;
+  /** Plakietka przy wierszu wydarzenia. */
+  badge: string;
+  /** Lewa krawędź wiersza. */
+  border: string;
 };
+
+export const TYP_STYL: Record<string, StylTypu> = {
+  trening: {
+    label: 'Trening',
+    kropka: 'bg-green-500',
+    badge: 'bg-green-500/10 text-ok border-green-500/25',
+    border: 'border-l-green-500',
+  },
+  mecz: {
+    label: 'Mecz',
+    kropka: 'bg-red-500',
+    badge: 'bg-red-500/10 text-danger border-red-500/25',
+    border: 'border-l-red-500',
+  },
+  sparing: {
+    label: 'Sparing',
+    kropka: 'bg-amber-400',
+    badge: 'bg-amber-500/10 text-warn border-amber-500/25',
+    border: 'border-l-amber-400',
+  },
+  turniej: {
+    label: 'Turniej',
+    kropka: 'bg-purple-500',
+    badge: 'bg-purple-500/10 text-fun border-purple-500/25',
+    border: 'border-l-purple-500',
+  },
+};
+
+/** Styl typu wydarzenia z bezpiecznym fallbackiem dla nieznanej wartości. */
+export function stylTypu(typ: string): StylTypu {
+  return TYP_STYL[typ] ?? TYP_STYL.trening;
+}

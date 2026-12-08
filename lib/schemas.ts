@@ -160,6 +160,23 @@ export const dodajDruzynaSchema = z.object({
 export type DodajDruzynaInput = z.infer<typeof dodajDruzynaSchema>;
 
 // ═══════════════════════════════════════════════════════════════
+// OKRESY WOLNE (wakacje, ferie, przerwa świąteczna)
+// ═══════════════════════════════════════════════════════════════
+
+export const okresWolnySchema = z
+  .object({
+    nazwa: z.string().trim().min(2, 'Nazwa musi mieć min. 2 znaki').max(80),
+    od: isoDate,
+    do_dnia: isoDate,
+  })
+  .refine((d) => d.do_dnia >= d.od, {
+    message: 'Data końcowa nie może być wcześniejsza niż początkowa',
+    path: ['do_dnia'],
+  });
+
+export type OkresWolnyInput = z.infer<typeof okresWolnySchema>;
+
+// ═══════════════════════════════════════════════════════════════
 // HELPER do parsowania FormData
 // ═══════════════════════════════════════════════════════════════
 

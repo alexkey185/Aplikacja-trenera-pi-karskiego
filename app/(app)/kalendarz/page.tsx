@@ -1,49 +1,74 @@
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
-import { toISO, getMonday } from '@/lib/dates';
+import { getDzisISO } from '@/lib/dates';
 import { redirect } from 'next/navigation';
-import { KalendarzClient } from './KalendarzClient';
-import { KalendarzMobile } from './KalendarzMobile';
+import { KalendarzKlient } from './KalendarzKlient';
 import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
 import { Calendar as CalendarIcon } from 'lucide-react';
-import { getDevice } from '@/lib/device';
+import type { OkresWolny } from '@/lib/okresy-wolne';
+import type { WydarzenieKalendarza } from './types';
 
 export const dynamic = 'force-dynamic';
 
-export default async function KalendarzPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ w?: string }>;
-}) {
-  const params = await searchParams;
-  const dzis = new Date();
-  let poniedzialek = getMonday(dzis);
-  if (params.w) {
-    const parsed = new Date(params.w + 'T00:00:00');
-    if (!isNaN(parsed.getTime())) poniedzialek = getMonday(parsed);
-  }
-
+export default async function KalendarzPage() {
   const supabase = await createClient();
   const druzynaId = await getActiveDruzynaIdFast();
   if (!druzynaId) redirect('/druzyny/nowa');
 
-  const activeDruzyna = await getActiveDruzyna();
-  const druzyny = await getDruzyny();
-  const teamIds = druzyny.map((d) => d.id);
+  const [activeDruzyna, druzyny] = await Promise.all([getActiveDruzyna(), getDruzyny()]);
+  const teamIds = druzyny.map((druzyna) => druzyna.id);
 
-  const od = '2025-01-01';
-  const do_ = '2027-12-31';
+  const dzis = getDzisISO();
+  const rokBiezacy = Number(dzis.slice(0, 4));
+  // Okno ±1 rok: kalendarz przełącza miesiące bez kolejnych zapytań, a zapytanie
+  // nadal zwraca tylko garść wierszy (kilkaset wydarzeń na drużynę).
+  const od = `${rokBiezacy - 1}-01-01`;
+  const doRoku = `${rokBiezacy + 1}-12-31`;
 
-  const { data } = await supabase.rpc('get_treningi_z_frekwencja', {
-    p_druzyna_ids: teamIds,
-    p_od: od,
-    p_do: do_,
+  const [{ data: treningi, error: treningiError }, { data: okresy, error: okresyError }] =
+    await Promise.all([
+      supabase
+        .from('treningi')
+        .select('id, data, godzina, typ, przeciwnik, miejsce, druzyna_id')
+        .in('druzyna_id', teamIds)
+        .gte('data', od)
+        .lte('data', doRoku)
+        .order('data')
+        .order('godzina'),
+      supabase
+        .from('okresy_wolne')
+        .select('id, druzyna_id, nazwa, od, do_dnia')
+        .in('druzyna_id', teamIds)
+        .gte('do_dnia', od)
+        .lte('od', doRoku),
+    ]);
+
+  if (treningiError) throw new Error(`Nie udało się pobrać kalendarza: ${treningiError.message}`);
+  // Brak tabeli okresów wolnych (migracja jeszcze nie wdrożona) nie może
+  // wywalić całego kalendarza — pokazujemy go bez zaznaczonych przerw.
+  if (okresyError) console.error('Nie udało się pobrać okresów wolnych:', okresyError.message);
+
+  const druzynyMap = new Map(druzyny.map((druzyna) => [druzyna.id, druzyna]));
+
+  const wydarzenia: WydarzenieKalendarza[] = (treningi ?? []).map((trening) => {
+    const druzyna = druzynyMap.get(trening.druzyna_id);
+
+    return {
+      id: trening.id,
+      data: trening.data,
+      godzina: trening.godzina,
+      typ: trening.typ,
+      przeciwnik: trening.przeciwnik,
+      miejsce: trening.miejsce,
+      druzyna_id: trening.druzyna_id,
+      druzyna_nazwa: druzyna?.nazwa ?? null,
+      druzyna_kolor: druzyna?.kolor ?? null,
+      druzyna_rocznik: druzyna?.rocznik ?? null,
+    };
   });
 
-  const treningi = data ?? [];
-  const device = await getDevice();
-  const currentMonday = toISO(poniedzialek);
+  const okresyWolne: OkresWolny[] = okresy ?? [];
 
   return (
     <div className="w-full max-w-screen-2xl overflow-hidden">
@@ -56,11 +81,12 @@ export default async function KalendarzPage({
         />
       </header>
 
-      {device === 'mobile' ? (
-        <KalendarzMobile initialTreningi={treningi} currentMonday={currentMonday} />
-      ) : (
-        <KalendarzClient initialTreningi={treningi} />
-      )}
+      <KalendarzKlient
+        wydarzenia={wydarzenia}
+        okresyWolne={okresyWolne}
+        dzis={dzis}
+        rokBiezacy={rokBiezacy}
+      />
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Zap } from 'lucide-react';
 import { StartRedirect } from './StartRedirect';
 
 /**
@@ -13,6 +12,12 @@ import { StartRedirect } from './StartRedirect';
  * Ta trasa jest prerenderowana do statycznego HTML (CDN + cache Service Workera),
  * więc maluje się natychmiast, a dopiero potem (client-side, bez przeładowania)
  * przechodzimy do /dashboard.
+ *
+ * Branding: zamiast ikony z biblioteki (wyglądała jak placeholder) stoi tu
+ * prawdziwy wordmark z public/ — klasy `.splash-wordmark` w app/globals.css
+ * podmieniają plik zależnie od motywu, więc napis jest czytelny w obu paletach.
+ * Dlatego background-image, a nie <img>: pobieramy tylko wariant, który
+ * faktycznie się pokazuje, a element dostaje `role="img"` + `aria-label`.
  */
 export const dynamic = 'force-static';
 
@@ -25,15 +30,9 @@ export default function StartPage() {
   return (
     <main className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-surface-0 px-6">
       <div className="flex flex-col items-center">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-green-400 via-green-500 to-green-700 shadow-2xl shadow-green-500/30">
-          <Zap className="w-8 h-8 text-fg" strokeWidth={2.5} />
-        </div>
+        <div className="splash-wordmark" role="img" aria-label="Talent — aplikacja trenera" />
 
-        <p className="mt-5 text-2xl font-bold tracking-tight text-fg">
-          talent<span className="text-ok">.</span>
-        </p>
-
-        <div className="mt-4 flex items-center gap-1.5" aria-hidden="true">
+        <div className="mt-7 flex items-center gap-1.5" aria-hidden="true">
           <span className="w-1.5 h-1.5 rounded-full bg-green-400/80 animate-bounce [animation-delay:0ms]" />
           <span className="w-1.5 h-1.5 rounded-full bg-green-400/80 animate-bounce [animation-delay:120ms]" />
           <span className="w-1.5 h-1.5 rounded-full bg-green-400/80 animate-bounce [animation-delay:240ms]" />

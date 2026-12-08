@@ -79,4 +79,5 @@ supabase/.local/
 
 # Pliki robocze (jednorazowe skrypty codemod, zrzuty ekranu, logi serwera)
 .tmp-*
+/screenshots/
 

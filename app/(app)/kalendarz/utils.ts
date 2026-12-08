@@ -1,35 +1,25 @@
 // app/(app)/kalendarz/utils.ts
-export const pad2 = (n: number) => String(n).padStart(2, '0');
+import type { MapaDni, WydarzenieKalendarza } from './types';
 
-export const toISO = (y: number, m: number, d: number) =>
-  `${y}-${pad2(m + 1)}-${pad2(d)}`;
+/**
+ * Grupuje wydarzenia po dniu — siatka i panel dnia pracują na mapie
+ * `YYYY-MM-DD -> wydarzenia`, więc robimy to raz po pobraniu danych.
+ *
+ * Wydarzenia w obrębie dnia sortujemy po godzinie, bo w bazie kolejność
+ * jest niegwarantowana (a dzień z treningiem 18:00 i meczem 10:00 ma
+ * pokazać mecz najpierw).
+ */
+export function grupujPoDniach(wydarzenia: readonly WydarzenieKalendarza[]): MapaDni {
+  const mapa: MapaDni = {};
 
-export const getLocalISO = (date: Date = new Date()) =>
-  toISO(date.getFullYear(), date.getMonth(), date.getDate());
+  for (const wydarzenie of wydarzenia) {
+    const dzien = wydarzenie.data.slice(0, 10);
+    (mapa[dzien] ??= []).push(wydarzenie);
+  }
 
-export const parseISO = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-};
+  for (const dzien of Object.keys(mapa)) {
+    mapa[dzien].sort((a, b) => a.godzina.localeCompare(b.godzina) || a.id - b.id);
+  }
 
-export const daysInMonth = (y: number, m: number) =>
-  new Date(y, m + 1, 0).getDate();
-
-export const firstWeekdayMon = (y: number, m: number) => {
-  const d = new Date(y, m, 1).getDay();
-  return d === 0 ? 6 : d - 1;
-};
-
-export const formatShort = (iso: string) => {
-  const d = parseISO(iso);
-  return `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}`;
-};
-
-export function getMonday(date: Date) {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  d.setDate(diff);
-  d.setHours(0, 0, 0, 0);
-  return d;
+  return mapa;
 }

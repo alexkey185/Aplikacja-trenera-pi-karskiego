@@ -309,6 +309,42 @@ export type Database = {
           },
         ]
       }
+      okresy_wolne: {
+        Row: {
+          created_at: string
+          do_dnia: string
+          druzyna_id: string
+          id: string
+          nazwa: string
+          od: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          do_dnia: string
+          druzyna_id: string
+          id?: string
+          nazwa: string
+          od: string
+        }
+        Update: {
+          created_at?: string
+          do_dnia?: string
+          druzyna_id?: string
+          id?: string
+          nazwa?: string
+          od?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "okresy_wolne_druzyna_id_fkey"
+            columns: ["druzyna_id"]
+            isOneToOne: false
+            referencedRelation: "druzyny"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       panel_odczyty: {
         Row: {
           rodzic_panel_at: string | null

@@ -1,0 +1,127 @@
+'use client';
+
+import { DAYS_SHORT } from '@/lib/dates';
+import { dniMiesiaca } from '@/lib/kalendarz-miesiac';
+import { okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
+import { nazwaSwieta } from '@/lib/swieta';
+import { stylTypu } from './constants';
+import type { MapaDni } from './types';
+
+const MAX_KROPEK = 3;
+
+/**
+ * Siatka miesiąca — wspólna dla telefonu i komputera.
+ *
+ * Jedna siatka dla obu widoków, bo wcześniej telefon rysował tygodnie w
+ * pionowej liście, a komputer miesiąc w kratkach i wyglądały jak dwa różne
+ * ekrany. Tu każdy dzień pokazuje kropki wydarzeń (kolor = typ zajęć),
+ * dzień ustawowo wolny ma czerwony numer, a okres wolny od treningów —
+ * pomarańczowe tło.
+ */
+export function SiatkaMiesiaca({
+  rok,
+  miesiacIdx,
+  dni,
+  wybrany,
+  dzis,
+  okresyWolne,
+  onWybierz,
+}: {
+  rok: number;
+  miesiacIdx: number;
+  dni: MapaDni;
+  /** Wybrany dzień (`YYYY-MM-DD`) albo `null`, gdy nic nie wybrano. */
+  wybrany: string | null;
+  dzis: string;
+  okresyWolne: readonly OkresWolny[];
+  onWybierz: (iso: string) => void;
+}) {
+  const komorki = dniMiesiaca(rok, miesiacIdx);
+
+  return (
+    <div>
+      <div className="grid grid-cols-7 gap-1 mb-1">
+        {DAYS_SHORT.map((dzien) => (
+          <div
+            key={dzien}
+            className="text-center text-[10px] font-bold uppercase tracking-wider text-fg-muted py-1"
+          >
+            {dzien}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-1">
+        {komorki.map((iso, indeks) => {
+          if (!iso) return <div key={`puste-${indeks}`} aria-hidden="true" />;
+
+          const wydarzenia = dni[iso] ?? [];
+          const swieto = nazwaSwieta(iso);
+          const wolne = okresDlaDnia(iso, okresyWolne);
+          const jestDzis = iso === dzis;
+          const jestWybrany = iso === wybrany;
+          const numerDnia = Number(iso.slice(8, 10));
+          const weekend = indeks % 7 >= 5;
+          const nadmiar = wydarzenia.length - MAX_KROPEK;
+
+          const klasaKomorki = [
+            'relative flex flex-col items-center justify-center gap-1 rounded-xl border py-1 min-h-[46px] md:min-h-[62px] transition-colors',
+            jestWybrany
+              ? 'border-green-500/60 bg-green-500/15'
+              : wolne
+                ? 'border-amber-500/30 bg-amber-500/10 hover:border-amber-500/50'
+                : 'border-transparent hover:bg-surface-2/70',
+          ].join(' ');
+
+          const klasaNumeru = [
+            'text-[13px] md:text-sm leading-none tabular-nums',
+            jestDzis
+              ? 'font-bold text-ok'
+              : swieto
+                ? 'font-semibold text-danger'
+                : jestWybrany
+                  ? 'font-bold text-fg'
+                  : weekend
+                    ? 'text-fg-muted'
+                    : 'text-fg-soft',
+          ].join(' ');
+
+          const opis = [
+            iso,
+            swieto ? `dzień wolny: ${swieto}` : null,
+            wolne ? `okres wolny: ${wolne.nazwa}` : null,
+            wydarzenia.length > 0 ? `${wydarzenia.length} wydarzeń` : 'brak wydarzeń',
+          ]
+            .filter(Boolean)
+            .join(', ');
+
+          return (
+            <button
+              key={iso}
+              type="button"
+              onClick={() => onWybierz(iso)}
+              aria-label={opis}
+              aria-pressed={jestWybrany}
+              className={klasaKomorki}
+            >
+              {jestDzis && (
+                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-green-400" aria-hidden="true" />
+              )}
+              <span className={klasaNumeru}>{numerDnia}</span>
+
+              <span className="flex items-center justify-center gap-0.5 h-1.5" aria-hidden="true">
+                {wydarzenia.slice(0, MAX_KROPEK).map((wydarzenie) => (
+                  <span
+                    key={wydarzenie.id}
+                    className={`w-1.5 h-1.5 rounded-full ${stylTypu(wydarzenie.typ).kropka}`}
+                  />
+                ))}
+                {nadmiar > 0 && <span className="text-[8px] font-bold text-fg-muted leading-none">+{nadmiar}</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

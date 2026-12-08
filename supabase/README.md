@@ -16,12 +16,18 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261206140000_accept_invite_bez_nazw_constraintow.sql` | `accept_team_invite` z `ON CONFLICT (kolumny)` zamiast `ON CONFLICT ON CONSTRAINT nazwa`. Naprawia `42704` („Połącz z kontem dziecka” nie działało), gdy unikalność istnieje pod nazwą domyślną `druzyna_czlonkowie_druzyna_id_user_id_key`. |
 | `20261206180000_powiadomienia.sql` | Powiadomienia: `push_subscriptions` (subskrypcje web push, RLS „tylko własne”) i `panel_odczyty` (znacznik ostatniego otwarcia panelu — historycznie podstawa plakietki „nowe decyzje”). |
 | `20261207120000_deklaracje_obecnosci.sql` | Deklaracje obecności (`obecny` / `nieobecny` + powód): tabela `deklaracje_obecnosci` z unikalnością `(trening_id, zawodnik_id)`, funkcja `player_in_event_team` i polityki RLS — rodzic zarządza deklaracjami własnych dzieci, kadra tylko je czyta. Zastępuje flow „zgłoszenie → decyzja trenera”; tabela `zgloszenia_nieobecnosci` zostaje jako historia. |
+| `20261207160000_okresy_wolne.sql` | Okresy wolne trenera (`okresy_wolne`: `od` / `do_dnia`, nazwa, opcjonalny `cykl_id`) + polityki RLS: kadra drużyny CRUD, rodzic tylko odczyt. Kolumna `do` nie mogła się nazywać `do`, bo to słowo kluczowe SQL — stąd `do_dnia`. |
+| `20261207170000_statystyki_tylko_odbyte.sql` | `get_statystyki_druzyny` i `get_frekwencja_zawodnikow` liczą wyłącznie treningi z `data <= CURRENT_DATE`. Wcześniej przyszłe wpisy `obecnosc` (m.in. z historii „zgłoszenie → decyzja”) wchodziły do mianownika i zaniżały frekwencję. |
 
-**Stan na 2026-12-07 (produkcja):** wszystkie 8 migracji z repo jest w bazie —
-`supabase migration list` pokazuje 8/8, a `npm run check:migrations:drift`
-przechodzi. Migracja `20261207120000` (deklaracje obecności) jest zaaplikowana
-i wypchnięta razem ze zmianą UI (`lib/supabase/database.types.ts` wygenerowane
-z żywej bazy).
+**Stan na 2026-12-07 (produkcja):** w repo jest 10 plików migracji i
+**wszystkie 10 są w bazie produkcyjnej** — `supabase migration list --linked`
+pokazuje 10/10, a `supabase db push` nie ma nic do wysłania.
+`20261207120000` (deklaracje obecności) poszła razem ze zmianą UI
+(`lib/supabase/database.types.ts` wygenerowane z żywej bazy), a dwie ostatnie —
+`20261207160000_okresy_wolne.sql` (okresy wolne) i
+`20261207170000_statystyki_tylko_odbyte.sql` (statystyki liczą tylko odbyte
+treningi) — wypchnięto `supabase db push --linked`; wcześniej `--dry-run`
+potwierdził, że do wgrania są dokładnie te dwa pliki.
 
 Z `20261206140000` wykonana została **część 1** — `RENAME CONSTRAINT` na
 `druzyna_czlonkowie_druzyna_id_user_id_key` → `druzyna_czlonkowie_team_user_key`

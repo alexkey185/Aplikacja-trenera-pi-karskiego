@@ -1,18 +1,26 @@
-export type Trening = {
+/**
+ * Wydarzenie w kalendarzu trenera.
+ *
+ * Kalendarz czyta je wprost z tabeli `treningi` (bez RPC z frekwencją) — ekran
+ * nie potrzebuje liczników obecności, a to one były najdroższą częścią
+ * zapytania. Wybieramy tylko pola, które faktycznie rysujemy: notatki czy id
+ * cyklu zostają w bazie, bo na tym ekranie nie mają zastosowania.
+ */
+export type WydarzenieKalendarza = {
   id: number;
+  /** Data w formacie `YYYY-MM-DD`. */
   data: string;
+  /** Godzina w formacie `HH:MM:SS` (pole `godzina` z bazy). */
   godzina: string;
   typ: string;
   przeciwnik: string | null;
   miejsce: string | null;
-  notatki: string | null;
-  cykl_id: string | null;
-  is_home?: boolean | null;
-  wynik_gospodarzy?: number | null;
-  wynik_gosci?: number | null;
+  druzyna_id: string;
+  druzyna_nazwa: string | null;
+  druzyna_kolor: string | null;
+  druzyna_rocznik: number | null;
 };
 
-export type StatsMap = Record<
-  number,
-  { obecni: number; nieobecni: number; total: number }
->;
+/** Mapa `data ISO -> wydarzenia dnia`, w której pracuje siatka kalendarza. */
+export type MapaDni = Record<string, WydarzenieKalendarza[]>;
+
