@@ -1,9 +1,10 @@
 # Wdrożenie powiadomień push — plan i lista kontrolna
 
-Stan na 2026-12-08. Kod push jest kompletny; brakowało **konfiguracji**
-(Vercel + produkcyjna migracja) i dwóch zachowań, które psuły zaufanie do
-funkcji (demo i tag). Ten dokument zbiera jedno i drugie, żeby wdrożenie dało
-się zrobić jedną serią kroków, bez zaglądania w historię czatu.
+Stan na 2026-12-08. Kod push jest kompletny, a konfiguracja sprawdzona:
+para VAPID stoi w Vercelu (Production/Preview/Development), migracja
+`20261206180000_powiadomienia` jest na produkcyjnej bazie. Zostało wdrożenie
+kodu i test na urządzeniach. Sekcja 2 opisuje poprawki, które psuły zaufanie
+do funkcji (demo i tag), sekcja 3 — stan konfiguracji z dowodami.
 
 ## 1. Jak działa łańcuch (skrót)
 
@@ -24,31 +25,54 @@ rodzic: ustawDeklaracje → after() → powiadomKadreOZgloszeniu
 | Karta obiecywała e-mail („zobaczysz w aplikacji i e-mailem”), a `lib/email.ts` nie ma **żadnego** wywołania | usunięta gałąź `emailWlaczony`; `.env.example` mówi wprost, że Resend jest nieużywany |
 | Panel rodzica pokazywał przełącznik, który nic nie robił (push dostaje kadra) | karta z wyjaśnieniem w `/rodzic/ustawienia`, martwa sekcja zdjęta z pulpitu `/rodzic` |
 
-## 3. Czego nie da się zrobić bez dostępów
+## 3. Stan konfiguracji (sprawdzony 2026-12-08)
 
-| Brak | Gdzie | Skutek | Jak sprawdzić po dodaniu |
-| --- | --- | --- | --- |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Vercel → Settings → Environment Variables (Production **i** Preview) | `PushToggle` pokazuje „nie skonfigurowano”, push nie wychodzi | karta w `/ustawienia` ma przycisk „Włącz powiadomienia”, nie sam komunikat |
-| Redeploy po dodaniu zmiennych | Vercel | `NEXT_PUBLIC_*` jest wkompilowany w bundle — bez redeployu przeglądarka dalej nie zna klucza | DevTools → Application → Service Workers: subskrypcja pojawia się po kliknięciu |
-| `SUPABASE_DB_URL` (sekret GitHub) | repo → Settings → Secrets → Actions | workflow „Migracje DB” nie wjedzie na produkcję | Actions → „Migracje DB” → run zielony |
-| Decyzja: czy Preview i Production dzielą **jeden** projekt Supabase | — | jeśli dzielą, **musi** być jedna para VAPID w obu środowiskach; przy dwóch parach subskrypcja z Preview nie zadziała w Production | porównaj `select count(*) from push_subscriptions` po teście w Preview i Production |
-| Prawdziwa skrzynka do `VAPID_SUBJECT` | `lib/push.ts` ma fallback `mailto:kontakt@talentapp.pl` | push działa, ale operator (Apple/Google) nie ma jak zgłosić nadużyć | — |
+Sprawdzone komendami `vercel env ls`, `supabase migration list`,
+`supabase inspect db table-stats` i zapytaniem REST do `push_subscriptions`:
 
-## 4. Kolejność wdrożenia
+| Element | Stan | Dowód |
+| --- | --- | --- |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | dodany (Config) w **Production**, **Preview**, **Development** | `vercel env ls` w projekcie `talent` |
+| `VAPID_PRIVATE_KEY` | dodany (Secret) w **Production**, **Preview**, **Development** | jw. |
+| Migracja `20261206180000_powiadomienia` | **wgrana** na zdalną bazę | `supabase migration list` — Local == Remote dla wszystkich 10 migracji |
+| Tabela `public.push_subscriptions` | istnieje i jest wystawiona przez REST (200, 0 wierszy) | `GET /rest/v1/push_subscriptions?select=id` |
+| Jeden czy dwa projekty Supabase? | **jeden** (`trener`, ref `sufgevfrpxnhlmaerbsy`) dla Production i Preview → **jedna para VAPID obowiązkowa w obu** i taka właśnie stoi | `supabase projects list` + `NEXT_PUBLIC_SUPABASE_URL` |
+| Sekret `SUPABASE_DB_URL` w GitHubie | **niepotrzebny do tego wdrożenia** — migracja jest już na bazie; przyda się dopiero przy kolejnej | — |
+| `VAPID_SUBJECT` | brak — działa fallback `mailto:kontakt@talentapp.pl` z `lib/push.ts`; dodaj, gdy będzie prawdziwa skrzynka do zgłoszeń nadużyć | `vercel env add VAPID_SUBJECT --environment production` |
+| Kod na produkcji | **starszy niż poprawki** — ostatni deployment produkcyjny z 12:28, commity `75a7c23`/`3c59fad` z 17:04–17:06 nie były deployowane (push do `main` nie uruchomił builda) | `git log`, `vercel inspect <deployment>` |
 
-1. **Migracja na produkcji** — sprawdź, czy stoi:
-   ```sql
-   select to_regclass('public.push_subscriptions') as tabela;
+Uwaga: w koncie są dwa projekty, `talent` (produkcja, `www.talentapp.pl`)
+i `talent-v2` (ostatni deployment 53 dni temu). Zmienne dodawano tylko do
+`talent` — nie linkuj repo do `talent-v2`.
+
+## 4. Co zostało do zrobienia
+
+Konfiguracja jest gotowa, więc zostaje wdrożenie kodu i sprawdzenie na sprzęcie:
+
+1. **Wdróż nowy kod na produkcję.** Push do `main` nie uruchomił builda,
+   a ostatni deployment jest starszy od poprawek `75a7c23`/`3c59fad`:
    ```
-   `NULL` → Actions → „Migracje DB” (wymaga `SUPABASE_DB_URL`).
-2. **Para VAPID** — jeśli w `.env.local` jej nie ma: `npx web-push generate-vapid-keys`.
-   Para jest **stała dla projektu**: ta sama w `.env.local` i w Vercelu.
-3. **Vercel → Environment Variables** (Production + Preview + Development):
-   `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
-4. **Redeploy** (bez tego krok 3 nie działa w przeglądarce).
-5. **Test lokalny** — `npm run dev:local`, `/ustawienia` → „Włącz” → „Wyślij test”.
-6. **Test produkcyjny** — lista z sekcji 5.
-7. **README** — sekcje o push są już zaktualizowane (zasięg, tag, `after()`).
+   vercel --prod
+   ```
+   Bez tego kroku na produkcji nie ma ani nowego kodu, ani dodanej zmiennej
+   `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (jest wkompilowana w bundle).
+2. **Sprawdź kartę:** `https://www.talentapp.pl/ustawienia` → sekcja
+   „Powiadomienia” ma **przycisk** „Włącz powiadomienia”, a nie komunikat
+   „nie skonfigurowano”.
+3. **Test lokalny** — `npm run dev` i `http://localhost:3000` (push działa na
+   `localhost`, bo to secure context). `npm run dev:local` wymaga Dockera,
+   którego na tej maszynie nie ma, i nie jest tu potrzebny: `.env.local`
+   wskazuje ten sam projekt Supabase co produkcja. Subskrypcja założona
+   lokalnie jest subskrypcją tego samego konta, więc „Wyślij test” sprawdza
+   cały łańcuch (VAPID → push service → `sw.js`).
+4. **Test produkcyjny** — lista z sekcji 5 (desktop, Android, iPhone
+   z ekranu początkowego, zgłoszenie nieobecności od rodzica).
+5. **Opcjonalnie `VAPID_SUBJECT`**, gdy będzie prawdziwa skrzynka do zgłoszeń
+   nadużyć:
+   ```
+   vercel env add VAPID_SUBJECT --environment production --value "mailto:adres@talentapp.pl" --yes
+   ```
+   Bez tego `lib/push.ts` używa fallbacku `mailto:kontakt@talentapp.pl`.
 
 ## 5. Weryfikacja na urządzeniach
 
