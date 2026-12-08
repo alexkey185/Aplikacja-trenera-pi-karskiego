@@ -1,4 +1,5 @@
 import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdzenia';
+import { addDays, parseISO, toISO } from '@/lib/dates';
 import { sortujPoGodzinie, wybierzNadchodzace } from '@/lib/dashboard-prezentacja';
 import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type {
@@ -52,7 +53,12 @@ export function DashboardMobile({
 }) {
   const dzisiajEvents = sortujPoGodzinie(eventMap[dzisISO] ?? []);
   const wszystkieWydarzenia = Object.values(eventMap).flat();
-  const nadchodzace = wybierzNadchodzace(wszystkieWydarzenia, niedzielaISO);
+  // Na mobile widoczny tydzień mają już dni w siatce, więc „Nadchodzące”
+  // startują od dnia PO niedzieli — inaczej niedziela dublowałaby się na liście.
+  const nadchodzace = wybierzNadchodzace(
+    wszystkieWydarzenia,
+    toISO(addDays(parseISO(niedzielaISO), 1)),
+  );
 
   return (
     <div className="pb-28">

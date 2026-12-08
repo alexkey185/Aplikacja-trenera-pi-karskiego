@@ -24,10 +24,11 @@ test.describe('Logowanie', () => {
     await page.waitForURL(/(dashboard|druzyny\/nowa)/, { timeout: 20000 });
     
     if (page.url().includes('/dashboard')) {
-      // Dashboard nie ma <h1> — sekcję „na dziś” opisuje akapit „Dzisiaj”.
-      await expect(
-        page.getByText('Dzisiaj', { exact: true }).first()
-      ).toBeVisible({ timeout: 10000 });
+      // Pulpit nie ma <h1> — pierwszą sekcją jest karta powitania trenera.
+      await expect(page.locator('section[aria-label="Powitanie"]')).toBeVisible({
+        timeout: 10000,
+      });
+      await expect(page.getByText('Cześć trenerze!').first()).toBeVisible();
     }
   });
 });

@@ -109,7 +109,7 @@ describe('sortujPoGodzinie', () => {
 });
 
 describe('wybierzNadchodzace', () => {
-  it('bierze tylko dni po podanej dacie, posortowane, z limitem', () => {
+  it('liczy dzień startowy i dni późniejsze, sortuje i tnie do limitu', () => {
     const wynik = wybierzNadchodzace(
       [
         trening({ id: 1, data: '2026-12-13', godzina: '10:00:00' }),
@@ -120,7 +120,19 @@ describe('wybierzNadchodzace', () => {
       '2026-12-13',
       2,
     );
-    expect(wynik.map((w) => w.id)).toEqual([2, 4]);
+    // Dzień startowy wchodzi (3 i 1 to 13 grudnia), a limit obejmuje najbliższe.
+    expect(wynik.map((w) => w.id)).toEqual([3, 1]);
+  });
+
+  it('pomija wydarzenia sprzed dnia startowego', () => {
+    const wynik = wybierzNadchodzace(
+      [
+        trening({ id: 1, data: '2026-12-11' }),
+        trening({ id: 2, data: '2026-12-12' }),
+      ],
+      '2026-12-12',
+    );
+    expect(wynik.map((w) => w.id)).toEqual([2]);
   });
 
   it('domyslnie zwraca maksymalnie 3 wydarzenia', () => {

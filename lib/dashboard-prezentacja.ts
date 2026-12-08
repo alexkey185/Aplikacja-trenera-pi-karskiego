@@ -164,14 +164,22 @@ export function obecnoscWydarzenia(
   return { obecni, nieobecni };
 }
 
-/** Wydarzenia po podanym dniu (np. po niedzieli tygodnia), posortowane, max `limit`. */
+/**
+ * Wydarzenia od podanego dnia WŁĄCZNIE, posortowane rosnąco, maks. `limit`.
+ *
+ * Dzień startowy liczy się sam, bo „Nadchodzące” to najbliższe zajęcia —
+ * a te najczęściej wypadają dziś (np. dzisiejszy mecz o 18:00). Wcześniejsza
+ * wersja z porównaniem `>` wyrzucała cały dzisiejszy dzień, więc po usunięciu
+ * karty „Dziś w planie” dzisiejsze zajęcia nie były widoczne na pulpicie
+ * w żadnej liście.
+ */
 export function wybierzNadchodzace(
   wydarzenia: readonly TreningZObecnoscia[],
-  poDniuISO: string,
+  odDniaISO: string,
   limit = 3,
 ): TreningZObecnoscia[] {
   return wydarzenia
-    .filter((wydarzenie) => wydarzenie.data > poDniuISO)
+    .filter((wydarzenie) => wydarzenie.data >= odDniaISO)
     .sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina))
     .slice(0, limit);
 }

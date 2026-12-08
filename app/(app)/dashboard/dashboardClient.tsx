@@ -81,7 +81,6 @@ export function DashboardClient({
         <PodsumowanieDniaDesktop
           dzisISO={dzisStr}
           wydarzeniaDzis={wydarzeniaDzis}
-          deklaracje={deklaracje}
           druzyna={druzyna}
           frekwencjaMiesiaca={frekwencjaMiesiaca}
         />
@@ -106,6 +105,7 @@ export function DashboardClient({
         dzisISO={dzisStr}
         frekwencjaMiesiaca={frekwencjaMiesiaca}
         druzyna={druzyna}
+        deklaracje={deklaracje}
       />
 
       {isModalOpen && (

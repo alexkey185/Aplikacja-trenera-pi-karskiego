@@ -11,7 +11,15 @@ import {
   wybierzNadchodzace,
 } from '@/lib/dashboard-prezentacja';
 import { LicznikiWydarzenia } from '@/components/dashboard/LicznikiObecnosci';
+import { LicznikDeklaracji } from '@/components/LicznikDeklaracji';
+import { isEventStartPassed } from '@/lib/dates';
 import type { DruzynaPulpitu, StatsMap, TreningZObecnoscia } from '@/lib/dashboard-types';
+import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
+
+/** Czy rodzice odpowiedzieli już na to wydarzenie (wtedy pokazujemy licznik). */
+function maDeklaracje(podsumowanie?: PodsumowanieDeklaracji): boolean {
+  return (podsumowanie?.obecni ?? 0) + (podsumowanie?.nieobecni ?? 0) > 0;
+}
 
 /**
  * Prawa kolumna pulpitu desktopowego: „Nadchodzące” i karta frekwencji.
@@ -22,6 +30,11 @@ import type { DruzynaPulpitu, StatsMap, TreningZObecnoscia } from '@/lib/dashboa
  * pasek i kropkę w kolorze swojej drużyny oraz plakietki frekwencji (fajka =
  * obecni, krzyżyk = nieobecni). Plakietki znikają, gdy wydarzenie nie ma
  * jeszcze żadnej deklaracji — „0/0” sugerowałoby, że frekwencja jest zerowa.
+ *
+ * Tutaj też trafiły deklaracje rodziców („1 nieobecny”), odkąd karta powitania
+ * przestała dublować listę dzisiejszych wydarzeń. Pokazujemy je tylko wtedy,
+ * gdy ktoś odpowiedział — „Brak deklaracji rodziców” przy każdym wierszu byłby
+ * szumem, a trener i tak widzi, że plakietek frekwencji jeszcze nie ma.
  */
 export function PanelBocznyDesktop({
   eventMap,
@@ -29,6 +42,7 @@ export function PanelBocznyDesktop({
   dzisISO,
   frekwencjaMiesiaca,
   druzyna = null,
+  deklaracje = {},
 }: {
   eventMap: Record<string, TreningZObecnoscia[]>;
   /** Liczniki obecnych/nieobecnych per wydarzenie — plakietki w każdym wierszu. */
@@ -36,8 +50,21 @@ export function PanelBocznyDesktop({
   dzisISO: string;
   frekwencjaMiesiaca: { obecni: number; total: number };
   druzyna?: DruzynaPulpitu | null;
+  /** Odpowiedzi rodziców per wydarzenie — „3 obecnych · 1 nieobecny”. */
+  deklaracje?: Record<number, PodsumowanieDeklaracji>;
 }) {
-  const nadchodzace = wybierzNadchodzace(Object.values(eventMap).flat(), dzisISO);
+  // Liczy się także dzisiejszy dzień — „Nadchodzące” to najbliższe zajęcia,
+  // a lista jest teraz jedynym miejscem na pulpicie, gdzie widać ich licznik
+  // deklaracji (karta powitania nie dubluje już dzisiejszych wydarzeń).
+  // Zajęcia, które już się rozpoczęły, odpadają — inaczej poranne treningi
+  // spychałyby wieczorny mecz z trzech widocznych miejsc.
+  const teraz = new Date();
+  const nadchodzace = wybierzNadchodzace(
+    Object.values(eventMap)
+      .flat()
+      .filter((wydarzenie) => !isEventStartPassed(wydarzenie.data, wydarzenie.godzina, teraz)),
+    dzisISO,
+  );
   const procent = obliczProcentFrekwencji(frekwencjaMiesiaca);
 
   return (
@@ -85,6 +112,11 @@ export function PanelBocznyDesktop({
                   </div>
                   {trening.miejsce && (
                     <div className="mt-0.5 truncate text-[10px] text-fg-muted">{trening.miejsce}</div>
+                  )}
+                  {maDeklaracje(deklaracje[trening.id]) && (
+                    <div className="mt-1">
+                      <LicznikDeklaracji podsumowanie={deklaracje[trening.id]} rozmiar="xs" />
+                    </div>
                   )}
                 </div>
                 <LicznikiWydarzenia stats={stats} id={trening.id} />

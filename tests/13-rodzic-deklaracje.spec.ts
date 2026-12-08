@@ -62,12 +62,15 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await zaloguj(page, TEST_USER.email, TEST_USER.password);
     await page.waitForURL(/dashboard/, { timeout: 20000 });
 
-    // `?w=` ustawia tydzień fixture'a — bez tego karta „Dzisiaj” znika,
-    // gdy trening wypada w kolejnym tygodniu (np. w niedzielę wieczorem).
+    // `?w=` ustawia tydzień fixture'a — bez tego licznik deklaracji nie
+    // pojawia się, gdy trening wypada w kolejnym tygodniu (np. w niedzielę
+    // wieczorem).
     await page.goto(`/dashboard?w=${najblizszyTermin().data}`);
-    const podsumowanie = page.locator('section[aria-label="Podsumowanie dnia"]');
-    await expect(podsumowanie).toBeVisible({ timeout: 20000 });
-    await expect(podsumowanie.getByText('1 nieobecny', { exact: true })).toBeVisible({
+
+    // Licznik deklaracji siedzi w „Nadchodzących” — karta powitania przestała
+    // dublować listę dzisiejszych wydarzeń, więc deklaracje pokazuje wiersz
+    // najbliższego wydarzenia.
+    await expect(page.getByText('1 nieobecny', { exact: true }).first()).toBeVisible({
       timeout: 20000,
     });
 
