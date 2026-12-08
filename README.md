@@ -203,6 +203,16 @@ miejsca i wyglądały jak doklejone do karty. Połowa z zerem jest pomijana
 żeby „0 / 0” nie wyglądało jak informacja, że nikt nie przyszedł
 (`obecnoscWydarzenia` w `lib/dashboard-prezentacja.ts`).
 
+Ten sam język ma nagłówek ekranu `/kalendarz/[id]/obecnosc`: pigułka
+„✓ 2 │ ✗ 5”, osobny **szary** chip z zegarem i liczbą zawodników bez wpisu,
+procent frekwencji z podpisem i pasek dzielony na zielony (obecni) i czerwony
+(nieobecni) — proporcje liczone wśród wpisanych. Wcześniej stało tam „2 / 7”,
+gdzie mianownik wyglądał jak cała kadra, choć oznaczał liczbę wpisanych, obok
+zaś 10-px linijka „obecnych · 5 nieob. · 8 do sprawdzenia”, a zielona strzałka
+„w górę” sugerowała wzrost przy 29% frekwencji. Komponent to `PasekFrekwencji`
+(w tym samym katalogu co `ObecnoscForm`), żeby formularz i podgląd nie mogły
+rozjechać się w dwóch miejscach.
+
 Dane trzyma `public.deklaracje_obecnosci` (jeden wiersz na parę trening+zawodnik;
 zmiana zdania to UPDATE, rezygnacja to DELETE). Wariant „zgłoszenie → decyzja
 trenera” (`zgloszenia_nieobecnosci`) zostaje w bazie jako historia — aplikacja

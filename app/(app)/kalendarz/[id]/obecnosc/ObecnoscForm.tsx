@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { toast } from 'sonner';
 import { zapiszJednaObecnosc } from './actions';
 import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
-import { TrendingUp } from 'lucide-react';
+import { PasekFrekwencji } from './PasekFrekwencji';
 import {
   ZawodnikRow,
   type MarkedStatusValue,
@@ -66,65 +66,12 @@ export function ObecnoscForm({
   );
 
   const total = zawodnicy.length;
-  const recordedCount = stats.obecny + stats.nieobecny;
-  const pendingCount = total - recordedCount;
-  const procent =
-    recordedCount > 0 ? Math.round((stats.obecny / recordedCount) * 100) : null;
-  const progressColor =
-    procent === null
-      ? 'bg-transparent'
-      : procent >= 80
-      ? 'bg-gradient-to-r from-green-500 to-green-400'
-      : procent >= 50
-      ? 'bg-gradient-to-r from-yellow-500 to-yellow-400'
-      : 'bg-gradient-to-r from-red-500 to-red-400';
 
   return (
     <div className="space-y-3">
       {/* Pasek statystyk — sticky top, informuje o postępie */}
       <div className="bg-surface-1/90 backdrop-blur-md border border-line-strong rounded-2xl p-3 animate-fadeIn sticky top-4 z-10 shadow-2xl shadow-black/40">
-        <div className="flex items-center gap-3">
-          <div className="relative flex-shrink-0">
-            <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-700 rounded-xl blur-md opacity-60" />
-            <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-green-400 via-green-500 to-green-700 flex items-center justify-center shadow-lg">
-              <TrendingUp className="w-5 h-5 text-fg" strokeWidth={2.5} />
-            </div>
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-fg drop-shadow leading-none">
-                {stats.obecny}
-              </span>
-              <span className="text-fg-muted text-sm">/ {recordedCount}</span>
-              <span className="text-fg/80 text-xs ml-auto font-semibold">
-                {procent === null ? '—' : `${procent}%`}
-              </span>
-            </div>
-            <div className="text-[10px] text-fg-muted mt-0.5 flex items-center gap-2 flex-wrap">
-              <span>{recordedCount === 0 ? 'brak wpisów' : 'obecnych'}</span>
-              {stats.nieobecny > 0 && (
-                <>
-                  <span className="text-fg-faint">·</span>
-                  <span className="text-danger/80 font-medium">
-                    {stats.nieobecny} nieob.
-                  </span>
-                </>
-              )}
-              {pendingCount > 0 && recordedCount > 0 && (
-                <>
-                  <span className="text-fg-faint">·</span>
-                  <span>{pendingCount} do sprawdzenia</span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-        <div className="mt-2 h-1.5 bg-surface-1/70 rounded-full overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${progressColor}`}
-            style={{ width: `${procent ?? 0}%` }}
-          />
-        </div>
+        <PasekFrekwencji obecny={stats.obecny} nieobecny={stats.nieobecny} total={total} />
       </div>
 
       {/* Lista — bez "Zapisz wszystko" na dole */}
