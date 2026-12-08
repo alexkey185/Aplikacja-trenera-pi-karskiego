@@ -32,6 +32,13 @@ if (trybCheck && !dbUrl && !maLink) {
   console.warn(
     '⚠️  Pomijam sprawdzanie typów bazy: brak SUPABASE_DB_URL i brak podłączonego projektu (supabase link).',
   );
+  // Adnotacja w UI Actions — zielony krok przy braku sekretu nie znaczy
+  // „typy się zgadzają”, tylko „nie było z czym porównać”.
+  if (process.env.GITHUB_ACTIONS) {
+    console.log(
+      '::warning title=Bramka typów pominięta::Brak SUPABASE_DB_URL w sekretach repozytorium — typy bazy nie zostały porównane z żywym schematem.',
+    );
+  }
   process.exit(0);
 }
 

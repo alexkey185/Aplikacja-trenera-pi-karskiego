@@ -25,6 +25,14 @@ if (!dbUrl && !maLink) {
   console.warn(
     '⚠️  Pomijam sprawdzanie rozjazdu migracji: brak SUPABASE_DB_URL i brak podłączonego projektu (supabase link).',
   );
+  // Adnotacja w UI Actions. Bez niej zielony krok wygląda jak „sprawdzone”,
+  // a bramka nawet nie miała z czym porównać historii migracji — dokładnie ta
+  // klasa cichego pominięcia, przez którą rozjazd repo↔baza trafił na produkcję.
+  if (process.env.GITHUB_ACTIONS) {
+    console.log(
+      '::warning title=Bramka migracji pominięta::Brak SUPABASE_DB_URL w sekretach repozytorium — nie ma z czym porównać historii migracji, więc ten krok nic nie sprawdził.',
+    );
+  }
   process.exit(0);
 }
 
