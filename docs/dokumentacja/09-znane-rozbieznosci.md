@@ -1,0 +1,179 @@
+# 09 — Znane rozbieżności i ryzyka
+
+Ten dokument jest **audytem stanu repo**, nie listą życzeń produktowych.
+Każda pozycja ma dowód (plik/komenda) i rekomendację. Kolejność = priorytet.
+
+## 1. RPC i audit log — domknięte migracją `20261208120000`
+
+**Waga: była wysoka; naprawione w tym repo.**
+
+`lib/supabase/database.types.ts` powstaje z **bazy produkcyjnej**, w której
+funkcje `zapisz_obecnosc`, `get_treningi_z_frekwencja` i `log_audit` istnieją,
+ale wcześniejsze migracje ich nie tworzyły. Na czystym projekcie po
+`supabase db reset` kończyło się to błędem:
+
+| Objaw | Miejsce |
+| --- | --- |
+| „function public.zapisz_obecnosc does not exist” | `app/(app)/kalendarz/[id]/obecnosc/actions.ts:46,91` |
+| pulpit bez wydarzeń (RPC `get_treningi_z_frekwencja`) | `app/(app)/dashboard/page.tsx:113-141` |
+| audit po cichu nie działa (`try/catch`) | `app/(app)/kalendarz/actions.ts:56-65` |
+
+Migracja `supabase/migrations/20261208120000_brakujace_rpc.sql` domyka to
+(audit log na produkcji już istnieje, w repo go brakowało; użyte
+`CREATE TABLE IF NOT EXISTS` niczego nie nadpisze):
+
+| Element | Co robi |
+| --- | --- |
+| `public.audit_log` | tabela śladu (RODO-03): `user_id`, `action`, `entity_type`, `entity_id`, `details`, `ip`, `user_agent`, `created_at`; RLS bez polityk, więc czyta tylko `service_role` |
+| `public.log_audit(text, text, text, jsonb)` | `SECURITY DEFINER`, wstawia wpis z `auth.uid()` |
+| `public.zapisz_obecnosc(bigint, jsonb)` | waliduje statusy, duplikaty i przynależność zawodnika do drużyny, potem deleguje do istniejącej `zapisz_obecnosc_bezpiecznie` |
+| `public.get_treningi_z_frekwencja(uuid[], date, date)` | `obecni` = `obecny` + `spozniony`, `nieobecni` = pozostałe wpisy (jak w statystykach); `INVOKER`, więc RLS ogranicza wynik |
+
+**Ważne przy pierwszym wdrożeniu na produkcję:** definicje odtworzono
+z miejsc wywołań, a nie z żywej bazy. Przed `db push` porównaj je z produkcją:
+
+```sql
+select pg_get_functiondef('public.log_audit(text,text,text,jsonb)'::regprocedure);
+select pg_get_functiondef('public.zapisz_obecnosc(bigint,jsonb)'::regprocedure);
+select pg_get_functiondef('public.get_treningi_z_frekwencja(uuid[],date,date)'::regprocedure);
+```
+
+`is_team_member` i `is_team_admin` zostają poza migracją: istnieją w bazie
+produkcyjnej, ale **nikt ich nie woła** (role liczą `team_role_is_member`
+i `team_role_is_manager`). To pozostałość startera Supabase — po `db reset`
+po prostu ich nie będzie.
+
+### 1a. Żeby to się nie powtórzyło: `npm run check:rpc`
+
+Ta klasa błędu nie miała żadnej bramki: `check:migrations` patrzy na SQL,
+a `types:check` — na produkcję, czyli na bazę, w której brakujące obiekty
+są. Nowy `scripts/check-rpc-coverage.mjs` zbiera `.rpc('…')` i `.from('…')`
+z `app/`, `components/`, `lib/` i wymaga, żeby każda nazwa miała twórcę
+w `supabase/migrations`. Uruchamiany w jobie `Type check & Build`.
+
+Ograniczenia (świadome): łapie tylko **literalne** nazwy — `rpc(zmienna)`
+przejdzie niezauważony; nie sprawdza sygnatur ani typów argumentów.
+Bramkę przetestowano na sztucznym repo z brakującą funkcją i brakującą
+tabelą — oba przypadki kończą się kodem 1 i wskazaniem `plik:linia`.
+
+## 2. `npm run dev:local` — naprawione
+
+**Waga: była wysoka; naprawione.**
+
+Stara wersja `scripts/dev-local.ps1` czytała nieistniejący baseline
+`20261026191736_init_schema.sql` (w repo jest `20261026110026`), więc
+`ReadAllText` rzucał wyjątek, a skrypt w ogóle nie startował. Dodatkowo
+kopiował tylko 2 z 10 migracji, przez co lokalna baza nie miała modułu
+rodzica, deklaracji obecności, okresów wolnych ani poprawki statystyk.
+
+Teraz skrypt:
+
+- iteruje po **wszystkich** `supabase/migrations/*.sql`, usuwa z nich
+  `\restrict`/`\unrestrict` i `CREATE SCHEMA public;` (to jedyna różnica
+  względem repo), po czym zapisuje kopie do `supabase/.local/supabase/migrations`;
+- usuwa z `.local` pliki, których nie ma już w repo (np. stary baseline);
+- dokłada migrację z bucketem `club-logos` i pusty `seed.sql`;
+- dopiero potem robi `supabase start` (i `db reset`, gdy podasz `-Reset`).
+
+Plik był dodatkowo **poza repo** — `.gitignore` ignorował `*.ps1`, więc na
+świeżym klonie `npm run dev:local` nie miał czego uruchomić. Dodano wyjątek
+`!scripts/dev-local.ps1`; plik trzeba jeszcze `git add`-ować razem z tą zmianą.
+
+Sprawdzenie po uruchomieniu:
+
+```powershell
+npx supabase migration list --workdir supabase/.local   # 12 pozycji: 11 z repo + bucket
+npm run dev:local -- -Reset
+```
+
+> **Ograniczenie:** w środowisku, w którym pisano ten dokument, nie było
+> Dockera, więc skrypt sprawdzono statycznie (parser PowerShell + logika
+> kopiowania). Pełny `supabase db reset --local` z nową migracją warto
+> potwierdzić na maszynie z Dockerem — to jedyny test, który dowodzi, że
+> `get_treningi_z_frekwencja` i `zapisz_obecnosc` faktycznie się kompilują.
+
+## 3. Dokumentacja historyczna rozjechała się z kodem
+
+**Waga: średnia** — kosztuje czas podczas onboarding.
+
+| Miejsce | Co mówi | Stan faktyczny |
+| --- | --- | --- |
+| `README.md` (sekcja o testach) | „29/29 E2E”, „`tests/14-rodzic-ustawienia.spec.ts`” | jest 15 specyfikacji; testy rodzica to `13-rodzic-deklaracje`, `14-rodzic-ustawienia`, `15-rodzic-szybka-obecnosc` |
+| `docs/notatka-2026-12-06.md` | `tests/13-rodzic-nieobecnosc.spec.ts`, 120 testów jednostkowych | plik nie istnieje; jest 237 testów w 22 plikach |
+| `docs/notatka-2026-12-06.md` | e-mail przez Resend (`RESEND_API_KEY`, `lib/email.ts`) | moduł usunięty, powiadomienia są push-only |
+| `docs/notatka-2026-12-06.md` | plakietka „nowe decyzje” z `panel_odczyty` | flow usunięty, tabela nieużywana |
+| `README.md` | „7 plików migracji” w starszych akapitach | jest 11 plików |
+
+Rekomendacja: notatkę traktować jako zapis historyczny (data w nazwie),
+a bieżące liczby brać z tego zestawu dokumentów i z `npm test`.
+
+## 4. Martwe elementy schematu i kodu
+
+| Element | Dowód | Uwaga |
+| --- | --- | --- |
+| `panel_odczyty` | brak odczytów w `app/`, `lib/`, `components/` | tabela + typy, zero użyć; `docs/wdrozenie-push.md` opisuje ją jako otwartą decyzję |
+| `zawodnicy.has_consent` | tylko `database.types.ts` | kolumna istnieje, aplikacja nigdy jej nie ustawia ani nie czyta |
+| `zgloszenia_nieobecnosci` | brak zapisów/odczytów w kodzie | świadoma historia po zmianie modelu na `deklaracje_obecnosci` |
+| `zawodnicy.user_id`, `treningi.user_id` | brak użycia w UI | pozostałość po modelu „jeden trener = właściciel wiersza” |
+| `get_zawodnicy_counts()` | brak wywołań | liczenie kadry robi `page.tsx` zwykłym zapytaniem |
+
+Nie usuwaj ich „przy okazji” bez migracji i decyzji produktowej — drop bywa
+nieodwracalny, a część danych może być potrzebna do historii.
+
+## 5. Duplikacja logiki profilu
+
+**Waga: niska** — dług techniczny, nie błąd.
+
+- `lib/profil-akcje.ts` → `aktualizujProfil(formData)` (wspólne dla trenera
+  i rodzica, bez `service_role`).
+- `app/(app)/profil/actions.ts` → `zaktualizujProfil(prevState, formData)`
+  (starsza wersja z obsługą usuwania konta w tym samym pliku).
+- Dwa ekrany z formularzem profilu: `/profil` i `/ustawienia` (plus
+  `/rodzic/ustawienia`).
+
+Rekomendacja: zostawić jedną akcję (`lib/profil-akcje.ts`) i jeden formularz
+współdzielony; usuwanie konta przenieść do osobnego `account-actions.ts`.
+Do tego czasu poprawki imienia/nazwiska trzeba wprowadzać w obu miejscach.
+
+## 6. Drobniejsze obserwacje
+
+| Obserwacja | Dowód | Wpływ |
+| --- | --- | --- |
+| `supabase/config.toml` wskazuje `sql_paths = ["./seed.sql"]`, ale pliku nie ma w repo | `Get-ChildItem supabase -File` → tylko `.gitignore`, `config.toml`, `README.md` | `db reset` może pominąć seed albo zgłosić brak pliku; seed i tak jest dziś pusty (dane demo tworzy aplikacja) |
+| `get_obecnosc_view(int)` jest w typach, ale nie w migracjach i nie w kodzie | `database.types.ts:806`, brak wywołań `.rpc` | martwy RPC z produkcji; nie odtwarzamy go — ekran obecności składa dane zwykłymi zapytaniami |
+| `get_zawodnicy_counts` deklaruje `count`, a SQL zwraca `cnt` | `database.types.ts:836-842` vs baseline | nikt tego RPC nie woła, więc rozjazd ujawni się dopiero przy pierwszym użyciu |
+| Pliki w `app/` bez referencji w kodzie: `838ddad6-….jpg`, `logo.jpg`, `talentmobile.jpg` | `git ls-files` je śledzi, ale grep w `app/`, `lib/`, `components/` nic nie znajduje | tylko waga repo; `opengraph-image.png`, `twitter-image.png`, `apple-icon.png` są używane przez konwencje Next |
+| `docs/poprawki-2026-12-06.pdf/html`, `docs/raport-*.pdf/html` | pliki generowane skryptami | nie aktualizują się same; traktować jako snapshoty |
+| `README.md` miesza opis startera Supabase z dokumentacją produktu | pierwsze 110 linii | mylące dla nowej osoby; ten zestaw dokumentów jest źródłem prawdy |
+
+## 7. Jak powstał ten audyt
+
+Sprawdzone bezpośrednio w repo (commit `8d6c1c9`):
+
+```bash
+npm test                                   # 22 pliki / 237 testów, zielone
+git status --short                         # czysto (przed dodaniem docs/)
+# porównanie wywołań RPC z definicjami w migracjach — przed naprawą:
+rg "zapisz_obecnosc|get_treningi_z_frekwencja|log_audit" app lib
+rg "zapisz_obecnosc|get_treningi_z_frekwencja|log_audit" supabase/migrations
+# po naprawie:
+Get-ChildItem supabase/migrations -Filter *.sql | Measure-Object    # 11 plików
+```
+
+Czego **nie** weryfikowano: stanu żywej bazy produkcyjnej (poza tym, co opisuje
+`docs/wdrozenie-push.md` i `supabase/README.md`), konfiguracji Vercela oraz
+Sentry — te elementy wymagają dostępu do paneli. W środowisku audytu nie było
+także Dockera, więc `supabase db reset --local` z nową migracją **nie został
+wykonany** — SQL sprawdzono przeglądem i porównaniem z istniejącymi funkcjami,
+nie kompilacją w Postgresie.
+
+## 8. Sugerowana kolejność napraw
+
+1. ~~Domknąć RPC migracją (§1)~~ — **zrobione** (`20261208120000`). Zostało:
+   `db reset` na maszynie z Dockerem, `db push` po porównaniu definicji
+   z produkcją i `npm run types:db`.
+2. ~~Naprawić `dev-local.ps1` (§2)~~ — **zrobione**; ograniczenie testu opisuje §2.
+3. Uporządkować `README.md` i oznaczyć notatkę jako historyczną (§3).
+4. Usunąć albo udokumentować martwe elementy schematu (§4) — decyzja produktowa.
+5. Scalić akcje profilu (§5).
+6. Posprzątać nieużywane obrazki i wygenerowane PDF-y (§6).

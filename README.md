@@ -3,6 +3,10 @@
   <h1 align="center">Next.js and Supabase Starter Kit</h1>
 </a>
 
+> **Pełna dokumentacja projektu:** [`docs/dokumentacja/README.md`](docs/dokumentacja/README.md)
+> — architektura, model danych, trasy i funkcje, API/akcje, konwencje, testy
+> i wdrożenie. Poniższy opis dotyczy startera Supabase, z którego projekt wyrósł.
+
 <p align="center">
  The fastest way to build apps with Next.js and Supabase
 </p>
@@ -290,6 +294,7 @@ Poza `npm run lint`, `npm test` (Vitest), `npm run build` i Playwrightem CI uruc
 
 ```bash
 npm run check:migrations          # wzorce w SQL (format nazw, ON CONFLICT ON CONSTRAINT …)
+npm run check:rpc                 # każde `.rpc()`/`.from()` z kodu ma twórcę w migracjach
 npm run check:migrations:drift    # pliki migracji w repo ↔ historia migracji w żywej bazie
 npm run types:check               # lib/supabase/database.types.ts nadąża za schematem
 npm run check:budget              # tonaż JS klienta po `npm run build`
@@ -298,6 +303,7 @@ npm run check:budget              # tonaż JS klienta po `npm run build`
 | Bramka | Co łapie | Zachowanie bez dostępu do bazy |
 | --- | --- | --- |
 | `check:migrations` | nazwy plików, zduplikowane znaczniki czasu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu | działa zawsze (tylko pliki) |
+| `check:rpc` | funkcję lub tabelę wołaną z kodu, której nie tworzy żadna migracja (typowe, gdy typy pochodzą z produkcji) | działa zawsze (tylko pliki) |
 | `check:migrations:drift` | migracja w repo, której nie wykonano na bazie (kod już na `main`, baza jeszcze nie) | ostrzega i kończy się kodem 0 — forki bez sekretów nie są blokowane |
 | `types:check` | rozjazd `database.types.ts` ze schematem (`select` kolumny, której nie ma) | jak wyżej |
 | `check:budget` | chunk > 550 KB lub cały JS klienta > 3000 KB | działa zawsze (czyta `.next/`) |

@@ -18,10 +18,16 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261207120000_deklaracje_obecnosci.sql` | Deklaracje obecności (`obecny` / `nieobecny` + powód): tabela `deklaracje_obecnosci` z unikalnością `(trening_id, zawodnik_id)`, funkcja `player_in_event_team` i polityki RLS — rodzic zarządza deklaracjami własnych dzieci, kadra tylko je czyta. Zastępuje flow „zgłoszenie → decyzja trenera”; tabela `zgloszenia_nieobecnosci` zostaje jako historia. |
 | `20261207160000_okresy_wolne.sql` | Okresy wolne trenera (`okresy_wolne`: `od` / `do_dnia`, nazwa, opcjonalny `cykl_id`) + polityki RLS: kadra drużyny CRUD, rodzic tylko odczyt. Kolumna `do` nie mogła się nazywać `do`, bo to słowo kluczowe SQL — stąd `do_dnia`. |
 | `20261207170000_statystyki_tylko_odbyte.sql` | `get_statystyki_druzyny` i `get_frekwencja_zawodnikow` liczą wyłącznie treningi z `data <= CURRENT_DATE`. Wcześniej przyszłe wpisy `obecnosc` (m.in. z historii „zgłoszenie → decyzja”) wchodziły do mianownika i zaniżały frekwencję. |
+| `20261208120000_brakujace_rpc.sql` | Domknięcie kontraktu z `lib/supabase/database.types.ts`: tabela `audit_log` (+ `log_audit`, `SECURITY DEFINER`), `zapisz_obecnosc(bigint, jsonb)` (walidacja + delegacja do `zapisz_obecnosc_bezpiecznie`) i `get_treningi_z_frekwencja(uuid[], date, date)` (wydarzenia z licznikami `obecni` / `nieobecni`). Wcześniej te RPC istniały tylko w produkcyjnej bazie, więc `db reset` dawał aplikację bez zapisu obecności i bez pulpitu. |
 
-**Stan na 2026-12-07 (produkcja):** w repo jest 10 plików migracji i
-**wszystkie 10 są w bazie produkcyjnej** — `supabase migration list --linked`
-pokazuje 10/10, a `supabase db push` nie ma nic do wysłania.
+**Stan na 2026-12-08 (repo):** w repo jest 11 plików migracji.
+`20261208120000_brakujace_rpc.sql` jest **jeszcze nieużyta na produkcji** —
+przed `db push` porównaj definicje funkcji z żywą bazą, bo typy pochodzą
+z produkcji sprzed tej migracji (`docs/dokumentacja/09-znane-rozbieznosci.md` §1).
+
+**Stan na 2026-12-07 (produkcja):** 10 z 10 ówczesnych plików było w bazie
+produkcyjnej — `supabase migration list --linked` pokazywał 10/10, a
+`supabase db push` nie miał nic do wysłania.
 `20261207120000` (deklaracje obecności) poszła razem ze zmianą UI
 (`lib/supabase/database.types.ts` wygenerowane z żywej bazy), a dwie ostatnie —
 `20261207160000_okresy_wolne.sql` (okresy wolne) i
@@ -96,6 +102,26 @@ Skrypt `scripts/check-migrations.mjs` blokuje merge, gdy:
   pierwszym wywołaniu funkcji, więc build i deploy były zielone.
 
 W nowym kodzie używaj **celu kolumnowego**: `ON CONFLICT (kolumna1, kolumna2)`.
+
+## Kontrola pokrycia: kod ↔ migracje
+
+`check:migrations` czyta SQL, ale nie wie, czy obiekt, który **woła kod**,
+istnieje w repo. To realna pułapka, bo `database.types.ts` powstaje z bazy
+produkcyjnej — TypeScript zna wtedy funkcje i tabele, których żadna migracja
+nie tworzy, a `npm run types:check` tego nie zauważy (porównuje z tą samą
+produkcją). Tak przeszły niezauważone `zapisz_obecnosc`,
+`get_treningi_z_frekwencja` i `log_audit` — na czystej bazie kończyło się to
+`42883`/`42P01`.
+
+```bash
+npm run check:rpc
+```
+
+`scripts/check-rpc-coverage.mjs` zbiera z `app/`, `components/`, `lib/`
+wywołania `.rpc('nazwa')` i `.from('nazwa')` i wymaga, żeby nazwa była
+zadeklarowana w `supabase/migrations` jako funkcja, tabela albo widok.
+Świadome wyjątki (obiekt zostaje tylko na produkcji) dopisuje się do
+`JAWNE_WYJATKI` **z uzasadnieniem** — inaczej bramka ich nie przepuści.
 
 ## Kontrola rozjazdu: repo ↔ baza
 

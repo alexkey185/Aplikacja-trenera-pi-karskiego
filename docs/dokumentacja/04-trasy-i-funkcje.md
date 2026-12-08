@@ -1,0 +1,246 @@
+# 04 — Trasy i funkcje
+
+Mapa wszystkich tras w `app/`. Dostęp domyślnie wymaga zalogowania — wyjątki
+wymienia kolumna „Dostęp”. Egzekwowanie ról opisuje [01 §7](01-architektura.md).
+
+## 1. Trasy publiczne i uwierzytelnianie
+
+| Trasa | Plik | Dostęp | Co robi |
+| --- | --- | --- | --- |
+| `/` | rewrite → `public/talent-landing-v10-intro.html` | publiczny | statyczny landing (SEO, `og:image`, cache CDN) |
+| `/start` | `app/start/page.tsx` | publiczny | splash PWA (`force-static`) → client-side `/dashboard` |
+| `/prywatnosc` | `app/prywatnosc/page.tsx` | publiczny | polityka prywatności |
+| `/regulamin` | `app/regulamin/page.tsx` | publiczny | regulamin usługi |
+| `/demo` | `app/demo/page.tsx` | publiczny | wejście na wspólne konto demo (magic link po stronie serwera) |
+| `/zaproszenia/[token]` | `app/zaproszenia/[token]/page.tsx` | publiczny (przyjęcie wymaga logowania) | podgląd zaproszenia, akceptacja, logowanie/rejestracja z `?next=` |
+| `/auth/login` | `app/auth/login/page.tsx` | publiczny | logowanie e-mail/hasło + Google |
+| `/auth/sign-up` | `app/auth/sign-up/page.tsx` | publiczny | rejestracja z akceptacją regulaminu i polityki |
+| `/auth/sign-up-success` | `app/auth/sign-up-success/page.tsx` | publiczny | informacja o wysłanym potwierdzeniu e-mail |
+| `/auth/forgot-password` | `app/auth/forgot-password/page.tsx` | publiczny | wysyłka linku resetującego |
+| `/auth/update-password` | `app/auth/update-password/page.tsx` | publiczny (z tokenem) | ustawienie nowego hasła |
+| `/auth/error` | `app/auth/error/page.tsx` | publiczny | tłumaczenie błędu weryfikacji z `?error=` |
+| `/auth/callback` | `app/auth/callback/route.ts` | publiczny | PKCE: `code` → sesja, zapis zgody, redirect na `next` |
+| `/auth/confirm` | `app/auth/confirm/route.ts` | publiczny | OTP: `token_hash` + `type` → sesja, redirect |
+
+## 2. Panel trenera `(app)`
+
+Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie był
+„wyłącznie rodzicem”. Layout zapewnia sidebar (desktop) i dolną nawigację
+(mobile): Pulpit, Kadra, Kalendarz, Statystyki, Ustawienia.
+
+### 2.1 `/dashboard` — pulpit
+
+- Zakres: tydzień poniedziałek–niedziela, parametr `?w=YYYY-MM-DD` wybiera
+  tydzień (dowolny dzień w tygodniu jest normalizowany do poniedziałku).
+- Dane: RPC `get_treningi_z_frekwencja` dla tygodnia, kolejnych 120 dni
+  („Nadchodzące”, max 5) i okna 30 dni wstecz do końca miesiąca;
+  plus `getPodsumowaniaDeklaracji` dla liczników.
+- Kafle: podsumowanie dnia, siatka tygodnia, frekwencja miesiąca (tylko odbyte
+  treningi), „do sprawdzenia” (zajęcia po starcie bez wpisów), „Nadchodzące”.
+- Widok zależy od cookie `device`: `DashboardMobile` albo
+  `DashboardClient` (desktop) + FAB „Nowe wydarzenie”.
+- Akcje: `zapiszWynikLubNotatke` (notatka wydarzenia), `przeniesTrening` (drag&drop w kalendarzu).
+- `force-dynamic`.
+
+### 2.2 `/kadra` — lista zawodników
+
+- Sortowanie po nazwisku, wyszukiwarka (klient), ostatnie 5 treningów jako
+  kropki statusów, procent frekwencji z RPC, znacznik „ma konto rodzica”.
+- Pusty stan → „Dodaj pierwszego zawodnika”.
+- Linki: karta zawodnika, edycja, import, FAB „Nowy zawodnik”.
+- `force-dynamic`.
+
+### 2.3 Zawodnicy
+
+| Trasa | Co robi |
+| --- | --- |
+| `/zawodnicy/nowy` | formularz dodania (`dodajZawodnikaSchema`), redirect na `/kadra?toast=zawodnik_dodany` |
+| `/zawodnicy/[id]` | karta zawodnika: dane, frekwencja, historia, opiekunowie, zaproszenia dla rodziców |
+| `/zawodnicy/[id]/edytuj` | edycja danych i usunięcie zawodnika |
+| `/zawodnicy/import` | import z wklejonego CSV/TSV (podgląd, walidacja, pomijanie duplikatów) |
+
+Import: separator `\t`, `;` lub `,`; opcjonalny nagłówek; kolumny
+`imię, nazwisko, rocznik, numer, pozycja, kontakt`; max 200 wierszy i 100 KB
+tekstu; duplikaty rozpoznawane po parze `imię|nazwisko` (bez wielkości liter).
+
+### 2.4 `/kalendarz` — kalendarz i wydarzenia
+
+- Dane: wszystkie wydarzenia drużyn użytkownika z okna ±1 rok + okresy wolne.
+  Jedno zapytanie na rok → przełączanie miesięcy bez kolejnych requestów.
+- Siatka miesiąca (`SiatkaMiesiaca`), panel dnia (`PanelDnia`), statystyki
+  miesiąca (`StatystykiMiesiaca`), święta (`lib/swieta.ts`), okresy wolne
+  (pomarańczowe), kolory drużyn.
+- Akcje: `przeniesTrening` (przeciąganie wydarzenia na inny dzień; walidacja
+  daty + `log_audit` w `try/catch`), usuwanie, edycja, wejście w obecność.
+- `?toast=` obsługuje `ToastListener`.
+
+| Trasa | Co robi |
+| --- | --- |
+| `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, miejsce, przeciwnik, notatki, gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
+| `/kalendarz/[id]/edytuj` | edycja pojedynczego wystąpienia lub całej serii (`scope` = `single` albo `all`), usunięcie |
+| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, pasek frekwencji, plakietka deklaracji rodzica |
+| `/kalendarz/okresy-wolne` | dodawanie/usuwanie okresów wolnych (max rok) |
+| `/kalendarz/eksport` | widok A4 do druku (bieżący tydzień, zawsze biała kartka) |
+
+Zasady kalendarza:
+
+- **Jedna drużyna = jedna godzina dnia.** `sprawdzKolizje()` blokuje zapis,
+  gdy w tym samym dniu i godzinie jest już inne wydarzenie (także przy serii).
+- Seria: max 52 wystąpienia, `cykl_id` wspólny; przy edycji „cała seria”
+  zmienia się godzina/miejsce/typ, ale nie dni.
+- Godzina jest trzymana jako tekst `HH:MM`; porównania normalizują `HH:MM:SS`.
+
+### 2.5 `/statystyki`
+
+- Presety: ostatnie 30 dni, ostatnie 3 miesiące, „Ten sezon” (1.08–30.06),
+  cały okres; dodatkowo konkretny miesiąc (`?okres=month&m=YYYY-MM`).
+- Dane: RPC `get_statystyki_druzyny` (stats + ranking + 6 miesięcy wykresu)
+  i `get_miesiace_druzyny` (dropdown). Tylko treningi z `data <= CURRENT_DATE`.
+- Kafle: liczba treningów, wpisy, obecni, procent ogółem, treningi bez wpisów,
+  ranking z brakami, osoby poniżej 70%, wykres miesięczny, najlepszy miesiąc.
+- Linki „popraw obecność” prowadzą do `/kalendarz/[id]/obecnosc`.
+
+### 2.6 `/sezon`
+
+- Tylko `mecz` i `sparing`, od najnowszych.
+- Para liczona przez `paraMeczu()`: gospodarz zawsze pierwszy, nasza drużyna
+  zmienia stronę zależnie od `is_home` (NULL = u siebie).
+- Wynik liczony **z perspektywy naszej drużyny** (`wynikDlaNas()`), więc wygrany
+  wyjazd 1:3 jest zielony, a przegrany dom 1:3 czerwony.
+- Pole wyniku: tekst + `inputMode="numeric"`, max 2 cyfry, bez wiodących zer.
+- Zapis: `zapiszWynikMeczu` (walidacja liczb, `revalidatePath`).
+
+### 2.7 `/druzyny`, `/druzyny/nowa`, `/druzyny/[id]/edytuj`
+
+| Trasa | Co robi |
+| --- | --- |
+| `/druzyny` | lista drużyn, liczba zawodników, rola (Kierownik/Trener), aktywacja, edycja tylko dla admina |
+| `/druzyny/nowa` | tworzy drużynę, ustawia cookie aktywnej drużyny, redirect na `/dashboard` |
+| `/druzyny/[id]/edytuj` | nazwa/rocznik/kolor, logo, skład kadry, zaproszenia, usunięcie drużyny (tylko właściciel/admin) |
+
+Zaproszenia do kadry: jednorazowy link ważny 7 dni, `token_hash` w bazie,
+wymagane zalogowanie na zaproszony e-mail. Właściciel zaprasza `admin`/`trener`;
+kierownik (`admin` w `druzyna_czlonkowie`) tylko `trener`. Link trzeba skopiować
+i wysłać własnym kanałem — aplikacja nie wysyła maili.
+
+### 2.8 `/profil`, `/profil/pomoc`, `/ustawienia`
+
+- `/profil`: karta konta, logo klubu (admin), dane konta, zgody RODO, kopia
+  zapasowa JSON (`/api/export/backup`), pomoc, wylogowanie, usunięcie konta.
+- `/profil/pomoc`: formularz feedbacku (`zgloszenieSchema`) → tabela `zgloszenia`.
+- `/ustawienia`: motyw, push (z blokadą dla demo), profil (imię/nazwisko),
+  wylogowanie, strefa niebezpieczna.
+- Duplikacja `/profil` i `/ustawienia` jest świadoma (profil = konto i dane,
+  ustawienia = preferencje urządzenia), ale część pól się pokrywa — patrz
+  [09](09-znane-rozbieznosci.md).
+
+## 3. Panel rodzica `(rodzic)`
+
+Layout: nagłówek z logo, nawigacja pigułkowa od `md`, dolna nawigacja na
+telefonie (Panel / Kalendarz / Ustawienia, min. 56 px), opcjonalny skrót
+„Panel trenera” dla rodzica, który jest też kadrą.
+
+| Trasa | Co pokazuje |
+| --- | --- |
+| `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem |
+| `/rodzic/dziecko/[id]` | kartę dziecka, historię obecności, historię deklaracji (30), najbliższe zajęcia, kontakt do trenera (`mailto:`) |
+| `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera i deklaracjami |
+| `/rodzic/ustawienia` | motyw, informacja o push (rodzic nie włącza pusha), profil, zmiana hasła, wylogowanie, usunięcie konta |
+
+Zasady panelu rodzica:
+
+- Widzi **wyłącznie własne dzieci** i wydarzenia drużyn, w których ma rolę
+  `rodzic` (`is_parent_of`, `parent_has_team`).
+- „Najbliższe zajęcia” = zajęcia, które **jeszcze się nie zaczęły** (filtr
+  `data > dziś OR (data = dziś AND godzina >= teraz)`), limit 5.
+- Deklaracja: `obecny` / `nieobecny` + powód; po rozpoczęciu zajęć przyciski
+  znikają, a akcja i tak odrzuci zapis.
+- Etykiety „dziś / jutro / za N dni / trwa” liczy `lib/rodzic-czas.ts`
+  w strefie `Europe/Warsaw` (serwer Vercela chodzi w UTC).
+- Push o nieobecności dostaje **kadra**, nie rodzic; dlatego w ustawieniach
+  rodzica jest tylko wyjaśnienie.
+
+## 4. Najważniejsze przepływy
+
+### 4.1 Rejestracja i logowanie
+
+```
+/auth/sign-up → Supabase signUp (email, password, accepted_terms)
+   → /auth/sign-up-success (jeśli wymagane potwierdzenie)
+   → link w mailu → /auth/confirm?token_hash=…&type=signup
+   → sesja + ensureConsentRecord() → /dashboard (lub /zaproszenia/[token])
+```
+
+Google: `/auth/login` → provider → `/auth/callback?code=…` → sesja →
+`ensureConsentRecord()` → `safeNext(next, pendingTeamInvite ?? '/dashboard')`.
+
+### 4.2 Zaproszenie do drużyny
+
+```
+trener/kierownik → /druzyny/[id]/edytuj → createTeamInvite(email, rola)
+   → link /zaproszenia/<64 hex> (ważny 7 dni, jednorazowy)
+   → zaproszony loguje się / rejestruje (next=…)
+   → acceptTeamInvite() → RPC accept_team_invite(hash)
+        ├─ rola trener/admin → /dashboard
+        └─ rola rodzic     → wpis w zawodnik_opiekunowie → /rodzic
+```
+
+### 4.3 Zaproszenie rodzica z karty zawodnika
+
+`/zawodnicy/[id]` → `createParentInvite(zawodnikId, email)` → link z rolą
+`rodzic` i `zawodnik_id`. Po akceptacji powstaje członkostwo `rodzic`
+oraz powiązanie `zawodnik_opiekunowie`. Poprzednie aktywne zaproszenie dla tej
+samej pary (dziecko, e-mail) jest unieważniane.
+
+### 4.4 Deklaracja obecności i push
+
+```
+rodzic klika „Nieobecny” + powód
+  → ustawDeklaracje() (walidacja, limit 80/h)
+  → INSERT/UPDATE deklaracje_obecnosci
+  → czyPowiadomicKadre()  (nowa nieobecność? minęło 2 min?)
+  → after(): powiadomKadreOZgloszeniu()
+       → kadraDruzyny() (service_role)
+       → wyslijPush() (VAPID, TTL 12 h)
+       → sw.js pokazuje powiadomienie → klik → /kalendarz/[id]/obecnosc
+```
+
+### 4.5 Obecność na treningu
+
+```
+/kalendarz/[id]/obecnosc → tapnięcie statusu
+  → zapiszJednaObecnosc() → RPC zapisz_obecnosc(trening_id, [{zawodnik_id,status}])
+  → revalidatePath(obecnosc)
+```
+
+Batch `zapiszObecnosc(formData)` istnieje dla kompatybilności (np. import),
+w UI obecności nieużywany. Statusy UI: `obecny` / `nieobecny`.
+
+### 4.6 Dodanie serii treningów
+
+```
+/kalendarz/nowy → dodajTrening()
+  → Zod (data, godzina, typ, cykl, data_do)
+  → wyliczenie dat (co 7 / co 14 dni, 2–52 wystąpienia)
+  → sprawdzKolizje() na wszystkich terminach
+  → INSERT wielu wierszy z jednym cykl_id
+  → redirect /kalendarz?toast=trening_dodany
+```
+
+### 4.7 Demo
+
+`/demo` → `loginAsDemo()` → `ensureDemoSeeded()` (konto demo + fikcyjna drużyna)
+→ magic link generowany `service_role` → `verifyOtp` → cookie aktywnej drużyny
+→ `/dashboard`. Cron `0 4 * * *` woła `/api/cron/reset-demo` i odtwarza dane.
+Konto demo nie może włączyć pusha ani usunąć konta.
+
+## 5. Nawigacja w UI
+
+| Miejsce | Zawartość |
+| --- | --- |
+| Sidebar trenera (`BottomNav`, od `md`) | GŁÓWNE: Pulpit, Kadra · TRENING: Kalendarz, Sezon, Statystyki · KONTO: Drużyny, Ustawienia |
+| Dolna nawigacja trenera (`< md`) | Pulpit, Kadra, Kalendarz, Statystyki, Ustawienia (5 pozycji) |
+| Nagłówek trenera (`PageHeader` + `TopBar`) | logo drużyny, tytuł ekranu, przełącznik drużyny, „Zarządzaj drużynami” |
+| Panel rodzica (od `md`) | pigułki Panel / Kalendarz / Ustawienia + opcjonalny „Panel trenera” |
+| Dolna nawigacja rodzica (`< md`) | Panel / Kalendarz / Ustawienia, każda min. 56 px |
+| FAB-y | `NewEventFAB` (desktop na pulpicie), `NewPlayerFAB` (kadra), `NewTeamFAB` (drużyny) |

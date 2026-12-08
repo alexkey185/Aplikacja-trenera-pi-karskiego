@@ -1,0 +1,181 @@
+# 06 — Biblioteki, komponenty i konwencje
+
+## 1. Moduły `lib/`
+
+`lib/` to cała logika domenowa. Zasada: moduł albo jest **czysty** (bez
+Supabase/Reacta, testowalny w Vitest), albo **serwerowy** (`import 'server-only'`)
+i wtedy nigdy nie trafia do bundla przeglądarki.
+
+### 1.1 Dostęp do danych i sesji
+
+| Plik | Rola |
+| --- | --- |
+| `lib/supabase/server.ts` | `createClient()` z cookies — Server Components i akcje; typowany `Database` |
+| `lib/supabase/client.ts` | `createBrowserClient()` — komponenty klienckie |
+| `lib/supabase/admin.ts` | `createAdminClient()` na `SUPABASE_SERVICE_ROLE_KEY`; **omija RLS**, tylko serwer |
+| `lib/supabase/proxy.ts` | odświeżanie sesji w proxy, biała lista ścieżek publicznych, `getClaims()` |
+| `lib/supabase/database.types.ts` | **generowane** typy bazy — nie edytować ręcznie |
+| `lib/auth.ts` | `getAuthUser()` / `getAuthUserId()` — weryfikacja JWT z `cache()` |
+| `lib/auth-utils.ts` | `requireTeamRole(druzynaId, allowedRoles)` — rola + redirect |
+| `lib/auth/safe-redirect.ts` | `safeNext()` (anty-open-redirect), `getPendingTeamInvitePath()` |
+| `lib/auth-akcje.ts` | `wyloguj()` wspólne dla obu paneli |
+| `lib/profil-akcje.ts` | `aktualizujProfil()` wspólne dla obu paneli |
+| `lib/consents.ts` | `ensureConsentRecord()`, wersje `TERMS_VERSION`/`PRIVACY_VERSION` |
+| `lib/druzyny.ts` | `getDruzyny()`, `getActiveDruzynaIdFast()`, `getActiveDruzynaId()`, `getActiveDruzyna()`, `isParentOnly()` |
+| `lib/druzyny-role.ts` | `resolveDruzynaRola()` — właściciel = admin, fallback trener |
+| `lib/druzyny-types.ts` | `Druzyna`, `DruzynaRola`, `DruzynaRolaCzlonka` |
+| `lib/rodzic.ts` | `getRodzicPanel()`, `getDzieckoSzczegoly()`, `getRodzicKalendarz()`, `zakresMiesiaca()` |
+| `lib/trener-kontakt.ts` | e-mail trenera dla rodzica (service role, best effort) |
+| `lib/deklaracje-trener.ts` | `getPodsumowaniaDeklaracji()` — liczniki dla kadry |
+| `lib/rate-limit.ts` | `checkRateLimit()`, `enforceRateLimit()` (RPC, fail-open) |
+| `lib/demo.ts` | konto demo, seed, `resetDemoDaily()` |
+
+### 1.2 Logika czysta (bez I/O)
+
+| Plik | Rola |
+| --- | --- |
+| `lib/dates.ts` | strefa `Europe/Warsaw`, `getDzisISO`, `isEventStartPassed`, formaty PL, siatka tygodnia |
+| `lib/schemas.ts` | wszystkie schematy Zod + `parseFormData` + `zodToFieldErrors` |
+| `lib/errors.ts` | mapowanie błędów Supabase i parametrów URL na polskie komunikaty |
+| `lib/action-result.ts` | typ `FormState`, `revalidateKalendarz()` |
+| `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `podsumujDeklaracje` |
+| `lib/statusy-obecnosci.ts` | sprowadzenie 4 statusów bazy do 2 stanów UI |
+| `lib/rodzic-czas.ts` | etykiety „trwa / dziś / jutro / za N dni” |
+| `lib/kalendarz-miesiac.ts` | siatka miesiąca, przesunięcie miesiąca, domyślny dzień |
+| `lib/kolizje-wydarzen.ts` | `znajdzKolizje()`, `komunikatKolizji()` (czysta) |
+| `lib/kolizje-wydarzen-serwer.ts` | pobranie wydarzeń z bazy i wywołanie czystej funkcji |
+| `lib/okresy-wolne.ts` | `okresDlaDnia()`, `czyZakresPoprawny()`, `opisZakresu()` |
+| `lib/swieta.ts` | polskie święta, Wielkanoc algorytmem Meeusa, cache per rok |
+| `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
+| `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
+| `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci`, `czyPowiadomicKadre` |
+| `lib/dashboard-prezentacja.ts` | kolory drużyn, odmiana liczby wydarzeń, „nadchodzące”, frekwencja |
+| `lib/dashboard-types.ts` | typy pulpitu |
+| `lib/statystyki-types.ts` | typy statystyk |
+| `lib/use-mounted.ts` | hook `useMounted()` dla portali/SSR |
+| `lib/device.ts` | `getDevice()` z cookie `device` (fallback User-Agent) |
+
+### 1.3 Powiadomienia
+
+| Plik | Rola |
+| --- | --- |
+| `lib/push.ts` | `wyslijPush()`, `pushSkonfigurowany()`, VAPID, TTL 12 h, czyszczenie martwych subskrypcji, Sentry |
+| `lib/powiadomienia-akcje.ts` | akcje klienta: zapis/usunięcie subskrypcji, test; blokada demo |
+| `lib/powiadomienia-tresci.ts` | treść, tag, okno deduplikacji 2 min |
+| `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, best effort |
+
+Zasady push:
+
+- zgoda jest **na urządzenie** (`endpoint` unikalny globalnie),
+- kadra = właściciel + członkowie `trener`/`admin`,
+- zgłaszający nie dostaje własnego powiadomienia,
+- 404/410 = subskrypcja usuwana bez Sentry (to normalne życie),
+- brak kluczy VAPID = `console.info` i `return 0`, nigdy wyjątek.
+
+### 1.4 Ile kodu w `lib/`
+
+Największe moduły: `lib/rodzic.ts` (~530 linii), `lib/dashboard-prezentacja.ts`
+(~218), `lib/import-parser.ts` (~178), `lib/powiadomienia-tresci.ts` (~118).
+Reszta to krótkie, jednozadaniowe pliki. Nowy moduł warto trzymać < 300 linii
+i wydzielać czyste funkcje, jeśli ma rosnąć.
+
+## 2. Komponenty współdzielone (`components/`)
+
+| Komponent | Typ | Rola |
+| --- | --- | --- |
+| `AppBackground` | klient | tło aplikacji (gradienty/plamy koloru) |
+| `AppToaster` | klient | `<Toaster />` sonnera z motywem jasny/ciemny |
+| `ToastListener` | klient | czyta `?toast=` i `?imported/?skipped` z URL |
+| `ThemeProvider` | klient | `next-themes`, `attribute="class"`, `storageKey="talent-theme"` |
+| `ThemeToggle` | klient | wybór Systemowy / Jasny / Ciemny (tylko Ustawienia) |
+| `BottomNav` | klient | sidebar trenera (≥ `md`) + dolna nawigacja (5 pozycji) |
+| `RodzicBottomNav` | klient | dolna nawigacja rodzica (3 pozycje, min. 56 px) |
+| `TopBar` | klient | przełącznik drużyny (portal), skrót „Zarządzaj drużynami” |
+| `PageHeader` | RSC | tytuł ekranu, ikona, logo drużyny, slot akcji |
+| `PageHeaderLogo` | RSC | logo/awatar w nagłówku |
+| `BackButton` | klient | powrót (`router.back()` z fallbackiem) |
+| `FormField` | RSC | etykieta + błąd + pole |
+| `AuthField` | klient | pole formularzy auth (ikona, błąd, autocomplete) |
+| `Select` | klient | stylowany `<select>` |
+| `SubmitButton` | klient | przycisk z `useFormStatus` |
+| `ConfirmDialog` | klient | modal potwierdzenia akcji destrukcyjnej |
+| `WylogujButton` | klient | wylogowanie (wariant kompaktowy dla nagłówka) |
+| `ProfilForm` | klient | edycja imienia/nazwiska (obie wersje: trener i rodzic) |
+| `ClubLogoUpload` | klient | upload logo (2 MB, PNG/JPG/WEBP) |
+| `DeleteAccountButton` | klient | usunięcie konta z potwierdzeniem |
+| `DatePicker`, `TimePicker` | klient | pola daty/godziny w formularzach wydarzeń |
+| `EventCard` | klient | karta wydarzenia (typ, godzina, rywal, frekwencja) |
+| `ModalDnia` | klient | modal z wydarzeniami dnia (pulpit) |
+| `NewEventFAB`, `NewPlayerFAB`, `NewTeamFAB` | klient | pływające przyciski „dodaj” |
+| `DeleteEventButtonLazy` | klient | leniwe usuwanie wydarzenia (pojedyncze/seria) |
+| `LicznikDeklaracji` | RSC | „3 obecnych · 1 nieobecny” lub „Brak deklaracji rodziców” |
+| `dashboard/LicznikiObecnosci` | RSC | pigułka „✓ 9 │ ✗ 2”, dostępna (`role="img"`, `aria-label`) |
+| `dashboard/ObecnoscDoSprawdzenia` | RSC | plakietka zajęć po starcie bez wpisów |
+| `dashboard/IkonaTypu` | RSC | ikona typu wydarzenia |
+| `MiesiacDropdown`, `OkresDropdown` | klient | wybór miesiąca / preset okresu w statystykach |
+| `PushToggle` | klient | włącz/wyłącz push, test, obsługa iOS i stanu „zablokowane” |
+| `PWAInstallPrompt` | klient | zachęta do instalacji PWA (wariant trener/rodzic) |
+| `ServiceWorkerRegister` | klient | rejestracja SW + toast o nowej wersji |
+| `WebVitalsReporter` | klient | metryki „poor” → Sentry |
+| `forgot-password-form`, `update-password-form` | klient | formularze Supabase Auth |
+
+Konwencje komponentów:
+
+- domyślnie Server Component; `'use client'` tylko gdy potrzebny stan/efekt/portal,
+- propsy w języku domeny (`zawodnikId`, `moznaZglosic`), bez `any`,
+- teksty po polsku, daty przez `lib/dates.ts`, kolory przez tokeny,
+- komponent, który „tylko wygląda”, nie woła Supabase — dane dostaje z `page.tsx`.
+
+## 3. Konwencje kodu
+
+### 3.1 Język i nazewnictwo
+
+| Element | Konwencja | Przykład |
+| --- | --- | --- |
+| Pliki tras Next | `page.tsx`, `layout.tsx`, `actions.ts`, `route.ts` | `app/(app)/kalendarz/page.tsx` |
+| Pliki `lib/` | kebab-case, rzeczownik domenowy | `kolizje-wydarzen.ts`, `rodzic-czas.ts` |
+| Funkcje i zmienne | polskie nazwy domenowe, `camelCase` | `czyPowiadomicKadre`, `znajdzKolizje` |
+| Typy | `PascalCase`, polskie | `WydarzenieKalendarza`, `NieobecnoscDoPowiadomienia` |
+| Stałe | `UPPER_SNAKE_CASE` | `OKNO_DEDUPLIKACJI_MS`, `TTL_SEKUNDY` |
+| Tabele/kolumny | `snake_case`, polskie nazwy bez ogonków | `deklaracje_obecnosci`, `do_dnia` |
+| Komentarze | po polsku, „dlaczego”, nie „co” | `// TTL 12 h, bo zgłoszenie wpada wieczorem` |
+
+### 3.2 Granice serwer/klient
+
+- `import 'server-only'` w każdym module dotykającym `service_role` lub cookies.
+- Moduł bez I/O (np. `deklaracje.ts`, `sezon-para.ts`) **nie może** importować
+  `lib/supabase/*` — inaczej testy jednostkowe i bundle klienta się wysypią.
+- Klient Supabase tworzymy **w funkcji**, nie na poziomie modułu (cookies są
+  per request).
+- `cache()` dla funkcji czytających dane, które w jednym renderze mogą być
+  wołane kilka razy.
+
+### 3.3 Daty i czas
+
+- Strefa: `Europe/Warsaw` (`TIMEZONE` w `lib/dates.ts`); serwer Vercela chodzi
+  w UTC, więc „dziś” liczymy formatterem, nie `new Date().getDate()`.
+- `treningi.data` to `date` (string `YYYY-MM-DD`), `godzina` to **tekst**
+  `HH:MM`; porównania robimy na stringach ISO (leksykograficznie = chronologicznie).
+- Porównując godziny z bazy, normalizuj `HH:MM:SS` → `HH:MM`
+  (`godzinaBezSekund`).
+- Zakresy dat są **włączne** (`od <= data <= do`), co jawnie opisujemy w testach.
+
+### 3.4 Styl i dostępność
+
+- Tylko tokeny motywu (`bg-surface-1`, `text-fg-muted`, `border-line`,
+  `text-ok`/`danger`/`warn`/`info`), zero `text-white`/`bg-[#…]`.
+- Klasy pomocnicze: `animate-fadeIn`, `shadow-black/60`, gradienty akcentowe.
+- Każdy przycisk ikonowy ma `aria-label`; cele dotyku na telefonie ≥ 44–56 px.
+- Plakietki liczbowe mają `role="img"` + pełne zdanie w `aria-label`.
+- Formularze: `label` powiązany z polem, błąd pod polem, `aria-invalid`.
+
+### 3.5 Nowy ekran — checklista
+
+1. Wybierz grupę tras: `(app)` dla kadry, `(rodzic)` dla opiekuna, `auth` dla gościa.
+2. `page.tsx` jako Server Component; dane pobierz przez `lib/` lub klienta z cookies.
+3. Jeśli brak aktywnej drużyny → `redirect('/druzyny/nowa')`.
+4. Interakcję wydziel do komponentu `'use client'` w tym samym katalogu.
+5. Akcje zapisu w `actions.ts` obok trasy (walidacja, limit, revalidate, redirect).
+6. Dodaj `loading.tsx`, jeśli ekran może się wlec (wzorce są w `(app)/*`).
+7. Sprawdź oba motywy i szerokość 360 px.
+8. Dopisz trasę do [04](04-trasy-i-funkcje.md), a akcję do [05](05-api-akcje-i-przeplywy.md).

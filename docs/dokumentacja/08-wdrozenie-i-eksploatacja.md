@@ -1,0 +1,209 @@
+# 08 — Wdrożenie i eksploatacja
+
+## 1. Środowiska
+
+| Środowisko | Aplikacja | Baza | Uwagi |
+| --- | --- | --- | --- |
+| lokalne | `npm run dev` (localhost:3000) | Supabase w chmurze **albo** lokalny Docker | `.env.local`; lokalny Supabase nie dotyka danych z chmury |
+| Preview | deploy Vercela z PR | ten sam projekt Supabase co produkcja | wymaga tych samych zmiennych (zwłaszcza pary VAPID) |
+| Production | `www.talentapp.pl`, region `fra1` | projekt Supabase `trener` | auto-deploy z `main` po zielonym CI |
+
+Ważne: produkcja i preview dzielą **jedną** bazę i **jedną** parę VAPID.
+Subskrypcja push zapisana w preview nie zadziała z innym kluczem, a migracja
+wgrana „tylko na preview” tak naprawdę zmienia produkcję.
+
+## 2. Konfiguracja Vercela
+
+`vercel.json`:
+
+```json
+{
+  "buildCommand": "npm run build",
+  "installCommand": "npm install",
+  "framework": "nextjs",
+  "regions": ["fra1"],
+  "crons": [{ "path": "/api/cron/reset-demo", "schedule": "0 4 * * *" }]
+}
+```
+
+Kolejność przy zmianie zmiennych:
+
+1. dodaj zmienną w Vercelu (**Production** i **Preview**),
+2. zrób redeploy (`vercel --prod`) — `NEXT_PUBLIC_*` jest wkompilowane w bundle,
+3. dopiero potem testuj na urządzeniu.
+
+Czego **nie** robić: „Redeploy” na starym wdrożeniu — przebuduje stary commit
+i rozjedzie historię. Cofnięcie to `vercel rollback` albo `git revert` + push.
+
+## 3. Deploy
+
+```
+git push main
+   → CI (lint, testy, tsc, build, budżet, migracje, typy)
+   → Deploy (Vercel) [workflow_run po sukcesie CI]
+   → vercel deploy --prod --archive=tgz
+   → alias www.talentapp.pl
+```
+
+- Sekrety GitHuba: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
+- Bez nich job kończy się `notice`, a deploy zostaje ręczny: `vercel --prod`.
+- Deploy bez czekania na CI: `vercel --prod`.
+- Rollback: `vercel rollback` (alias na poprzedni deployment). Trwałe cofnięcie:
+  `git revert <hash>` + push.
+- Uwaga z praktyki: w koncie są dwa projekty — `talent` (produkcja) i
+  `talent-v2` (nieużywany). Zmienne i deploye dotyczą wyłącznie `talent`.
+
+## 4. Migracje na produkcję
+
+```powershell
+npx supabase link --project-ref <ref>
+npx supabase migration list          # porównanie lokalnie ↔ zdalnie
+npx supabase db push                 # wgrywa brakujące pliki
+npm run types:db                     # świeże typy → commit
+```
+
+Alternatywa bez lokalnego hasła: **Actions → Migracje DB → Run workflow**,
+wybierz `production` i wpisz `APPLIKUJ`. Workflow pokazuje historię przed
+i po, a na końcu przypomina o ponownym CI (bramka dryfu).
+
+Zasady:
+
+- migracja jest addytywna i idempotentna,
+- **najpierw** baza, **potem** kod, który z niej korzysta (albo jedno i drugie
+  w jednym PR, ale `db push` przed merge),
+- `check:migrations:drift` na `main` wyłapie kod wyprzedzający bazę,
+- `npm run types:check` wyłapie typy starsze niż schemat,
+- rollback migracji planuj osobno — `drop` bywa nieodwracalny.
+
+## 5. Powiadomienia push — operacje
+
+Łańcuch:
+
+```
+PushToggle (klient) → zapiszSubskrypcje (akcja) → push_subscriptions (RLS)
+rodzic: ustawDeklaracje → after() → powiadomKadreOZgloszeniu
+   → lib/push.ts (VAPID, TTL 12 h) → push service → public/sw.js
+   → klik → /kalendarz/{id}/obecnosc
+```
+
+Konfiguracja:
+
+```bash
+npx web-push generate-vapid-keys
+# NEXT_PUBLIC_VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY → Vercel (Production + Preview) i .env.local
+```
+
+Diagnostyka:
+
+| Log | Znaczenie | Działanie |
+| --- | --- | --- |
+| `[push] nie udało się pobrać subskrypcji` | odczyt `push_subscriptions` padł | sprawdź `SUPABASE_SERVICE_ROLE_KEY` i bazę; Sentry `etap:odczyt-subskrypcji` |
+| `[push] błąd wysyłki: 401` | para VAPID nie pasuje do subskrypcji | użytkownik musi raz „Wyłącz → Włącz” |
+| `[push] błąd wysyłki: 403` | push service odrzucił nadawcę | sprawdź `VAPID_SUBJECT` |
+| `[push] błąd wysyłki: 413` | payload > 4 KB | skróć `body` w `lib/powiadomienia-tresci.ts` |
+| `[push] błąd wysyłki: 429` | rate-limit usługi push | odczekaj; sprawdź deduplikację |
+| brak wpisu, 404/410 | subskrypcja wygasła | normalne — `lib/push.ts` usuwa wiersz |
+| `[powiadomienia] zgłoszenie:` | wyjątek w `powiadomKadreOZgloszeniu` | deklaracja jest w bazie, push nie poszedł |
+
+Weryfikacja w bazie:
+
+```sql
+select user_id, created_at, last_used_at, user_agent
+from public.push_subscriptions
+order by created_at desc
+limit 20;
+```
+
+Świeży `last_used_at` = wiadomość dotarła do usługi push.
+
+Warunek każdego testu push: **świeży service worker**. `sw.js` nie ma
+`skipWaiting()` w `install`, więc po deployu trzeba kliknąć „Odśwież”
+w toaście (albo zamknąć wszystkie okna PWA). Cache: `talent-static-v10`.
+
+## 6. Sentry (opcjonalnie)
+
+1. Projekt Next.js w Sentry (plan Developer wystarcza).
+2. `NEXT_PUBLIC_SENTRY_DSN` do Vercela (Production **i** Preview) oraz
+   `.env.local`.
+3. `vercel --prod` — bez przebudowy DSN nie trafi do bundle'a.
+4. Opcjonalnie `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`
+   (scope `project:releases`) — czytelne stack trace'y i upload source map.
+5. Weryfikacja: „Send a test event” w Sentry, potem test pusha (brak wpisów =
+   push działa czysto).
+
+Co jest raportowane: błędy odczytu/wysyłki push (`obszar:push`, `etap:*`),
+wyjątki w przepływie zgłoszenia (`obszar:powiadomienia`), metryki Web Vitals
+tylko „poor”. Czego **nie** raportujemy: 404/410, dane osobowe (`dataCollection`
+wyłącza `userInfo`, cookies, nagłówki, query i ciała żądań), session replaye
+(0), pełne transakcje (traces 0,1 serwer / 0,05 klient).
+
+## 7. Demo
+
+- Konto demo: `DEMO_ACCOUNT_EMAIL` (domyślnie `demo@example.com`),
+  `app_metadata.is_demo = true`, `demo_config` wskazuje `user_id`.
+- Pierwsze wejście na `/demo` tworzy konto i fikcyjną drużynę, jeśli ich nie ma.
+- Cron `0 4 * * *` (04:00 UTC) woła `/api/cron/reset-demo` z
+  `Authorization: Bearer <CRON_SECRET>`; funkcja odtwarza dane przez
+  `reset_demo_data()`.
+- Konto demo: push zablokowany, nie można go usunąć, przełączenie sesji wymaga
+  potwierdzenia (`confirmSwitch`).
+- Wymagany `SUPABASE_SERVICE_ROLE_KEY`; bez niego `/demo` zwróci błąd.
+
+## 8. Kopia zapasowa i usuwanie danych
+
+- **Backup JSON**: `/profil` → „Pobierz kopię zapasową” → `GET /api/export/backup`.
+  Plik zawiera drużyny użytkownika z zawodnikami, treningami i obecnościami.
+  To eksport „jeden do jednego”, bez importu — służy do archiwizacji.
+- **Usunięcie konta**: `/ustawienia` lub `/profil` → potwierdzenie →
+  `usunKonto()` usuwa logo z Storage, potem `auth.admin.deleteUser`, czyści
+  cookie i wylogowuje. Kaskada FK usuwa drużyny, zawodników, treningi,
+  obecności, deklaracje i subskrypcje push.
+- **RODO**: zgody w `user_consents` (wersje 1.0), polityka i regulamin jako
+  statyczne strony `/prywatnosc` i `/regulamin`.
+
+## 9. Storage i nagłówki
+
+| Element | Wartość |
+| --- | --- |
+| Bucket | `club-logos`, publiczny |
+| Limit pliku | 2 MB (`application` waliduje też rozmiar) |
+| Formaty | PNG, JPG, WEBP |
+| Ścieżka | `<druzyna_id>/logo.<ext>`; stare pliki usuwane przed uploadem |
+| URL | publiczny + `?t=<timestamp>` (cache-busting po zmianie) |
+| Polityki | insert/update/delete tylko dla admina drużyny; odczyt publiczny |
+
+Nagłówki (`next.config.ts`):
+
+- `/` → `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`
+- `/fonts/*` → `max-age=31536000, immutable`
+- `/sw.js` → `max-age=0, must-revalidate` + `Service-Worker-Allowed: /`
+- reszta → HSTS (2 lata, preload), `X-Frame-Options: SAMEORIGIN`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+
+## 10. Playbook awarii
+
+| Objaw | Pierwsze kroki |
+| --- | --- |
+| 500 na wszystkich ekranach po deployu | sprawdź logi funkcji w Vercelu; `vercel rollback`, jeśli błąd oczywisty |
+| „Brak dostępu” / puste listy po migracji | czy migracja wgrano? `supabase migration list`; sprawdź polityki RLS |
+| `42704` przy przyjmowaniu zaproszenia | brakuje migracji `20261206140000`; wgraj ją |
+| `42P01` (brak tabeli) | kod wyprzedził bazę; `db push` |
+| Push nie wychodzi | `vercel env ls` (VAPID), logi `[push]`, `last_used_at` w bazie |
+| Push wychodzi, ale nie widać | stary SW (kliknij „Odśwież”), iOS bez instalacji PWA, zgoda zablokowana |
+| Demo nie działa | brak `SUPABASE_SERVICE_ROLE_KEY` lub `CRON_SECRET`; sprawdź `demo_config` |
+| `types:check` czerwony | `npm run types:db` i commit |
+| E2E czerwone, unit zielone | najczęściej zmiana UI/tekstu lub brak fixture; uruchom spec lokalnie z `--debug` |
+| Budget czerwony | `npm run analyze`, sprawdź nowy import klienta |
+
+## 11. Checklista wdrożenia zmiany
+
+1. `npm run lint && npm test && npx tsc --noEmit`
+2. `npm run build && npm run check:budget`
+3. migracja? `check:migrations` + `db push` + `types:db` + commit typów
+4. UI? `npm run test:e2e` (lub odpowiedni spec)
+5. nowa zmienna? Vercel (Production + Preview) → redeploy → test
+6. push? wygeneruj/utrzymaj tę samą parę VAPID, przetestuj na desktopie,
+   Androidzie i iPhone z ekranu początkowego
+7. merge do `main` → CI → auto-deploy → sprawdź `www.talentapp.pl`
+8. rollback plan: `vercel rollback` + `git revert` (bez „Redeploy” starego)

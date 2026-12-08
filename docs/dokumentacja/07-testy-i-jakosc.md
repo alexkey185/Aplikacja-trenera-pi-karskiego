@@ -1,0 +1,157 @@
+# 07 — Testy i bramki jakości
+
+## 1. Piramida testów
+
+| Poziom | Narzędzie | Zakres | Komenda |
+| --- | --- | --- | --- |
+| Jednostkowe | Vitest 5 (`environment: node`) | czysta logika `lib/` | `npm test` |
+| E2E | Playwright 1.63 (Chromium) | ścieżki w prawdziwej aplikacji + bazie | `npm run test:e2e` |
+| Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
+| Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
+
+Stan na 2026-12-08: **22 pliki / 237 testów jednostkowych, wszystkie zielone**
+(`npm test`, ~1 s) oraz 15 specyfikacji Playwright.
+
+## 2. Testy jednostkowe (Vitest)
+
+Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
+`lib/**/*.test.ts` i `app/**/*.test.ts`, środowisko `node` (bez DOM).
+
+| Plik | Testy | Co pilnuje |
+| --- | --- | --- |
+| `schemas.test.ts` | 30 | walidacja formularzy, daty, godziny, numery, hasła, zgody |
+| `dashboard-prezentacja.test.ts` | 25 | kolory drużyn, odmiana „wydarzeń”, nadchodzące, frekwencja, 3 dni mobile |
+| `dates.test.ts` | 22 | strefa Europe/Warsaw, `isEventStartPassed`, formaty, tydzień |
+| `import-parser.test.ts` | 21 | separatory, nagłówki, błędy wierszy, normalizacja pozycji, CSV injection |
+| `powiadomienia-tresci.test.ts` | 19 | treść push, tag, okno deduplikacji 2 min, adres obecności |
+| `push.test.ts` | 13 | VAPID, TTL 12 h, 404/410, Sentry, `last_used_at`, brak kluczy |
+| `sezon-para.test.ts` | 13 | gospodarz/gość, wynik z naszej perspektywy, normalizacja wyniku |
+| `kalendarz-miesiac.test.ts` | 10 | siatka miesiąca, przesunięcie, domyślny dzień |
+| `kolizje-wydarzen.test.ts` | 9 | ten sam slot dnia i godziny, normalizacja `HH:MM:SS`, komunikat |
+| `theme-tokens.test.ts` | 9 | parytet tokenów w obu paletach, kontrast WCAG |
+| `deklaracje.test.ts` | 8 | statusy, powody, podsumowanie, odmiana etykiet |
+| `powiadomienia-wysylka.test.ts` | 8 | kto dostaje push, wykluczenie zgłaszającego, best effort |
+| `okresy-wolne.test.ts` | 7 | zakresy, `okresDlaDnia`, sortowanie, opis |
+| `pulpit-liczniki.test.ts` | 7 | plakietki frekwencji, pomijanie zer |
+| `rodzic-czas.test.ts` | 7 | „trwa / dziś / jutro / za N dni” w Warszawie |
+| `swieta.test.ts` | 6 | święta stałe i ruchome, Wigilia od 2025 |
+| `obecnosc-naglowek.test.ts` | 5 | spójność nagłówka listy obecności |
+| `statusy-obecnosci.test.ts` | 5 | mapowanie 4 statusów bazy na 2 stany UI |
+| `druzyny-role.test.ts` | 4 | właściciel = admin, `rodzic` nie awansuje |
+| `start-splash.test.ts` | 4 | statyczny splash i przekierowanie |
+| `topbar-motyw.test.ts` | 4 | brak przełącznika motywu w TopBarze |
+| `theme-literals.test.ts` | 1 | brak literalnych kolorów w komponentach |
+
+Zasady pisania testów:
+
+- testuj **czyste funkcje**, nie komponenty (brak `jsdom` w konfiguracji),
+- wstrzykuj zależne od czasu (`teraz`, `oknoMs`) zamiast czekać,
+- mockuj `@/lib/supabase/*`, `web-push` i Sentry — nie łącz się z bazą,
+- nazwy testów po polsku, opisują zachowanie („trzyma wiadomość 12 godzin”).
+
+## 3. Testy E2E (Playwright)
+
+Konfiguracja: `playwright.config.ts` — `testDir: ./tests`, jeden worker,
+retry 0 w CI (lokalnie też 0), trace przy pierwszym retry, screenshot i wideo
+przy błędzie, locale `pl-PL`, strefa `Europe/Warsaw`, auto-start `npm run dev`.
+
+| Spec | Co sprawdza |
+| --- | --- |
+| `01-login.spec.ts` | błędne dane pokazują błąd; poprawne logowanie → dashboard |
+| `02-kadra.spec.ts` | lista, dodawanie zawodnika, wyszukiwarka, sortowanie |
+| `03-kalendarz.spec.ts` | ładowanie, zmiana miesiąca, dropdown, formularz, modal dnia |
+| `04-obecnosc.spec.ts` | wejście w listę obecności pierwszego treningu |
+| `05-auth-guard.spec.ts` | przekierowanie na login dla chronionych ścieżek |
+| `06-statystyki.spec.ts` | widok statystyk i zmiana okresu |
+| `07-sezon.spec.ts` | gospodarz po lewej, wynik z naszej strony, max 2 cyfry |
+| `08-trening-crud.spec.ts` | dodanie treningu; blokada kolizji tej samej godziny |
+| `09-obecnosc-zapis.spec.ts` | zapis listy obecności + toast |
+| `10-import-csv.spec.ts` | podgląd importu z wklejonego CSV |
+| `11-responsywnosc.spec.ts` | dolna nawigacja, brak sidebaru, nagłówek kalendarza |
+| `12-motyw.spec.ts` | przełącznik, zapamiętywanie, systemowy, kontrast, brak przełącznika poza Ustawieniami |
+| `13-rodzic-deklaracje.spec.ts` | deklaracja rodzica trafia do trenera, ale nie wymaga decyzji |
+| `14-rodzic-ustawienia.spec.ts` | dolna nawigacja i komplet kart ustawień |
+| `15-rodzic-szybka-obecnosc.spec.ts` | deklaracja obecności/nieobecności jednym kliknięciem |
+
+Pomocnicze pliki: `tests/helpers.ts` (logowanie, wspólne selektory),
+`tests/rodzic-dane.ts` (tworzy i sprząta konto rodzica, dziecko, drużynę
+i trening przez `service_role`).
+
+Uruchamianie w CI wymaga trzech sekretów: `NEXT_PUBLIC_SUPABASE_URL`,
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+Bez nich workflow **pomija** E2E (warning + podsumowanie), zamiast malować
+pipeline na czerwono.
+
+## 4. Bramki jakości
+
+| Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
+| --- | --- | --- | --- | --- |
+| Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
+| Testy jednostkowe | `npm test` | 22 pliki / 237 testów | nieudana asercja | działa |
+| Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu | działa |
+| Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
+| Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |
+| Build | `npm run build` | kod + placeholdery env | błąd kompilacji/prerenderingu | działa |
+| Budżet bundla | `npm run check:budget` | `.next/static/chunks` **po** buildzie | chunk > 550 KB lub suma > 3000 KB | działa |
+| Dryf migracji | `npm run check:migrations:drift` | `supabase migration list` vs pliki | migracja w repo, której nie ma w bazie | exit 0 + ostrzeżenie |
+| Typy vs schemat | `npm run types:check` | żywy schemat vs `database.types.ts` | plik starszy niż schemat | exit 0 + ostrzeżenie |
+| E2E | `npm run test:e2e` | żywa aplikacja + baza | któryś test | workflow pominięty |
+
+Świadoma decyzja: bramki bazodanowe **nie wywalają** builda bez sekretów, żeby
+forki i PR-y z zewnątrz były zielone. Na `main` (sekrety ustawione) pilnują
+naprawdę.
+
+## 5. CI i workflow
+
+| Workflow | Plik | Wyzwalacz | Co robi |
+| --- | --- | --- | --- |
+| `CI` — job `Type check & Build` | `.github/workflows/ci.yml` | push/PR do `main`/`master` | lint → testy → `check:migrations` → `check:rpc` → `tsc` → build (placeholder env) → `check:budget` |
+| `CI` — job `Baza (migracje + typy)` | j.w. | j.w. | `check:migrations:drift` + `types:check` na `SUPABASE_DB_URL` |
+| `E2E` | `.github/workflows/e2e.yml` | push/PR/`workflow_dispatch` | sprawdza sekrety, tworzy `.env.local`, konto testowe, Playwright, raport |
+| `Deploy (Vercel)` | `.github/workflows/deploy.yml` | `workflow_run` po zielonym CI lub ręcznie | `vercel deploy --prod` (bez sekretów kończy się `notice`) |
+| `Migracje DB` | `.github/workflows/db-migrate.yml` | ręcznie (`workflow_dispatch`) | `supabase db push` na `staging`/`production` po wpisaniu `APPLIKUJ` |
+
+Kolejność w CI ma znaczenie: `check:budget` czyta `.next/`, więc musi iść
+**po** `npm run build`. Supabase CLI i Vercel CLI są przypięte do konkretnych
+wersji (2.122.0 i 65.7.0), bo `latest` potrafi wskazać wydanie wstępne.
+
+## 6. Budżet bundla i wydajność
+
+- Limity: chunk ≤ **550 KB**, cały JS klienta ≤ **3000 KB**.
+- Po przekroczeniu: `npm run analyze` (raport `.next/analyze/*.html`) i szukanie
+  najcięższych importów; typowi podejrzani: `lucide-react` (jest
+  optymalizowany), `@supabase/supabase-js`, duże komponenty klienckie.
+- Landing: `npm run perf:landing` mierzy FCP, LCP, CLS i transfer na Slow 4G
+  z 4× throttlingiem CPU; budżety `LCP_BUDGET_MS=2500`, `CLS_BUDGET=0.1`,
+  kod wyjścia 1 przy przekroczeniu.
+- Wynik referencyjny z notatki: FCP/LCP ≈ 0,6–0,8 s, CLS ≈ 0,02, ~143 KB
+  w 2 żądaniach (HTML + fonty).
+
+## 7. Checklista przed PR
+
+```bash
+npm run lint && npm test && npx tsc --noEmit
+npm run build && npm run check:budget
+```
+
+Przed mergem do `main` dodatkowo:
+
+```bash
+npm run check:migrations
+npm run check:migrations:drift
+npm run types:check
+```
+
+Zmiana w UI (kalendarz, obecność, rodzic, motyw) → `npm run test:e2e`
+(przynajmniej odpowiedni spec). Zmiana w bazie → migracja + `types:db` + commit
+typów.
+
+## 8. Ograniczenia testów
+
+- E2E chodzi na **żywej bazie** (nie na mockach) i nie jest w pełni izolowane:
+  specyfikacje dzielą konto trenera, więc kolejność i stan danych mają znaczenie.
+  Dlatego `workers: 1` i `fullyParallel: false`.
+- Testy jednostkowe nie renderują komponentów (brak `jsdom`) — wygląd pilnują
+  Playwright i przeglądarka.
+- `test:e2e` nie jest częścią joba `quality`: brak sekretów powoduje pominięcie,
+  a nie porażkę. Zielony `CI` nie oznacza więc, że E2E się wykonało.
