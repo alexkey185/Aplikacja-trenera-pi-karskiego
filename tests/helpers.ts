@@ -87,7 +87,16 @@ export function slotTestowy(): string {
  */
 export async function dodajWydarzenie(
   page: Page,
-  opcje: { data: string; slot: string; miejsce: string; typ: 'Trening' | 'Mecz' },
+  opcje: {
+    data: string;
+    slot: string;
+    miejsce: string;
+    typ: 'Trening' | 'Mecz';
+    /** Nazwa rywala — domyślnie stała, żeby testy bez meczu jej nie potrzebowały. */
+    przeciwnik?: string;
+    /** Mecz na wyjeździe (domyślnie u siebie). */
+    wyjazd?: boolean;
+  },
 ): Promise<boolean> {
   await page.goto(`/kalendarz/nowy?data=${opcje.data}`);
   await waitForPage(page);
@@ -97,7 +106,12 @@ export async function dodajWydarzenie(
 
   await page.fill('input[name="miejsce"]', opcje.miejsce);
   if (opcje.typ === 'Mecz') {
-    await page.fill('input[name="przeciwnik"]', 'Testowy Przeciwnik');
+    // Przełącznik „U Siebie / Na Wyjeździe” pojawia się dopiero po wybraniu
+    // meczu lub sparingu, więc klikamy go po ustawieniu typu.
+    if (opcje.wyjazd) {
+      await page.getByRole('button', { name: /Na Wyjeździe/ }).first().click();
+    }
+    await page.fill('input[name="przeciwnik"]', opcje.przeciwnik ?? 'Testowy Przeciwnik');
   }
 
   await ustawGodzineWTreningu(page, opcje.slot);

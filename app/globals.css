@@ -131,6 +131,23 @@ html.light {
     background-color: var(--color-surface-2);
     color: var(--color-fg);
   }
+
+  /* Natywne spinneary pola `type="number"` (Chrome/Edge/Safari) wyglądają jak
+     miniaturowy pasek przewijania i w wąskim polu wyniku zasłaniają cyfrę.
+     Pole przyjmuje tylko cyfry, więc strzałki nic nie wnoszą — chowamy je
+     globalnie, żeby ten sam „scroll” nie wracał w kolejnym formularzu. */
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+  }
+
+  /* Firefox trzyma strzałki pod `appearance`; `textfield` zostawia samo pole. */
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
 }
 
 /* ============================================================

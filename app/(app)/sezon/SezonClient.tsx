@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Check, X, Edit2, Trophy, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { zapiszWynikMeczu } from './actions';
+import { opisPary, paraMeczu } from '@/lib/sezon-para';
 
 export type MeczSezon = {
   id: number;
@@ -27,7 +28,20 @@ const formatDzien = (iso: string) => {
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 };
 
-export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
+/**
+ * Lista meczów sezonu.
+ *
+ * `nazwaDruzyny` to nazwa aktywnej drużyny — bez niej wiersz pokazywał tylko
+ * przeciwnika i nie było wiadomo, kto jest gospodarzem. Pełną parę („gospodarz
+ * vs gość”) składa `paraMeczu`.
+ */
+export function SezonClient({
+  mecze,
+  nazwaDruzyny,
+}: {
+  mecze: MeczSezon[];
+  nazwaDruzyny: string | null;
+}) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [gospInput, setGospInput] = useState<string>('');
   const [goscInput, setGoscInput] = useState<string>('');
@@ -96,6 +110,13 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
             {lista.map((mecz) => {
               const isEditing = editingId === mecz.id;
               const isDom = mecz.is_home ?? true;
+              // Para liczona raz na wiersz: kolejność stron zależy od tego, czy
+              // gramy u siebie, czy na wyjeździe.
+              const para = paraMeczu({
+                naszaNazwa: nazwaDruzyny,
+                przeciwnik: mecz.przeciwnik,
+                isHome: isDom,
+              });
               
               // Kolorystyka przycisku z wynikiem
               let scoreBtnClass = 'bg-overlay-1 text-fg-muted border-line hover:border-line-strong';
@@ -123,12 +144,24 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
                       </span>
                     </div>
                     
-                    <div className="flex items-center gap-2 truncate">
-                      <span className={`text-[11px] font-black w-4 h-4 rounded-md flex items-center justify-center flex-shrink-0 ${isDom ? 'bg-green-500/20 text-ok' : 'bg-orange-500/20 text-warn'}`} title={isDom ? 'Mecz u siebie' : 'Mecz na wyjeździe'}>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`text-[11px] font-black w-4 h-4 rounded-md flex items-center justify-center flex-shrink-0 ${isDom ? 'bg-green-500/20 text-ok' : 'bg-orange-500/20 text-warn'}`}
+                        title={isDom ? 'Mecz u siebie' : 'Mecz na wyjeździe'}
+                      >
                         {isDom ? 'D' : 'W'}
                       </span>
-                      <span className="font-semibold text-fg truncate text-sm md:text-base">
-                        {mecz.przeciwnik || 'Nieznany przeciwnik'}
+                      {/* Gospodarz zawsze pierwszy — tak samo jak w Wyniku
+                          (wynik_gospodarzy : wynik_gosci). */}
+                      <span
+                        className="flex min-w-0 items-center gap-1.5 text-sm md:text-base"
+                        aria-label={opisPary(para)}
+                      >
+                        <span className="truncate font-semibold text-fg">{para.gospodarz}</span>
+                        <span className="flex-shrink-0 text-[10px] font-medium uppercase tracking-wider text-fg-faint">
+                          vs
+                        </span>
+                        <span className="truncate font-semibold text-fg">{para.gosc}</span>
                       </span>
                     </div>
                   </div>
@@ -139,6 +172,9 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
                       <div className="flex items-center gap-1.5 bg-surface-0 p-1 rounded-xl border border-line">
                         <input
                           type="number"
+                          min={0}
+                          aria-label={`Wynik gospodarzy (${para.gospodarz})`}
+                          title={`Wynik gospodarzy: ${para.gospodarz}`}
                           value={gospInput}
                           onChange={(e) => setGospInput(e.target.value)}
                           className="w-8 h-8 md:w-9 md:h-9 bg-transparent text-center text-fg font-bold outline-none focus:bg-overlay-1 rounded-lg"
@@ -148,6 +184,9 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
                         <span className="text-fg-faint font-bold">:</span>
                         <input
                           type="number"
+                          min={0}
+                          aria-label={`Wynik gości (${para.gosc})`}
+                          title={`Wynik gości: ${para.gosc}`}
                           value={goscInput}
                           onChange={(e) => setGoscInput(e.target.value)}
                           className="w-8 h-8 md:w-9 md:h-9 bg-transparent text-center text-fg font-bold outline-none focus:bg-overlay-1 rounded-lg"
@@ -157,6 +196,8 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
                           <button
                             onClick={() => handleSave(mecz.id)}
                             disabled={isPending}
+                            aria-label="Zapisz wynik"
+                            title="Zapisz wynik"
                             className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-green-500/20 hover:bg-green-500/40 text-ok flex items-center justify-center transition-colors disabled:opacity-50"
                           >
                             <Check className="w-4 h-4" />
@@ -164,6 +205,8 @@ export function SezonClient({ mecze }: { mecze: MeczSezon[] }) {
                           <button
                             onClick={cancelEdit}
                             disabled={isPending}
+                            aria-label="Anuluj edycję wyniku"
+                            title="Anuluj edycję wyniku"
                             className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-danger flex items-center justify-center transition-colors disabled:opacity-50"
                           >
                             <X className="w-4 h-4" />

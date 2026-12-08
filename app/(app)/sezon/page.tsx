@@ -38,7 +38,10 @@ export default async function SezonPage() {
       </header>
 
       <div className="max-w-4xl">
-        <SezonClient mecze={(mecze ?? []) as MeczSezon[]} />
+        <SezonClient
+          mecze={(mecze ?? []) as MeczSezon[]}
+          nazwaDruzyny={activeDruzyna?.nazwa ?? null}
+        />
       </div>
     </div>
   );
