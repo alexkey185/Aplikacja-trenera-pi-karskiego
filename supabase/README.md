@@ -18,12 +18,16 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261207120000_deklaracje_obecnosci.sql` | Deklaracje obecności (`obecny` / `nieobecny` + powód): tabela `deklaracje_obecnosci` z unikalnością `(trening_id, zawodnik_id)`, funkcja `player_in_event_team` i polityki RLS — rodzic zarządza deklaracjami własnych dzieci, kadra tylko je czyta. Zastępuje flow „zgłoszenie → decyzja trenera”; tabela `zgloszenia_nieobecnosci` zostaje jako historia. |
 | `20261207160000_okresy_wolne.sql` | Okresy wolne trenera (`okresy_wolne`: `od` / `do_dnia`, nazwa, opcjonalny `cykl_id`) + polityki RLS: kadra drużyny CRUD, rodzic tylko odczyt. Kolumna `do` nie mogła się nazywać `do`, bo to słowo kluczowe SQL — stąd `do_dnia`. |
 | `20261207170000_statystyki_tylko_odbyte.sql` | `get_statystyki_druzyny` i `get_frekwencja_zawodnikow` liczą wyłącznie treningi z `data <= CURRENT_DATE`. Wcześniej przyszłe wpisy `obecnosc` (m.in. z historii „zgłoszenie → decyzja”) wchodziły do mianownika i zaniżały frekwencję. |
-| `20261208120000_brakujace_rpc.sql` | Domknięcie kontraktu z `lib/supabase/database.types.ts`: tabela `audit_log` (+ `log_audit`, `SECURITY DEFINER`), `zapisz_obecnosc(bigint, jsonb)` (walidacja + delegacja do `zapisz_obecnosc_bezpiecznie`) i `get_treningi_z_frekwencja(uuid[], date, date)` (wydarzenia z licznikami `obecni` / `nieobecni`). Wcześniej te RPC istniały tylko w produkcyjnej bazie, więc `db reset` dawał aplikację bez zapisu obecności i bez pulpitu. |
+| `20261208120000_brakujace_rpc.sql` | Domknięcie kontraktu z `lib/supabase/database.types.ts`: tabela `audit_log` (+ `log_audit`, `SECURITY DEFINER`), `zapisz_obecnosc(bigint, jsonb)` (`INSERT … ON CONFLICT` na `(trening_id, zawodnik_id)`, `INVOKER`, bez własnej walidacji — zapis ogranicza RLS tabeli `obecnosc`) i `get_treningi_z_frekwencja(uuid[], date, date)` (wydarzenia z licznikami `obecni` / `nieobecni`). Wcześniej te RPC istniały tylko w produkcyjnej bazie, więc `db reset` dawał aplikację bez zapisu obecności i bez pulpitu. |
 
-**Stan na 2026-12-08 (repo):** w repo jest 11 plików migracji.
-`20261208120000_brakujace_rpc.sql` jest **jeszcze nieużyta na produkcji** —
-przed `db push` porównaj definicje funkcji z żywą bazą, bo typy pochodzą
-z produkcji sprzed tej migracji (`docs/dokumentacja/09-znane-rozbieznosci.md` §1).
+**Stan na 2026-12-08 (repo ↔ produkcja):** 11 plików w repo i 11 wersji
+w `supabase_migrations.schema_migrations` produkcji — `npm run check:migrations:drift`
+jest zielone (`11 / 11`, pary `local`/`remote` domknięte).
+`20261208120000` oznaczono na produkcji przez `migration repair --status applied`
+**bez wykonania SQL**, bo obiekty już tam były. Konsekwencja: `db push` tej
+wersji **już nie powtórzy**, więc świadome utwardzenia z pliku (pusty
+`search_path`, `REVOKE … FROM anon`) nie są na produkcji i wymagają osobnej
+migracji, jeśli będą chciane (`docs/dokumentacja/09-znane-rozbieznosci.md` §1).
 
 **Stan na 2026-12-07 (produkcja):** 10 z 10 ówczesnych plików było w bazie
 produkcyjnej — `supabase migration list --linked` pokazywał 10/10, a
@@ -175,6 +179,14 @@ Wymaga sekretów: `SUPABASE_DB_URL` (produkcja) i `SUPABASE_DB_URL_STAGING`
 używa job `baza` w `ci.yml` (dry-run dryfem: drift + types), więc rozjazd jest
 widoczny już na PR.
 
+**Stan na 2026-12-08:** w repo są tylko sekrety Vercela — `SUPABASE_DB_URL`
+nie istnieje. Bez niego workflow „Migracje DB” pada na kroku „Wybierz bazę
+docelową” (`Brak sekretu SUPABASE_DB_URL`, `db push` pominięty), a job `baza`
+w `ci.yml` pomija drift i typy z adnotacją „Bramka migracji pominięta”.
+Czyli dopóki sekret nie istnieje, obie bramki są bezczynne, a rozjazd
+repo↔baza wykrywa wyłącznie lokalne `npm run check:migrations:drift`
+(ono korzysta z `supabase link`, nie z sekretu).
+
 ## Podłączenie istniejącej (produkcyjnej) bazy
 
 Baseline opisuje stan bazy produkcyjnej z 2026-10-26. Jeśli produkcja **już**
@@ -188,6 +200,12 @@ npx supabase migration repair --status applied 20261026110026 20261026191549
 ```
 
 Dopiero potem `npx supabase db push` wgrywa tylko brakujące migracje.
+
+Uwaga na PowerShella: `supabase migration repair` wypisuje `Initialising login
+role...` na **stderr**, a PowerShell pokazuje to jako `NativeCommandError`
+i kod wyjścia 1 — mimo że polecenie się udało. Sukces sprawdzaj przez
+`supabase migration list --linked` (pary `local`/`remote`), nie przez kod
+wyjścia. Dokładnie tak wyglądało domknięcie `20261208120000` (2026-12-08).
 
 Gdyby okazało się, że produkcja rozjechała się z repo (zmiany robione ręcznie
 w dashboardzie), jedynym pewnym sposobem jest ponowny dump i podmiana

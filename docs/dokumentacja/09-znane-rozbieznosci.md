@@ -46,15 +46,20 @@ należą się osobnej migracji z własnym uzasadnieniem.
 | `search_path` | brak (`proconfig = null`) | `''` + kwalifikacja `public.` — zamyka finding `function_search_path_mutable` przy `SECURITY DEFINER` |
 | ACL | domyślne granty Supabase, czyli również `PUBLIC`/`anon` | `REVOKE … FROM PUBLIC, anon`, `GRANT` tylko `authenticated` |
 
-Co to znaczy przy pierwszym wdrożeniu:
+Wykonane 2026-12-08 (wybrany wariant minimalny): wersję dopisano do historii
+produkcji przez `npx supabase migration repair --status applied 20261208120000
+--linked` — **bez wykonania SQL**. Potwierdzenie: `supabase migration list
+--linked` pokazuje 11/11 par `local`/`remote` (`20261208120000` w obu
+kolumnach), a `npm run check:migrations:drift` kończy się zielono.
 
-- `npx supabase migration repair --status applied 20261208120000 --linked`
-  **nie wykonuje SQL** — dopisuje tylko wersję do
-  `supabase_migrations.schema_migrations`, więc produkcja zostaje nietknięta.
-- Dopiero `db push` nadpisze trzy funkcje wersjami z repo. Logika zostaje ta sama
-  (ciała 1:1), ale **`anon` straci `EXECUTE`** na tych RPC. Nic w kodzie nie woła
-  ich bez logowania (sprawdzone wszystkie `rpc(...)` w `app/`), więc to wyłącznie
-  zaostrzenie uprawnień.
+Konsekwencja, o której trzeba pamiętać: skoro wersja jest już w
+`schema_migrations`, `db push` **nigdy nie powtórzy** tego pliku. Produkcja ma
+więc funkcje w wersji wyjściowej (bez `search_path`, z domyślnym grantem dla
+`anon`), a repo — wersję utwardzoną. To jedyny rozjazd repo↔produkcja i dotyczy
+wyłącznie bezpieczeństwa: żaden call site nie woła tych RPC bez logowania
+(sprawdzone wszystkie `rpc(...)` w `app/`; `proxy.ts:28,75` przekierowuje
+niezalogowanych). Zrównanie wymaga **nowej** migracji z `CREATE OR REPLACE`
+i `REVOKE` — nie edycji tego pliku.
 
 `is_team_member` i `is_team_admin` zostają poza migracją: istnieją w bazie
 produkcyjnej, ale **nikt ich nie woła** (role liczą `team_role_is_member`
@@ -189,8 +194,9 @@ kompilacji w Postgresie jest dopiero `npm run dev:local -- -Reset` (§2).
 ## 8. Sugerowana kolejność napraw
 
 1. ~~Domknąć RPC migracją (§1)~~ — **zrobione** (`20261208120000`, ciała
-   zweryfikowane z produkcją 2026-12-08). Zostało: `db reset` na maszynie
-   z Dockerem i świadoma decyzja o `db push`.
+   zweryfikowane z produkcją 2026-12-08, wersja oznaczona na produkcji przez
+   `migration repair`, drift 11/11). Zostało: `db reset` na maszynie z Dockerem
+   i ewentualna **nowa** migracja z utwardzeniami ACL/`search_path`.
 2. ~~Naprawić `dev-local.ps1` (§2)~~ — **zrobione**; ograniczenie testu opisuje §2.
 3. Uporządkować `README.md` i oznaczyć notatkę jako historyczną (§3).
 4. Usunąć albo udokumentować martwe elementy schematu (§4) — decyzja produktowa.
