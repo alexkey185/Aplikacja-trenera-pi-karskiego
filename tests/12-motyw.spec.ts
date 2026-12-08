@@ -4,10 +4,9 @@ import { login } from './helpers';
 /**
  * Motyw aplikacji: system / jasny / ciemny.
  *
- * Dwa wejścia: kafelki w /ustawienia i kompaktowy przycisk w górnym pasku
- * (TopBar), który cyklicznie przełącza system → jasny → ciemny.
- * Świadomie się nie dublują: na /ustawienia ikona w TopBarze jest wyłączona
- * (props `pokazPrzelacznikMotywu={false}`), bo kafelki pokazują pełny stan.
+ * Jedno miejsce zmiany: kafelki w `/ustawienia` → „Wygląd”. Domyślnie działa
+ * tryb systemowy (bez zapisanego wyboru aplikacja idzie za `prefers-color-scheme`),
+ * a w górnym pasku (TopBar) nie ma żadnej ikony motywu — sprawdza to ostatni test.
  *
  * Palety żyją w app/globals.css jako tokeny CSS, więc sprawdzamy realne
  * obliczone tło <body> — to jedyny sposób, żeby złapać sytuację, w której
@@ -75,49 +74,32 @@ test.describe('Motyw jasny / ciemny', () => {
     await expect.poll(() => tloBody(page)).toBe(TLO_JASNE);
   });
 
-  test('przełącznik w górnym pasku cyklicznie zmienia motyw (system → jasny → ciemny)', async ({
-    page,
-  }) => {
-    // Stan wyjściowy ustawiamy kafelkami w /ustawieniach, żeby test nie zależał
-    // od motywu systemu operacyjnego maszyny, na której go uruchomiono.
-    await page.goto('/ustawienia');
-    await page.getByTestId('theme-option-system').click();
-
+  test('bez zapisanego wyboru motyw idzie za systemem', async ({ page }) => {
+    // Ten test celowo nie klika żadnego kafelka: świeży kontekst = pusty
+    // localStorage, więc obowiązuje `defaultTheme="system"`.
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/dashboard');
-    const przelacznik = page.getByTestId('theme-toggle-cycle');
-    await expect(przelacznik).toBeVisible();
-    await expect(przelacznik).toHaveAttribute('aria-label', /systemowy/i);
-
-    await przelacznik.click(); // system → jasny
-    await expect(page.locator('html')).toHaveClass(/light/);
     await expect.poll(() => tloBody(page)).toBe(TLO_JASNE);
-    await expect(przelacznik).toHaveAttribute('aria-label', /jasny/i);
 
-    await przelacznik.click(); // jasny → ciemny
-    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.emulateMedia({ colorScheme: 'dark' });
     await expect.poll(() => tloBody(page)).toBe(TLO_CIEMNE);
-    await expect(przelacznik).toHaveAttribute('aria-label', /ciemny/i);
-
-    await przelacznik.click(); // ciemny → system
-    await expect(przelacznik).toHaveAttribute('aria-label', /systemowy/i);
-
-    // Wybór siedzi w localStorage, więc po twardym odświeżeniu ikona pokazuje
-    // ten sam tryb — inaczej przycisk „gubiłby” ustawienie zapisane wcześniej
-    // z /ustawień.
-    await page.reload();
-    await expect(przelacznik).toHaveAttribute('aria-label', /systemowy/i);
   });
 
-  test('na /ustawienia ikona znika, żeby nie dublować kafelków', async ({ page }) => {
+  test('poza Ustawieniami nie ma żadnego przełącznika motywu', async ({ page }) => {
+    for (const sciezka of ['/dashboard', '/kalendarz', '/kadra']) {
+      await page.goto(sciezka);
+
+      // Ani wariantu cyklicznego z TopBaru, ani kafelków — jedno miejsce zmiany.
+      await expect(page.getByTestId('theme-toggle-cycle')).toHaveCount(0);
+      await expect(page.getByTestId('theme-option-system')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /motyw/i })).toHaveCount(0);
+    }
+
+    // Kafelki są wyłącznie tam, gdzie ich miejsce.
     await page.goto('/ustawienia');
-
-    // Wybór motywu jest tutaj, ale tylko w karcie „Wygląd”.
     await expect(page.getByTestId('theme-option-system')).toBeVisible();
-    await expect(page.getByTestId('theme-toggle-cycle')).toHaveCount(0);
-
-    // Na Pulpicie ikona wraca — tam jest jedynym wejściem do zmiany motywu.
-    await page.goto('/dashboard');
-    await expect(page.getByTestId('theme-toggle-cycle')).toBeVisible();
+    await expect(page.getByTestId('theme-option-light')).toBeVisible();
+    await expect(page.getByTestId('theme-option-dark')).toBeVisible();
   });
 
   test('fokus klawiatury jest widoczny w obu motywach', async ({ page }) => {

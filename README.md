@@ -166,6 +166,8 @@ Aktualny wynik referencyjny: FCP/LCP ≈ 0,6–0,8 s, CLS ≈ 0,02, 143 KB w 2 �
 
 Motyw wybiera się w **Ustawienia → Wygląd** (Systemowy / Jasny / Ciemny). Wybór trafia do `localStorage` pod kluczem `talent-theme` i obowiązuje w całej aplikacji, także po odświeżeniu.
 
+Domyślnie działa **tryb systemowy** — bez zapisanego wyboru aplikacja idzie za `prefers-color-scheme`. To jedyne miejsce zmiany motywu: w górnym pasku (`components/TopBar.tsx`) nie ma ikony motywu, bo drugi przełącznik tego samego ustawienia mylił (pokazywał tryb „następny”, nie bieżący), a na telefonie zwężał pasek obok przełącznika drużyn. Pilnuje tego `lib/topbar-motyw.test.ts`.
+
 Jak to jest zbudowane:
 
 - `app/globals.css` trzyma **palety w tokenach CSS**: w bloku `@theme` wartości ciemne, w `html.light` nadpisania dla jasnego. Komponenty używają wyłącznie nazw semantycznych (`bg-surface-1`, `text-fg-muted`, `border-line`, `text-ok`, `text-danger`, `text-warn`, `text-info`, `text-fun`).
@@ -188,7 +190,12 @@ Rodzic jednym kliknięciem deklaruje „obecny” albo „nieobecny” (z powode
 najbliższych zajęciach — w panelu `/rodzic` i na karcie dziecka. Start jest
 neutralny: dopóki rodzic nie odpowie, żaden przycisk nie jest zaznaczony.
 Trener **nie zatwierdza** deklaracji: widzi licznik „X obecnych · Y nieobecnych”
-na pulpicie i listę deklaracji na liście obecności.
+na pulpicie i listę deklaracji na liście obecności. W widoku mobilnym te dwa
+liczniki (zielona i czerwona plakietka: obecni / nieobecni) stoją przy każdym
+wydarzeniu tygodnia, więc frekwencję widać bez wchodzenia w trening; przy
+zajęciach bez wpisów plakietek nie ma, żeby „0 / 0” nie wyglądało jak
+informacja, że nikt nie przyszedł (`obecnoscWydarzenia` w
+`lib/dashboard-prezentacja.ts`).
 
 Dane trzyma `public.deklaracje_obecnosci` (jeden wiersz na parę trening+zawodnik;
 zmiana zdania to UPDATE, rezygnacja to DELETE). Wariant „zgłoszenie → decyzja

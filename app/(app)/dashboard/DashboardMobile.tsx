@@ -4,6 +4,7 @@ import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
   DruzynaPulpitu,
+  StatsMap,
   TreningZObecnoscia,
 } from '@/lib/dashboard-types';
 import { PodsumowanieDniaMobile } from './mobile/PodsumowanieDniaMobile';
@@ -28,6 +29,7 @@ export function DashboardMobile({
   jestWTygodniu,
   dzisISO,
   eventMap,
+  stats,
   frekwencjaMiesiaca,
   attendanceToCheck,
   deklaracje = {},
@@ -41,6 +43,8 @@ export function DashboardMobile({
   jestWTygodniu: boolean;
   dzisISO: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
+  /** Liczniki obecnych/nieobecnych per wydarzenie — widoczne przy każdym wierszu. */
+  stats: StatsMap;
   frekwencjaMiesiaca: { obecni: number; total: number };
   attendanceToCheck: AttendanceToCheck[];
   deklaracje?: Record<number, PodsumowanieDeklaracji>;
@@ -72,6 +76,7 @@ export function DashboardMobile({
         jestWTygodniu={jestWTygodniu}
         dzisISO={dzisISO}
         eventMap={eventMap}
+        stats={stats}
       />
 
       <StopkaMobile

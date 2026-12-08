@@ -1,14 +1,16 @@
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, UserCheck, UserX } from 'lucide-react';
 import {
   etykietaDruzyny,
   formatDzienTyg,
   getKolorBadge,
   getKolorBorder,
+  obecnoscWydarzenia,
   sortujPoGodzinie,
 } from '@/lib/dashboard-prezentacja';
+import { etykietaLicznika } from '@/lib/deklaracje';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
-import type { TreningZObecnoscia } from '@/lib/dashboard-types';
+import type { StatsMap, TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
  * Nawigacja tygodnia + lista 7 dni w widoku mobilnym.
@@ -23,6 +25,7 @@ export function TydzienMobile({
   jestWTygodniu,
   dzisISO,
   eventMap,
+  stats,
 }: {
   dniISO: string[];
   poniedzialekISO: string;
@@ -32,6 +35,8 @@ export function TydzienMobile({
   jestWTygodniu: boolean;
   dzisISO: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
+  /** Liczniki obecnych/nieobecnych per id wydarzenia (tylko bieżący tydzień). */
+  stats: StatsMap;
 }) {
   const pn = new Date(poniedzialekISO + 'T00:00:00');
   const nd = new Date(niedzielaISO + 'T00:00:00');
@@ -124,6 +129,8 @@ export function TydzienMobile({
                 <div className="space-y-1 px-2 pb-2">
                   {wydarzenia.map((trening) => {
                     const etykieta = etykietaDruzyny(trening);
+                    const obecnosc = obecnoscWydarzenia(stats, trening.id);
+
                     return (
                       <Link
                         key={trening.id}
@@ -156,7 +163,37 @@ export function TydzienMobile({
                             {trening.miejsce ? ` · ${trening.miejsce}` : ''}
                           </div>
                         </div>
-                        <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
+                        <div className="flex flex-shrink-0 items-center gap-2">
+                          {/* Obecni/nieobecni: dwie plakietki w miejscu, gdzie
+                              wcześniej był tylko chevron. Bez nich trener musiał
+                              wchodzić w każdy trening, żeby zobaczyć frekwencję.
+                              Liczby są widoczne, a pełne zdanie czyta czytnik
+                              ekranu (`sr-only`) — „9” i „2” bez etykiety były
+                              nieczytelne. */}
+                          {obecnosc && (
+                            <span className="flex flex-col items-end gap-1">
+                              <span
+                                className="inline-flex items-center gap-1 rounded-md border border-green-500/25 bg-green-500/10 px-1.5 py-0.5 text-[11px] font-bold leading-none text-ok-strong tabular-nums"
+                                aria-hidden="true"
+                              >
+                                <UserCheck className="h-3 w-3" />
+                                {obecnosc.obecni}
+                              </span>
+                              <span
+                                className="inline-flex items-center gap-1 rounded-md border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 text-[11px] font-bold leading-none text-danger-soft tabular-nums"
+                                aria-hidden="true"
+                              >
+                                <UserX className="h-3 w-3" />
+                                {obecnosc.nieobecni}
+                              </span>
+                              <span className="sr-only">
+                                {etykietaLicznika('obecny', obecnosc.obecni)},{' '}
+                                {etykietaLicznika('nieobecny', obecnosc.nieobecni)}
+                              </span>
+                            </span>
+                          )}
+                          <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
+                        </div>
                       </Link>
                     );
                   })}

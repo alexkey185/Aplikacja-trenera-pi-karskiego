@@ -10,25 +10,21 @@ import { useMounted } from '@/lib/use-mounted';
 import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import type { Druzyna } from '@/lib/druzyny-types';
 import { zmienAktywnaDruzyne } from '@/app/(app)/actions';
-import { ThemeToggleCycle } from '@/components/ThemeToggle';
 
+/**
+ * Pasek narzędzi nagłówka: przełącznik drużyny + skrót do zarządzania nimi.
+ *
+ * Nie ma tu ikony motywu. Motyw jest jeden dla całej aplikacji i zmienia się
+ * wyłącznie w `/ustawienia` → „Wygląd”, a domyślnie działa tryb systemowy —
+ * w codziennej pracy nie ma więc czego przełączać w nagłówku, a na telefonie
+ * dodatkowa ikona tylko zwężała pasek obok przełącznika drużyn.
+ */
 export function TopBar({
   druzyny = [],
   activeId = null,
-  pokazPrzelacznikMotywu = true,
 }: {
   druzyny?: Druzyna[];
   activeId?: string | null;
-  /**
-   * Kompaktowa ikona motywu obok przełącznika drużyn.
-   *
-   * Domyślnie widoczna, bo na Pulpicie/Kadrze/Kalendarzu to jedyny sposób
-   * zmiany motywu. Na `/ustawienia` wyłączamy ją (`false`) — tam motyw
-   * ustawia karta „Wygląd” z trzema kafelkami, a dwa wejścia do jednego
-   * ustawienia na jednym ekranie tylko mylą (ikona pokazuje *następny* tryb,
-   * nie bieżący).
-   */
-  pokazPrzelacznikMotywu?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const mounted = useMounted();
@@ -155,13 +151,6 @@ export function TopBar({
 
   return (
     <div className="relative z-[9999] flex items-center gap-1.5">
-      {/* Motyw obok przełącznika drużyn: trener zmienia go w miejscu, w którym
-          pracuje, a nie przez /ustawienia. Na telefonie zostaje jedna ikona
-          (cykliczna), na desktopie wygląda identycznie — bez drugiego układu.
-          Na /ustawienia ikonę wyłączamy, bo tam ten sam wybór daje karta
-          „Wygląd” (trzy kafelki ze stanem i opisami). */}
-      {pokazPrzelacznikMotywu && <ThemeToggleCycle />}
-
       <button 
         ref={buttonRef}
         onClick={toggleMenu}

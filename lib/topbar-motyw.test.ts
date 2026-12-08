@@ -3,23 +3,25 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Strażnik zasady „jedno ustawienie = jedno miejsce”.
+ * Strażnik zasady „jedno ustawienie = jedno miejsce” dla motywu.
  *
- * Kompaktowa ikona motywu w TopBarze jest potrzebna na Pulpicie, Kadrze,
- * Kalendarzu itd. — tam to jedyny sposób zmiany motywu. Na `/ustawienia`
- * dublowałaby jednak kartę „Wygląd” (trzy kafelki ze stanem i opisami),
- * dlatego strona wyłącza ją propsem `pokazPrzelacznikMotywu={false}`.
+ * Motyw zmienia się wyłącznie w `/ustawienia` (karta „Wygląd” z kafelkami
+ * system / jasny / ciemny). Wcześniej obok przełącznika drużyn w TopBarze
+ * siedziała dodatkowo cykliczna ikona, przez co na Pulpicie, Kadrze czy
+ * Kalendarzu działał drugi przełącznik tego samego ustawienia — a domyślnie
+ * i tak obowiązuje tryb systemowy.
  *
- * Ten test czyta źródła, bo komponentu nie da się tu wyrenderować (vitest
- * chodzi w środowisku `node`, bez DOM). Chodzi o to, żeby kolejny refaktor
- * nagłówków nie przywrócił podwójnego przełącznika po cichu.
+ * Test czyta źródła, bo komponentów nie da się tu wyrenderować (vitest chodzi
+ * w środowisku `node`, bez DOM). Chodzi o to, żeby kolejny refaktor nagłówków
+ * nie przywrócił ikony po cichu.
  */
 
-const KORZEN_STRON = join('app', '(app)');
+const KORZEN_APP = join('app');
 const POMIJANE_KATALOGI = new Set(['node_modules', '.next', '.git']);
 
 const topBar = readFileSync(join('components', 'TopBar.tsx'), 'utf8');
-const ustawienia = readFileSync(join(KORZEN_STRON, 'ustawienia', 'page.tsx'), 'utf8');
+const themeToggle = readFileSync(join('components', 'ThemeToggle.tsx'), 'utf8');
+const themeProvider = readFileSync(join('components', 'ThemeProvider.tsx'), 'utf8');
 
 function plikiStron(katalog: string): string[] {
   const wynik: string[] = [];
@@ -35,25 +37,29 @@ function plikiStron(katalog: string): string[] {
   return wynik;
 }
 
-describe('przełącznik motywu w TopBarze', () => {
-  it('jest domyślnie widoczny', () => {
-    // Bez domyślnego `true` strony, które nie przekazują propsa (Pulpit, Kadra,
-    // Kalendarz, Statystyki…), straciłyby jedyne wejście do zmiany motywu.
-    expect(topBar).toMatch(/pokazPrzelacznikMotywu\s*=\s*true/);
-    expect(topBar).toMatch(/\{pokazPrzelacznikMotywu\s*&&\s*<ThemeToggleCycle\s*\/>\}/);
+describe('motyw zmienia się tylko w Ustawieniach', () => {
+  it('górny pasek nie ma przełącznika motywu', () => {
+    // TopBar to przełącznik drużyny i skrót do zarządzania nimi — nic więcej.
+    expect(topBar).not.toMatch(/ThemeToggle/);
   });
 
-  it('jest wyłączony na /ustawienia, gdzie motyw ustawiają kafelki', () => {
-    expect(ustawienia).toMatch(/pokazPrzelacznikMotywu=\{false\}/);
-    // Karta „Wygląd” musi tam zostać — inaczej użytkownik nie zmieni motywu.
-    expect(ustawienia).toMatch(/<ThemeToggle\s*\/>/);
+  it('nie istnieje wariant cykliczny (ikona) obok kafelków', () => {
+    expect(themeToggle).not.toMatch(/ThemeToggleCycle/);
+    expect(themeToggle).not.toMatch(/theme-toggle-cycle/);
   });
 
-  it('tylko /ustawienia wyłącza ikonę — pozostałe strony zostają bez zmian', () => {
-    const zPropsem = plikiStron(KORZEN_STRON)
-      .filter((plik) => readFileSync(plik, 'utf8').includes('pokazPrzelacznikMotywu'))
+  it('kafelki motywu renderują się tylko na ekranach ustawień', () => {
+    const zeZmianaMotywu = plikiStron(KORZEN_APP)
+      .filter((plik) => readFileSync(plik, 'utf8').includes('<ThemeToggle'))
       .map((plik) => relative(process.cwd(), plik).replace(/\\/g, '/'));
 
-    expect(zPropsem).toEqual(['app/(app)/ustawienia/page.tsx']);
+    expect(zeZmianaMotywu).toEqual([
+      'app/(app)/ustawienia/page.tsx',
+      'app/(rodzic)/rodzic/ustawienia/page.tsx',
+    ]);
+  });
+
+  it('domyślnym motywem jest tryb systemowy', () => {
+    expect(themeProvider).toMatch(/defaultTheme="system"/);
   });
 });

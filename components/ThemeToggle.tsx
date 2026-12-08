@@ -20,6 +20,10 @@ const subskrybujNic = () => () => {};
 /**
  * Przełącznik motywu (system / jasny / ciemny).
  * Wybrany wariant zapisuje next-themes (klucz `talent-theme`).
+ *
+ * To JEDYNE miejsce zmiany motywu w aplikacji — w górnym pasku (TopBar) nie ma
+ * ikony, bo domyślnie działa tryb systemowy, a dwa wejścia do jednego
+ * ustawienia mylą (ikona pokazywałaby tryb „następny”, nie bieżący).
  */
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -65,65 +69,5 @@ export function ThemeToggle() {
         );
       })}
     </div>
-  );
-}
-
-/** Kolejność, w jakiej jedno kliknięcie przełącza motyw. */
-const KOLEJNE = ['system', 'light', 'dark'] as const;
-type WyborMotywu = (typeof KOLEJNE)[number];
-
-const ETYKIETA_NASTEPNEGO: Record<WyborMotywu, string> = {
-  system: 'systemowy',
-  light: 'jasny',
-  dark: 'ciemny',
-};
-
-/**
- * Kompaktowy przełącznik motywu — jedna ikona w górnym pasku (TopBar).
- *
- * Na telefonie nie ma miejsca na trzy kafelki z `/ustawienia`, więc ten
- * wariant cyklicznie przełącza system → jasny → ciemny. Ikona pokazuje
- * AKTUALNY WYBÓR (a nie motyw wynikowy), bo po „systemowym” użytkownik musi
- * wiedzieć, że nadal może wybrać jasny albo ciemny.
- *
- * Przed hydratacją nie znamy zapisanego wyboru (next-themes czyta localStorage),
- * więc serwer i pierwszy render klienta muszą dać identyczny HTML. Dlatego
- * `zmontowane` (useSyncExternalStore z getServerSnapshot = false) blokuje nie
- * tylko opis, ale też samą ikonę — bez tego React logował hydration mismatch:
- * serwer rysował `Monitor` (system), a klient od razu `Sun` (zapasowane „jasny”).
- */
-export function ThemeToggleCycle() {
-  const { theme, setTheme } = useTheme();
-  const zmontowane = useSyncExternalStore(
-    subskrybujNic,
-    () => true,
-    () => false
-  );
-
-  // `theme` bywa undefined (pierwszy render) albo spoza listy — wtedy systemowy.
-  // Do czasu hydratacji zawsze „systemowy”, żeby znaczniki były zgodne z serwerem.
-  const wybrany: WyborMotywu =
-    zmontowane && KOLEJNE.includes(theme as WyborMotywu)
-      ? (theme as WyborMotywu)
-      : 'system';
-  const opcja = OPCJE.find((o) => o.value === wybrany) ?? OPCJE[0];
-  const nastepny = KOLEJNE[(KOLEJNE.indexOf(wybrany) + 1) % KOLEJNE.length];
-  const Icon = opcja.icon;
-
-  const opis = zmontowane
-    ? `Motyw: ${opcja.label.toLowerCase()}. Kliknij, aby włączyć ${ETYKIETA_NASTEPNEGO[nastepny]}.`
-    : 'Motyw aplikacji';
-
-  return (
-    <button
-      type="button"
-      onClick={() => setTheme(nastepny)}
-      aria-label={opis}
-      title={opis}
-      data-testid="theme-toggle-cycle"
-      className="flex h-9 w-9 items-center justify-center rounded-xl border border-surface-3 bg-surface-2 text-fg-soft transition-colors hover:bg-surface-3 hover:text-fg"
-    >
-      <Icon className="h-4 w-4" aria-hidden="true" />
-    </button>
   );
 }

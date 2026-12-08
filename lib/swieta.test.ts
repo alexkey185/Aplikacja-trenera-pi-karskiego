@@ -14,9 +14,9 @@ describe('wielkanoc', () => {
 });
 
 describe('swietaRoku', () => {
-  it('zwraca 13 dni wolnych i sortuje je po dacie', () => {
+  it('zwraca 14 dni wolnych i sortuje je po dacie', () => {
     const swieta = swietaRoku(2026);
-    expect(swieta).toHaveLength(13);
+    expect(swieta).toHaveLength(14);
     expect(swieta.map((s) => s.iso)).toEqual([
       '2026-01-01',
       '2026-01-06',
@@ -29,6 +29,7 @@ describe('swietaRoku', () => {
       '2026-08-15',
       '2026-11-01',
       '2026-11-11',
+      '2026-12-24',
       '2026-12-25',
       '2026-12-26',
     ]);
@@ -40,6 +41,18 @@ describe('swietaRoku', () => {
     expect(nazwaSwieta('2026-06-04')).toBe('Boże Ciało');
     expect(nazwaSwieta('2027-03-29')).toBe('Poniedziałek Wielkanocny');
     expect(nazwaSwieta('2027-05-16')).toBe('Zielone Świątki');
+  });
+
+  it('Wigilia jest wolna dopiero od 2025 roku', () => {
+    // 24 grudnia 2024 to jeszcze zwykły dzień — kalendarz pokazuje okno ±1 rok,
+    // więc bez tego warunku trener zobaczyłby tam fałszywe święto.
+    expect(czySwietoUstawowe('2024-12-24')).toBe(false);
+    expect(nazwaSwieta('2024-12-24')).toBeNull();
+
+    expect(nazwaSwieta('2025-12-24')).toBe('Wigilia Bożego Narodzenia');
+    expect(nazwaSwieta('2026-12-24')).toBe('Wigilia Bożego Narodzenia');
+    expect(swietaRoku(2024)).toHaveLength(13);
+    expect(swietaRoku(2025)).toHaveLength(14);
   });
 });
 

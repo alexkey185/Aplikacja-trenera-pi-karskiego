@@ -6,6 +6,10 @@
  * ruchome liczymy z Wielkanocy, więc lista nie wymaga aktualizacji co roku
  * (wcześniej w `app/(app)/kalendarz/constants.ts` był zaszyty tylko rok 2026).
  *
+ * Wigilia (24 grudnia) jest dniem wolnym dopiero od 2025 r., dlatego nie ma
+ * jej na liście świąt stałych — inaczej kalendarz pokazywałby jako wolne
+ * także 24 grudnia 2024.
+ *
  * Moduł jest czysty (bez Supabase i Reacta), więc działa i na serwerze,
  * i w komponencie klienta, i w testach.
  */
@@ -30,6 +34,14 @@ const SWIETA_STALE: readonly SwietoStale[] = [
   { miesiac: 12, dzien: 25, nazwa: 'Boże Narodzenie' },
   { miesiac: 12, dzien: 26, nazwa: 'Drugi dzień Bożego Narodzenia' },
 ];
+
+/**
+ * Od którego roku Wigilia jest dniem ustawowo wolnym.
+ *
+ * Ustawa o dniach wolnych od pracy obejmuje 24 grudnia od 2025 r. Kalendarz
+ * pokazuje okno ±1 rok, więc dla grudnia 2024 musi to być nadal zwykły dzień.
+ */
+const WIGILIA_OD_ROKU = 2025;
 
 /**
  * Niedziela Wielkanocna w kalendarzu gregoriańskim
@@ -72,6 +84,9 @@ function mapaRoku(rok: number): Map<string, string> {
   const mapa = new Map<string, string>();
   for (const swieto of SWIETA_STALE) {
     mapa.set(`${rok}-${pad2(swieto.miesiac)}-${pad2(swieto.dzien)}`, swieto.nazwa);
+  }
+  if (rok >= WIGILIA_OD_ROKU) {
+    mapa.set(`${rok}-12-24`, 'Wigilia Bożego Narodzenia');
   }
 
   const wielkanocData = wielkanoc(rok);

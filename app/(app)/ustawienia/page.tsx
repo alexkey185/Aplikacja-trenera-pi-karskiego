@@ -38,13 +38,9 @@ export default async function UstawieniaPage() {
           icon={Settings}
           logoUrl={activeDruzyna?.logo_url ?? null}
           actions={
-            // Bez kompaktowej ikony motywu: niżej jest karta „Wygląd” z pełnym
-            // wyborem (system/jasny/ciemny), więc ikona dublowałaby to ustawienie.
-            <TopBar
-              druzyny={druzyny}
-              activeId={druzynaId}
-              pokazPrzelacznikMotywu={false}
-            />
+            // Motyw zmienia się tylko tutaj — karta „Wygląd” niżej. W górnym
+            // pasku nie ma już ikony motywu, więc nie ma czego wyłączać.
+            <TopBar druzyny={druzyny} activeId={druzynaId} />
           }
         />
       </header>

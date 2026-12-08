@@ -264,6 +264,7 @@ export default async function Dashboard({
           jestWTygodniu={jestWTygodniu}
           dzisISO={dzisStr}
           eventMap={eventMap}
+          stats={stats}
           frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
           attendanceToCheck={attendanceToCheck}
           deklaracje={deklaracje}
