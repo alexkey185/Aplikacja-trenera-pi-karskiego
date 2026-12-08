@@ -236,13 +236,17 @@ Zgoda jest **na urządzenie**, nie na konto: trener włącza push na telefonie, 
 Jak to działa:
 
 - `lib/push.ts` wysyła przez `web-push`; subskrypcje czyta `service_role` (`push_subscriptions` ma RLS „tylko własne wiersze”, więc zwykły klient widzi wyłącznie swoje). Subskrypcje z odpowiedzią `404`/`410` są usuwane.
-- `lib/email.ts` to minimalny klient Resend przez `fetch` — dziś **bez ani jednego wywołania**, więc żaden mail nie jest wysyłany. Moduł czeka na decyzję (podłączyć albo usunąć); ustawienie `RESEND_API_KEY` samo z siebie nic nie włączy.
+- Push jest trzymany **12 godzin** (`TTL: 43200`): zgłoszenie wpada wieczorem, a trener odbiera je rano — godzinny TTL gubił takie wiadomości.
+- Mała ikona `badge` to osobny monochromatyczny plik `public/icons/badge-72.png` (generowany skryptem `scripts/generate-badge-72.mjs`); Android przycina `badge` do sylwetki, więc kolorowa ikona 192 px była tam tylko plamą.
+- E-maila nie ma: `lib/email.ts` (Resend) został **usunięty** — nie miał ani jednego wywołania, więc `RESEND_API_KEY` nie włączał niczego. Powiadomienia o nieobecnościach są push-only.
 - `lib/powiadomienia-tresci.ts` trzyma wszystkie napisy (czyste funkcje, pokryte testami), więc treść pusha nie rozjeżdża się z kodem.
-- Wysyłka jest „best effort”: deklaracja jest już w bazie, więc awaria pusha nie pokazuje użytkownikowi błędu.
-- Powiadomienia o nieobecnościach są push-only — żadna ścieżka nie wysyła e-maila.
+- Wysyłka jest „best effort”: deklaracja jest już w bazie, więc awaria pusha nie pokazuje użytkownikowi błędu. Błędy wysyłki i odczytu subskrypcji lecą jednak do Sentry (`Sentry.captureException` w `lib/push.ts` i `lib/powiadomienia-wysylka.ts`) — inaczej ginęły w logach funkcji.
+- Ścieżka nie powiadamia zgłaszającego (rodzic-trener nie dostaje pusha o własnym zgłoszeniu) i ma okno deduplikacji (`czyPowiadomicKadre`, 2 min): kliknięcia „nieobecny → obecny → nieobecny” nie zamulają telefonów kadry.
+- Wysokość spamu pilnuje też tag: zawiera zawodnika i dzień (`tagNieobecnosci`), bo komunikat z tym samym tagiem **zastępuje** poprzedni — przy jednym wspólnym tagu drugie zgłoszenie zjadałoby pierwsze.
+- `public/sw.js` obsługuje `pushsubscriptionchange`: gdy przeglądarka sama unieważni subskrypcję, service worker odtwarza ją i zapisuje przez `POST /api/push/subskrypcja` (klucz VAPID z `/api/push/klucz`), więc telefon nie wypada z obiegu do najbliższego wejścia w Ustawienia.
 - Na iPhone push działa **tylko** po dodaniu aplikacji do ekranu początkowego (iOS 16.4+); komponent `PushToggle` pokazuje wtedy instrukcję zamiast martwego przycisku.
-- Tag powiadomienia zawiera zawodnika i dzień (`tagNieobecnosci`), bo komunikat z tym samym tagiem **zastępuje** poprzedni — przy jednym wspólnym tagu drugie zgłoszenie zjadałoby pierwsze.
 - Wysyłka idzie w `after()` (`next/server`), czyli po odpowiedzi dla rodzica: deklaracja jest już w bazie, a kliknięcie nie czeka na urządzenia kadry.
+- Lista obecności (`/kalendarz/[id]/obecnosc`) pokazuje przy nazwisku plakietkę „zgłoszona · powód”, jeśli rodzic zadeklarował nieobecność — trener od razu widzi, kogo dotyczy push.
 
 ### Sprawdzenie wdrożenia push
 
@@ -269,6 +273,14 @@ redeploy, a na końcu test na urządzeniu. Lista kontrolna:
 
 Pełny plan wdrożenia (kolejność kroków, czego brakuje w Vercelu/GitHubie, rollback
 i otwarte decyzje): [`docs/wdrozenie-push.md`](docs/wdrozenie-push.md).
+
+### Deploy na produkcję
+
+Push do `main` wdraża sam: `.github/workflows/deploy.yml` czeka na zielone
+`CI` (`workflow_run`) i woła `vercel deploy --prod`. Wymaga sekretów
+`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; bez nich job kończy się
+`notice`, a deploy zostaje ręczny (`vercel --prod`). Nie klikaj „Redeploy” na
+starym wdrożeniu — przebuduje stary commit.
 
 ## Bramki jakości
 

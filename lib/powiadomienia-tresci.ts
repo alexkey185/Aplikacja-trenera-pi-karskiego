@@ -63,3 +63,56 @@ export function urlObecnosci(treningId: number | string): string {
 export function tagNieobecnosci(zawodnikId: number | string, dataOd: string): string {
   return `nieobecnosc-${zawodnikId}-${dataOd}`;
 }
+
+// ═══════════════════════════════════════════════════════════════
+// Antyspam: kiedy naprawdę wysyłać push o zgłoszeniu
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Najkrótszy odstęp między dwoma pushami o tej samej deklaracji.
+ *
+ * Rodzic, który kilka razy pod rząd przełącza „nieobecny → obecny →
+ * nieobecny”, generował dotąd push przy każdym powrocie do nieobecności.
+ * Dwie minuty wystarczą, żeby uciąć przypadkowe kilknięcia i nerwowe
+ * poprawianie, a nie gubią uczciwej zmiany zdania (rodzic, który pomylił
+ * przycisk, poprawia się zwykle od razu — licznik w pulpicie i tak pokaże
+ * stan faktyczny, więc trener nie traci informacji bezpowrotnie).
+ */
+export const OKNO_DEDUPLIKACJI_MS = 2 * 60 * 1000;
+
+export type StanDeklaracjiDoPusha = {
+  /** Status właśnie zapisany przez akcję. */
+  nowyStatus: string;
+  /** Status wiersza przed zapisem; `null`/brak = deklaracji wcześniej nie było. */
+  poprzedniStatus?: string | null;
+  /** `updated_at` wiersza przed zapisem (ISO). */
+  poprzedniaZmiana?: string | null;
+  /** Wstrzykiwany zegar — testy nie muszą czekać dwóch minut. */
+  teraz?: number;
+  oknoMs?: number;
+};
+
+/**
+ * Czy wysłać push o zgłoszeniu do kadry.
+ *
+ * Push idzie tylko przy **nowej** nieobecności: pierwsza deklaracja, powrót
+ * z „obecny” albo zmiana z „obecny”. Korekta powodu (`nieobecny` →
+ * `nieobecny`) nie powiadamia ponownie, bo kadra już wie.
+ */
+export function czyPowiadomicKadre({
+  nowyStatus,
+  poprzedniStatus,
+  poprzedniaZmiana,
+  teraz,
+  oknoMs = OKNO_DEDUPLIKACJI_MS,
+}: StanDeklaracjiDoPusha): boolean {
+  if (nowyStatus !== 'nieobecny') return false;
+  if (poprzedniStatus === 'nieobecny') return false;
+  if (!poprzedniaZmiana) return true;
+
+  const czasZmiany = Date.parse(poprzedniaZmiana);
+  // Nieczytelny `updated_at` nie może wyciszyć prawdziwego zgłoszenia.
+  if (Number.isNaN(czasZmiany)) return true;
+
+  return (teraz ?? Date.now()) - czasZmiany >= oknoMs;
+}

@@ -2,6 +2,7 @@
 
 import { memo } from 'react';
 import { Check, X } from 'lucide-react';
+import { POWOD_LABEL, type StatusDeklaracji } from '@/lib/deklaracje';
 
 export type Zawodnik = {
   id: number;
@@ -9,6 +10,13 @@ export type Zawodnik = {
   nazwisko: string;
   numer: number | null;
   pozycja: string | null;
+};
+
+/** Deklaracja rodzica dla jednego zawodnika i jednego wydarzenia. */
+export type DeklaracjaZawodnika = {
+  status: StatusDeklaracji;
+  /** Wartość z `POWODY_NIEOBECNOSCI` (np. `choroba`); `null` przy „obecny”. */
+  powod: string | null;
 };
 
 export type StatusValue = 'obecny' | 'nieobecny' | 'nieodnotowano';
@@ -22,16 +30,23 @@ const opcje = [
 export const ZawodnikRow = memo(function ZawodnikRow({
   zawodnik,
   status,
+  deklaracja,
   onChange,
   index,
 }: {
   zawodnik: Zawodnik;
   status: StatusValue;
+  /** Zgłoszenie rodzica — pokazujemy tylko nieobecność, jako podpowiedź. */
+  deklaracja?: DeklaracjaZawodnika;
   onChange: (id: number, status: MarkedStatusValue) => void;
   index: number;
 }) {
   const inicjaly = `${zawodnik.imie.charAt(0)}${zawodnik.nazwisko.charAt(0)}`.toUpperCase();
   const opcjaAktywna = opcje.find((o) => o.value === status);
+  const zgloszonaNieobecnosc = deklaracja?.status === 'nieobecny' ? deklaracja : null;
+  const powodZgloszenia = zgloszonaNieobecnosc?.powod
+    ? (POWOD_LABEL[zgloszonaNieobecnosc.powod] ?? zgloszonaNieobecnosc.powod)
+    : 'bez powodu';
 
   return (
     <li className={`bg-surface-1/95 md:bg-surface-1/80 md:backdrop-blur-md border border-line rounded-lg md:rounded-xl px-2.5 md:px-3 py-1.5 md:py-2 animate-fadeIn stagger-${Math.min(index + 1, 8)}`}>
@@ -54,6 +69,14 @@ export const ZawodnikRow = memo(function ZawodnikRow({
           <div className={`text-[11px] font-medium truncate leading-tight mt-0.5 ${opcjaAktywna?.color ?? 'text-fg-muted'}`}>
             {opcjaAktywna?.title ?? 'Nieodnotowano'}
           </div>
+          {zgloszonaNieobecnosc && (
+            <div
+              className="mt-1 inline-flex max-w-full items-center gap-1 rounded border border-red-400/40 bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-danger-soft"
+              title={`Rodzic zgłosił nieobecność: ${powodZgloszenia}. Deklarację można zmienić do rozpoczęcia zajęć.`}
+            >
+              <span className="truncate">zgłoszona{deklaracja?.powod ? ` · ${powodZgloszenia}` : ''}</span>
+            </div>
+          )}
         </div>
 
         <div className="flex gap-1.5 md:gap-2 flex-shrink-0">

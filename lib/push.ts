@@ -1,4 +1,5 @@
 import 'server-only';
+import * as Sentry from '@sentry/nextjs';
 import webpush from 'web-push';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -37,6 +38,16 @@ export function pushSkonfigurowany(): boolean {
   return vapid() !== null;
 }
 
+/**
+ * Jak długo usługa push trzyma wiadomość dla wyłączonego telefonu.
+ *
+ * Godzina (dawniej `TTL: 3600`) wystarczała tylko wtedy, gdy kadra miała
+ * telefon pod ręką. Zgłoszenie nieobecności pojawia się często wieczorem,
+ * a trener odbiera je rano — 12 godzin obejmuje całą noc i poranek, a po
+ * tym czasie i tak nie ma czego odhaczać (trening minął).
+ */
+const TTL_SEKUNDY = 12 * 60 * 60;
+
 let vapidUstawiony = false;
 
 function przygotujVapid(): boolean {
@@ -73,7 +84,13 @@ export async function wyslijPush(
     .in('user_id', unikalne);
 
   if (error) {
+    // Błąd bazy przy wysyłce push to cicha awaria funkcji pobocznej — nikt
+    // nie zgłosi jej jako „nie działa”, bo deklaracja i tak się zapisała.
+    // Dlatego trafia do Sentry, a nie tylko do logów funkcji.
     console.error('[push] nie udało się pobrać subskrypcji:', error.message);
+    Sentry.captureException(new Error(`[push] odczyt subskrypcji: ${error.message}`), {
+      tags: { obszar: 'push', etap: 'odczyt-subskrypcji' },
+    });
     return 0;
   }
   if (!subskrypcje || subskrypcje.length === 0) return 0;
@@ -84,7 +101,9 @@ export async function wyslijPush(
     url: powiadomienie.url ?? '/',
     tag: powiadomienie.tag,
     icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.png',
+    // `badge` to mała ikona monochromatyczna (Android przycina ją do sylwetki
+    // i pokazuje w pasku stanu). Kolorowa ikona 192 px była tam tylko plamą.
+    badge: '/icons/badge-72.png',
   });
 
   const dostarczone: number[] = [];
@@ -99,7 +118,7 @@ export async function wyslijPush(
             keys: { p256dh: subskrypcja.p256dh, auth: subskrypcja.auth },
           },
           payload,
-          { TTL: 3600 },
+          { TTL: TTL_SEKUNDY },
         );
         dostarczone.push(subskrypcja.id as number);
       } catch (err) {
@@ -110,6 +129,13 @@ export async function wyslijPush(
           martwe.push(subskrypcja.id as number);
         } else {
           console.error('[push] błąd wysyłki:', status ?? err);
+          // 401/403 (zły klucz VAPID) i 413/429 (zbyt duży payload, limit
+          // usługi push) to awarie konfiguracji albo usługi zewnętrznej —
+          // z logów funkcji nikt ich nie odczyta, więc idą do Sentry.
+          Sentry.captureException(err, {
+            tags: { obszar: 'push', etap: 'wysylka' },
+            extra: { statusCode: status ?? null, subskrypcjaId: subskrypcja.id },
+          });
         }
       }
     }),

@@ -1,0 +1,79 @@
+name: Deploy (Vercel)
+
+# Produkcja wdraża się z `main` sama — po zielonym CI.
+#
+# Wcześniej `git push` nie uruchamiał builda i każdy deploy był ręcznym
+# `vercel --prod` (albo gorzej: „Redeploy” na starym wdrożeniu, które
+# przebudowywało stary commit). Teraz kolejność jest wymuszona:
+# push → CI (lint, testy, migracje, typy, build) → ten workflow → Vercel.
+#
+# Wymagane sekrety repozytorium:
+#   VERCEL_TOKEN      — https://vercel.com/account/tokens
+#   VERCEL_ORG_ID     — z `.vercel/project.json` (albo `vercel link`)
+#   VERCEL_PROJECT_ID — jw.
+# Brak tokenu nie wywala workflow: job kończy się `notice`, żeby forki
+# i świeże klony zostały zielone (ta sama zasada co w ci.yml).
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Produkcja (www.talentapp.pl)
+    runs-on: ubuntu-latest
+    environment: production
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # `workflow_run` startuje z domyślnym HEAD — bierzemy dokładnie ten
+          # commit, który przeszedł CI.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Czy są sekrety Vercela
+        id: sekrety
+        env:
+          TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "gotowe=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Brak VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID — pomijam deploy. Dodaj sekrety, żeby push do main wdrażał sam."
+          else
+            echo "gotowe=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy na produkcję
+        if: steps.sekrety.outputs.gotowe == 'true'
+        env:
+          TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          # Wersja CLI przypięta do tej, którą robiono ręczne deploye na
+          # produkcję (`vercel --prod`, 65.7.0) — tak jak Supabase CLI w ci.yml.
+          # `--archive=tgz` pakuje źródła w jeden plik: bez tego większe repo
+          # potrafi przekroczyć limit liczby plików na deploy.
+          npx --yes vercel@65.7.0 deploy --prod --yes --archive=tgz --token="$TOKEN"
+
+      - name: Podsumowanie
+        if: steps.sekrety.outputs.gotowe == 'true'
+        run: echo "::notice::Wdrożono commit ${{ github.event.workflow_run.head_sha || github.sha }} na www.talentapp.pl"

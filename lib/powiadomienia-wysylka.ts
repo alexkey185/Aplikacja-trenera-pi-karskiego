@@ -1,5 +1,6 @@
 import 'server-only';
 
+import * as Sentry from '@sentry/nextjs';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { wyslijPush } from '@/lib/push';
 import { tagNieobecnosci, trescNowejNieobecnosci, urlObecnosci } from '@/lib/powiadomienia-tresci';
@@ -26,6 +27,12 @@ export type NieobecnoscDoPowiadomienia = {
   powod: string;
   dataOd: string;
   dataDo: string;
+  /**
+   * Kto zgłosił nieobecność. Ten użytkownik nie dostaje własnego powiadomienia:
+   * gdy rodzic jest jednocześnie trenerem drużyny, push o jego własnym
+   * zgłoszeniu byłby tylko szumem (wie, co kliknął).
+   */
+  zglaszajacyId?: string | null;
 };
 
 /** Kadra drużyny: właściciel + członkowie z rolą trenera lub admina. */
@@ -53,7 +60,10 @@ export async function powiadomKadreOZgloszeniu(
   zgloszenie: NieobecnoscDoPowiadomienia,
 ): Promise<number> {
   try {
-    const userIds = await kadraDruzyny(zgloszenie.druzynaId);
+    const kadra = await kadraDruzyny(zgloszenie.druzynaId);
+    const userIds = zgloszenie.zglaszajacyId
+      ? kadra.filter((id) => id !== zgloszenie.zglaszajacyId)
+      : kadra;
     if (userIds.length === 0) return 0;
 
     return await wyslijPush(userIds, {
@@ -65,6 +75,9 @@ export async function powiadomKadreOZgloszeniu(
     });
   } catch (err) {
     console.error('[powiadomienia] zgłoszenie:', err);
+    // Push jest funkcją poboczną deklaracji — jego awaria nie może zniknąć
+    // w logach funkcji Vercela, bo nikt ich nie przegląda.
+    Sentry.captureException(err, { tags: { obszar: 'powiadomienia', etap: 'zgloszenie' } });
     return 0;
   }
 }

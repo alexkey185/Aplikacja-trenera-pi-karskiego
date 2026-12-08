@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  czyPowiadomicKadre,
   formatDzien,
   opisZakresu,
   tagNieobecnosci,
@@ -96,5 +97,76 @@ describe('urlObecnosci', () => {
       'page.tsx',
     );
     expect(existsSync(strona)).toBe(true);
+  });
+});
+
+describe('czyPowiadomicKadre', () => {
+  const TERAZ = Date.parse('2026-12-12T18:00:00.000Z');
+
+  it('pierwsza deklaracja nieobecności zawsze powiadamia', () => {
+    expect(
+      czyPowiadomicKadre({ nowyStatus: 'nieobecny', poprzedniStatus: null, teraz: TERAZ }),
+    ).toBe(true);
+  });
+
+  it('zmiana zdania z „obecny” na „nieobecny” powiadamia', () => {
+    expect(
+      czyPowiadomicKadre({
+        nowyStatus: 'nieobecny',
+        poprzedniStatus: 'obecny',
+        poprzedniaZmiana: new Date(TERAZ - 60 * 60 * 1000).toISOString(),
+        teraz: TERAZ,
+      }),
+    ).toBe(true);
+  });
+
+  it('korekta powodu przy tej samej nieobecności nie dubluje pusha', () => {
+    expect(
+      czyPowiadomicKadre({
+        nowyStatus: 'nieobecny',
+        poprzedniStatus: 'nieobecny',
+        poprzedniaZmiana: new Date(TERAZ - 26 * 60 * 60 * 1000).toISOString(),
+        teraz: TERAZ,
+      }),
+    ).toBe(false);
+  });
+
+  it('zadeklarowanie obecności nigdy nie powiadamia kadry', () => {
+    expect(
+      czyPowiadomicKadre({ nowyStatus: 'obecny', poprzedniStatus: null, teraz: TERAZ }),
+    ).toBe(false);
+  });
+
+  it('klikanie w kółko w ciągu dwóch minut nie zamula telefonów kadry', () => {
+    expect(
+      czyPowiadomicKadre({
+        nowyStatus: 'nieobecny',
+        poprzedniStatus: 'obecny',
+        poprzedniaZmiana: new Date(TERAZ - 5 * 1000).toISOString(),
+        teraz: TERAZ,
+      }),
+    ).toBe(false);
+  });
+
+  it('po oknie deduplikacji znowu powiadamia', () => {
+    expect(
+      czyPowiadomicKadre({
+        nowyStatus: 'nieobecny',
+        poprzedniStatus: 'obecny',
+        poprzedniaZmiana: new Date(TERAZ - 3 * 60 * 1000).toISOString(),
+        teraz: TERAZ,
+      }),
+    ).toBe(true);
+  });
+
+  it('nieczytelny `updated_at` nie wycisza prawdziwego zgłoszenia', () => {
+    expect(
+      czyPowiadomicKadre({
+        nowyStatus: 'nieobecny',
+        poprzedniStatus: 'obecny',
+        poprzedniaZmiana: 'wczoraj',
+        teraz: TERAZ,
+      }),
+    ).toBe(true);
   });
 });

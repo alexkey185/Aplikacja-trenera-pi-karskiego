@@ -13,6 +13,7 @@ import {
   type PowodNieobecnosci,
 } from '@/lib/deklaracje';
 import { powiadomKadreOZgloszeniu } from '@/lib/powiadomienia-wysylka';
+import { czyPowiadomicKadre } from '@/lib/powiadomienia-tresci';
 
 // ═══════════════════════════════════════════════════════════════
 // Deklaracje obecności po stronie rodzica.
@@ -148,7 +149,9 @@ export async function ustawDeklaracje(
 
   const { data: istniejaca, error: istniejacaError } = await supabase
     .from('deklaracje_obecnosci')
-    .select('id, status')
+    // `updated_at` potrzebny jest tylko do deduplikacji pusha — patrz
+    // `czyPowiadomicKadre()`.
+    .select('id, status, updated_at')
     .eq('trening_id', treningId)
     .eq('zawodnik_id', zawodnikId)
     .maybeSingle();
@@ -199,7 +202,17 @@ export async function ustawDeklaracje(
   // Wysyłka idzie w `after()`, czyli PO odpowiedzi dla rodzica: deklaracja jest
   // już w bazie, a czekanie na kilka urządzeń kadry tylko wydłużałoby
   // kliknięcie. `after` na Vercelu doczeka do końca funkcji, więc push nie ginie.
-  if (status === 'nieobecny' && istniejaca?.status !== 'nieobecny') {
+  //
+  // `czyPowiadomicKadre()` dorzuca okno deduplikacji: kliknięcia
+  // „nieobecny → obecny → nieobecny” w kilka sekund nie zamulą telefonów kadry
+  // serią identycznych alertów.
+  const wyslacPush = czyPowiadomicKadre({
+    nowyStatus: status,
+    poprzedniStatus: istniejaca?.status ?? null,
+    poprzedniaZmiana: istniejaca?.updated_at ?? null,
+  });
+
+  if (wyslacPush) {
     const zgloszenie = {
       druzynaId: zawodnik.druzyna_id,
       treningId,
@@ -208,6 +221,8 @@ export async function ustawDeklaracje(
       powod: POWOD_LABEL[powod ?? 'inne'] ?? 'Inne',
       dataOd: trening.data,
       dataDo: trening.data,
+      // Zgłaszający nie dostaje pusha o własnym zgłoszeniu.
+      zglaszajacyId: userId,
     };
     after(async () => {
       await powiadomKadreOZgloszeniu(zgloszenie);

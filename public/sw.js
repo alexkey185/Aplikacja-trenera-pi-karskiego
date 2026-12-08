@@ -126,7 +126,7 @@ self.addEventListener('push', (event) => {
     body: 'Masz nowe powiadomienie.',
     url: '/',
     icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.png',
+    badge: '/icons/badge-72.png',
     tag: undefined,
   };
 
@@ -143,7 +143,7 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(dane.title, {
       body: dane.body,
       icon: dane.icon || '/icons/icon-192.png',
-      badge: dane.badge || '/icons/icon-192.png',
+      badge: dane.badge || '/icons/badge-72.png',
       tag: dane.tag,
       data: { url: dane.url || '/' },
     })
@@ -176,6 +176,74 @@ self.addEventListener('notificationclick', (event) => {
         }
       }
       await self.clients.openWindow(cel);
+    })()
+  );
+});
+
+// ═══════════════════════════════════════════════════════════════
+// Odświeżenie subskrypcji (pushsubscriptionchange)
+//
+// Przeglądarka potrafi unieważnić subskrypcję sama — po wyczyszczeniu danych
+// witryny albo gdy usługa push (FCM/Mozilla) rotonuje endpoint. Dotąd taki
+// telefon po cichu wypadał z obiegu: `lib/push.ts` dostawał 404/410, kasował
+// wiersz i kadra przestawała dostawać alerty, dopóki ktoś nie wszedł
+// w Ustawienia i nie włączył pusha od nowa.
+//
+// Ten handler zapisuje nową subskrypcję bez udziału użytkownika. Klucz VAPID
+// bierzemy ze starej subskrypcji (przeglądarki go oddają), a gdy go brak —
+// z `/api/push/klucz`. Zapis idzie po HTTP do `/api/push/subskrypcja`, bo
+// service worker nie może wywołać Server Action.
+// ═══════════════════════════════════════════════════════════════
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = self.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+async function kluczVapid(staraSubskrypcja) {
+  const zeStarej =
+    staraSubskrypcja &&
+    staraSubskrypcja.options &&
+    staraSubskrypcja.options.applicationServerKey;
+  if (zeStarej) return zeStarej;
+
+  const odpowiedz = await fetch('/api/push/klucz', { cache: 'no-store' });
+  if (!odpowiedz.ok) return null;
+  const dane = await odpowiedz.json();
+  return dane && dane.publicKey ? urlBase64ToUint8Array(dane.publicKey) : null;
+}
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const klucz = await kluczVapid(event.oldSubscription);
+        if (!klucz) return;
+
+        const subskrypcja = await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: klucz,
+        });
+
+        await fetch('/api/push/subskrypcja', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subskrypcja: subskrypcja.toJSON(),
+            userAgent: self.navigator.userAgent,
+          }),
+        });
+      } catch {
+        // Brak sesji (401), brak sieci albo wyłączone powiadomienia —
+        // nie ma czego ratować w tle. Użytkownik włączy push w Ustawieniach,
+        // a stary, martwy wiersz i tak zniknie przy najbliższej wysyłce.
+      }
     })()
   );
 });

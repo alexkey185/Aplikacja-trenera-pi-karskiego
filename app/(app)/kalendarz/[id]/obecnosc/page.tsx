@@ -3,7 +3,9 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
+import { jestStatusemDeklaracji } from '@/lib/deklaracje';
 import { ObecnoscForm } from './ObecnoscForm';
+import type { DeklaracjaZawodnika } from './ZawodnikRow';
 import { ArrowLeft, Users, Calendar as CalendarIcon, Clock, MapPin, Pencil, Trophy, Activity } from 'lucide-react';
 
 export default async function Obecnosc({ params }: { params: Promise<{ id: string }> }) {
@@ -27,20 +29,30 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
 
   if (errT || !trening) notFound();
 
-  // Deklaracji rodziców nie pokazujemy trenerowi: rodzic może ją zmienić aż do
-  // godziny rozpoczęcia zajęć, więc lista „kto się zadeklarował” byłaby
-  // nieaktualna w momencie, w którym trener jej potrzebuje. Trener odhacza
-  // faktyczną obecność na liście poniżej.
+  // Deklaracje rodziców pokazujemy **tylko jako podpowiedź** przy nazwisku:
+  // push o zgłoszeniu już zdradza kadrze nazwisko dziecka, więc ukrywanie tej
+  // samej informacji na liście było niespójne, a trener i tak musiał pamiętać,
+  // kto dzwonił. Etykieta jest celowo miękka („zgłoszone”), bo rodzic może
+  // zmienić zdanie aż do godziny rozpoczęcia zajęć — faktyczny status obecności
+  // trener ustawia przyciskami, a te pozostają niezależne od deklaracji.
   // Drużyna wydarzenia bywa inna niż aktywna (trener prowadzi kilka roczników),
   // dlatego pokazujemy ją w nagłówku — bez tego nie wiadomo, kogo się odhacza.
-  const [{ data: zawodnicy }, { data: obecnosc }, { data: druzynaWydarzenia }] = await Promise.all([
+  const [{ data: zawodnicy }, { data: obecnosc }, { data: druzynaWydarzenia }, { data: deklaracje }] = await Promise.all([
     supabase.from('zawodnicy').select('id, imie, nazwisko, numer, pozycja').eq('druzyna_id', trening.druzyna_id).order('nazwisko', { ascending: true }),
     supabase.from('obecnosc').select('zawodnik_id, status').eq('trening_id', idNum),
     supabase.from('druzyny').select('nazwa, rocznik').eq('id', trening.druzyna_id).maybeSingle(),
+    supabase.from('deklaracje_obecnosci').select('zawodnik_id, status, powod').eq('trening_id', idNum),
   ]);
 
   const initialStatus: Record<number, string> = {};
   (obecnosc ?? []).forEach((o) => { initialStatus[o.zawodnik_id] = o.status; });
+
+  const deklaracjeWgZawodnika: Record<number, DeklaracjaZawodnika> = {};
+  (deklaracje ?? []).forEach((d) => {
+    // Stary cache albo ręczny wpis w bazie nie może wysadzić listy.
+    if (!jestStatusemDeklaracji(d.status)) return;
+    deklaracjeWgZawodnika[d.zawodnik_id] = { status: d.status, powod: d.powod ?? null };
+  });
 
   const IconTyp = trening.typ === 'mecz' ? Trophy : Activity;
 
@@ -118,6 +130,7 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
           treningId={idNum}
           zawodnicy={zawodnicy}
           initialStatus={initialStatus}
+          deklaracje={deklaracjeWgZawodnika}
         />
       )}
     </div>

@@ -7,6 +7,7 @@ import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
 import { PasekFrekwencji } from './PasekFrekwencji';
 import {
   ZawodnikRow,
+  type DeklaracjaZawodnika,
   type MarkedStatusValue,
   type Zawodnik,
   type StatusValue,
@@ -16,10 +17,13 @@ export function ObecnoscForm({
   treningId,
   zawodnicy,
   initialStatus,
+  deklaracje,
 }: {
   treningId: number;
   zawodnicy: Zawodnik[];
   initialStatus: Record<number, string>;
+  /** Zgłoszenia rodziców — tylko do plakietki przy nazwisku. */
+  deklaracje?: Record<number, DeklaracjaZawodnika>;
 }) {
   const [statuses, setStatuses] = useState<Record<number, StatusValue>>(() => {
     const init: Record<number, StatusValue> = {};
@@ -81,6 +85,7 @@ export function ObecnoscForm({
             key={z.id}
             zawodnik={z}
             status={statuses[z.id]}
+            deklaracja={deklaracje?.[z.id]}
             onChange={handleStatusChange}
             index={i}
           />
