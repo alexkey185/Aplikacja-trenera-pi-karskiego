@@ -40,8 +40,17 @@ export function trescNowejNieobecnosci({
 }: NowaNieobecnoscWejscie): TrescPowiadomienia {
   return {
     title: `Zgłoszona nieobecność: ${zawodnik}`,
-    body: `${opisZakresu(dataOd, dataDo)} · ${powod}. Szczegóły w pulpicie.`,
+    body: `${opisZakresu(dataOd, dataDo)} · ${powod}. Kliknij, aby uzupełnić obecność.`,
   };
+}
+
+/**
+ * Cel kliknięcia w powiadomienie: lista obecności **tego** wydarzenia.
+ * Trener odhacza nieobecnego od razu, bez szukania treningu w kalendarzu.
+ * Ścieżka musi istnieć (`app/(app)/kalendarz/[id]/obecnosc`) — pilnuje tego test.
+ */
+export function urlObecnosci(treningId: number | string): string {
+  return `/kalendarz/${treningId}/obecnosc`;
 }
 
 /**

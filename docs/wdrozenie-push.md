@@ -12,8 +12,36 @@ do funkcji (demo i tag), sekcja 3 — stan konfiguracji z dowodami.
 PushToggle (klient)  →  zapiszSubskrypcje / wyslijPowiadomienieTestowe (server action)
     → public.push_subscriptions (RLS: własny user_id)
 rodzic: ustawDeklaracje → after() → powiadomKadreOZgloszeniu
-    → lib/push.ts (web-push, VAPID) → push service → public/sw.js → klik → /dashboard
+    → lib/push.ts (web-push, VAPID) → push service → public/sw.js
+    → klik → /kalendarz/{id}/obecnosc   (lista obecności tego wydarzenia)
 ```
+
+### 1a. Pełna treść powiadomienia o zgłoszeniu
+
+`lib/powiadomienia-tresci.ts` + `lib/powiadomienia-wysylka.ts` składają payload:
+
+```json
+{
+  "title": "Zgłoszona nieobecność: Jan Barański",
+  "body": "12.12.2026 · Choroba. Kliknij, aby uzupełnić obecność.",
+  "url": "/kalendarz/42/obecnosc",
+  "tag": "nieobecnosc-7-2026-12-12",
+  "icon": "/icons/icon-192.png",
+  "badge": "/icons/icon-192.png"
+}
+```
+
+| Pole | Znaczenie |
+| --- | --- |
+| `title` | imię i nazwisko zawodnika — trener od razu wie, kogo dotyczy |
+| `body` | `data · powód` (`12.12.2026 – 15.12.2026` dla zakresu) + zachęta do odhaczenia |
+| `url` | **lista obecności tego wydarzenia** (`urlObecnosci(treningId)`); po kliknięciu `sw.js` przenosi istniejącą kartę albo otwiera nową |
+| `tag` | `nieobecnosc-{zawodnikId}-{dataOd}` — dwa różne zgłoszenia nie zastępują się, korekta tego samego dnia tak |
+| `icon`/`badge` | ikona aplikacji; docelowo osobny monochromatyczny badge 72 px (na razie 192 px, system sam skaluje) |
+
+Strona `/kalendarz/[id]/obecnosc` wymaga aktywnej drużyny i członkostwa w kadrze
+(RLS `team_role_is_member`) — czyli trafia tam dokładnie ten, kto dostał push.
+Test `lib/powiadomienia-tresci.test.ts` pilnuje, że trasa nadal istnieje.
 
 ## 2. Co poprawiono w kodzie (commit 75a7c23)
 

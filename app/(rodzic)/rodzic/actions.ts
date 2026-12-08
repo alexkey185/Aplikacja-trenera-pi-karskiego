@@ -202,6 +202,7 @@ export async function ustawDeklaracje(
   if (status === 'nieobecny' && istniejaca?.status !== 'nieobecny') {
     const zgloszenie = {
       druzynaId: zawodnik.druzyna_id,
+      treningId,
       zawodnikId,
       zawodnik: `${zawodnik.imie} ${zawodnik.nazwisko}`.trim(),
       powod: POWOD_LABEL[powod ?? 'inne'] ?? 'Inne',

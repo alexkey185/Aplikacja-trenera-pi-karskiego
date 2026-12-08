@@ -1,9 +1,12 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   formatDzien,
   opisZakresu,
   tagNieobecnosci,
   trescNowejNieobecnosci,
+  urlObecnosci,
 } from './powiadomienia-tresci';
 
 describe('formatDzien', () => {
@@ -38,7 +41,9 @@ describe('trescNowejNieobecnosci', () => {
       dataDo: '2026-12-12',
     });
     expect(tresc.title).toBe('Zgłoszona nieobecność: Jan Barański');
-    expect(tresc.body).toBe('12.12.2026 · Choroba. Szczegóły w pulpicie.');
+    expect(tresc.body).toBe(
+      '12.12.2026 · Choroba. Kliknij, aby uzupełnić obecność.',
+    );
   });
 
   it('nie obiecuje już decyzji trenera', () => {
@@ -66,5 +71,30 @@ describe('tagNieobecnosci', () => {
 
   it('nie zawiera spacji — tag trafia do payloadu push bez zmian', () => {
     expect(tagNieobecnosci('12', '2026-01-05')).not.toMatch(/\s/);
+  });
+});
+
+describe('urlObecnosci', () => {
+  it('prowadzi na listę obecności konkretnego wydarzenia', () => {
+    expect(urlObecnosci(42)).toBe('/kalendarz/42/obecnosc');
+    expect(urlObecnosci('42')).toBe('/kalendarz/42/obecnosc');
+  });
+
+  it('nie prowadzi na pulpit — trener ma od razu odhaczyć nieobecnego', () => {
+    expect(urlObecnosci(7)).not.toBe('/dashboard');
+    expect(urlObecnosci(7)).not.toBe('/');
+  });
+
+  it('cel istnieje w routingu — inaczej klik w powiadomienie da 404', () => {
+    const strona = join(
+      process.cwd(),
+      'app',
+      '(app)',
+      'kalendarz',
+      '[id]',
+      'obecnosc',
+      'page.tsx',
+    );
+    expect(existsSync(strona)).toBe(true);
   });
 });
