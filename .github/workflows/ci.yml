@@ -37,6 +37,9 @@ jobs:
       - name: Migracje (strażnik ON CONFLICT)
         run: npm run check:migrations
 
+      - name: Pokrycie RPC/tabel w migracjach
+        run: npm run check:rpc
+
       - name: Type check
         run: npx tsc --noEmit
 
