@@ -9,6 +9,7 @@ import {
   kolorPaskaFrekwencji,
   obliczProcentFrekwencji,
   obecnoscWydarzenia,
+  odmienPoLiczbie,
   sortujPoGodzinie,
   wybierzDniMobile,
   wybierzNadchodzace,
@@ -67,6 +68,29 @@ describe('kolory druzyny', () => {
     expect(getKolorBadge('slate')).toBe('bg-overlay-2 text-fg-muted border-line');
     expect(getKolorBadge(null)).toBe('bg-blue-500/10 text-info border-blue-500/20');
     expect(getKolorBadge('nieznany')).toBe('bg-blue-500/10 text-info border-blue-500/20');
+  });
+});
+
+describe('odmienPoLiczbie', () => {
+  it('odmienia dowolny rzeczownik regula jak dla wydarzen', () => {
+    const trening = ['trening', 'treningi', 'treningów'] as const;
+
+    expect(odmienPoLiczbie(0, trening)).toBe('treningów');
+    expect(odmienPoLiczbie(1, trening)).toBe('trening');
+    expect(odmienPoLiczbie(3, trening)).toBe('treningi');
+    expect(odmienPoLiczbie(5, trening)).toBe('treningów');
+    expect(odmienPoLiczbie(12, trening)).toBe('treningów');
+    expect(odmienPoLiczbie(22, trening)).toBe('treningi');
+    expect(odmienPoLiczbie(25, trening)).toBe('treningów');
+    expect(odmienPoLiczbie(112, trening)).toBe('treningów');
+  });
+
+  it('dziala dla form nieregularnych (mecz / mecze / meczow)', () => {
+    const mecz = ['mecz', 'mecze', 'meczów'] as const;
+
+    expect(odmienPoLiczbie(1, mecz)).toBe('mecz');
+    expect(odmienPoLiczbie(2, mecz)).toBe('mecze');
+    expect(odmienPoLiczbie(8, mecz)).toBe('meczów');
   });
 });
 

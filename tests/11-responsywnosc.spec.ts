@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { login } from './helpers';
+import { login, waitForPage } from './helpers';
 
 test.describe('Widok mobilny (Responsywność)', () => {
   // Ustawiamy rozmiar ekranu na typowy telefon (iPhone 12/13)
@@ -23,8 +23,45 @@ test.describe('Widok mobilny (Responsywność)', () => {
     // Sprawdźmy, czy możemy nawigować z dolnego paska
     await bottomNav.locator('text="Kadra"').click();
     await page.waitForURL('/kadra');
-    
+
     await bottomNav.locator('text="Statystyki"').click();
     await page.waitForURL('/statystyki');
+  });
+
+  test('Kalendarz: podsumowanie nad siatką, nagłówek w jednej linii', async ({ page }) => {
+    await page.goto('/kalendarz');
+    await waitForPage(page);
+
+    const naglowek = page.locator('section[aria-label="Wybór miesiąca"]');
+    const pasek = page.locator('section[aria-label="Podsumowanie miesiąca"]');
+
+    await expect(naglowek).toBeVisible();
+    await expect(pasek).toBeVisible();
+
+    // Nagłówek to jeden wiersz (strzałki + tytuł). Pilnujemy wysokości, żeby nie
+    // wrócił pasek dwunastu kafelków, który zabierał ~96 px z pierwszego ekranu.
+    const wysokoscNaglowka = (await naglowek.boundingBox())?.height ?? 0;
+    expect(wysokoscNaglowka).toBeLessThan(64);
+
+    // Podsumowanie miesiąca leży nad siatką, a nie w prawej kolumnie pod nią
+    // (na telefonie prawa kolumna ląduje poza pierwszym ekranem).
+    // Nagłówki dni są w DOM pisane „Pn” — wersaliki robi dopiero CSS.
+    const goraPaska = (await pasek.boundingBox())?.y ?? 0;
+    const goraSiatki = (await page.getByText(/^pn$/i).first().boundingBox())?.y ?? 0;
+    expect(goraPaska).toBeLessThan(goraSiatki);
+
+    // Nic nie wystaje poza ekran — pasek statystyk przewija się sam, nie stronę.
+    const pozaEkranem = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pozaEkranem).toBeLessThanOrEqual(1);
+
+    // Wybór miesiąca działa na wąskim ekranie i mieści się w szerokości.
+    await page.locator('section[aria-label="Wybór miesiąca"] button[aria-expanded]').click();
+    const kafelki = page.locator('section[aria-label="Wybór miesiąca"] button[aria-pressed]');
+    await expect(kafelki).toHaveCount(12);
+
+    const ostatni = await kafelki.last().boundingBox();
+    expect((ostatni?.x ?? 0) + (ostatni?.width ?? 0)).toBeLessThanOrEqual(390);
   });
 });

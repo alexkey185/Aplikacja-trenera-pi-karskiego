@@ -15,9 +15,67 @@ test.describe('Kalendarz', () => {
   test('nawigacja zmienia miesiąc', async ({ page }) => {
     await page.goto('/kalendarz');
     await waitForPage(page);
-    await page.locator('button:has(svg.lucide-chevron-right)').first().click();
-    await page.waitForTimeout(500);
-    await expect(page).toHaveURL(/\/kalendarz/);
+
+    // Tytuł miesiąca jest przyciskiem otwierającym wybór, więc zmienia się jego
+    // nazwa dostępna — łapiemy go po atrybucie, nie po treści.
+    const tytul = page.locator('section[aria-label="Wybór miesiąca"] button[aria-expanded]');
+    const przed = (await tytul.innerText()).replace(/\s+/g, ' ').trim();
+
+    await page.getByRole('button', { name: 'Następny miesiąc' }).click();
+    await expect(tytul).not.toHaveText(przed);
+
+    // Poza bieżącym miesiącem pojawia się skrót powrotu do „dziś”.
+    await page.getByRole('button', { name: 'Dziś' }).click();
+    await expect(tytul).toHaveText(przed);
+    await expect(page.getByRole('button', { name: 'Dziś' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Poprzedni miesiąc' }).click();
+    await expect(tytul).not.toHaveText(przed);
+  });
+
+  test('wybór miesiąca z rozwijanej listy', async ({ page }) => {
+    await page.goto('/kalendarz');
+    await waitForPage(page);
+
+    const sekcja = page.locator('section[aria-label="Wybór miesiąca"]');
+    const tytul = sekcja.locator('button[aria-expanded]');
+    const kafelki = sekcja.locator('button[aria-pressed]');
+
+    // Domyślnie widać tylko jeden wiersz: strzałki i tytuł.
+    await expect(tytul).toHaveAttribute('aria-expanded', 'false');
+    await expect(kafelki).toHaveCount(0);
+
+    await tytul.click();
+    await expect(tytul).toHaveAttribute('aria-expanded', 'true');
+    await expect(kafelki).toHaveCount(12);
+
+    // Zaznaczony jest dokładnie ten miesiąc, który widnieje w tytule.
+    const zaznaczony = sekcja.locator('button[aria-pressed="true"]');
+    await expect(zaznaczony).toHaveCount(1);
+
+    const nazwaWMiesiacu = (await tytul.innerText()).replace(/\s+/g, ' ').trim().split(' ')[0];
+    await expect(zaznaczony).toHaveAttribute(
+      'aria-label',
+      new RegExp(`^${nazwaWMiesiacu} — \\d+ wydarze`),
+    );
+
+    // Escape zamyka listę bez zmiany miesiąca.
+    await page.keyboard.press('Escape');
+    await expect(tytul).toHaveAttribute('aria-expanded', 'false');
+    await expect(kafelki).toHaveCount(0);
+
+    // Wybór innego kafelka przestawia tytuł i zamyka listę.
+    await tytul.click();
+    const indeksAktywny = await kafelki.evaluateAll((elementy) =>
+      elementy.findIndex((element) => element.getAttribute('aria-pressed') === 'true'),
+    );
+    const docelowy = kafelki.nth((indeksAktywny + 2) % 12);
+    const nazwaDocelowa = ((await docelowy.getAttribute('aria-label')) ?? '').split(' — ')[0];
+
+    await docelowy.click();
+    await expect(tytul).toContainText(nazwaDocelowa);
+    await expect(tytul).toHaveAttribute('aria-expanded', 'false');
+    await expect(kafelki).toHaveCount(0);
   });
 
   test('otwiera formularz nowego treningu', async ({ page }) => {

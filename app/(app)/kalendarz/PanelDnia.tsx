@@ -1,7 +1,12 @@
 import Link from 'next/link';
 import { CalendarPlus, ChevronRight, Info, Palmtree, PartyPopper } from 'lucide-react';
 import { DAYS_LONG, MONTHS_PL, MONTHS_PL_GENITIVE, parseISO } from '@/lib/dates';
-import { etykietaDruzyny, formatLiczbeWydarzen } from '@/lib/dashboard-prezentacja';
+import {
+  etykietaDruzyny,
+  formatLiczbeWydarzen,
+  getKolorBadge,
+  getKolorBorder,
+} from '@/lib/dashboard-prezentacja';
 import { opisZakresu, type OkresWolny } from '@/lib/okresy-wolne';
 import { stylTypu } from './constants';
 import type { WydarzenieKalendarza } from './types';
@@ -114,15 +119,13 @@ function ListaWydarzen({
       {wydarzenia.map((wydarzenie) => {
         const styl = stylTypu(wydarzenie.typ);
         const druzyna = etykietaDruzyny(wydarzenie);
-        const szczegoly = [wydarzenie.miejsce?.trim(), druzyna ? `rocznik ${druzyna}` : null]
-          .filter(Boolean)
-          .join(' · ');
+        const miejsce = wydarzenie.miejsce?.trim() ?? '';
 
         return (
           <Link
             key={wydarzenie.id}
             href={`/kalendarz/${wydarzenie.id}/obecnosc`}
-            className={`flex items-center gap-2.5 rounded-xl border border-line border-l-[3px] ${styl.border} bg-surface-2/40 hover:bg-surface-2 px-2.5 py-2 transition-colors`}
+            className={`flex items-center gap-2.5 rounded-xl border border-line border-l-[3px] ${getKolorBorder(wydarzenie.druzyna_kolor)} bg-surface-2/40 hover:bg-surface-2 px-2.5 py-2 transition-colors`}
           >
             <span className="w-10 flex-shrink-0 text-[13px] font-bold text-fg tabular-nums">
               {wydarzenie.godzina.slice(0, 5)}
@@ -132,8 +135,19 @@ function ListaWydarzen({
                 {styl.label}
                 {wydarzenie.przeciwnik ? ` vs ${wydarzenie.przeciwnik}` : ''}
               </span>
-              <span className="block truncate text-[11px] text-fg-muted">
-                {szczegoly || 'Bez dodatkowych informacji'}
+              {/* Kolor plakietki = kolor kropki w siatce, więc trener widzi
+                  od razu, że kropka i ten wiersz to ta sama drużyna. */}
+              <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-fg-muted">
+                {druzyna && (
+                  <span
+                    className={`flex-shrink-0 rounded border px-1 py-px text-[9px] font-bold leading-none ${getKolorBadge(wydarzenie.druzyna_kolor)}`}
+                  >
+                    {druzyna}
+                  </span>
+                )}
+                {(miejsce || !druzyna) && (
+                  <span className="truncate">{miejsce || 'Bez dodatkowych informacji'}</span>
+                )}
               </span>
             </span>
             <ChevronRight className="w-4 h-4 flex-shrink-0 text-fg-faint" />

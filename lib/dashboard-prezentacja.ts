@@ -101,16 +101,32 @@ export function etykietaDruzyny(trening: {
 }
 
 /**
+ * Polska odmiana rzeczownika po liczbie.
+ *
+ * `formy` to mianownik liczby pojedynczej, mianownik liczby mnogiej i
+ * dopełniacz liczby mnogiej („trening / treningi / treningów”). Reguła:
+ * dokładnie 1 → pierwsza forma, końcówka 2–4 poza 12–14 → druga, reszta →
+ * trzecia. Jedno miejsce na całą aplikację, żeby „21 treningów” i „22 treningi”
+ * odmieniały się tak samo jak „wydarzenia” na pulpicie.
+ */
+export function odmienPoLiczbie(
+  liczba: number,
+  [jeden, kilka, wiele]: readonly [string, string, string],
+): string {
+  const ostatnieDwie = liczba % 100;
+  if (liczba === 1) return jeden;
+  if (liczba % 10 >= 2 && liczba % 10 <= 4 && (ostatnieDwie < 12 || ostatnieDwie > 14)) {
+    return kilka;
+  }
+  return wiele;
+}
+
+/**
  * Polska odmiana rzeczownika „wydarzenie” po liczbie.
  * 1 → wydarzenie, 2–4 (poza 12–14) → wydarzenia, reszta → wydarzeń.
  */
 export function formatLiczbeWydarzen(liczba: number): string {
-  const ostatnieDwie = liczba % 100;
-  if (liczba === 1) return 'wydarzenie';
-  if (liczba % 10 >= 2 && liczba % 10 <= 4 && (ostatnieDwie < 12 || ostatnieDwie > 14)) {
-    return 'wydarzenia';
-  }
-  return 'wydarzeń';
+  return odmienPoLiczbie(liczba, ['wydarzenie', 'wydarzenia', 'wydarzeń']);
 }
 
 /** Krótka nazwa dnia tygodnia bez kropki („pon”, „wt”, …). */

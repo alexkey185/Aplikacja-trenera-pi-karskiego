@@ -8,27 +8,28 @@
 export default function KalendarzLoading() {
   return (
     <div className="w-full pb-24 xl:pb-8" aria-busy="true" aria-label="Ładowanie kalendarza">
-      {/* Wybór miesiąca */}
+      {/* Wybór miesiąca: tytuł rozwija siatkę 12 miesięcy, więc szkielet ma
+          tylko jeden wiersz — inaczej treść przeskakuje po wczytaniu. */}
       <div className="mb-3 rounded-2xl border border-line bg-surface-1/80 p-2">
-        <div className="mb-1.5 flex items-center justify-between">
-          <div className="h-8 w-8 rounded-lg bg-surface-2/70 animate-pulse" />
-          <div className="h-4 w-28 rounded bg-surface-2/70 animate-pulse" />
-          <div className="h-8 w-8 rounded-lg bg-surface-2/70 animate-pulse" />
-        </div>
-        <div className="flex gap-1">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-9 flex-1 rounded-xl bg-surface-2/60 animate-pulse"
-              style={{ animationDelay: `${i * 40}ms` }}
-            />
-          ))}
+        <div className="flex items-center gap-2">
+          <div className="h-9 w-9 flex-shrink-0 rounded-xl bg-surface-2/70 animate-pulse" />
+          <div className="h-9 flex-1 rounded-xl bg-surface-2/60 animate-pulse" />
+          <div className="h-9 w-9 flex-shrink-0 rounded-xl bg-surface-2/70 animate-pulse" />
         </div>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-3 md:gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         {/* Siatka miesiąca */}
         <div className="rounded-2xl border border-line bg-surface-1/90 p-2.5 shadow-lg md:p-4">
+          {/* Podsumowanie miesiąca — jedna linia nad siatką */}
+          <div className="mb-2 flex gap-2.5 overflow-hidden">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-2.5 w-12 flex-shrink-0 rounded bg-surface-2/50 animate-pulse"
+              />
+            ))}
+          </div>
           <div className="mb-1.5 grid grid-cols-7 gap-1">
             {Array.from({ length: 7 }).map((_, i) => (
               <div key={i} className="h-3 rounded bg-surface-2/50 animate-pulse" />
@@ -50,7 +51,8 @@ export default function KalendarzLoading() {
           </div>
         </div>
 
-        {/* Panel dnia, statystyki miesiąca, okresy wolne */}
+        {/* Panel dnia i okresy wolne — statystyki miesiąca są teraz w karcie
+            kalendarza, nad siatką */}
         <div className="space-y-3">
           <div className="rounded-2xl border border-line bg-surface-1/80 p-3">
             <div className="h-4 w-32 rounded bg-surface-2/70 animate-pulse" />
@@ -59,11 +61,6 @@ export default function KalendarzLoading() {
                 <div key={i} className="h-12 rounded-xl bg-surface-2/60 animate-pulse" />
               ))}
             </div>
-          </div>
-          <div className="grid grid-cols-3 gap-1.5">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-14 rounded-xl bg-surface-2/60 animate-pulse" />
-            ))}
           </div>
           <div className="h-16 rounded-2xl border border-line bg-surface-1/80 animate-pulse" />
         </div>

@@ -2,17 +2,17 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { etykietaDruzyny, getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import { MONTHS_PL } from '@/lib/dates';
 import {
   domyslnyDzienWMiesiacu,
-  liczbaWydarzenWMiesiacu,
   liczbaWydarzenWRoku,
   miesiacKlucz,
 } from '@/lib/kalendarz-miesiac';
 import { okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
-import { MIESIACE_SKROT, TYP_STYL } from './constants';
+import { MIESIACE_SKROT } from './constants';
 import { OkresyWolnePanel } from './OkresyWolnePanel';
 import { PanelDnia } from './PanelDnia';
 import { SiatkaMiesiaca } from './SiatkaMiesiaca';
@@ -30,6 +30,13 @@ import { grupujPoDniach } from './utils';
  *
  * Dane przychodzą z serwera jednym zapytaniem na okno ±1 rok, więc zmiana
  * miesiąca i kliknięcie dnia są natychmiastowe — bez kolejnych zapytań.
+ *
+ * Nagłówek to jeden wiersz: strzałki i tytuł, który po dotknięciu rozwija
+ * siatkę 12 miesięcy z liczbami wydarzeń. Wcześniej pod tytułem wisiał pasek
+ * dwunastu podpisanych kafelków — zajmował ~96 px, czyli piątą część wysokości
+ * telefonu, i w większości pokazywał zera. Podsumowanie miesiąca też się
+ * przeniosło: z prawej kolumny (na telefonie pod siatką, czyli poza pierwszym
+ * ekranem) do karty kalendarza, tuż nad siatkę.
  */
 export function KalendarzKlient({
   wydarzenia,
@@ -54,9 +61,10 @@ export function KalendarzKlient({
   const [wybrany, setWybrany] = useState(() =>
     domyslnyDzienWMiesiacu(grupujPoDniach(wydarzenia), rokBiezacy, biezacyMiesiacIdx, dzis),
   );
+  /** Czy pod tytułem rozwinięty jest wybór miesiąca. */
+  const [wyborOtwarty, setWyborOtwarty] = useState(false);
 
   const licznikiMiesiecy = useMemo(() => liczbaWydarzenWRoku(mapa, rok), [mapa, rok]);
-  const liczbaWMiesiacu = liczbaWydarzenWMiesiacu(mapa, rok, miesiacIdx);
 
   const wydarzeniaDnia = mapa[wybrany] ?? [];
   const swieto = nazwaSwieta(wybrany);
@@ -71,6 +79,7 @@ export function KalendarzKlient({
 
   function pokazMiesiac(rokDocelowy: number, idxDocelowy: number) {
     if (rokDocelowy < rokMin || rokDocelowy > rokMax) return;
+    setWyborOtwarty(false);
     setRok(rokDocelowy);
     setMiesiacIdx(idxDocelowy);
     // Po zmianie miesiąca zaznaczamy dzień, który ma treść — inaczej panel
@@ -91,80 +100,103 @@ export function KalendarzKlient({
         className="mb-3 rounded-2xl border border-line bg-surface-1/80 p-2"
         aria-label="Wybór miesiąca"
       >
-        <div className="mb-1.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => przesun(-1)}
             disabled={rok === rokMin && miesiacIdx === 0}
             aria-label="Poprzedni miesiąc"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 disabled:opacity-30"
+            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 disabled:opacity-30"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
 
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold capitalize text-fg">
-              {MONTHS_PL[miesiacIdx]} {rok}
-            </span>
-            <span className="rounded-full border border-line bg-overlay-1 px-1.5 py-0.5 text-[10px] font-semibold text-fg-muted tabular-nums">
-              {liczbaWMiesiacu}
-            </span>
-            {!wBiezacymMiesiacu && (
-              <button
-                type="button"
-                onClick={() => pokazMiesiac(rokBiezacy, biezacyMiesiacIdx)}
-                className="text-[10px] font-semibold text-ok transition-colors hover:text-green-400"
-              >
-                Dziś
-              </button>
-            )}
+          <div className="flex min-w-0 flex-1 justify-center">
+            <button
+              type="button"
+              onClick={() => setWyborOtwarty((otwarty) => !otwarty)}
+              onKeyDown={(zdarzenie) => {
+                if (zdarzenie.key === 'Escape') setWyborOtwarty(false);
+              }}
+              aria-expanded={wyborOtwarty}
+              aria-label={`Wybór miesiąca: ${MONTHS_PL[miesiacIdx]} ${rok}`}
+              className={`flex h-9 w-full max-w-[420px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-bold capitalize transition-colors ${
+                wyborOtwarty
+                  ? 'border-green-500/50 bg-green-500/15 text-fg'
+                  : 'border-line bg-surface-2/70 text-fg hover:bg-surface-2'
+              }`}
+            >
+              <span className="truncate">
+                {MONTHS_PL[miesiacIdx]} {rok}
+              </span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 flex-shrink-0 text-fg-muted transition-transform ${
+                  wyborOtwarty ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
           </div>
+
+          {!wBiezacymMiesiacu && (
+            <button
+              type="button"
+              onClick={() => pokazMiesiac(rokBiezacy, biezacyMiesiacIdx)}
+              className="flex-shrink-0 px-1 text-[11px] font-semibold text-ok transition-colors hover:text-green-400"
+            >
+              Dziś
+            </button>
+          )}
 
           <button
             type="button"
             onClick={() => przesun(1)}
             disabled={rok === rokMax && miesiacIdx === 11}
             aria-label="Następny miesiąc"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 disabled:opacity-30"
+            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 disabled:opacity-30"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="-mx-0.5 flex gap-1 overflow-x-auto px-0.5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {MIESIACE_SKROT.map((skrot, idx) => {
-            const aktywny = idx === miesiacIdx;
-            const ile = licznikiMiesiecy[idx];
+        {wyborOtwarty && (
+          <div className="mx-auto mt-2 grid max-w-[520px] grid-cols-3 gap-1.5 md:grid-cols-4">
+            {MIESIACE_SKROT.map((skrot, idx) => {
+              const aktywny = idx === miesiacIdx;
+              const ile = licznikiMiesiecy[idx];
 
-            return (
-              <button
-                key={skrot}
-                type="button"
-                onClick={() => pokazMiesiac(rok, idx)}
-                aria-pressed={aktywny}
-                aria-label={`${MONTHS_PL[idx]} — ${ile} wydarzeń`}
-                className={`flex min-w-[44px] flex-1 flex-col items-center rounded-xl border px-1 py-1 transition-colors ${
-                  aktywny
-                    ? 'border-green-500/50 bg-green-500/15 text-fg'
-                    : 'border-transparent text-fg-muted hover:bg-surface-2/70'
-                }`}
-              >
-                <span className="text-[10px] font-bold uppercase tracking-wide">{skrot}</span>
-                <span
-                  className={`text-[11px] font-semibold tabular-nums ${
-                    ile === 0 ? 'text-fg-faint' : aktywny ? 'text-ok' : 'text-fg-soft'
+              return (
+                <button
+                  key={skrot}
+                  type="button"
+                  onClick={() => pokazMiesiac(rok, idx)}
+                  aria-pressed={aktywny}
+                  aria-label={`${MONTHS_PL[idx]} — ${ile} wydarzeń`}
+                  className={`flex items-baseline justify-between gap-2 rounded-lg border px-2 py-1.5 text-[11px] transition-colors ${
+                    aktywny
+                      ? 'border-green-500/50 bg-green-500/15 font-bold text-fg'
+                      : 'border-transparent text-fg-muted hover:bg-surface-2/70'
                   }`}
                 >
-                  {ile}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <span>{skrot}</span>
+                  <span
+                    className={`font-semibold tabular-nums ${
+                      aktywny ? 'text-ok' : ile === 0 ? 'text-fg-faint' : 'text-fg-soft'
+                    }`}
+                  >
+                    {ile}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <div className="grid grid-cols-1 items-start gap-3 md:gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="rounded-2xl border border-line bg-surface-1/90 p-2.5 shadow-lg md:p-4">
+          <StatystykiMiesiaca wydarzenia={wydarzeniaMiesiaca} />
+
           <SiatkaMiesiaca
             rok={rok}
             miesiacIdx={miesiacIdx}
@@ -175,7 +207,7 @@ export function KalendarzKlient({
             onWybierz={setWybrany}
           />
 
-          <Legenda />
+          <Legenda wydarzenia={wydarzeniaMiesiaca} />
         </section>
 
         <div className="space-y-3">
@@ -186,8 +218,6 @@ export function KalendarzKlient({
             swieto={swieto}
             okresWolny={okresWolnyDnia}
           />
-
-          <StatystykiMiesiaca wydarzenia={wydarzeniaMiesiaca} />
 
           <OkresyWolnePanel okresy={okresyWolne} />
         </div>
@@ -204,20 +234,51 @@ export function KalendarzKlient({
   );
 }
 
-function Legenda() {
+/**
+ * Legenda pod siatką: drużyny (kolor kropki = kolor drużyny) plus znaczniki
+ * tła i numeru dnia.
+ *
+ * Lista drużyn jest brana z wydarzeń miesiąca, a nie z listy wszystkich drużyn
+ * klubu — legenda pokazuje tylko to, co da się zobaczyć w tej siatce, więc nie
+ * ma w niej kolorów, których nigdzie nie ma. „Okres wolny” ma znacznik
+ * kwadratowy, bo bursztynowa kropka czytała się jak pomarańczowa drużyna.
+ */
+function Legenda({ wydarzenia }: { wydarzenia: readonly WydarzenieKalendarza[] }) {
+  const druzyny = useMemo(() => {
+    const znalezione = new Map<string, { id: string; etykieta: string; kolor: string | null }>();
+
+    for (const wydarzenie of wydarzenia) {
+      if (znalezione.has(wydarzenie.druzyna_id)) continue;
+
+      znalezione.set(wydarzenie.druzyna_id, {
+        id: wydarzenie.druzyna_id,
+        etykieta: etykietaDruzyny(wydarzenie) ?? wydarzenie.druzyna_nazwa ?? 'Drużyna',
+        kolor: wydarzenie.druzyna_kolor,
+      });
+    }
+
+    return [...znalezione.values()].sort((a, b) => a.etykieta.localeCompare(b.etykieta, 'pl'));
+  }, [wydarzenia]);
+
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2.5 text-[10px] text-fg-muted">
-      {Object.entries(TYP_STYL).map(([typ, styl]) => (
-        <span key={typ} className="inline-flex items-center gap-1">
-          <span className={`h-1.5 w-1.5 rounded-full ${styl.kropka}`} aria-hidden="true" />
-          {styl.label}
+      {druzyny.length > 0 && (
+        <span className="font-bold uppercase tracking-wider text-fg-soft">Drużyny</span>
+      )}
+      {druzyny.map((druzyna) => (
+        <span key={druzyna.id} className="inline-flex items-center gap-1">
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${getKolorDruzyny(druzyna.kolor)}`}
+            aria-hidden="true"
+          />
+          {druzyna.etykieta}
         </span>
       ))}
       <span className="inline-flex items-center gap-1">
-        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+        <span className="h-1.5 w-1.5 rounded-[2px] bg-amber-500/80" aria-hidden="true" />
         okres wolny
       </span>
-      <span className="inline-flex items-center gap-1 font-semibold text-danger">święto</span>
+      <span className="font-semibold text-danger">święto</span>
     </div>
   );
 }

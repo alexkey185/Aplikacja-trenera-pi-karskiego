@@ -1,10 +1,10 @@
 'use client';
 
 import { DAYS_SHORT } from '@/lib/dates';
+import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import { dniMiesiaca } from '@/lib/kalendarz-miesiac';
 import { okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
-import { stylTypu } from './constants';
 import type { MapaDni } from './types';
 
 const MAX_KROPEK = 3;
@@ -14,9 +14,10 @@ const MAX_KROPEK = 3;
  *
  * Jedna siatka dla obu widoków, bo wcześniej telefon rysował tygodnie w
  * pionowej liście, a komputer miesiąc w kratkach i wyglądały jak dwa różne
- * ekrany. Tu każdy dzień pokazuje kropki wydarzeń (kolor = typ zajęć),
- * dzień ustawowo wolny ma czerwony numer, a okres wolny od treningów —
- * pomarańczowe tło.
+ * ekrany. Tu każdy dzień pokazuje kropki wydarzeń w kolorach drużyn (ten sam
+ * kolor co krawędź wiersza w panelu dnia i na pulpicie) — dzięki temu widać,
+ * która drużyna ma zajęcia. Dzień ustawowo wolny ma czerwony numer, a okres
+ * wolny od treningów — bursztynowe tło.
  */
 export function SiatkaMiesiaca({
   rok,
@@ -113,7 +114,7 @@ export function SiatkaMiesiaca({
                 {wydarzenia.slice(0, MAX_KROPEK).map((wydarzenie) => (
                   <span
                     key={wydarzenie.id}
-                    className={`w-1.5 h-1.5 rounded-full ${stylTypu(wydarzenie.typ).kropka}`}
+                    className={`w-1.5 h-1.5 rounded-full ${getKolorDruzyny(wydarzenie.druzyna_kolor)}`}
                   />
                 ))}
                 {nadmiar > 0 && <span className="text-[8px] font-bold text-fg-muted leading-none">+{nadmiar}</span>}

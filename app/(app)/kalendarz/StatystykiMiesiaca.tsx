@@ -1,41 +1,68 @@
-import { stylTypu } from './constants';
+import { odmienPoLiczbie } from '@/lib/dashboard-prezentacja';
 import type { WydarzenieKalendarza } from './types';
 
-const KOLEJNOSC = ['trening', 'mecz', 'sparing', 'turniej'] as const;
+/** Formy odmiany rzeczownika „wydarzenie” dla nagłówka paska. */
+const WYDARZENIA_FORMY = ['wydarzenie', 'wydarzenia', 'wydarzeń'] as const;
+
+/** Typy w kolejności, w jakiej liczymy je w podsumowaniu miesiąca. */
+const POZYCJE = [
+  { typ: 'trening', formy: ['trening', 'treningi', 'treningów'] },
+  { typ: 'mecz', formy: ['mecz', 'mecze', 'meczów'] },
+  { typ: 'sparing', formy: ['sparing', 'sparingi', 'sparingów'] },
+  { typ: 'turniej', formy: ['turniej', 'turnieje', 'turniejów'] },
+] as const;
 
 /**
- * Statystyki miesiąca w jednym pasku.
+ * Podsumowanie miesiąca w jednej linii — nad siatką, bo tam trener patrzy
+ * najpierw.
  *
- * Wcześniej desktop miał cztery duże karty (`StatCard`) po ~90 px wysokości,
- * które spychały kalendarz pod linię zgięcia. Teraz to cztery małe plakietki
- * w jednym wierszu — ta sama informacja, ułamek miejsca.
+ * Wcześniej desktop miał cztery karty `StatCard` po ~90 px wysokości; po
+ * skróceniu do plakietek pasek wylądował w prawej kolumnie, czyli na telefonie
+ * dopiero pod siatką — poza pierwszym ekranem. Teraz to jedna linia tekstu
+ * w karcie kalendarza: „27 wydarzeń │ 18 treningów 5 meczów 4 sparingi
+ * 0 turniejów”. Na wąskim ekranie pasek przewija się w poziomie (ukryty
+ * scrollbar), zamiast łamać na dwie linie i spychać siatkę w dół.
+ *
+ * Kropki typów zniknęły razem z kolorami typów w siatce — kolor w kalendarzu
+ * znaczy teraz drużynę, a typ jest nazwany słowem przy liczbie.
  */
 export function StatystykiMiesiaca({
   wydarzenia,
 }: {
   wydarzenia: readonly WydarzenieKalendarza[];
 }) {
-  const liczniki = KOLEJNOSC.map((typ) => ({
+  const liczniki = POZYCJE.map(({ typ, formy }) => ({
     typ,
-    styl: stylTypu(typ),
+    formy,
     ile: wydarzenia.filter((wydarzenie) => wydarzenie.typ === typ).length,
   }));
 
   return (
     <section
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-line bg-surface-1/80 px-3 py-2"
+      className="-mx-0.5 mb-1.5 flex flex-nowrap items-center gap-x-2.5 overflow-x-auto px-0.5 pb-0.5 text-[10px] text-fg-muted [scrollbar-width:none] md:flex-wrap [&::-webkit-scrollbar]:hidden"
       aria-label="Podsumowanie miesiąca"
     >
-      <span className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
-        {wydarzenia.length} w miesiącu
+      <span className="whitespace-nowrap font-bold uppercase tracking-wider text-fg-soft">
+        {wydarzenia.length} {odmienPoLiczbie(wydarzenia.length, WYDARZENIA_FORMY)}
       </span>
-      {liczniki.map(({ typ, styl, ile }) => (
-        <span key={typ} className="inline-flex items-center gap-1 text-[11px] text-fg-soft">
-          <span className={`w-1.5 h-1.5 rounded-full ${styl.kropka}`} aria-hidden="true" />
-          <span className={ile === 0 ? 'text-fg-muted' : 'font-semibold text-fg'}>{ile}</span>
-          <span className="text-fg-muted">{styl.label.toLowerCase()}</span>
+
+      <span className="h-3 w-px flex-shrink-0 bg-line" aria-hidden="true" />
+
+      {/* Zera na wąskim ekranie tylko rozpychają pasek (i ucinały ostatnią
+          pozycję w połowie wyrazu) — na telefonie pokazujemy to, co faktycznie
+          jest w miesiącu, a na desktopie pełną czwórkę. */}
+      {liczniki.map(({ typ, ile, formy }) => (
+        <span
+          key={typ}
+          className={`${ile === 0 ? 'hidden md:inline-flex' : 'inline-flex'} flex-shrink-0 items-baseline gap-1 whitespace-nowrap`}
+        >
+          <b className={`font-semibold tabular-nums ${ile === 0 ? 'text-fg-muted' : 'text-fg'}`}>
+            {ile}
+          </b>
+          <span>{odmienPoLiczbie(ile, formy)}</span>
         </span>
       ))}
     </section>
   );
 }
+
