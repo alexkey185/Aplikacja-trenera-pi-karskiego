@@ -5,7 +5,7 @@
 //
 // Użycie:
 //   node scripts/measure-landing-perf.mjs                      # http://localhost:3000/
-//   node scripts/measure-landing-perf.mjs http://localhost:3111/ https://moj-trener.vercel.app/
+//   node scripts/measure-landing-perf.mjs http://localhost:3111/ https://www.talentapp.pl/
 //
 // Zmienne środowiskowe:
 //   CPU_RATE=1          # wyłącza throttling CPU (zostaje samo wolne łącze)
