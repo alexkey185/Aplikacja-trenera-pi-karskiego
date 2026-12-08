@@ -24,19 +24,37 @@ Migracja `supabase/migrations/20261208120000_brakujace_rpc.sql` domyka to
 
 | Element | Co robi |
 | --- | --- |
-| `public.audit_log` | tabela śladu (RODO-03): `user_id`, `action`, `entity_type`, `entity_id`, `details`, `ip`, `user_agent`, `created_at`; RLS bez polityk, więc czyta tylko `service_role` |
-| `public.log_audit(text, text, text, jsonb)` | `SECURITY DEFINER`, wstawia wpis z `auth.uid()` |
-| `public.zapisz_obecnosc(bigint, jsonb)` | waliduje statusy, duplikaty i przynależność zawodnika do drużyny, potem deleguje do istniejącej `zapisz_obecnosc_bezpiecznie` |
+| `public.audit_log` | tabela śladu (RODO-03): `user_id`, `action`, `entity_type`, `entity_id`, `details`, `ip`, `user_agent`, `created_at`; RLS bez polityk, więc czyta tylko `service_role`. `ip` i `user_agent` zostają puste, bo produkcyjna funkcja ich nie wypełnia |
+| `public.log_audit(text, text, text, jsonb)` | `SECURITY DEFINER`, jeden `INSERT` z `auth.uid()`; bez walidacji `p_action` (`NULL` kończy się błędem `23502` z ograniczenia `NOT NULL`) |
+| `public.zapisz_obecnosc(bigint, jsonb)` | `INVOKER`, pętla po tablicy wpisów z `ON CONFLICT (trening_id, zawodnik_id) DO UPDATE`; **bez własnej walidacji** — zapis ograniczają polityki RLS tabeli `obecnosc` |
 | `public.get_treningi_z_frekwencja(uuid[], date, date)` | `obecni` = `obecny` + `spozniony`, `nieobecni` = pozostałe wpisy (jak w statystykach); `INVOKER`, więc RLS ogranicza wynik |
 
-**Ważne przy pierwszym wdrożeniu na produkcję:** definicje odtworzono
-z miejsc wywołań, a nie z żywej bazy. Przed `db push` porównaj je z produkcją:
+Ciała `log_audit` i `zapisz_obecnosc` porównano z żywą bazą (`pg_get_functiondef`,
+odczyt 2026-12-08) i przepisano **1:1**. Pierwsza wersja tej migracji była
+rekonstrukcją „z miejsc wywołań” i dokładała rzeczy, których produkcja nie ma:
+`user_agent` z nagłówków żądania, walidację statusów, odrzucanie duplikatów,
+sprawdzanie przynależności zawodnika do drużyny i delegację do
+`zapisz_obecnosc_bezpiecznie`. To zostało usunięte — inaczej pierwszy `db push`
+zmieniłby zachowanie produkcji po cichu. Gdybyśmy tych zabezpieczeń chcieli,
+należą się osobnej migracji z własnym uzasadnieniem.
 
-```sql
-select pg_get_functiondef('public.log_audit(text,text,text,jsonb)'::regprocedure);
-select pg_get_functiondef('public.zapisz_obecnosc(bigint,jsonb)'::regprocedure);
-select pg_get_functiondef('public.get_treningi_z_frekwencja(uuid[],date,date)'::regprocedure);
-```
+| Aspekt | Produkcja | Repo (`20261208120000`) |
+| --- | --- | --- |
+| `log_audit` | `SECURITY DEFINER` | `SECURITY DEFINER` |
+| `zapisz_obecnosc` | bez `DEFINER` (INVOKER) | `INVOKER` |
+| `get_treningi_z_frekwencja` | `INVOKER`, `spozniony` liczy się do `obecnych` | tak samo |
+| `search_path` | brak (`proconfig = null`) | `''` + kwalifikacja `public.` — zamyka finding `function_search_path_mutable` przy `SECURITY DEFINER` |
+| ACL | domyślne granty Supabase, czyli również `PUBLIC`/`anon` | `REVOKE … FROM PUBLIC, anon`, `GRANT` tylko `authenticated` |
+
+Co to znaczy przy pierwszym wdrożeniu:
+
+- `npx supabase migration repair --status applied 20261208120000 --linked`
+  **nie wykonuje SQL** — dopisuje tylko wersję do
+  `supabase_migrations.schema_migrations`, więc produkcja zostaje nietknięta.
+- Dopiero `db push` nadpisze trzy funkcje wersjami z repo. Logika zostaje ta sama
+  (ciała 1:1), ale **`anon` straci `EXECUTE`** na tych RPC. Nic w kodzie nie woła
+  ich bez logowania (sprawdzone wszystkie `rpc(...)` w `app/`), więc to wyłącznie
+  zaostrzenie uprawnień.
 
 `is_team_member` i `is_team_admin` zostają poza migracją: istnieją w bazie
 produkcyjnej, ale **nikt ich nie woła** (role liczą `team_role_is_member`
@@ -77,7 +95,8 @@ Teraz skrypt:
 
 Plik był dodatkowo **poza repo** — `.gitignore` ignorował `*.ps1`, więc na
 świeżym klonie `npm run dev:local` nie miał czego uruchomić. Dodano wyjątek
-`!scripts/dev-local.ps1`; plik trzeba jeszcze `git add`-ować razem z tą zmianą.
+`!scripts/dev-local.ps1`; sam plik jest wersjonowany od commita `9d7727a`
+(kontrola: `git ls-files scripts/dev-local.ps1`).
 
 Sprawdzenie po uruchomieniu:
 
@@ -160,18 +179,18 @@ rg "zapisz_obecnosc|get_treningi_z_frekwencja|log_audit" supabase/migrations
 Get-ChildItem supabase/migrations -Filter *.sql | Measure-Object    # 11 plików
 ```
 
-Czego **nie** weryfikowano: stanu żywej bazy produkcyjnej (poza tym, co opisuje
-`docs/wdrozenie-push.md` i `supabase/README.md`), konfiguracji Vercela oraz
-Sentry — te elementy wymagają dostępu do paneli. W środowisku audytu nie było
-także Dockera, więc `supabase db reset --local` z nową migracją **nie został
-wykonany** — SQL sprawdzono przeglądem i porównaniem z istniejącymi funkcjami,
-nie kompilacją w Postgresie.
+Stan żywej bazy sprawdzono w zakresie potrzebnym do §1: `pg_get_functiondef`,
+`prosecdef`, `proconfig`, ACL i nazwy parametrów trzech RPC (odczyt 2026-12-08).
+Poza tym **nie** weryfikowano: konfiguracji Vercela i Sentry — te wymagają
+dostępu do paneli. W środowisku audytu nie było Dockera, więc
+`supabase db reset --local` z nową migracją **nie został wykonany** — dowodem
+kompilacji w Postgresie jest dopiero `npm run dev:local -- -Reset` (§2).
 
 ## 8. Sugerowana kolejność napraw
 
-1. ~~Domknąć RPC migracją (§1)~~ — **zrobione** (`20261208120000`). Zostało:
-   `db reset` na maszynie z Dockerem, `db push` po porównaniu definicji
-   z produkcją i `npm run types:db`.
+1. ~~Domknąć RPC migracją (§1)~~ — **zrobione** (`20261208120000`, ciała
+   zweryfikowane z produkcją 2026-12-08). Zostało: `db reset` na maszynie
+   z Dockerem i świadoma decyzja o `db push`.
 2. ~~Naprawić `dev-local.ps1` (§2)~~ — **zrobione**; ograniczenie testu opisuje §2.
 3. Uporządkować `README.md` i oznaczyć notatkę jako historyczną (§3).
 4. Usunąć albo udokumentować martwe elementy schematu (§4) — decyzja produktowa.
