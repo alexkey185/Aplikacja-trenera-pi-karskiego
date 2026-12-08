@@ -10,7 +10,8 @@ import {
   obliczProcentFrekwencji,
   wybierzNadchodzace,
 } from '@/lib/dashboard-prezentacja';
-import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
+import { LicznikiWydarzenia } from '@/components/dashboard/LicznikiObecnosci';
+import type { DruzynaPulpitu, StatsMap, TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
  * Prawa kolumna pulpitu desktopowego: „Nadchodzące” i karta frekwencji.
@@ -18,15 +19,20 @@ import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
  * Karta frekwencji dotyczy WYŁĄCZNIE aktywnej drużyny (selektor w nagłówku ma
  * zmieniać statystyki), więc podpisujemy ją nazwą drużyny w jej kolorze.
  * „Nadchodzące” pokazuje wydarzenia wszystkich drużyn klubu — każda karta ma
- * pasek i kropkę w kolorze swojej drużyny.
+ * pasek i kropkę w kolorze swojej drużyny oraz plakietki frekwencji (fajka =
+ * obecni, krzyżyk = nieobecni). Plakietki znikają, gdy wydarzenie nie ma
+ * jeszcze żadnej deklaracji — „0/0” sugerowałoby, że frekwencja jest zerowa.
  */
 export function PanelBocznyDesktop({
   eventMap,
+  stats,
   dzisISO,
   frekwencjaMiesiaca,
   druzyna = null,
 }: {
   eventMap: Record<string, TreningZObecnoscia[]>;
+  /** Liczniki obecnych/nieobecnych per wydarzenie — plakietki w każdym wierszu. */
+  stats: StatsMap;
   dzisISO: string;
   frekwencjaMiesiaca: { obecni: number; total: number };
   druzyna?: DruzynaPulpitu | null;
@@ -81,6 +87,7 @@ export function PanelBocznyDesktop({
                     <div className="mt-0.5 truncate text-[10px] text-fg-muted">{trening.miejsce}</div>
                   )}
                 </div>
+                <LicznikiWydarzenia stats={stats} id={trening.id} />
               </Link>
             ))}
           </div>

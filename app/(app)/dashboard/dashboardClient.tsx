@@ -102,6 +102,7 @@ export function DashboardClient({
 
       <PanelBocznyDesktop
         eventMap={eventMap}
+        stats={stats}
         dzisISO={dzisStr}
         frekwencjaMiesiaca={frekwencjaMiesiaca}
         druzyna={druzyna}
@@ -111,7 +112,6 @@ export function DashboardClient({
         <ModalDnia
           dataISO={selectedDate}
           wydarzenia={eventMap[selectedDate] ?? []}
-          stats={stats}
           onZamknij={() => setIsModalOpen(false)}
         />
       )}

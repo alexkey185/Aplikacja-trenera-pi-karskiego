@@ -3,21 +3,23 @@
 import Link from 'next/link';
 import { Calendar as CalendarIcon, Plus, X } from 'lucide-react';
 import { EventCard } from '@/components/EventCard';
-import type { StatsMap, TreningZObecnoscia } from '@/lib/dashboard-types';
+import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
  * Modal „wydarzenia wybranego dnia” na pulpicie desktopowym.
  * Wcześniej zaszyty na końcu `dashboardClient.tsx` razem z resztą widoku.
+ *
+ * Nie dostaje mapy statystyk: kafelek wydarzenia nie pokazuje już liczników
+ * obecności (są w „Nadchodzące” jako plakietki fajka/krzyżyk), więc liczenie
+ * frekwencji na potrzeby tego modala byłoby martwym kodem.
  */
 export function ModalDnia({
   dataISO,
   wydarzenia,
-  stats,
   onZamknij,
 }: {
   dataISO: string;
   wydarzenia: TreningZObecnoscia[];
-  stats: StatsMap;
   onZamknij: () => void;
 }) {
   const data = new Date(dataISO + 'T00:00:00');
@@ -59,12 +61,7 @@ export function ModalDnia({
             </div>
           ) : (
             wydarzenia.map((trening) => (
-              <EventCard
-                key={trening.id}
-                trening={trening}
-                variant="full"
-                stats={stats[String(trening.id)]}
-              />
+              <EventCard key={trening.id} trening={trening} variant="full" />
             ))
           )}
         </div>

@@ -1,0 +1,90 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Strażnik miejsca, w którym pulpit pokazuje frekwencję.
+ *
+ * Ustalenie z trenerem: przy wydarzeniu mają być DWIE małe plakietki —
+ * zielona fajka + liczba obecnych i czerwony krzyżyk + liczba nieobecnych —
+ * a nie słowny zapis „Ob.: 1 Nieob.: 2”, który rozpychał kafelek w modalu dnia.
+ * Liczniki żyją więc wyłącznie na listach („Nadchodzące” na desktopie, tydzień
+ * i „Nadchodzące” na telefonie), a kafelek wydarzenia ich nie dubluje.
+ *
+ * Test czyta źródła, bo komponentów nie da się tu wyrenderować (vitest chodzi
+ * w środowisku `node`, bez DOM). Chodzi o to, żeby kolejny refaktor nie
+ * przywrócił słownych liczników po cichu.
+ */
+
+const liczniki = readFileSync(join('components', 'dashboard', 'LicznikiObecnosci.tsx'), 'utf8');
+const eventCard = readFileSync(join('components', 'EventCard.tsx'), 'utf8');
+const modalDnia = readFileSync(
+  join('app', '(app)', 'dashboard', 'desktop', 'ModalDnia.tsx'),
+  'utf8',
+);
+const panelBoczny = readFileSync(
+  join('app', '(app)', 'dashboard', 'desktop', 'PanelBocznyDesktop.tsx'),
+  'utf8',
+);
+const stopkaMobile = readFileSync(
+  join('app', '(app)', 'dashboard', 'mobile', 'StopkaMobile.tsx'),
+  'utf8',
+);
+const tydzienMobile = readFileSync(
+  join('app', '(app)', 'dashboard', 'mobile', 'TydzienMobile.tsx'),
+  'utf8',
+);
+const dashboardMobile = readFileSync(
+  join('app', '(app)', 'dashboard', 'DashboardMobile.tsx'),
+  'utf8',
+);
+const dashboardClient = readFileSync(
+  join('app', '(app)', 'dashboard', 'dashboardClient.tsx'),
+  'utf8',
+);
+const pulpitPage = readFileSync(join('app', '(app)', 'dashboard', 'page.tsx'), 'utf8');
+
+describe('liczniki frekwencji na pulpicie', () => {
+  it('plakietki to fajka i krzyżyk, a nie słowne „Ob.: / Nieob.:”', () => {
+    expect(liczniki).toMatch(/UserCheck/);
+    expect(liczniki).toMatch(/UserX/);
+    // W komentarzu wolno przytoczyć stary zapis, ale w JSX ma go nie być.
+    expect(liczniki).not.toMatch(/>Ob\.:/);
+    expect(liczniki).not.toMatch(/>Nieob\.:/);
+    // Same cyfry nic nie mówią czytnikowi ekranu — pełne zdanie idzie w sr-only.
+    expect(liczniki).toMatch(/sr-only/);
+    expect(liczniki).toMatch(/etykietaLicznika\('obecny'/);
+  });
+
+  it('liczniki wydarzenia znikają, gdy nie ma danych o obecności', () => {
+    // `obecnoscWydarzenia` zwraca null dla braku wpisu, samych zer i śmieci —
+    // wtedy nie renderujemy „0/0”, bo to sugerowałoby zerową frekwencję.
+    expect(liczniki).toMatch(/obecnoscWydarzenia/);
+    expect(liczniki).toMatch(/if \(!obecnosc\) return null/);
+  });
+
+  it('kafelek wydarzenia w modalu dnia nie pokazuje liczników', () => {
+    expect(eventCard).not.toMatch(/stats/);
+    expect(modalDnia).not.toMatch(/stats/);
+  });
+
+  it('„Nadchodzące” na desktopie i na telefonie mają plakietki', () => {
+    expect(panelBoczny).toMatch(/<LicznikiWydarzenia stats=\{stats\} id=\{trening\.id\} \/>/);
+    expect(stopkaMobile).toMatch(/<LicznikiWydarzenia stats=\{stats\} id=\{trening\.id\} \/>/);
+    expect(tydzienMobile).toMatch(/<LicznikiWydarzenia stats=\{stats\} id=\{trening\.id\} \/>/);
+  });
+
+  it('statystyki docierają do list z danymi pulpitu', () => {
+    expect(dashboardClient).toMatch(/<PanelBocznyDesktop[\s\S]*?stats=\{stats\}/);
+    expect(dashboardMobile).toMatch(/<StopkaMobile[\s\S]*?stats=\{stats\}/);
+  });
+
+  it('mapa liczników obejmuje też wydarzenia spoza bieżącego tygodnia', () => {
+    // „Nadchodzące” to wydarzenia PO niedzieli bieżącego tygodnia. Gdy mapa
+    // powstawała tylko z `tydzien`, karty z tej listy nie miały czym się
+    // podpisać i plakietki po prostu nie było — a RPC nie zwracało wtedy
+    // jeszcze kolumn `obecni` / `nieobecni`.
+    expect(pulpitPage).toMatch(/\[\.\.\.tydzien, \.\.\.nadchodzace\]\.forEach/);
+    expect(pulpitPage).toMatch(/druzyna_kolor, obecni, nieobecni/);
+  });
+});

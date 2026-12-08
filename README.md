@@ -189,13 +189,16 @@ Zasady przy dodawaniu nowych ekranów:
 Rodzic jednym kliknięciem deklaruje „obecny” albo „nieobecny” (z powodem) przy
 najbliższych zajęciach — w panelu `/rodzic` i na karcie dziecka. Start jest
 neutralny: dopóki rodzic nie odpowie, żaden przycisk nie jest zaznaczony.
-Trener **nie zatwierdza** deklaracji: widzi licznik „X obecnych · Y nieobecnych”
-na pulpicie i listę deklaracji na liście obecności. W widoku mobilnym te dwa
-liczniki (zielona i czerwona plakietka: obecni / nieobecni) stoją przy każdym
-wydarzeniu tygodnia, więc frekwencję widać bez wchodzenia w trening; przy
-zajęciach bez wpisów plakietek nie ma, żeby „0 / 0” nie wyglądało jak
-informacja, że nikt nie przyszedł (`obecnoscWydarzenia` w
-`lib/dashboard-prezentacja.ts`).
+Trener **nie zatwierdza** deklaracji: frekwencję wydarzenia widzi jako dwie małe
+plakietki — zielona fajka z liczbą obecnych i czerwony krzyżyk z liczbą
+nieobecnych. Stoją one przy każdym wierszu „Nadchodzące” (desktop i telefon)
+oraz przy wydarzeniach tygodnia w widoku mobilnym, więc frekwencję widać bez
+wchodzenia w trening. Ten sam komponent (`LicznikiObecnosci` w
+`components/dashboard/`) rysuje wszystkie trzy listy, a kafelek wydarzenia w
+modalu dnia liczników nie dubluje — wcześniejszy zapis „Ob.: 1 Nieob.: 2”
+rozpychał jego dolny wiersz. Plakietek nie ma, gdy wydarzenie nie ma wpisów,
+żeby „0 / 0” nie wyglądało jak informacja, że nikt nie przyszedł
+(`obecnoscWydarzenia` w `lib/dashboard-prezentacja.ts`).
 
 Dane trzyma `public.deklaracje_obecnosci` (jeden wiersz na parę trening+zawodnik;
 zmiana zdania to UPDATE, rezygnacja to DELETE). Wariant „zgłoszenie → decyzja

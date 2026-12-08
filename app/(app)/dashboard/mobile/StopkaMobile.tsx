@@ -8,7 +8,8 @@ import {
   obliczProcentFrekwencji,
 } from '@/lib/dashboard-prezentacja';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
-import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
+import { LicznikiWydarzenia } from '@/components/dashboard/LicznikiObecnosci';
+import type { DruzynaPulpitu, StatsMap, TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
  * Dolna część pulpitu mobilnego: karta frekwencji, nadchodzące wydarzenia,
@@ -21,10 +22,13 @@ import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
 export function StopkaMobile({
   frekwencjaMiesiaca,
   nadchodzace,
+  stats,
   druzyna = null,
 }: {
   frekwencjaMiesiaca: { obecni: number; total: number };
   nadchodzace: TreningZObecnoscia[];
+  /** Liczniki obecnych/nieobecnych per wydarzenie — plakietki w każdym wierszu. */
+  stats: StatsMap;
   druzyna?: DruzynaPulpitu | null;
 }) {
   const procent = obliczProcentFrekwencji(frekwencjaMiesiaca);
@@ -117,6 +121,7 @@ export function StopkaMobile({
                       {trening.miejsce ? ` · ${trening.miejsce}` : ''}
                     </div>
                   </div>
+                  <LicznikiWydarzenia stats={stats} id={trening.id} />
                   <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
                 </Link>
               );

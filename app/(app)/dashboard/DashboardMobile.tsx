@@ -82,6 +82,7 @@ export function DashboardMobile({
       <StopkaMobile
         frekwencjaMiesiaca={frekwencjaMiesiaca}
         nadchodzace={nadchodzace}
+        stats={stats}
         druzyna={druzyna}
       />
     </div>

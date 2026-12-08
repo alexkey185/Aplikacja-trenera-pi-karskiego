@@ -124,7 +124,7 @@ export default async function Dashboard({
           p_do: koniecOknaNadchodzacych,
         })
         .select(
-          'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_nazwa, druzyna_kolor',
+          'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_nazwa, druzyna_kolor, obecni, nieobecni',
         ),
       supabase.rpc('get_treningi_z_frekwencja', {
         p_druzyna_ids: teamIds,
@@ -180,7 +180,10 @@ export default async function Dashboard({
   });
 
   const stats: Record<string, { obecni: number; nieobecni: number }> = {};
-  tydzien.forEach((t) => {
+  // Liczniki pokazują się przy każdym wierszu listy wydarzeń — także w
+  // „Nadchodzące”, czyli poza bieżącym tygodniem. Wcześniej mapa powstawała
+  // tylko z `tydzien`, więc przyszłe wydarzenia nie miały plakietek wcale.
+  [...tydzien, ...nadchodzace].forEach((t) => {
     stats[String(t.id)] = { obecni: t.obecni ?? 0, nieobecni: t.nieobecni ?? 0 };
   });
 

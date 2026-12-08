@@ -20,10 +20,18 @@ type EventCardProps = {
     druzyna_kolor?: string | null;
   };
   variant?: 'full' | 'compact';
-  stats?: { obecni: number; nieobecni: number };
 };
 
-export function EventCard({ trening, variant = 'full', stats }: EventCardProps) {
+/**
+ * Kafelek jednego wydarzenia (modal dnia na pulpicie).
+ *
+ * Nie pokazuje liczników obecności: przy przycisku „Obecność” dopisywały się
+ * one słownie („Ob.: 1 Nieob.: 2”), przez co dolny wiersz kafelka puchł,
+ * a same liczby i tak trzeba było odczytywać z listy. Frekwencja jest teraz
+ * w „Nadchodzące” (plakietki fajka/krzyżyk — `LicznikiObecnosci`), a pełne
+ * dane są o jedno kliknięcie dalej, na liście obecności.
+ */
+export function EventCard({ trening, variant = 'full' }: EventCardProps) {
   const isMecz = trening.typ === 'mecz' || trening.typ === 'sparing' || trening.typ === 'turniej';
 
   return (
@@ -90,13 +98,6 @@ export function EventCard({ trening, variant = 'full', stats }: EventCardProps) 
             <ClipboardCheck className="w-3.5 h-3.5" />
             Obecność
           </Link>
-
-          {stats && (
-            <div className="flex items-center gap-2 px-2">
-              <span className="text-[10px] text-fg-muted">Ob.: <span className="text-ok font-bold">{stats.obecni}</span></span>
-              <span className="text-[10px] text-fg-muted">Nieob.: <span className="text-danger font-bold">{stats.nieobecni}</span></span>
-            </div>
-          )}
         </div>
       )}
     </div>
