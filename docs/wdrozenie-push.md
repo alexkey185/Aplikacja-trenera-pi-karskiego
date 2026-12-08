@@ -1,12 +1,18 @@
 # Wdrożenie powiadomień push — plan i lista kontrolna
 
-Stan na 2026-12-08. Kod push jest kompletny i **wdrożony na produkcję**
-(deployment z commita `8578cd2`), para VAPID stoi w Vercelu
-(Production/Preview/Development), migracja `20261206180000_powiadomienia`
-jest na produkcyjnej bazie. Zostały testy na urządzeniach. Sekcja 2 opisuje
-poprawki, które psuły zaufanie do funkcji (demo i tag), sekcja 2a — rundę
-utwardzania z 2026-12-08 (TTL, Sentry, antyspam, badge, `pushsubscriptionchange`,
-auto-deploy), sekcja 3 — stan konfiguracji z dowodami.
+Stan na 2026-12-08 (wieczór). Kod push jest kompletny i **wdrożony na produkcję**
+(deployment `talent-9czxosgba-alexkey185-7970.vercel.app` z commita `d0b56c0`),
+para VAPID stoi w Vercelu (Production/Preview/Development), migracja
+`20261206180000_powiadomienia` jest na produkcyjnej bazie, a **auto-deploy działa**:
+sekrety `VERCEL_TOKEN`/`VERCEL_ORG_ID`/`VERCEL_PROJECT_ID` są w GitHubie i deploy
+z Actions przeszedł (`www.talentapp.pl` przepięty na nowe wdrożenie).
+Zostały testy na urządzeniach (sekcja 5) i włączenie Sentry (sekcja 8 — SDK jest
+w kodzie, ale **bez `NEXT_PUBLIC_SENTRY_DSN` nic nie wysyła**).
+
+Sekcja 2 opisuje poprawki, które psuły zaufanie do funkcji (demo i tag),
+sekcja 2a — rundę utwardzania z 2026-12-08 (TTL, Sentry, antyspam, badge,
+`pushsubscriptionchange`, auto-deploy), sekcja 3 — stan konfiguracji z dowodami,
+sekcja 8 — diagnostykę (logi Vercela i Sentry).
 
 ## 1. Jak działa łańcuch (skrót)
 
@@ -94,9 +100,10 @@ Sprawdzone komendami `vercel env ls`, `supabase migration list`,
 | Tabela `public.push_subscriptions` | istnieje i jest wystawiona przez REST (200, 0 wierszy) | `GET /rest/v1/push_subscriptions?select=id` |
 | Jeden czy dwa projekty Supabase? | **jeden** (`trener`, ref `sufgevfrpxnhlmaerbsy`) dla Production i Preview → **jedna para VAPID obowiązkowa w obu** i taka właśnie stoi | `supabase projects list` + `NEXT_PUBLIC_SUPABASE_URL` |
 | Sekret `SUPABASE_DB_URL` w GitHubie | **niepotrzebny do tego wdrożenia** — migracja jest już na bazie; przyda się dopiero przy kolejnej | — |
-| Sekrety `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` w GitHubie | **do dodania** — dopiero z nimi `.github/workflows/deploy.yml` wdraża po zielonym CI; bez nich deploy zostaje ręczny | `vercel link` → `.vercel/project.json`, token z `vercel.com/account/tokens` |
+| Sekrety `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` w GitHubie | **dodane** (2026-12-08) — `workflow_dispatch` na `main` przeszedł i przepiął alias, więc `git push` do `main` wdraża sam po zielonym CI | przebieg `Deploy (Vercel)` w Actions + `vercel inspect https://www.talentapp.pl` (nowe `id`, `target: production`, `Ready`) |
 | `VAPID_SUBJECT` | brak — działa fallback `mailto:kontakt@talentapp.pl` z `lib/push.ts`; dodaj, gdy będzie prawdziwa skrzynka do zgłoszeń nadużyć | `vercel env add VAPID_SUBJECT --environment production` |
-| Kod na produkcji | **aktualny** — deployment `talent-nk34lyrm2-alexkey185-7970.vercel.app` (`dpl_HdiJ9xZ5FCkUCkAxSFeRHSAzcaCP`) z commita `8578cd2`, alias `www.talentapp.pl`; zawiera poprawki `75a7c23` i zmianę celu kliknięcia | `vercel inspect https://www.talentapp.pl`, `curl -I /kalendarz/1/obecnosc` → 307 na `/auth/login` |
+| `NEXT_PUBLIC_SENTRY_DSN` | **brak** w Vercelu i w `.env.local` → SDK Sentry nie startuje, błędy push trafiają tylko do `console.error` (logi Vercela). Kod ma już wszystkie `captureException` i `dataCollection` | `vercel env ls production` (brak wpisu `SENTRY*`); instrukcja włączenia — sekcja 8 |
+| Kod na produkcji | **aktualny** — deployment `talent-9czxosgba-alexkey185-7970.vercel.app` (`dpl_DZZmhV5MzufCaiFHrQ9kAW9YFbkw`) z commita `d0b56c0`, alias `www.talentapp.pl`; `sw.js` serwowany z produkcji zawiera `pushsubscriptionchange`, `badge-72.png`, `/api/push/klucz`, `/api/push/subskrypcja` | `vercel inspect https://www.talentapp.pl`, `curl -s https://www.talentapp.pl/sw.js`, `curl -I /icons/badge-72.png` → 200 `image/png`, `curl -s /api/push/klucz` → klucz VAPID |
 
 Uwaga: w koncie są dwa projekty, `talent` (produkcja, `www.talentapp.pl`)
 i `talent-v2` (ostatni deployment 53 dni temu). Zmienne dodawano tylko do
@@ -104,8 +111,8 @@ i `talent-v2` (ostatni deployment 53 dni temu). Zmienne dodawano tylko do
 
 ## 4. Co zostało do zrobienia
 
-Konfiguracja jest gotowa, kod wdrożony. Zostały testy na sprzęcie, sekrety
-Vercela w GitHubie i jedna decyzja (martwa tabela `panel_odczyty`).
+Konfiguracja jest gotowa, kod wdrożony, auto-deploy działa. Zostały testy na
+sprzęcie, włączenie Sentry i jedna decyzja (martwa tabela `panel_odczyty`).
 
 Zrobione:
 1. ~~**Wdróż nowy kod na produkcję.**~~ `vercel --prod` z `8578cd2` →
@@ -133,18 +140,22 @@ Zostało (szczegóły w sekcji 5):
    vercel env add VAPID_SUBJECT --environment production --value "mailto:adres@talentapp.pl" --yes
    ```
    Bez tego `lib/push.ts` używa fallbacku `mailto:kontakt@talentapp.pl`.
-6. **Sekrety auto-deployu** (żeby `git push` wdrażał sam):
-   ```
-   gh secret set VERCEL_TOKEN --body "<token z vercel.com/account/tokens>"
-   gh secret set VERCEL_ORG_ID --body "<orgId z .vercel/project.json>"
-   gh secret set VERCEL_PROJECT_ID --body "<projectId z .vercel/project.json>"
-   ```
-   Muszą być ustawione dla projektu `talent`, nie `talent-v2`.
+6. ~~**Sekrety auto-deployu**~~ — dodane 2026-12-08 przez panel GitHuba
+   (`VERCEL_TOKEN`, `VERCEL_ORG_ID = team_qdOoJhYJm1lPFyYWRhWVdk6z`,
+   `VERCEL_PROJECT_ID = prj_WuTs8MEMFnMGZTeFP3npWRmMp6wP`). Deploy z Actions
+   przeszedł i przepiął `www.talentapp.pl`. Gdyby trzeba było odpalić go ręcznie:
+   Actions → `Deploy (Vercel)` → **Run workflow** na `main`
+   (`workflow_dispatch` w `.github/workflows/deploy.yml`).
+   Odpalić deploy bez czekania na CI: `vercel --prod`.
+7. **Włącz Sentry** — kroki w sekcji 8. Najkrótsza wersja:
+   `vercel env add NEXT_PUBLIC_SENTRY_DSN` (production **i** preview),
+   potem `vercel --prod`, bo `NEXT_PUBLIC_*` wchodzi do bundle'a przy buildzie.
 
 ## 5. Weryfikacja na urządzeniach
 
 | Urządzenie | Co sprawdzić |
 | --- | --- |
+| **zanim cokolwiek** | otwórz PWA i kliknij „Odśwież” w toaście o nowej wersji (albo zamknij wszystkie okna PWA). `public/sw.js` **nie** ma `skipWaiting()` w `install`, więc nowy worker czeka — bez tego kliknięcia testujesz stary kod (brak `pushsubscriptionchange`, stara ścieżka `badge`). Cache: `talent-static-v10`. Szczegóły w sekcji 8e |
 | desktop (Chrome/Edge/Firefox) | „Włącz powiadomienia” → „Wyślij test” → alert systemowy; klik przenosi na `/` |
 | Android Chrome | push dociera przy zamkniętej aplikacji; po restarcie telefonu nadal działa |
 | iPhone (iOS 16.4+) | najpierw „Dodaj do ekranu początkowego”, potem karta w `/ustawienia`; bez instalacji karta pokazuje instrukcję |
@@ -166,6 +177,10 @@ limit 20;
 
 ## 6. Rollback
 
+- **Zły deploy:** `vercel rollback` cofa alias produkcji na poprzedni deployment.
+  **Nie** klikaj „Redeploy” na starym wdrożeniu — to przebudowuje stary commit
+  i rozjeżdża historię; trwałe cofnięcie to `git revert <hash>` + push (CI →
+  auto-deploy).
 - **Push przestał działać / złe klucze:** usuń `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
   z Vercela i zrób redeploy → karta wraca do stanu „nie skonfigurowano”,
   aplikacja działa dalej (kod nie rzuca, `lib/push.ts` loguje pominięcie).
@@ -183,3 +198,87 @@ limit 20;
 | ~~ikona `badge`~~ | **zrobione**: `public/icons/badge-72.png` (monochromatyczna sylwetka dzwonka 72 px) + generator `scripts/generate-badge-72.mjs` | podmienić grafikę = podmienić plik i `node scripts/generate-badge-72.mjs` |
 | ~~e-mail jako kanał zapasowy~~ | **zrobione**: `lib/email.ts` usunięty, `.env.example` bez Resend | gdyby mail miał wrócić, to jako nowy moduł z prawdziwym wywołaniem — nie martwy szkielet |
 | okno deduplikacji 2 min | `OKNO_DEDUPLIKACJI_MS` w `lib/powiadomienia-tresci.ts` | zwiększyć, jeśli w praktyce zdarzają się serie pushy; zmniejszyć do 0, jeśli ktoś zgłasza „nie dostałem powiadomienia” tuż po poprawce deklaracji |
+
+## 8. Diagnostyka: logi Vercela i Sentry
+
+### 8a. Co działa od razu — logi Vercela
+
+Każde miejsce, które raportuje do Sentry, ma też `console.error`, więc bez
+żadnej konfiguracji widać je w **https://vercel.com/alexkey185-7970/talent/logs**
+(filtruj po `[push]` / `[powiadomienia]`).
+
+| Log | Znaczenie | Co zrobić |
+| --- | --- | --- |
+| `[push] nie udało się pobrać subskrypcji` | odczyt `push_subscriptions` padł — push **nie poszedł do nikogo** z tego wywołania | sprawdź `SUPABASE_SERVICE_ROLE_KEY` w env i stan bazy; błąd idzie też do Sentry jako `etap:odczyt-subskrypcji` |
+| `[push] błąd wysyłki: 401` | para VAPID nie pasuje do zapisanej subskrypcji (klucz zmieniony po zapisie) | użytkownik musi raz „Wyłącz → Włącz”; nowe subskrypcje łapie `pushsubscriptionchange` |
+| `[push] błąd wysyłki: 403` | push service odrzucił nadawcę | sprawdź `VAPID_SUBJECT` (fallback `mailto:kontakt@talentapp.pl`) |
+| `[push] błąd wysyłki: 413` | payload > 4 KB | skróć `body` w `lib/powiadomienia-tresci.ts` (imię + powód, bez zdań) |
+| `[push] błąd wysyłki: 429` | rate-limit push service | przejściowe — odczekaj; jeśli powtarzalne, zmniejsz liczbę pushy (dedupe) |
+| *(brak wpisu)* `404` / `410` | subskrypcja wygasła — **celowo** nie logujemy | `lib/push.ts` sam usuwa wiersz; to nie jest błąd |
+| `[powiadomienia] zgłoszenie:` | wyjątek w `powiadomKadreOZgloszeniu` (np. `kadraDruzyny` padło) | deklaracja jest w bazie, push nie poszedł; sprawdź Sentry `etap:zgloszenie` |
+| `[push] zapis/usuwanie/czyszczenie subskrypcji` | panel `/ustawienia` | zwykle RLS lub wygasła sesja |
+
+Stan wysyłki weryfikuj w bazie (zapytanie w sekcji 5): świeży `last_used_at`
+znaczy „dotarło do push service”.
+
+### 8b. Włączenie Sentry (ok. 15 min)
+
+SDK jest już wpięty (`instrumentation.ts`, `instrumentation-client.ts`,
+`Sentry.captureException` w `lib/push.ts` i `lib/powiadomienia-wysylka.ts`), ale
+**bez DSN nie startuje** — sprawdzone 2026-12-08: brak `SENTRY*` w `vercel env ls`
+i w `.env.local`.
+
+1. https://sentry.io/signup/ → plan **Developer** (5 000 błędów/mies. — z zapasem)
+   → **Create project** → platforma **Next.js**.
+2. Skopiuj **DSN** i dodaj go do obu środowisk (musi być `NEXT_PUBLIC_`, bo trafia
+   też do kodu w przeglądarce):
+   ```
+   $dsn = 'https://...@oNNNN.ingest.sentry.io/NNNN'
+   $dsn | vercel env add NEXT_PUBLIC_SENTRY_DSN production
+   $dsn | vercel env add NEXT_PUBLIC_SENTRY_DSN preview
+   ```
+   Do testów lokalnych: ta sama linia w `.env.local`.
+3. **Przebuduj** — `NEXT_PUBLIC_*` jest wbudowywane przy buildzie, więc samo
+   dodanie zmiennej nic nie zmienia: `vercel --prod`.
+4. Opcjonalnie czytelne stack trace'y (source mapy): `SENTRY_ORG` (slug),
+   `SENTRY_PROJECT` (slug), `SENTRY_AUTH_TOKEN` (scope `project:releases`,
+   https://sentry.io/settings/auth-tokens/). `next.config.ts` czyta je przez
+   `withSentryConfig`; bez nich build przechodzi, ale frame'y są zminifikowane.
+5. Weryfikacja: w Sentry kliknij **„Send a test event”** → Issues. Potem test
+   pusha — brak wpisów = push działa czysto.
+
+Uwaga: DSN nie jest sekretem (i tak ląduje w JS). Sekretem jest `SENTRY_AUTH_TOKEN`.
+
+### 8c. Gdzie patrzeć i jak filtrować
+
+- **Issues:** https://sentry.io/issues/ — filtr `environment:production`,
+  `release` = SHA commita z `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA`, więc widać,
+  z którym deployem błąd wszedł.
+- Tagi dodane w kodzie:
+  - `obszar:push` — problemy z odczytem/wysyłką
+  - `etap:wysylka` — push service odrzucił; w `extra`: `statusCode`, `subskrypcjaId`
+  - `etap:odczyt-subskrypcji` — nie udało się pobrać subskrypcji
+  - `obszar:powiadomienia` + `etap:zgloszenie` — wyjątek w przepływie zgłoszenia
+- **Alert:** Alerts → Create Alert → Issues → filtr `obszar:push` → e-mail/Slack.
+  Wtedy dowiesz się o awarii pusha, zanim zauważy to trener.
+
+### 8d. Czego celowo nie raportujemy
+
+- `404`/`410` przy wysyłce (wygasła subskrypcja — normalne życie),
+- danych osobowych: `dataCollection` wyłącza `userInfo`, cookies, nagłówki HTTP,
+  query params i ciała żądań (`instrumentation.ts` i `instrumentation-client.ts`),
+- session replayów (`replaysSessionSampleRate: 0`),
+- transakcji w całości: `tracesSampleRate` 0,1 (serwer) i 0,05 (klient).
+
+### 8e. Świeży service worker — warunek każdego testu
+
+`public/sw.js` **nie** ma `skipWaiting()` w `install` (świadoma decyzja: nie
+przeładowujemy aplikacji w środku pracy). Nowy worker czeka, a
+`components/ServiceWorkerRegister.tsx` pokazuje toast **„Odśwież”**, który
+wysyła `SKIP_WAITING`. Konsekwencja dla testów: na urządzeniu, gdzie PWA już
+stoi, **trzeba kliknąć „Odśwież”** (albo zamknąć wszystkie okna PWA), inaczej
+telefon dalej pracuje na starym SW — bez `pushsubscriptionchange` i ze starą
+ścieżką `badge`. Nazwa cache: `talent-static-v10` (stare wersje są kasowane
+w `activate`). Serwowane `sw.js` ma `Cache-Control: max-age=0, must-revalidate`,
+więc przeglądarka zawsze sprawdzi nową wersję.
+
