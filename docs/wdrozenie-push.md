@@ -1,10 +1,11 @@
 # Wdrożenie powiadomień push — plan i lista kontrolna
 
-Stan na 2026-12-08. Kod push jest kompletny, a konfiguracja sprawdzona:
-para VAPID stoi w Vercelu (Production/Preview/Development), migracja
-`20261206180000_powiadomienia` jest na produkcyjnej bazie. Zostało wdrożenie
-kodu i test na urządzeniach. Sekcja 2 opisuje poprawki, które psuły zaufanie
-do funkcji (demo i tag), sekcja 3 — stan konfiguracji z dowodami.
+Stan na 2026-12-08. Kod push jest kompletny i **wdrożony na produkcję**
+(deployment z commita `8578cd2`), para VAPID stoi w Vercelu
+(Production/Preview/Development), migracja `20261206180000_powiadomienia`
+jest na produkcyjnej bazie. Zostały testy na urządzeniach. Sekcja 2 opisuje
+poprawki, które psuły zaufanie do funkcji (demo i tag), sekcja 3 — stan
+konfiguracji z dowodami.
 
 ## 1. Jak działa łańcuch (skrót)
 
@@ -67,7 +68,7 @@ Sprawdzone komendami `vercel env ls`, `supabase migration list`,
 | Jeden czy dwa projekty Supabase? | **jeden** (`trener`, ref `sufgevfrpxnhlmaerbsy`) dla Production i Preview → **jedna para VAPID obowiązkowa w obu** i taka właśnie stoi | `supabase projects list` + `NEXT_PUBLIC_SUPABASE_URL` |
 | Sekret `SUPABASE_DB_URL` w GitHubie | **niepotrzebny do tego wdrożenia** — migracja jest już na bazie; przyda się dopiero przy kolejnej | — |
 | `VAPID_SUBJECT` | brak — działa fallback `mailto:kontakt@talentapp.pl` z `lib/push.ts`; dodaj, gdy będzie prawdziwa skrzynka do zgłoszeń nadużyć | `vercel env add VAPID_SUBJECT --environment production` |
-| Kod na produkcji | **starszy niż poprawki** — ostatni deployment produkcyjny z 12:28, commity `75a7c23`/`3c59fad` z 17:04–17:06 nie były deployowane (push do `main` nie uruchomił builda) | `git log`, `vercel inspect <deployment>` |
+| Kod na produkcji | **aktualny** — deployment `talent-nk34lyrm2-alexkey185-7970.vercel.app` (`dpl_HdiJ9xZ5FCkUCkAxSFeRHSAzcaCP`) z commita `8578cd2`, alias `www.talentapp.pl`; zawiera poprawki `75a7c23` i zmianę celu kliknięcia | `vercel inspect https://www.talentapp.pl`, `curl -I /kalendarz/1/obecnosc` → 307 na `/auth/login` |
 
 Uwaga: w koncie są dwa projekty, `talent` (produkcja, `www.talentapp.pl`)
 i `talent-v2` (ostatni deployment 53 dni temu). Zmienne dodawano tylko do
@@ -75,26 +76,26 @@ i `talent-v2` (ostatni deployment 53 dni temu). Zmienne dodawano tylko do
 
 ## 4. Co zostało do zrobienia
 
-Konfiguracja jest gotowa, więc zostaje wdrożenie kodu i sprawdzenie na sprzęcie:
+Konfiguracja jest gotowa, kod wdrożony. Zostały testy na sprzęcie i dwie decyzje.
 
-1. **Wdróż nowy kod na produkcję.** Push do `main` nie uruchomił builda,
-   a ostatni deployment jest starszy od poprawek `75a7c23`/`3c59fad`:
-   ```
-   vercel --prod
-   ```
-   Bez tego kroku na produkcji nie ma ani nowego kodu, ani dodanej zmiennej
-   `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (jest wkompilowana w bundle).
-2. **Sprawdź kartę:** `https://www.talentapp.pl/ustawienia` → sekcja
-   „Powiadomienia” ma **przycisk** „Włącz powiadomienia”, a nie komunikat
-   „nie skonfigurowano”.
-3. **Test lokalny** — `npm run dev` i `http://localhost:3000` (push działa na
-   `localhost`, bo to secure context). `npm run dev:local` wymaga Dockera,
-   którego na tej maszynie nie ma, i nie jest tu potrzebny: `.env.local`
-   wskazuje ten sam projekt Supabase co produkcja. Subskrypcja założona
-   lokalnie jest subskrypcją tego samego konta, więc „Wyślij test” sprawdza
-   cały łańcuch (VAPID → push service → `sw.js`).
-4. **Test produkcyjny** — lista z sekcji 5 (desktop, Android, iPhone
-   z ekranu początkowego, zgłoszenie nieobecności od rodzica).
+Zrobione:
+1. ~~**Wdróż nowy kod na produkcję.**~~ `vercel --prod` z `8578cd2` →
+   `talent-nk34lyrm2-alexkey185-7970.vercel.app`, alias `www.talentapp.pl`,
+   status Ready. Push do `main` **nadal nie uruchamia builda** — każdy deploy
+   to ręczne `vercel --prod` (nie klikaj „Redeploy” na starym wdrożeniu,
+   bo przebuduje stary commit).
+2. ~~**Sprawdź kartę:**~~ `https://www.talentapp.pl/ustawienia` ma przycisk
+   „Włącz powiadomienia” (nie „nie skonfigurowano”) — potwierdzone na desktopie.
+3. ~~**Test łańcucha:**~~ subskrypcja z desktopu (`Windows / Chrome`) zapisała
+   się w `push_subscriptions`, a „Wyślij test” ustawił `last_used_at` 9 s później
+   — czyli VAPID → zgoda → RLS insert → server action → web-push → FCM działa.
+   `npm run dev` (localhost) używa tej samej bazy co produkcja i wystarcza do
+   testów; `npm run dev:local` wymaga Dockera, którego tu nie ma.
+
+Zostało (szczegóły w sekcji 5):
+4. **Testy na urządzeniach** — Android z zamkniętą aplikacją, iPhone
+   z ekranu początkowego, zgłoszenie nieobecności od rodzica (klik ma
+   prowadzić na `/kalendarz/{id}/obecnosc`), „Wyłącz”.
 5. **Opcjonalnie `VAPID_SUBJECT`**, gdy będzie prawdziwa skrzynka do zgłoszeń
    nadużyć:
    ```
