@@ -98,14 +98,6 @@ export function getErrorMessage(error: unknown): string {
   return message || 'Wystąpił nieoczekiwany błąd';
 }
 
-/**
- * Wariant tylko dla błędów auth (login, signup, reset).
- * Zostawiony dla kompatybilności z istniejącym kodem.
- */
-export function getAuthErrorMessage(error: unknown): string {
-  return getErrorMessage(error);
-}
-
 // ═══════════════════════════════════════════════════════════
 // Komunikaty z parametru ?error= w URL (dla /auth/error)
 // Mapujemy kody/tokeny żeby nie wyświetlać surowego tekstu

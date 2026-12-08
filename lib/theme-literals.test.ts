@@ -19,8 +19,6 @@ const POMIJANE_KATALOGI = new Set(['node_modules', '.next', '.git', 'test-result
 
 /** Pliki w całości zwolnione z reguły. */
 const WYJATKI_PLIKOW = [
-  // Google wymaga własnego, białego przycisku niezależnie od motywu.
-  'components/GoogleSignInButton.tsx',
   // Wgrane logo klubu leży na białej ramce w obu motywach.
   'components/PageHeaderLogo.tsx',
 ];

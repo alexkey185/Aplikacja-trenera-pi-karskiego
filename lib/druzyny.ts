@@ -102,31 +102,3 @@ export const isParentOnly = cache(async (): Promise<boolean> => {
   const druzyny = await getDruzyny();
   return druzyny.length > 0 && druzyny.every((druzyna) => druzyna.rola === 'rodzic');
 });
-
-
-
-// 5. Zlicza zawodników w drużynach (używane w niektórych widżetach)
-export const getZawodnicyCounts = cache(async (): Promise<Record<string, number>> => {
-  const supabase = await createClient();
-  const userId = await getAuthUserId();
-  if (!userId) return {};
-
-  const druzyny = await getDruzyny();
-  if (druzyny.length === 0) return {};
-
-  const ids = druzyny.map(d => d.id);
-  
-  const { data: zawodnicy } = await supabase
-    .from('zawodnicy')
-    .select('druzyna_id')
-    .in('druzyna_id', ids);
-
-  const counts: Record<string, number> = {};
-  (zawodnicy ?? []).forEach(z => {
-    if (z.druzyna_id) {
-      counts[z.druzyna_id] = (counts[z.druzyna_id] ?? 0) + 1;
-    }
-  });
-
-  return counts;
-});

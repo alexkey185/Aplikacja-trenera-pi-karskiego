@@ -113,14 +113,6 @@ export const DAYS_LONG = [
   'Czwartek', 'Piątek', 'Sobota',
 ] as const;
 
-export function formatDlugiePL(iso: string): string {
-  return parseISO(iso).toLocaleDateString('pl-PL', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  });
-}
-
 export function formatPelnePL(iso: string): string {
   return parseISO(iso).toLocaleDateString('pl-PL', {
     weekday: 'long',
@@ -128,10 +120,6 @@ export function formatPelnePL(iso: string): string {
     month: 'long',
     year: 'numeric',
   });
-}
-
-export function formatMiesiacRok(date: Date): string {
-  return date.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' });
 }
 
 // ── NOWE FUNKCJE (współdzielone dla serwera i klienta) ──
