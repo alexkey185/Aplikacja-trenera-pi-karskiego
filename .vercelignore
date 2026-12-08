@@ -1,0 +1,10 @@
+# Czego nie wysyłać do builda przy `vercel --prod` / `vercel deploy`.
+# Bez tego CLI pakuje całe drzewo razem z lokalnymi sekretami.
+.env
+.env*.local
+.vercel
+supabase/.temp
+supabase/.local
+coverage
+test-results
+playwright-report
