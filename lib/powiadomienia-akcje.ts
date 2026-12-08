@@ -1,7 +1,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getAuthUserId } from '@/lib/auth';
+import { getAuthUser, getAuthUserId } from '@/lib/auth';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { pushSkonfigurowany, wyslijPush } from '@/lib/push';
@@ -17,6 +17,25 @@ import { pushSkonfigurowany, wyslijPush } from '@/lib/push';
 
 export type WynikPowiadomien = { ok: boolean; message: string };
 
+const KOMUNIKAT_DEMO =
+  'Konto demo jest wspólne — powiadomienia push włączysz na własnym koncie.';
+
+/**
+ * Czy akcję wykonuje konto demo.
+ *
+ * Demo loguje każdego odwiedzającego na ten sam `user_id` (`lib/demo.ts`), więc
+ * subskrypcja zapisana na koncie demo zbierałaby powiadomienia o zgłoszeniach
+ * innych osób — na prywatnym telefonie. Dlatego push jest dla demo wyłączony,
+ * mimo że RLS poprawnie przypisałby wiersz do „właściciela”.
+ */
+async function kontoDemo(): Promise<boolean> {
+  const user = await getAuthUser();
+  if (!user) return false;
+  if (user.app_metadata?.is_demo === true) return true;
+  const demoEmail = (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
+  return (user.email ?? '').toLowerCase() === demoEmail;
+}
+
 const subskrypcjaSchema = z.object({
   endpoint: z.string().url().max(2000),
   keys: z.object({
@@ -31,6 +50,7 @@ export async function zapiszSubskrypcje(
 ): Promise<WynikPowiadomien> {
   const userId = await getAuthUserId();
   if (!userId) return { ok: false, message: 'Musisz być zalogowany.' };
+  if (await kontoDemo()) return { ok: false, message: KOMUNIKAT_DEMO };
 
   const parsed = subskrypcjaSchema.safeParse(subskrypcja);
   if (!parsed.success) {
@@ -106,6 +126,7 @@ export async function usunSubskrypcje(endpoint: string): Promise<WynikPowiadomie
 export async function wyslijPowiadomienieTestowe(): Promise<WynikPowiadomien> {
   const userId = await getAuthUserId();
   if (!userId) return { ok: false, message: 'Musisz być zalogowany.' };
+  if (await kontoDemo()) return { ok: false, message: KOMUNIKAT_DEMO };
   if (!pushSkonfigurowany()) {
     return { ok: false, message: 'Serwer nie ma kluczy VAPID — powiadomienia są wyłączone.' };
   }

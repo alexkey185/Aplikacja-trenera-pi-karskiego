@@ -3,9 +3,7 @@ import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-
 import { getAuthUser } from '@/lib/auth';
 import { getRodzicPanel } from '@/lib/rodzic';
 import { formatDataKrotka, isEventStartPassed } from '@/lib/dates';
-import { emailSkonfigurowany } from '@/lib/email';
 import { znacznikDnia } from '@/lib/rodzic-czas';
-import { PushToggle } from '@/components/PushToggle';
 import { ObecnoscSzybka } from './ObecnoscSzybka';
 
 const KOLORY: Record<string, string> = {
@@ -234,10 +232,6 @@ export default async function RodzicPage() {
                 })}
               </ul>
             )}
-          </section>
-
-          <section className="mt-6 animate-fadeIn">
-            <PushToggle emailWlaczony={emailSkonfigurowany()} />
           </section>
         </>
       )}

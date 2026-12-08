@@ -2,7 +2,7 @@ import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { wyslijPush } from '@/lib/push';
-import { trescNowejNieobecnosci } from '@/lib/powiadomienia-tresci';
+import { tagNieobecnosci, trescNowejNieobecnosci } from '@/lib/powiadomienia-tresci';
 
 /**
  * Rozsyłanie powiadomień: kadra dostaje push, gdy rodzic zadeklaruje
@@ -18,6 +18,8 @@ import { trescNowejNieobecnosci } from '@/lib/powiadomienia-tresci';
 
 export type NieobecnoscDoPowiadomienia = {
   druzynaId: string;
+  /** Id zawodnika — tylko po to, żeby tag powiadomienia był unikalny. */
+  zawodnikId: number;
   zawodnik: string;
   powod: string;
   dataOd: string;
@@ -55,7 +57,7 @@ export async function powiadomKadreOZgloszeniu(
     return await wyslijPush(userIds, {
       ...trescNowejNieobecnosci(zgloszenie),
       url: '/dashboard',
-      tag: 'nieobecnosc-zgloszona',
+      tag: tagNieobecnosci(zgloszenie.zawodnikId, zgloszenie.dataOd),
     });
   } catch (err) {
     console.error('[powiadomienia] zgłoszenie:', err);

@@ -43,3 +43,14 @@ export function trescNowejNieobecnosci({
     body: `${opisZakresu(dataOd, dataDo)} · ${powod}. Szczegóły w pulpicie.`,
   };
 }
+
+/**
+ * Tag powiadomienia systemowego: komunikat z tym samym tagiem **zastępuje**
+ * poprzedni (tak działa `showNotification`). Jeden wspólny tag sprawiał, że
+ * przy dwóch zgłoszeniach trener widział wyłącznie ostatnie — dlatego tag
+ * zawiera zawodnika i dzień: zgłoszenia dwójki dzieci nie zjadają się
+ * nawzajem, a korekta zgłoszenia tego samego dziecka zastępuje poprzedni alert.
+ */
+export function tagNieobecnosci(zawodnikId: number | string, dataOd: string): string {
+  return `nieobecnosc-${zawodnikId}-${dataOd}`;
+}

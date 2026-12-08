@@ -5,7 +5,6 @@ import { ProfilForm } from '@/components/ProfilForm';
 import { PushToggle } from '@/components/PushToggle';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { WylogujButton } from '@/components/WylogujButton';
-import { emailSkonfigurowany } from '@/lib/email';
 import { createClient } from '@/lib/supabase/server';
 
 /**
@@ -68,13 +67,13 @@ export default async function RodzicUstawieniaPage() {
             <div>
               <h2 className="text-sm font-bold text-fg">Powiadomienia</h2>
               <p className="text-xs text-fg-muted">
-                Alert o decyzji trenera, także gdy aplikacja jest zamknięta.
+                Zgłoszenia nieobecności trafiają pushem do kadry — rodzic widzi je w panelu.
               </p>
             </div>
           </div>
           <PushToggle
             className="bg-overlay-1/60 shadow-none"
-            emailWlaczony={emailSkonfigurowany()}
+            blokada="Powiadomienia push o zgłoszeniach dostaje kadra drużyny. Rodzic widzi zgłoszenia w panelu, więc nie ma tu czego włączać."
           />
         </section>
 

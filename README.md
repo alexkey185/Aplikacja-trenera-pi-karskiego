@@ -231,7 +231,7 @@ npx web-push generate-vapid-keys   # wklej klucze do .env.local / Vercel → Env
 
 Para kluczy jest stała dla projektu: te same wartości muszą trafić do `.env.local` **i** do Vercela (Production + Preview). Subskrypcja zapisana przeglądarką przy jednym kluczu publicznym nie da się odszyfrować kluczem prywatnym z innego projektu. Brak kluczy niczego nie psuje: `PushToggle` pokazuje wtedy „powiadomienia nie są jeszcze skonfigurowane”, a `lib/push.ts` tylko loguje pominięcie.
 
-Zgoda jest **na urządzenie**, nie na konto: rodzic włącza push na telefonie, a laptop może zostać bez powiadomień. Przełącznik jest w `/rodzic` (rodzic) i w **Ustawieniach** (trener), z przyciskiem „Wyślij test”.
+Zgoda jest **na urządzenie**, nie na konto: trener włącza push na telefonie, a laptop może zostać bez powiadomień. Przełącznik jest w **Ustawieniach** (`/ustawienia`) z przyciskiem „Wyślij test”. Panel rodzica (`/rodzic`, `/rodzic/ustawienia`) pokazuje tylko wyjaśnienie — powiadomienie o zgłoszeniu dostaje kadra, więc rodzic nie ma czego włączać. Konto demo (`/demo`) ma push **zablokowany**: jest wspólne dla wszystkich odwiedzających, więc zapisana tam subskrypcja zbierałaby powiadomienia o cudzych zgłoszeniach na prywatnym telefonie.
 
 Jak to działa:
 
@@ -241,6 +241,31 @@ Jak to działa:
 - Wysyłka jest „best effort”: deklaracja jest już w bazie, więc awaria pusha nie pokazuje użytkownikowi błędu.
 - Powiadomienia o nieobecnościach są push-only (bez e-maila) — `lib/email.ts` obsługuje pozostałe maile aplikacji.
 - Na iPhone push działa **tylko** po dodaniu aplikacji do ekranu początkowego (iOS 16.4+); komponent `PushToggle` pokazuje wtedy instrukcję zamiast martwego przycisku.
+- Tag powiadomienia zawiera zawodnika i dzień (`tagNieobecnosci`), bo komunikat z tym samym tagiem **zastępuje** poprzedni — przy jednym wspólnym tagu drugie zgłoszenie zjadałoby pierwsze.
+- Wysyłka idzie w `after()` (`next/server`), czyli po odpowiedzi dla rodzica: deklaracja jest już w bazie, a kliknięcie nie czeka na urządzenia kadry.
+
+### Sprawdzenie wdrożenia push
+
+```sql
+-- 1. Czy migracja wjechała na bazę
+select to_regclass('public.push_subscriptions') as push_subscriptions;
+
+-- 2. Kto ma włączone powiadomienia i kiedy ostatnio je dostał
+select user_id, created_at, last_used_at, user_agent
+from public.push_subscriptions
+order by created_at desc
+limit 20;
+```
+
+Kolejność ma znaczenie: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` jest wkompilowany
+w bundle, więc **najpierw** zmienne w Vercelu (Production + Preview), **potem**
+redeploy, a na końcu test na urządzeniu. Lista kontrolna:
+
+1. desktop (Chrome/Edge/Firefox) — „Włącz powiadomienia” → „Wyślij test” → alert systemowy, klik przenosi na `/`,
+2. Android Chrome — push dociera także przy zamkniętej aplikacji,
+3. iPhone (iOS 16.4+) — najpierw „Dodaj do ekranu początkowego”, potem karta w `/ustawienia`,
+4. rodzic deklaruje nieobecność → kadra dostaje „Zgłoszona nieobecność: …”, a w bazie wypełnia się `last_used_at`,
+5. zablokowanie zgody w przeglądarce pokazuje stan „zablokowane”, a „Wyłącz” usuwa wiersz z `push_subscriptions`.
 
 ## Bramki jakości
 

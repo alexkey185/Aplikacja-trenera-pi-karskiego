@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthUserId } from '@/lib/auth';
 import { enforceRateLimit } from '@/lib/rate-limit';
@@ -194,13 +195,21 @@ export async function ustawDeklaracje(
 
   // Kadra dostaje push tylko przy nowej nieobecności — bez tego trener
   // dowiaduje się o niej dopiero przy wejściu w pulpit przed treningiem.
+  //
+  // Wysyłka idzie w `after()`, czyli PO odpowiedzi dla rodzica: deklaracja jest
+  // już w bazie, a czekanie na kilka urządzeń kadry tylko wydłużałoby
+  // kliknięcie. `after` na Vercelu doczeka do końca funkcji, więc push nie ginie.
   if (status === 'nieobecny' && istniejaca?.status !== 'nieobecny') {
-    await powiadomKadreOZgloszeniu({
+    const zgloszenie = {
       druzynaId: zawodnik.druzyna_id,
+      zawodnikId,
       zawodnik: `${zawodnik.imie} ${zawodnik.nazwisko}`.trim(),
       powod: POWOD_LABEL[powod ?? 'inne'] ?? 'Inne',
       dataOd: trening.data,
       dataDo: trening.data,
+    };
+    after(async () => {
+      await powiadomKadreOZgloszeniu(zgloszenie);
     });
   }
 

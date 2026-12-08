@@ -18,6 +18,7 @@ import {
 
 type Stan =
   | 'ladowanie'
+  | 'niedostepne'
   | 'niewspierane'
   | 'wymaga-instalacji'
   | 'brak-kluczy'
@@ -46,19 +47,18 @@ async function rejestracjaServiceWorkera(): Promise<ServiceWorkerRegistration> {
 
 export function PushToggle({
   className = '',
-  emailWlaczony = false,
+  blokada,
 }: {
   className?: string;
   /**
-   * Czy na serwerze jest skonfigurowany Resend (`RESEND_API_KEY`).
-   *
-   * Decyduje wyłącznie o treści komunikatu „brak kluczy VAPID”: obiecywanie
-   * e-maila, którego nikt nie wyśle, jest gorsze niż milczenie. Wartość liczy
-   * serwer (`emailSkonfigurowany()`), bo `RESEND_API_KEY` nie trafia do klienta.
+   * Gdy jest ustawiona, karta nie proponuje włączenia pusha — tylko tłumaczy,
+   * dlaczego powiadomienia są niedostępne (wspólne konto demo, rola bez
+   * powiadomień). Sprawdzanie możliwości przeglądarki jest wtedy pomijane,
+   * żeby komunikat był jednoznaczny i nie kończył się martwym przyciskiem.
    */
-  emailWlaczony?: boolean;
+  blokada?: string;
 }) {
-  const [stan, setStan] = useState<Stan>('ladowanie');
+  const [stan, setStan] = useState<Stan>(blokada ? 'niedostepne' : 'ladowanie');
   const [zajete, setZajete] = useState(false);
   const [testWyslany, setTestWyslany] = useState(false);
 
@@ -66,6 +66,10 @@ export function PushToggle({
     let anulowane = false;
 
     const sprawdz = async () => {
+      if (blokada) {
+        if (!anulowane) setStan('niedostepne');
+        return;
+      }
       if (!VAPID_PUBLIC_KEY) {
         if (!anulowane) setStan('brak-kluczy');
         return;
@@ -97,7 +101,7 @@ export function PushToggle({
     return () => {
       anulowane = true;
     };
-  }, []);
+  }, [blokada]);
 
   const wlacz = useCallback(async () => {
     if (!VAPID_PUBLIC_KEY) return;
@@ -171,16 +175,16 @@ export function PushToggle({
 
   const opis: Record<Stan, string> = {
     ladowanie: 'Sprawdzam możliwości tego urządzenia…',
+    niedostepne: blokada ?? '',
     niewspierane: 'Ta przeglądarka nie obsługuje powiadomień push.',
     'wymaga-instalacji':
       'Na iPhone dodaj aplikację do ekranu początkowego (Udostępnij → Dodaj do ekranu początkowego) i wróć tutaj.',
-    'brak-kluczy': emailWlaczony
-      ? 'Powiadomienia push nie są jeszcze skonfigurowane na serwerze — decyzje trenera i tak zobaczysz w aplikacji i e-mailem.'
-      : 'Powiadomienia push nie są jeszcze skonfigurowane na serwerze — decyzje trenera i tak zobaczysz w aplikacji, po wejściu w panel.',
+    'brak-kluczy':
+      'Powiadomienia push nie są jeszcze skonfigurowane na serwerze — zgłoszenia i tak zobaczysz w pulpicie.',
     zablokowane:
       'Powiadomienia są zablokowane w ustawieniach przeglądarki. Odblokuj je dla tej strony, żeby włączyć push.',
     wylaczone:
-      'Włącz, żeby dostać alert o decyzji trenera (rodzic) albo o nowym zgłoszeniu (trener).',
+      'Włącz, żeby dostać alert o nowym zgłoszeniu nieobecności, także gdy aplikacja jest zamknięta.',
     wlaczone: 'To urządzenie dostaje powiadomienia. Możesz wysłać test.',
   };
 
@@ -192,7 +196,7 @@ export function PushToggle({
         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1">
           {stan === 'wlaczone' ? (
             <BellRing className="h-5 w-5 text-ok" />
-          ) : stan === 'zablokowane' || stan === 'niewspierane' ? (
+          ) : stan === 'zablokowane' || stan === 'niewspierane' || stan === 'niedostepne' ? (
             <BellOff className="h-5 w-5 text-fg-muted" />
           ) : stan === 'wymaga-instalacji' ? (
             <Smartphone className="h-5 w-5 text-warn" />

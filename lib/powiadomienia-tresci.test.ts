@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatDzien, opisZakresu, trescNowejNieobecnosci } from './powiadomienia-tresci';
+import {
+  formatDzien,
+  opisZakresu,
+  tagNieobecnosci,
+  trescNowejNieobecnosci,
+} from './powiadomienia-tresci';
 
 describe('formatDzien', () => {
   it('zamienia ISO na polski format bez przesuwania stref', () => {
@@ -45,5 +50,21 @@ describe('trescNowejNieobecnosci', () => {
     });
     expect(tresc.body).not.toMatch(/zdecyduj|akcept/i);
     expect(tresc.body).toContain('12.12.2026 – 13.12.2026');
+  });
+});
+
+describe('tagNieobecnosci', () => {
+  it('rozróżnia zawodników i dni — dwa zgłoszenia nie zastępują się nawzajem', () => {
+    expect(tagNieobecnosci(7, '2026-12-12')).not.toBe(tagNieobecnosci(8, '2026-12-12'));
+    expect(tagNieobecnosci(7, '2026-12-12')).not.toBe(tagNieobecnosci(7, '2026-12-15'));
+  });
+
+  it('dla tego samego dziecka i dnia jest stały (korekta zastępuje poprzedni alert)', () => {
+    expect(tagNieobecnosci(7, '2026-12-12')).toBe(tagNieobecnosci(7, '2026-12-12'));
+    expect(tagNieobecnosci(7, '2026-12-12')).toBe('nieobecnosc-7-2026-12-12');
+  });
+
+  it('nie zawiera spacji — tag trafia do payloadu push bez zmian', () => {
+    expect(tagNieobecnosci('12', '2026-01-05')).not.toMatch(/\s/);
   });
 });
