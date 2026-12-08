@@ -1,24 +1,30 @@
 import { test, expect } from '@playwright/test';
-import { login, waitForPage } from './helpers';
+import {
+  login,
+  otworzModalDniaZKalendarza,
+  waitForPage,
+  zapewnijWydarzenieDzis,
+} from './helpers';
 
 test.describe('Zapisywanie obecności', () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
+
+    // Bez wydarzenia w wybranym dniu panel dnia jest pusty i nie ma czego
+    // zapisywać — dokładamy jedno na dziś, żeby test miał realny scenariusz.
+    await zapewnijWydarzenieDzis(page);
+
     await page.goto('/kalendarz');
     await waitForPage(page);
   });
 
   test('Zapisanie listy obecności działa i pokazuje toast', async ({ page }) => {
-    // Znajdź pierwszy lepszy link do obecności
-    const linkObecnosc = page.locator('a[href*="/obecnosc"]').first();
-    
-    // Jeśli nie ma treningów w bazie, pomiń test
-    if (await linkObecnosc.count() === 0) {
-      test.skip(true, 'Brak treningów w bazie do przetestowania');
-      return;
-    }
+    // W kalendarzu wiersz wydarzenia otwiera modal dnia — link do obecności
+    // jest dopiero na kafelku.
+    const otwarte = await otworzModalDniaZKalendarza(page);
+    expect(otwarte).toBe(true);
 
-    await linkObecnosc.click();
+    await page.locator('a[href*="/obecnosc"]').first().click();
     await page.waitForURL(/\/obecnosc/, { timeout: 10000 });
 
     // Sprawdź, czy są jacyś zawodnicy

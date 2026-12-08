@@ -65,3 +65,38 @@ test.describe('Widok mobilny (Responsywność)', () => {
     expect((ostatni?.x ?? 0) + (ostatni?.width ?? 0)).toBeLessThanOrEqual(390);
   });
 });
+
+test.describe('Kalendarz na desktopie', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('belka miesiąca kończy się tam, gdzie karta kalendarza', async ({ page }) => {
+    await page.goto('/kalendarz');
+    await waitForPage(page);
+
+    const naglowek = page.locator('section[aria-label="Wybór miesiąca"]');
+    const kalendarz = page.locator('section[aria-label="Kalendarz miesiąca"]');
+    const panel = page.locator('section[aria-label="Wydarzenia wybranego dnia"]');
+
+    await expect(naglowek).toBeVisible();
+    await expect(kalendarz).toBeVisible();
+    await expect(panel).toBeVisible();
+
+    const belka = await naglowek.boundingBox();
+    const karta = await kalendarz.boundingBox();
+    const dzien = await panel.boundingBox();
+
+    // Wcześniej belka rozciągała się na całą szerokość strony, czyli biegła też
+    // nad prawą kolumną — teraz ma dokładnie szerokość karty kalendarza.
+    expect(Math.abs((belka?.x ?? 0) - (karta?.x ?? 0))).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs((belka?.x ?? 0) + (belka?.width ?? 0) - ((karta?.x ?? 0) + (karta?.width ?? 0))),
+    ).toBeLessThanOrEqual(1);
+
+    // I nie wchodzi w kolumnę panelu dnia.
+    expect((belka?.x ?? 0) + (belka?.width ?? 0)).toBeLessThanOrEqual(dzien?.x ?? 0);
+  });
+});

@@ -1,9 +1,10 @@
 ﻿'use client';
 
-import { useMemo, useState } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { dodajTrening } from './actions';
 import {
+  AlertCircle,
   Calendar as CalendarIcon, Clock, MapPin, Trophy, FileText,
   Save, Repeat, ExternalLink, X, Home, Plane,
 } from 'lucide-react';
@@ -12,6 +13,7 @@ import { DatePicker } from '@/components/DatePicker';
 import { Select } from '@/components/Select';
 import { FormField } from '@/components/FormField';
 import { SubmitButton } from '@/components/SubmitButton';
+import type { FormState } from '@/lib/action-result';
 
 export function NowyTreningForm({
   defaultData,
@@ -20,6 +22,11 @@ export function NowyTreningForm({
   defaultData?: string;
   onCancel?: () => void;
 }) {
+  // `useActionState` zamiast akcji rzucającej wyjątkiem: odrzucenie zapisu
+  // (zajęta godzina, brak daty końcowej) pokazuje się nad formularzem, a nie
+  // jako ekran „Coś poszło nie tak”.
+  const [state, formAction] = useActionState<FormState, FormData>(dodajTrening, null);
+
   const dzis = defaultData ?? new Date().toLocaleDateString('sv-SE');
   const zaMiesiac = (() => {
     const d = new Date();
@@ -63,7 +70,17 @@ export function NowyTreningForm({
   }, [cyklDostepny, cykl, data, dataDo]);
 
   return (
-    <form action={dodajTrening} className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl">
+    <form action={formAction} className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl">
+      {state?.error && (
+        <div
+          role="alert"
+          className="bg-red-500/15 border border-red-400/40 rounded-xl p-3 flex items-start gap-2 text-xs text-danger-soft"
+        >
+          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <span>{state.error}</span>
+        </div>
+      )}
+
       <input type="hidden" name="is_home" value={isHome ? 'true' : 'false'} />
       
       <div className="grid grid-cols-2 gap-4">

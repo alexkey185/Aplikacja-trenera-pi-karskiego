@@ -30,7 +30,9 @@ export default async function KalendarzPage() {
     await Promise.all([
       supabase
         .from('treningi')
-        .select('id, data, godzina, typ, przeciwnik, miejsce, druzyna_id')
+        .select(
+          'id, data, godzina, typ, przeciwnik, miejsce, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_id',
+        )
         .in('druzyna_id', teamIds)
         .gte('data', od)
         .lte('data', doRoku)
@@ -61,6 +63,10 @@ export default async function KalendarzPage() {
       typ: trening.typ,
       przeciwnik: trening.przeciwnik,
       miejsce: trening.miejsce,
+      cykl_id: trening.cykl_id,
+      is_home: trening.is_home,
+      wynik_gospodarzy: trening.wynik_gospodarzy,
+      wynik_gosci: trening.wynik_gosci,
       druzyna_id: trening.druzyna_id,
       druzyna_nazwa: druzyna?.nazwa ?? null,
       druzyna_kolor: druzyna?.kolor ?? null,

@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import { CalendarPlus, ChevronRight, Info, Palmtree, PartyPopper } from 'lucide-react';
 import { DAYS_LONG, MONTHS_PL, MONTHS_PL_GENITIVE, parseISO } from '@/lib/dates';
@@ -18,6 +20,11 @@ import type { WydarzenieKalendarza } from './types';
  * a wydarzenia wybranego dnia były dopiero pod blokiem statystyk (trzeba było
  * przewinąć). Teraz panel jest pierwszym elementem prawej kolumny i pokazuje
  * dzień, który trener kliknął w siatce.
+ *
+ * Klik w wiersz otwiera modal dnia (ten sam, co na pulpicie po kliknięciu dnia
+ * w siatce tygodnia). Wcześniej wiersz prowadził wprost do listy obecności —
+ * trener, który chciał tylko sprawdzić godzinę albo edytować wydarzenie, lądował
+ * na ekranie obecności i musiał się cofać.
  */
 export function PanelDnia({
   iso,
@@ -25,19 +32,24 @@ export function PanelDnia({
   dzis,
   swieto,
   okresWolny,
+  onOtworzWydarzenie,
 }: {
   iso: string;
   wydarzenia: readonly WydarzenieKalendarza[];
   dzis: string;
   swieto: string | null;
   okresWolny: OkresWolny | null;
+  onOtworzWydarzenie: (wydarzenie: WydarzenieKalendarza) => void;
 }) {
   const data = parseISO(iso);
   const jestDzis = iso === dzis;
   const dzienTygodnia = DAYS_LONG[data.getDay()];
 
   return (
-    <section className="rounded-2xl border border-line bg-surface-1/90 p-3 md:p-4 shadow-lg">
+    <section
+      aria-label="Wydarzenia wybranego dnia"
+      className="rounded-2xl border border-line bg-surface-1/90 p-3 md:p-4 shadow-lg"
+    >
       <header className="flex items-start gap-3">
         <div className="flex flex-col items-center justify-center rounded-xl bg-surface-2 border border-line px-2.5 py-1.5 min-w-[52px]">
           <span className="text-[9px] font-bold uppercase tracking-wider text-fg-muted leading-none">
@@ -87,7 +99,7 @@ export function PanelDnia({
         </p>
       )}
 
-      <ListaWydarzen iso={iso} wydarzenia={wydarzenia} />
+      <ListaWydarzen iso={iso} wydarzenia={wydarzenia} onOtworzWydarzenie={onOtworzWydarzenie} />
     </section>
   );
 }
@@ -95,9 +107,11 @@ export function PanelDnia({
 function ListaWydarzen({
   iso,
   wydarzenia,
+  onOtworzWydarzenie,
 }: {
   iso: string;
   wydarzenia: readonly WydarzenieKalendarza[];
+  onOtworzWydarzenie: (wydarzenie: WydarzenieKalendarza) => void;
 }) {
   if (wydarzenia.length === 0) {
     return (
@@ -122,10 +136,14 @@ function ListaWydarzen({
         const miejsce = wydarzenie.miejsce?.trim() ?? '';
 
         return (
-          <Link
+          <button
             key={wydarzenie.id}
-            href={`/kalendarz/${wydarzenie.id}/obecnosc`}
-            className={`flex items-center gap-2.5 rounded-xl border border-line border-l-[3px] ${getKolorBorder(wydarzenie.druzyna_kolor)} bg-surface-2/40 hover:bg-surface-2 px-2.5 py-2 transition-colors`}
+            type="button"
+            onClick={() => onOtworzWydarzenie(wydarzenie)}
+            aria-label={`Szczegóły wydarzenia: ${styl.label}${
+              wydarzenie.przeciwnik ? ` vs ${wydarzenie.przeciwnik}` : ''
+            }, ${wydarzenie.godzina.slice(0, 5)}`}
+            className={`flex w-full items-center gap-2.5 rounded-xl border border-line border-l-[3px] text-left ${getKolorBorder(wydarzenie.druzyna_kolor)} bg-surface-2/40 hover:bg-surface-2 px-2.5 py-2 transition-colors`}
           >
             <span className="w-10 flex-shrink-0 text-[13px] font-bold text-fg tabular-nums">
               {wydarzenie.godzina.slice(0, 5)}
@@ -151,7 +169,7 @@ function ListaWydarzen({
               </span>
             </span>
             <ChevronRight className="w-4 h-4 flex-shrink-0 text-fg-faint" />
-          </Link>
+          </button>
         );
       })}
     </div>

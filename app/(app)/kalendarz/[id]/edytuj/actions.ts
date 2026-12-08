@@ -5,6 +5,8 @@ import { enforceRateLimit, checkRateLimit } from '@/lib/rate-limit';
 import { aktualizujTreningSchema } from '@/lib/schemas';
 import { getErrorMessage } from '@/lib/errors';
 import { revalidateKalendarz } from '@/lib/action-result';
+import { komunikatKolizji } from '@/lib/kolizje-wydarzen';
+import { sprawdzKolizje } from '@/lib/kolizje-wydarzen-serwer';
 
 export async function aktualizujTrening(
   id: number,
@@ -38,6 +40,18 @@ export async function aktualizujTrening(
   const { data, godzina, miejsce, typ, przeciwnik, notatki, is_home } = parsed.data;
 
   if (scope === 'single' || !trening.cykl_id) {
+    // Walidacja przed zapisem: ta sama drużyna nie może mieć dwóch wydarzeń
+    // o tej samej godzinie. Edytowane wydarzenie pomijamy — inaczej zapis bez
+    // zmiany godziny kolidowałby sam ze sobą.
+    const kolizja = await sprawdzKolizje(
+      supabase,
+      trening.druzyna_id,
+      [{ data, godzina }],
+      { pominId: id },
+    );
+
+    if (kolizja) throw new Error(komunikatKolizji(kolizja));
+
     const { error } = await supabase
       .from('treningi')
       .update({ data, godzina, miejsce, typ, przeciwnik, notatki, is_home })
@@ -46,6 +60,24 @@ export async function aktualizujTrening(
 
     if (error) throw new Error(getErrorMessage(error));
   } else {
+    // Przy całej serii dni zostają te same, zmienia się godzina — sprawdzamy
+    // więc wszystkie terminy cyklu, pomijając jego własne wydarzenia.
+    const { data: terminy, error: errTerminy } = await supabase
+      .from('treningi')
+      .select('data')
+      .eq('cykl_id', trening.cykl_id);
+
+    if (errTerminy) throw new Error(getErrorMessage(errTerminy));
+
+    const kolizja = await sprawdzKolizje(
+      supabase,
+      trening.druzyna_id,
+      (terminy ?? []).map((termin) => ({ data: termin.data, godzina })),
+      { pominCyklId: trening.cykl_id },
+    );
+
+    if (kolizja) throw new Error(komunikatKolizji(kolizja));
+
     const { error } = await supabase
       .from('treningi')
       .update({ godzina, miejsce, typ, przeciwnik, notatki, is_home })

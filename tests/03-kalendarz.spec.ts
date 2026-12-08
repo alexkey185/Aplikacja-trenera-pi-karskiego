@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { login, waitForPage } from './helpers';
+import {
+  login,
+  otworzModalDniaZKalendarza,
+  waitForPage,
+  zapewnijWydarzenieDzis,
+} from './helpers';
 
 test.describe('Kalendarz', () => {
   test.beforeEach(async ({ page }) => {
@@ -83,5 +88,29 @@ test.describe('Kalendarz', () => {
     await waitForPage(page);
     await expect(page.locator('h1:has-text("Nowe wydarzenie")')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('input[name="miejsce"]')).toBeVisible();
+  });
+
+  test('klik w wydarzenie otwiera ten sam modal co na pulpicie', async ({ page }) => {
+    // Panel dnia pokazuje wydarzenia zaznaczonego dnia, a w czystej bazie nie ma
+    // czego klikać — dlatego najpierw dokładamy jedno wydarzenie na dziś.
+    await zapewnijWydarzenieDzis(page);
+
+    await page.goto('/kalendarz');
+    await waitForPage(page);
+
+    // Wiersz w panelu dnia (zaznaczony na zrzucie trenera) nie prowadzi już
+    // wprost do obecności — otwiera modal z kafelkiem wydarzenia.
+    const otwarte = await otworzModalDniaZKalendarza(page);
+    expect(otwarte).toBe(true);
+
+    const modal = page.getByRole('dialog', { name: 'Zaplanowane wydarzenia' });
+
+    // W środku jest to samo, co na pulpicie: edycja i przejście do obecności.
+    await expect(modal.locator('a[href$="/edytuj"]').first()).toBeVisible();
+    await expect(modal.locator('a[href*="/obecnosc"]').first()).toBeVisible();
+
+    // Modal zamyka się Escape i kliknięciem w tło.
+    await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
   });
 });

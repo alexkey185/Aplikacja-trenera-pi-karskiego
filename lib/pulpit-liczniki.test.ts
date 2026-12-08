@@ -18,10 +18,7 @@ import { describe, expect, it } from 'vitest';
 
 const liczniki = readFileSync(join('components', 'dashboard', 'LicznikiObecnosci.tsx'), 'utf8');
 const eventCard = readFileSync(join('components', 'EventCard.tsx'), 'utf8');
-const modalDnia = readFileSync(
-  join('app', '(app)', 'dashboard', 'desktop', 'ModalDnia.tsx'),
-  'utf8',
-);
+const modalDnia = readFileSync(join('components', 'ModalDnia.tsx'), 'utf8');
 const panelBoczny = readFileSync(
   join('app', '(app)', 'dashboard', 'desktop', 'PanelBocznyDesktop.tsx'),
   'utf8',

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ModalDnia } from '@/components/ModalDnia';
 import { etykietaDruzyny, getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import { MONTHS_PL } from '@/lib/dates';
 import {
@@ -63,6 +64,8 @@ export function KalendarzKlient({
   );
   /** Czy pod tytułem rozwinięty jest wybór miesiąca. */
   const [wyborOtwarty, setWyborOtwarty] = useState(false);
+  /** Wydarzenie z panelu dnia, dla którego otwarty jest modal (jak na pulpicie). */
+  const [modalWydarzenie, setModalWydarzenie] = useState<WydarzenieKalendarza | null>(null);
 
   const licznikiMiesiecy = useMemo(() => liczbaWydarzenWRoku(mapa, rok), [mapa, rok]);
 
@@ -95,9 +98,12 @@ export function KalendarzKlient({
   const wBiezacymMiesiacu = rok === rokBiezacy && miesiacIdx === biezacyMiesiacIdx;
 
   return (
-    <div className="w-full pb-24 xl:pb-8">
+    // Siatka obejmuje cały ekran, bo belka miesiąca ma się kończyć tam, gdzie
+    // karta kalendarza — wcześniej stała nad siatką na całą szerokość strony
+    // (razem z prawą kolumną panelu dnia) i wyglądała jak osobny pasek.
+    <div className="grid w-full grid-cols-1 items-start gap-3 pb-24 md:gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:pb-8">
       <section
-        className="mb-3 rounded-2xl border border-line bg-surface-1/80 p-2"
+        className="rounded-2xl border border-line bg-surface-1/80 p-2 xl:col-start-1 xl:row-start-1"
         aria-label="Wybór miesiąca"
       >
         <div className="flex items-center gap-2">
@@ -193,35 +199,45 @@ export function KalendarzKlient({
         )}
       </section>
 
-      <div className="grid grid-cols-1 items-start gap-3 md:gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="rounded-2xl border border-line bg-surface-1/90 p-2.5 shadow-lg md:p-4">
-          <StatystykiMiesiaca wydarzenia={wydarzeniaMiesiaca} />
+      <section
+        aria-label="Kalendarz miesiąca"
+        className="rounded-2xl border border-line bg-surface-1/90 p-2.5 shadow-lg md:p-4 xl:col-start-1 xl:row-start-2"
+      >
+        <StatystykiMiesiaca wydarzenia={wydarzeniaMiesiaca} />
 
-          <SiatkaMiesiaca
-            rok={rok}
-            miesiacIdx={miesiacIdx}
-            dni={mapa}
-            wybrany={wybrany}
-            dzis={dzis}
-            okresyWolne={okresyWolne}
-            onWybierz={setWybrany}
-          />
+        <SiatkaMiesiaca
+          rok={rok}
+          miesiacIdx={miesiacIdx}
+          dni={mapa}
+          wybrany={wybrany}
+          dzis={dzis}
+          okresyWolne={okresyWolne}
+          onWybierz={setWybrany}
+        />
 
-          <Legenda wydarzenia={wydarzeniaMiesiaca} />
-        </section>
+        <Legenda wydarzenia={wydarzeniaMiesiaca} />
+      </section>
 
-        <div className="space-y-3">
-          <PanelDnia
-            iso={wybrany}
-            wydarzenia={wydarzeniaDnia}
-            dzis={dzis}
-            swieto={swieto}
-            okresWolny={okresWolnyDnia}
-          />
+      <div className="space-y-3 xl:col-start-2 xl:row-start-2">
+        <PanelDnia
+          iso={wybrany}
+          wydarzenia={wydarzeniaDnia}
+          dzis={dzis}
+          swieto={swieto}
+          okresWolny={okresWolnyDnia}
+          onOtworzWydarzenie={setModalWydarzenie}
+        />
 
-          <OkresyWolnePanel okresy={okresyWolne} />
-        </div>
+        <OkresyWolnePanel okresy={okresyWolne} />
       </div>
+
+      {modalWydarzenie && (
+        <ModalDnia
+          dataISO={modalWydarzenie.data}
+          wydarzenia={[modalWydarzenie]}
+          onZamknij={() => setModalWydarzenie(null)}
+        />
+      )}
 
       <Link
         href={`/kalendarz/nowy?data=${wybrany}`}

@@ -1,40 +1,58 @@
 import { test, expect } from '@playwright/test';
-import { login, waitForPage } from './helpers';
+import {
+  dodajWydarzenie,
+  login,
+  slotTestowy,
+  unikalnaDataPrzyszla,
+} from './helpers';
 
 test.describe('Zarządzanie wydarzeniami (Treningi)', () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
   });
 
-  test('Trener może dodać nowy trening i go edytować', async ({ page }) => {
-    // 1. Dodawanie treningu
-    await page.goto('/kalendarz/nowy');
-    await waitForPage(page);
+  test('Trener może dodać nowy trening', async ({ page }) => {
+    // Unikalna data w przyszłości: kalendarz blokuje drugie wydarzenie tej samej
+    // drużyny o tej samej godzinie i tego samego dnia, więc praca na „dzisiaj”
+    // rozbijałaby się o wydarzenia zostawione przez poprzednie uruchomienia.
+    const dodane = await dodajWydarzenie(page, {
+      data: unikalnaDataPrzyszla(),
+      slot: slotTestowy(),
+      miejsce: `Boisko Testowe ${Date.now()}`,
+      typ: 'Mecz',
+    });
 
-    const unikalneMiejsce = `Boisko Testowe ${Date.now()}`;
-
-    // Pole „Przeciwnik” renderuje się tylko dla meczu/sparingu,
-    // więc najpierw przestawiamy typ wydarzenia (custom Select —
-    // jego przycisk ma nazwę dostępną z etykiety: „Typ wydarzenia*”).
-    await page.getByRole('button', { name: /Typ wydarzenia/ }).click();
-    await page.getByRole('button', { name: 'Mecz', exact: true }).click();
-
-    await page.fill('input[name="miejsce"]', unikalneMiejsce);
-    await page.fill('input[name="przeciwnik"]', 'Testowy Przeciwnik');
-    
-    // Kliknięcie zapisu (przycisk wywołuje Server Action)
-    await page.click('button[type="submit"]');
-
-    // Czekamy na przekierowanie do kalendarza i komunikat sukcesu
-    await page.waitForURL('/kalendarz?toast=trening_dodany', { timeout: 15000 });
+    expect(dodane).toBe(true);
     await expect(page.locator('text=Trening dodany').first()).toBeVisible();
+  });
 
-    // 2. Edycja treningu
-    // Szukamy wydarzenia, które właśnie dodaliśmy (klikamy w nie, żeby wejść w edycję)
-    // W zależności od tego czy jesteśmy na widoku listy czy kalendarza, trzeba kliknąć w ikonę edycji.
-    // Dla uproszczenia: przechodzimy do kalendarza i szukamy po nazwie miejsca (jeśli jest widoczne).
-    
-    // Test zakłada, że edytujemy pierwszy lepszy trening z widoku kalendarza
-    // (W pełni izolowany test wymagałby znalezienia ID po API, ale tu sprawdzamy UI)
+  test('ta sama drużyna nie dostanie dwóch wydarzeń o tej samej godzinie', async ({ page }) => {
+    const data = unikalnaDataPrzyszla();
+    const slot = slotTestowy();
+
+    const pierwszeDodane = await dodajWydarzenie(page, {
+      data,
+      slot,
+      miejsce: `Boisko Testowe ${Date.now()}`,
+      typ: 'Mecz',
+    });
+
+    expect(pierwszeDodane).toBe(true);
+
+    const drugieDodane = await dodajWydarzenie(page, {
+      data,
+      slot,
+      miejsce: `Boisko Testowe ${Date.now()}b`,
+      typ: 'Trening',
+    });
+
+    // Ten sam dzień i godzina, ta sama drużyna → odrzucenie komunikatem
+    // w formularzu (nie ekranem błędu i nie przekierowaniem).
+    expect(drugieDodane).toBe(false);
+    expect(page.url()).toContain('/kalendarz/nowy');
+
+    const alert = page.locator('form [role="alert"]').first();
+    await expect(alert).toBeVisible();
+    await expect(alert).toContainText('ma już zaplanowany');
   });
 });

@@ -3,8 +3,9 @@
  *
  * Kalendarz czyta je wprost z tabeli `treningi` (bez RPC z frekwencją) — ekran
  * nie potrzebuje liczników obecności, a to one były najdroższą częścią
- * zapytania. Wybieramy tylko pola, które faktycznie rysujemy: notatki czy id
- * cyklu zostają w bazie, bo na tym ekranie nie mają zastosowania.
+ * zapytania. Wybieramy tylko pola, które faktycznie rysujemy, plus te, których
+ * potrzebuje modal dnia (`cykl_id` decyduje o zakresie usuwania, wyniki pokazuje
+ * kafelek meczu).
  */
 export type WydarzenieKalendarza = {
   id: number;
@@ -15,6 +16,11 @@ export type WydarzenieKalendarza = {
   typ: string;
   przeciwnik: string | null;
   miejsce: string | null;
+  /** Identyfikator cyklu — modal pyta nim „ten dzień czy cała seria?”. */
+  cykl_id: string | null;
+  is_home: boolean | null;
+  wynik_gospodarzy: number | null;
+  wynik_gosci: number | null;
   druzyna_id: string;
   druzyna_nazwa: string | null;
   druzyna_kolor: string | null;

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { login, waitForPage } from './helpers';
+import { login, otworzModalDniaZKalendarza, waitForPage, zapewnijWydarzenieDzis } from './helpers';
 
 test.describe('Obecność', () => {
   test.beforeEach(async ({ page }) => {
@@ -7,19 +7,18 @@ test.describe('Obecność', () => {
   });
 
   test('można wejść w obecność pierwszego treningu', async ({ page }) => {
+    // Panel dnia jest pusty, gdy w bazie nie ma wydarzeń — dokładamy jedno na
+    // dziś, żeby test sprawdzał ścieżkę trenera, a nie pomijał się po cichu.
+    await zapewnijWydarzenieDzis(page);
+
     await page.goto('/kalendarz');
     await waitForPage(page);
 
-    // Sprawdź czy jest jakikolwiek link do /obecnosc
-    const obecnoscLink = page.locator('a[href*="/obecnosc"]').first();
-    const istnieje = await obecnoscLink.count();
+    // Wiersz wydarzenia otwiera modal dnia; „Obecność” jest na kafelku w środku.
+    const otwarte = await otworzModalDniaZKalendarza(page);
+    expect(otwarte).toBe(true);
 
-    if (istnieje === 0) {
-      test.skip(true, 'Brak treningów — pomijam test obecności');
-      return;
-    }
-
-    await obecnoscLink.click();
+    await page.locator('a[href*="/obecnosc"]').first().click();
     await page.waitForURL(/\/obecnosc/, { timeout: 10000 });
 
     await expect(page.locator('h1:has-text("Obecność")')).toBeVisible({

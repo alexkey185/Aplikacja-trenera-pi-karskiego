@@ -1,13 +1,18 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { Calendar as CalendarIcon, Plus, X } from 'lucide-react';
 import { EventCard } from '@/components/EventCard';
-import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
- * Modal „wydarzenia wybranego dnia” na pulpicie desktopowym.
- * Wcześniej zaszyty na końcu `dashboardClient.tsx` razem z resztą widoku.
+ * Modal „wydarzenia wybranego dnia”.
+ *
+ * Wcześniej żył w `app/(app)/dashboard/desktop/` i otwierał się tylko na
+ * pulpicie (klik w dzień siatki tygodnia). Ten sam modal otwiera teraz
+ * kalendarz po kliknięciu wydarzenia w panelu dnia — trener dostaje w nim to
+ * samo, co na pulpicie: edycję, usunięcie i przejście do obecności, bez
+ * zgadywania, w który wiersz trzeba trafić.
  *
  * Nie dostaje mapy statystyk: kafelek wydarzenia nie pokazuje już liczników
  * obecności (są w „Nadchodzące” jako plakietki fajka/krzyżyk), więc liczenie
@@ -19,10 +24,34 @@ export function ModalDnia({
   onZamknij,
 }: {
   dataISO: string;
-  wydarzenia: TreningZObecnoscia[];
+  /** Minimalny zestaw pól, którego potrzebuje `EventCard` — pasuje i pulpit, i kalendarz. */
+  wydarzenia: readonly {
+    id: number;
+    godzina: string;
+    typ: string;
+    przeciwnik?: string | null;
+    miejsce?: string | null;
+    is_home?: boolean | null;
+    cykl_id?: string | null;
+    wynik_gospodarzy?: number | null;
+    wynik_gosci?: number | null;
+    druzyna_nazwa?: string | null;
+    druzyna_kolor?: string | null;
+  }[];
   onZamknij: () => void;
 }) {
   const data = new Date(dataISO + 'T00:00:00');
+
+  // Escape zamyka modal — tak samo jak klik w tło. Bez tego trener na telefonie
+  // musiał trafić w krzyżyk, a na klawiaturze nie było żadnej drogi wyjścia.
+  useEffect(() => {
+    const naKlawisz = (zdarzenie: KeyboardEvent) => {
+      if (zdarzenie.key === 'Escape') onZamknij();
+    };
+
+    document.addEventListener('keydown', naKlawisz);
+    return () => document.removeEventListener('keydown', naKlawisz);
+  }, [onZamknij]);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -32,7 +61,12 @@ export function ModalDnia({
         aria-hidden
       />
 
-      <div className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-surface-3 bg-surface-1 shadow-2xl animate-fadeIn">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Zaplanowane wydarzenia"
+        className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-surface-3 bg-surface-1 shadow-2xl animate-fadeIn"
+      >
         <div className="flex items-center justify-between border-b border-surface-2 bg-surface-2/30 p-6">
           <div>
             <h2 className="text-xl font-bold capitalize text-fg">

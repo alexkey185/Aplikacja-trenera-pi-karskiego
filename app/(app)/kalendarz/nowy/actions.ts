@@ -5,21 +5,39 @@ import { getActiveDruzynaId } from '@/lib/druzyny';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { dodajTreningSchema } from '@/lib/schemas';
 import { getErrorMessage } from '@/lib/errors';
-import { revalidateKalendarz } from '@/lib/action-result';
+import { revalidateKalendarz, type FormState } from '@/lib/action-result';
+import { komunikatKolizji } from '@/lib/kolizje-wydarzen';
+import { sprawdzKolizje } from '@/lib/kolizje-wydarzen-serwer';
 import { redirect } from 'next/navigation';
 
 function toISODate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export async function dodajTrening(formData: FormData) {
+/**
+ * Dodanie wydarzenia (formularz „Nowe wydarzenie”).
+ *
+ * Akcja zwraca stan zamiast rzucać wyjątkiem: wcześniej każde odrzucenie
+ * („Wybierz datę końcową”, „O tej godzinie drużyna ma już…”) kończyło się
+ * ekranem „Coś poszło nie tak” zamiast komunikatu pod formularzem.
+ */
+export async function dodajTrening(
+  _poprzedniStan: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const supabase = await createClient();
 
   const druzynaId = await getActiveDruzynaId();
-  if (!druzynaId) throw new Error('Brak aktywnej drużyny.');
+  if (!druzynaId) return { error: 'Brak aktywnej drużyny.' };
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (user) await enforceRateLimit(`user:${user.id}`, 'dodajTrening', 60, 3600);
+  if (user) {
+    try {
+      await enforceRateLimit(`user:${user.id}`, 'dodajTrening', 60, 3600);
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : 'Za dużo operacji. Spróbuj później.' };
+    }
+  }
 
   const raw: Record<string, string> = {};
   for (const [key, value] of formData.entries()) {
@@ -27,7 +45,7 @@ export async function dodajTrening(formData: FormData) {
   }
 
   const parsed = dodajTreningSchema.safeParse(raw);
-  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const { data, godzina, miejsce, typ, przeciwnik, notatki, cykl, is_home, data_do: dataDo } = parsed.data;
 
@@ -37,17 +55,17 @@ export async function dodajTrening(formData: FormData) {
   if (!cyklDostepny) {
     dates.push(data);
   } else {
-    if (!dataDo) throw new Error('Wybierz datę końcową.');
+    if (!dataDo) return { error: 'Wybierz datę końcową.' };
     const startDate = new Date(data + 'T00:00:00');
     const endDate = new Date(dataDo + 'T00:00:00');
 
-    if (endDate < startDate) throw new Error('Data końcowa musi być po dacie startu.');
+    if (endDate < startDate) return { error: 'Data końcowa musi być po dacie startu.' };
 
     const stepDays = cykl === 'co_2_tygodnie' ? 14 : 7;
     const liczba = Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24) / stepDays) + 1;
 
-    if (liczba < 2) throw new Error('Data końcowa daje tylko 1 wystąpienie.');
-    if (liczba > 52) throw new Error('Maksymalna liczba wystąpień to 52 (rok).');
+    if (liczba < 2) return { error: 'Data końcowa daje tylko 1 wystąpienie.' };
+    if (liczba > 52) return { error: 'Maksymalna liczba wystąpień to 52 (rok).' };
 
     for (let i = 0; i < liczba; i++) {
       const d = new Date(startDate);
@@ -55,6 +73,16 @@ export async function dodajTrening(formData: FormData) {
       dates.push(toISODate(d));
     }
   }
+
+  // Jedna drużyna = jedna godzina. Przy cyklu sprawdzamy wszystkie terminy serii,
+  // więc „Trening 18:00 co tydzień” nie wejdzie na istniejący mecz o 18:00.
+  const kolizja = await sprawdzKolizje(
+    supabase,
+    druzynaId,
+    dates.map((dzien) => ({ data: dzien, godzina })),
+  );
+
+  if (kolizja) return { error: komunikatKolizji(kolizja) };
 
   const cyklId = cyklDostepny ? crypto.randomUUID() : null;
   const rows = dates.map((d) => ({ 
@@ -70,7 +98,10 @@ export async function dodajTrening(formData: FormData) {
   }));
 
   const { error } = await supabase.from('treningi').insert(rows);
-  if (error) throw new Error(getErrorMessage(error));
+  if (error) {
+    console.error('Nie udało się dodać wydarzenia:', error.message);
+    return { error: getErrorMessage(error) };
+  }
 
   revalidateKalendarz();
   redirect('/kalendarz?toast=trening_dodany');

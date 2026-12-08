@@ -14,7 +14,7 @@ import type {
 import { PodsumowanieDniaDesktop } from './desktop/PodsumowanieDniaDesktop';
 import { SiatkaTygodnia } from './desktop/SiatkaTygodnia';
 import { PanelBocznyDesktop } from './desktop/PanelBocznyDesktop';
-import { ModalDnia } from './desktop/ModalDnia';
+import { ModalDnia } from '@/components/ModalDnia';
 
 /**
  * Desktopowy pulpit trenera (klient).
