@@ -189,14 +189,17 @@ Zasady przy dodawaniu nowych ekranów:
 Rodzic jednym kliknięciem deklaruje „obecny” albo „nieobecny” (z powodem) przy
 najbliższych zajęciach — w panelu `/rodzic` i na karcie dziecka. Start jest
 neutralny: dopóki rodzic nie odpowie, żaden przycisk nie jest zaznaczony.
-Trener **nie zatwierdza** deklaracji: frekwencję wydarzenia widzi jako dwie małe
-plakietki — zielona fajka z liczbą obecnych i czerwony krzyżyk z liczbą
-nieobecnych. Stoją one przy każdym wierszu „Nadchodzące” (desktop i telefon)
-oraz przy wydarzeniach tygodnia w widoku mobilnym, więc frekwencję widać bez
-wchodzenia w trening. Ten sam komponent (`LicznikiObecnosci` w
-`components/dashboard/`) rysuje wszystkie trzy listy, a kafelek wydarzenia w
-modalu dnia liczników nie dubluje — wcześniejszy zapis „Ob.: 1 Nieob.: 2”
-rozpychał jego dolny wiersz. Plakietek nie ma, gdy wydarzenie nie ma wpisów,
+Trener **nie zatwierdza** deklaracji: frekwencję wydarzenia widzi jako jedną
+małą pigułkę w wierszu wydarzenia — zielona fajka z liczbą obecnych i czerwony
+krzyżyk z liczbą nieobecnych („✓ 9 │ ✗ 2”). Stoi ona przy każdym wierszu
+„Nadchodzące” (desktop i telefon) oraz przy wydarzeniach tygodnia w widoku
+mobilnym, więc frekwencję widać bez wchodzenia w trening. Ten sam komponent
+(`LicznikiObecnosci` w `components/dashboard/`) rysuje wszystkie trzy listy,
+a kafelek wydarzenia w modalu dnia liczników nie dubluje — wcześniejszy zapis
+„Ob.: 1 Nieob.: 2” rozpychał jego dolny wiersz. Pigułka jest pozioma i niska
+(~20 px), bo dwie plakietki piętrzone jedna pod drugą zajmowały dwa razy tyle
+miejsca i wyglądały jak doklejone do karty. Połowa z zerem jest pomijana
+(„✓ 0 │ ✗ 2” to szum), a plakietki nie ma wcale, gdy wydarzenie nie ma wpisów,
 żeby „0 / 0” nie wyglądało jak informacja, że nikt nie przyszedł
 (`obecnoscWydarzenia` w `lib/dashboard-prezentacja.ts`).
 

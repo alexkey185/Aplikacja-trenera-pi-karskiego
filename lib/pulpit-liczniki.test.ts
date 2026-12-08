@@ -46,14 +46,23 @@ const pulpitPage = readFileSync(join('app', '(app)', 'dashboard', 'page.tsx'), '
 
 describe('liczniki frekwencji na pulpicie', () => {
   it('plakietki to fajka i krzyżyk, a nie słowne „Ob.: / Nieob.:”', () => {
-    expect(liczniki).toMatch(/UserCheck/);
-    expect(liczniki).toMatch(/UserX/);
+    expect(liczniki).toMatch(/import \{ Check, X \} from 'lucide-react'/);
     // W komentarzu wolno przytoczyć stary zapis, ale w JSX ma go nie być.
     expect(liczniki).not.toMatch(/>Ob\.:/);
     expect(liczniki).not.toMatch(/>Nieob\.:/);
-    // Same cyfry nic nie mówią czytnikowi ekranu — pełne zdanie idzie w sr-only.
-    expect(liczniki).toMatch(/sr-only/);
+    // Same cyfry nic nie mówią czytnikowi ekranu — pełne zdanie idzie w aria-label.
+    expect(liczniki).toMatch(/role="img"/);
+    expect(liczniki).toMatch(/aria-label=\{tekst\}/);
     expect(liczniki).toMatch(/etykietaLicznika\('obecny'/);
+  });
+
+  it('plakietka jest jednolinijkowa i pomija połowę z zerem', () => {
+    // Dwie plakietki w kolumnie piętrzyły się jedna pod drugą i puchła od nich
+    // cała karta „Nadchodzące”. Kompaktowa forma to JEDEN poziomy wiersz.
+    expect(liczniki).not.toMatch(/flex-col/);
+    expect(liczniki).toMatch(/whitespace-nowrap/);
+    expect(liczniki).toMatch(/if \(obecni <= 0 && nieobecni <= 0\) return null/);
+    expect(liczniki).toMatch(/obecni > 0 &&/);
   });
 
   it('liczniki wydarzenia znikają, gdy nie ma danych o obecności', () => {

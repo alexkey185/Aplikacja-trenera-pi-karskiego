@@ -1,19 +1,26 @@
-import { UserCheck, UserX } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { etykietaLicznika } from '@/lib/deklaracje';
 import { obecnoscWydarzenia } from '@/lib/dashboard-prezentacja';
 import type { StatsMap } from '@/lib/dashboard-types';
 
 /**
- * Dwie małe plakietki z frekwencją: zielona fajka + liczba obecnych, czerwony
- * krzyżyk + liczba nieobecnych.
+ * Jedna mała pigułka z frekwencją: zielona fajka + liczba obecnych i czerwony
+ * krzyżyk + liczba nieobecnych, w JEDNYM wierszu („✓ 9 │ ✗ 2”).
  *
  * Jedna forma dla całego pulpitu (tydzień na telefonie oraz „Nadchodzące”
  * na desktopie i na telefonie). Wcześniej liczby wypisywano słownie
- * („Ob.: 9 Nieob.: 2”) i na wąskim wierszu zajmowały pół szerokości, a dwóch
- * cyfr w dwóch kolumnach nie dało się przeskanować wzrokiem.
+ * („Ob.: 9 Nieob.: 2”) i na wąskim wierszu zajmowały pół szerokości, a potem
+ * dwie osobne plakietki piętrzyły się jedna pod drugą — blok miał ~46 px
+ * wysokości, wisiał nad dolną krawędzią wiersza i rozpychał kartę.
+ * Teraz to jeden poziomy element ~20 px wysokości, wyrównany do środka wiersza,
+ * więc data, godzina i frekwencja tworzą jedną linię.
  *
- * Ikony są `aria-hidden`, bo same cyfry nic nie mówią czytnikowi ekranu —
- * pełne zdanie („9 obecnych, 2 nieobecnych”) idzie w `sr-only`.
+ * Połowa z zerem jest pomijana („✓ 0 │ ✗ 2” to szum) — `LicznikiWydarzenia`
+ * i tak nie renderuje plakietki, gdy oba liczniki są zerowe.
+ *
+ * Ikony są `aria-hidden` — cyfry bez kontekstu nic nie mówią czytnikowi
+ * ekranu, więc cała pigułka dostaje `role="img"` z pełnym zdaniem
+ * („9 obecnych, 2 nieobecnych”) w `aria-label`.
  */
 export function LicznikiObecnosci({
   obecni,
@@ -25,25 +32,36 @@ export function LicznikiObecnosci({
   /** Dodatkowe klasy układu, gdy wiersz gospodarza potrzebuje innego ułożenia. */
   className?: string;
 }) {
+  if (obecni <= 0 && nieobecni <= 0) return null;
+
+  const tekst = [
+    obecni > 0 ? etykietaLicznika('obecny', obecni) : null,
+    nieobecni > 0 ? etykietaLicznika('nieobecny', nieobecni) : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return (
-    <span className={`flex flex-shrink-0 flex-col items-end gap-1 ${className}`.trim()}>
-      <span
-        aria-hidden="true"
-        className="inline-flex items-center gap-1 rounded-md border border-green-500/25 bg-green-500/10 px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums text-ok-strong"
-      >
-        <UserCheck className="h-3 w-3" />
-        {obecni}
-      </span>
-      <span
-        aria-hidden="true"
-        className="inline-flex items-center gap-1 rounded-md border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums text-danger-soft"
-      >
-        <UserX className="h-3 w-3" />
-        {nieobecni}
-      </span>
-      <span className="sr-only">
-        {etykietaLicznika('obecny', obecni)}, {etykietaLicznika('nieobecny', nieobecni)}
-      </span>
+    <span
+      role="img"
+      aria-label={tekst}
+      className={`inline-flex flex-shrink-0 items-center overflow-hidden whitespace-nowrap rounded-full border border-line bg-overlay-1 text-[11px] font-bold leading-none tabular-nums ${className}`.trim()}
+    >
+      {obecni > 0 && (
+        <span className="inline-flex items-center gap-1 bg-green-500/10 px-1.5 py-[3px] text-ok-strong">
+          <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3.5} />
+          {obecni}
+        </span>
+      )}
+      {obecni > 0 && nieobecni > 0 && (
+        <span aria-hidden="true" className="h-3 w-px self-center bg-line" />
+      )}
+      {nieobecni > 0 && (
+        <span className="inline-flex items-center gap-1 bg-red-500/10 px-1.5 py-[3px] text-danger-soft">
+          <X aria-hidden="true" className="h-3 w-3" strokeWidth={3.5} />
+          {nieobecni}
+        </span>
+      )}
     </span>
   );
 }
