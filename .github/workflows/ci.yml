@@ -70,10 +70,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Wersja CLI przypięta na sztywno i pobierana wprost z GitHub Releases.
+      # Dlaczego nie `supabase/setup-cli@v1` z `version: latest`: akcja dopytuje
+      # GitHub API o „najnowsze wydanie”, a nad repozytorium CLI wisiały wtedy
+      # wyłącznie wydania wstępne (v4.0.0-next.*, v3.6.0-beta.*). Krok padał na
+      # instalacji — zanim ruszyły właściwe bramki — więc `check:migrations:drift`
+      # i `types:check` były po cichu pomijane, a job świecił błędem bez powodu.
+      # Przypięty numerek to dokładnie ta wersja, którą migracje były wgrywane
+      # na bazę produkcyjną, więc lokalne „przechodzi” znaczy to samo co w CI.
       - name: Supabase CLI
-        uses: supabase/setup-cli@v1
-        with:
-          version: latest
+        env:
+          WERSJA_CLI: '2.122.0'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/supabase.tar.gz" \
+            "https://github.com/supabase/cli/releases/download/v${WERSJA_CLI}/supabase_linux_amd64.tar.gz"
+          sudo tar -xzf "$RUNNER_TEMP/supabase.tar.gz" -C /usr/local/bin supabase
+          supabase --version
 
       - name: Migracje w repo są wgrane na bazę
         run: npm run check:migrations:drift

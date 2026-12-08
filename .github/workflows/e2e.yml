@@ -30,34 +30,57 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
-
-      - name: Create .env.local
+      # Sekrety bazy są potrzebne, żeby w ogóle powstało `.env.local` i konto
+      # testowe. Zgodnie z konwencją reszty CI (patrz komentarz w ci.yml) brak
+      # konfiguracji nie może malować pipeline'u na czerwono: job kończy się
+      # wtedy zielono, ale z głośnym ostrzeżeniem i wpisem w podsumowaniu.
+      # Wcześniej krok „Create .env.local” robił `exit 1`, więc KAŻDY push na
+      # main świecił błędem, który nic nie znaczył — i właśnie dlatego nie dało
+      # się odróżnić prawdziwej regresji E2E od braku sekretów.
+      - name: Sprawdź sekrety bazy
+        id: sekrety
         env:
           URL_BAZY: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           KLUCZ_PUBLIKOWALNY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           KLUCZ_SERVICE: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          # Pusty sekret daje gołe `exit 1` w losowym kroku — a winny jest brak
-          # konfiguracji, nie test. Nazywamy brakujący sekret wprost, żeby
-          # adnotacja na PR-ze mówiła co dopisać w Settings → Secrets.
-          brak=0
-          if [ -z "$URL_BAZY" ]; then
-            echo "::error::Brak sekretu NEXT_PUBLIC_SUPABASE_URL (Settings → Secrets and variables → Actions)."
-            brak=1
+          brakujace=()
+          if [ -z "$URL_BAZY" ]; then brakujace+=("NEXT_PUBLIC_SUPABASE_URL"); fi
+          if [ -z "$KLUCZ_PUBLIKOWALNY" ]; then brakujace+=("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"); fi
+          if [ -z "$KLUCZ_SERVICE" ]; then brakujace+=("SUPABASE_SERVICE_ROLE_KEY (konto testowe)"); fi
+
+          if [ ${#brakujace[@]} -eq 0 ]; then
+            echo "mozna=true" >> "$GITHUB_OUTPUT"
+            echo "✅ Sekrety bazy są ustawione — E2E rusza."
+            exit 0
           fi
-          if [ -z "$KLUCZ_PUBLIKOWALNY" ]; then
-            echo "::error::Brak sekretu NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY."
-            brak=1
-          fi
-          if [ -z "$KLUCZ_SERVICE" ]; then
-            echo "::error::Brak sekretu SUPABASE_SERVICE_ROLE_KEY — bez niego nie powstanie konto testowe."
-            brak=1
-          fi
-          if [ "$brak" -ne 0 ]; then
-            exit 1
-          fi
+
+          echo "mozna=false" >> "$GITHUB_OUTPUT"
+          lista=$(printf '%s, ' "${brakujace[@]}")
+          lista=${lista%, }
+          echo "::warning::Pomijam E2E — brak sekretów: $lista. Dopisz je w Settings → Secrets and variables → Actions."
+          {
+            echo "## E2E pominięte — brak konfiguracji"
+            echo ""
+            echo "Brakuje sekretów repozytorium:"
+            echo ""
+            for s in "${brakujace[@]}"; do echo "- \`$s\`"; done
+            echo ""
+            echo "Zestaw do kompletu: \`NEXT_PUBLIC_SUPABASE_URL\`, \`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY\`, \`SUPABASE_SERVICE_ROLE_KEY\` (wartości z \`.env.local\`)."
+            echo "Po dodaniu E2E ruszy przy następnym pushu albo ręcznie: Actions → E2E → Run workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Playwright browsers
+        if: steps.sekrety.outputs.mozna == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Create .env.local
+        if: steps.sekrety.outputs.mozna == 'true'
+        env:
+          URL_BAZY: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          KLUCZ_PUBLIKOWALNY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          KLUCZ_SERVICE: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$URL_BAZY"
             echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$KLUCZ_PUBLIKOWALNY"
@@ -66,13 +89,15 @@ jobs:
           echo "✅ .env.local utworzone (3 klucze)."
 
       - name: Create test user
+        if: steps.sekrety.outputs.mozna == 'true'
         run: node scripts/create-test-user.mjs
 
       - name: Run Playwright tests
+        if: steps.sekrety.outputs.mozna == 'true'
         run: npm run test:e2e
 
       - name: Upload Playwright report
-        if: always()
+        if: always() && steps.sekrety.outputs.mozna == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report

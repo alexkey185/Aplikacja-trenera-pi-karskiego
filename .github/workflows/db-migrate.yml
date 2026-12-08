@@ -40,10 +40,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Ta sama piła co w ci.yml: `supabase/setup-cli@v1` z `version: latest`
+      # pyta GitHub API o najnowsze wydanie, a nad repozytorium CLI wiszą
+      # wydania wstępne — krok potrafi paść, zanim cokolwiek dotknie bazy.
+      # Wersja przypięta = ta sama, którą robiono `supabase db push`.
       - name: Supabase CLI
-        uses: supabase/setup-cli@v1
-        with:
-          version: latest
+        env:
+          WERSJA_CLI: '2.122.0'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/supabase.tar.gz" \
+            "https://github.com/supabase/cli/releases/download/v${WERSJA_CLI}/supabase_linux_amd64.tar.gz"
+          sudo tar -xzf "$RUNNER_TEMP/supabase.tar.gz" -C /usr/local/bin supabase
+          supabase --version
 
       - name: Wybierz bazę docelową
         id: target
