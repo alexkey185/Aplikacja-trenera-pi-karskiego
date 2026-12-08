@@ -56,6 +56,8 @@ node_modules/
 # PowerShell scripts (lokalne narzędzia)
 setup.ps1
 *.ps1
+# ...z wyjątkiem skryptu, który wywołuje `npm run dev:local` i `npm run db:local:reset`
+!scripts/dev-local.ps1
 
 # Playwright
 /test-results/
