@@ -7,13 +7,18 @@
 -- wcześniejsza migracja ich nie tworzyła. Na czystej bazie zapis obecności,
 -- pulpit i audit log kończyły się błędem „function does not exist”.
 --
--- Ten plik domyka różnicę między `lib/supabase/database.types.ts` a schematem.
---
--- UWAGA: typy wygenerowano z bazy produkcyjnej, w której te funkcje istnieją,
--- ale ich definicje nie trafiły do repo. Poniższe wersje odtwarzają kontrakt
--- z miejsc wywołań. Przed pierwszym `db push` na produkcję warto porównać
--- definicje: `select pg_get_functiondef('public.log_audit(text,text,text,jsonb)'::regprocedure);`
--- (analogicznie dla `zapisz_obecnosc` i `get_treningi_z_frekwencja`).
+-- Ciała `log_audit` i `zapisz_obecnosc` to kopia definicji produkcyjnej
+-- (`pg_get_functiondef`, odczyt 2026-12-08). Świadome różnice względem
+-- produkcji, wszystkie po stronie bezpieczeństwa:
+--   * tabele są kwalifikowane (`public.`), a funkcje mają przypięty
+--     `search_path = ''` — produkcja nie ma żadnego, co przy `SECURITY DEFINER`
+--     jest findingiem lintera `function_search_path_mutable`;
+--   * `EXECUTE` dostaje wyłącznie `authenticated` — produkcja nigdy nie odwołała
+--     domyślnego grantu dla `PUBLIC` i `anon`.
+-- Logika, nazwy i domyślne wartości parametrów oraz brak walidacji wejścia są
+-- 1:1 z produkcją, żeby pierwszy `db push` nie zmienił zachowania aplikacji.
+-- Kolumny `audit_log.ip` i `audit_log.user_agent` istnieją w schemacie, ale
+-- produkcja ich nie wypełnia — zostawione dla zgodności schematu.
 -- ══════════════════════════════════════════════════════════════════════════════
 
 -- ── Audit log (RODO-03: ślad zmian, np. przeniesienie treningu) ──────────────
@@ -44,56 +49,37 @@ ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
 -- Supabase dla schematu public wystawiłyby ją PostgREST-owi, więc odbieramy je.
 REVOKE ALL ON TABLE public.audit_log FROM PUBLIC, anon, authenticated;
 
--- `DROP` przed `CREATE OR REPLACE`: na produkcji funkcje już istnieją, a
--- `CREATE OR REPLACE` nie potrafi zmienić nazw parametrów wejściowych
--- (`trening_id_param`, `statusy_param` to kontrakt PostgREST-a).
+-- `DROP` przed `CREATE OR REPLACE`: na produkcji funkcja już istnieje, a
+-- `CREATE OR REPLACE` nie zmienia nazw parametrów wejściowych — a `p_action`,
+-- `p_entity_type`, `p_entity_id` i `p_details` to kontrakt PostgREST-a.
 DROP FUNCTION IF EXISTS public.log_audit(text, text, text, jsonb);
 
 CREATE OR REPLACE FUNCTION public.log_audit(
   p_action text,
-  p_entity_type text DEFAULT NULL,
-  p_entity_id text DEFAULT NULL,
-  p_details jsonb DEFAULT NULL
+  p_entity_type text DEFAULT NULL::text,
+  p_entity_id text DEFAULT NULL::text,
+  p_details jsonb DEFAULT NULL::jsonb
 )
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-DECLARE
-  v_headers jsonb := '{}'::jsonb;
 BEGIN
-  IF p_action IS NULL OR btrim(p_action) = '' THEN
-    RAISE EXCEPTION 'Akcja audytu jest wymagana.';
-  END IF;
-
-  -- PostgREST udostępnia nagłówki żądania w ustawieniu `request.headers`.
-  BEGIN
-    v_headers := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb;
-  EXCEPTION WHEN others THEN
-    v_headers := '{}'::jsonb;
-  END;
-
-  INSERT INTO public.audit_log (user_id, action, entity_type, entity_id, details, user_agent)
-  VALUES (
-    auth.uid(),
-    btrim(p_action),
-    p_entity_type,
-    p_entity_id,
-    p_details,
-    left(v_headers ->> 'user-agent', 300)
-  );
+  INSERT INTO public.audit_log (user_id, action, entity_type, entity_id, details)
+  VALUES (auth.uid(), p_action, p_entity_type, p_entity_id, p_details);
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.log_audit(text, text, text, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.log_audit(text, text, text, jsonb) TO authenticated;
 
--- ── Zapis obecności (pojedynczy zawodnik i batch) ────────────────────────────
+-- ── Zapis obecności (batch lub pojedynczy wpis) ───────────────────────────────
 --
--- `zapisz_obecnosc` to publiczny kontrakt używany przez UI; `zapisz_obecnosc_bezpiecznie`
--- (migracja 20261204152000) zostaje jedynym miejscem, które faktycznie pisze do
--- tabeli. Tu dochodzi walidacja wejścia, żeby błędny wpis nie zapisał połowy listy.
+-- Ciało 1:1 z produkcją: pętla po elementach tablicy z `ON CONFLICT` na
+-- `(trening_id, zawodnik_id)`. Brak `SECURITY DEFINER` jest celowy — funkcja
+-- działa w kontekście użytkownika i to polityki RLS tabeli `obecnosc` decydują,
+-- kto może zapisać frekwencję.
 
 DROP FUNCTION IF EXISTS public.zapisz_obecnosc(bigint, jsonb);
 
@@ -106,54 +92,19 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 DECLARE
-  v_zawodnik_id bigint;
-  v_status text;
-  v_wpisow integer;
-  v_zawodnikow integer;
+  item jsonb;
 BEGIN
-  IF trening_id_param IS NULL OR trening_id_param <= 0 THEN
-    RAISE EXCEPTION 'Nieprawidłowe ID treningu.';
-  END IF;
-
-  IF statusy_param IS NULL OR jsonb_typeof(statusy_param) <> 'array' THEN
-    RAISE EXCEPTION 'Lista statusów musi być tablicą JSON.';
-  END IF;
-
-  IF jsonb_array_length(statusy_param) = 0 THEN
-    RETURN;
-  END IF;
-
-  -- ON CONFLICT (trening_id, zawodnik_id) nie może trafić dwa razy tego samego
-  -- zawodnika w jednym INSERT, dlatego duplikaty odrzucamy z jasnym komunikatem.
-  SELECT count(*), count(DISTINCT item ->> 'zawodnik_id')
-    INTO v_wpisow, v_zawodnikow
-  FROM jsonb_array_elements(statusy_param) AS item;
-
-  IF v_wpisow <> v_zawodnikow THEN
-    RAISE EXCEPTION 'Zduplikowani zawodnicy w jednym zapisie obecności.';
-  END IF;
-
-  FOR v_zawodnik_id, v_status IN
-    SELECT (item ->> 'zawodnik_id')::bigint, item ->> 'status'
-    FROM jsonb_array_elements(statusy_param) AS item
+  FOR item IN SELECT * FROM jsonb_array_elements(statusy_param)
   LOOP
-    IF v_zawodnik_id IS NULL OR v_zawodnik_id <= 0 THEN
-      RAISE EXCEPTION 'Nieprawidłowe ID zawodnika.';
-    END IF;
-
-    IF v_status IS NULL
-       OR v_status NOT IN ('obecny', 'nieobecny', 'spozniony', 'usprawiedliwiony') THEN
-      RAISE EXCEPTION 'Nieprawidłowy status obecności: %', coalesce(v_status, 'NULL');
-    END IF;
-
-    -- Zawodnik spoza drużyny wydarzenia nie może dostać wpisu, nawet jeśli
-    -- polityka RLS i tak by go odrzuciła — komunikat ma być zrozumiały.
-    IF NOT public.player_in_event_team(v_zawodnik_id, trening_id_param) THEN
-      RAISE EXCEPTION 'Zawodnik % nie należy do drużyny tego treningu.', v_zawodnik_id;
-    END IF;
+    INSERT INTO public.obecnosc (trening_id, zawodnik_id, status)
+    VALUES (
+      trening_id_param,
+      (item ->> 'zawodnik_id')::int,
+      item ->> 'status'
+    )
+    ON CONFLICT (trening_id, zawodnik_id)
+    DO UPDATE SET status = EXCLUDED.status;
   END LOOP;
-
-  PERFORM public.zapisz_obecnosc_bezpiecznie(trening_id_param, statusy_param);
 END;
 $$;
 
