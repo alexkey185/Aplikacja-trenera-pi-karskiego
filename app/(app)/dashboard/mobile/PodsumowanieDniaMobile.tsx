@@ -1,5 +1,9 @@
 import { CalendarDays } from 'lucide-react';
-import { formatLiczbeWydarzen, getKolorBadge } from '@/lib/dashboard-prezentacja';
+import {
+  formatLiczbeWydarzen,
+  getKolorBadge,
+  powitanieTrenera,
+} from '@/lib/dashboard-prezentacja';
 import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
@@ -22,10 +26,13 @@ export function PodsumowanieDniaMobile({
   dzisISO,
   dzisiajEvents,
   druzyna = null,
+  imieTrenera = null,
 }: {
   dzisISO: string;
   dzisiajEvents: TreningZObecnoscia[];
   druzyna?: DruzynaPulpitu | null;
+  /** Imię trenera z metadanych konta — powitanie personalne zamiast ogólnego. */
+  imieTrenera?: string | null;
 }) {
   const dataDzis = new Date(dzisISO + 'T00:00:00').toLocaleDateString('pl-PL', {
     day: 'numeric',
@@ -42,7 +49,7 @@ export function PodsumowanieDniaMobile({
           <CalendarDays className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-bold text-fg">Cześć trenerze!</h2>
+          <h2 className="text-sm font-bold text-fg">{powitanieTrenera(imieTrenera)}</h2>
           <p className="mt-0.5 text-xs text-fg-muted">
             Dzisiaj · {dataDzis}
             {dzisiajEvents.length > 0 && (

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { WordmarkTalent } from '@/components/WordmarkTalent';
 import { StartRedirect } from './StartRedirect';
 
 /**
@@ -14,10 +15,9 @@ import { StartRedirect } from './StartRedirect';
  * przechodzimy do /dashboard.
  *
  * Branding: zamiast ikony z biblioteki (wyglądała jak placeholder) stoi tu
- * prawdziwy wordmark z public/ — klasy `.splash-wordmark` w app/globals.css
- * podmieniają plik zależnie od motywu, więc napis jest czytelny w obu paletach.
- * Dlatego background-image, a nie <img>: pobieramy tylko wariant, który
- * faktycznie się pokazuje, a element dostaje `role="img"` + `aria-label`.
+ * prawdziwy, pogrubiony wordmark marki (`WordmarkTalent`) — ten sam komponent
+ * rysuje ekran ładowania w `(app)`, więc napis nie zmienia wyglądu ani
+ * położenia przy przejściu z tej trasy do aplikacji.
  */
 export const dynamic = 'force-static';
 
@@ -30,7 +30,8 @@ export default function StartPage() {
   return (
     <main className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-surface-0 px-6">
       <div className="flex flex-col items-center">
-        <div className="splash-wordmark" role="img" aria-label="Talent — aplikacja trenera" />
+        <WordmarkTalent />
+
 
         <div className="mt-7 flex items-center gap-1.5" aria-hidden="true">
           <span className="w-1.5 h-1.5 rounded-full bg-green-400/80 animate-bounce [animation-delay:0ms]" />

@@ -127,8 +127,9 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 
 - Dolna nawigacja to **pływający, zaokrąglony pasek** nad treścią (jak w aplikacjach typu Flashscore): pięć pozycji, aktywna ma własne jaśniejsze tło i kolor marki, więc widać, gdzie jesteś, bez czytania podpisów (`components/BottomNav.tsx`). Pasek siedzi nad `env(safe-area-inset-bottom)`, ma `aria-label="Nawigacja (dolna)"`, a aktywna pozycja `aria-current="page"`.
 - Wcześniej pasek był przyklejony do dolnej krawędzi z górną linią — zlewał się z treścią i ucinał ostatni wiersz listy dnia. FAB-y i zachęta do instalacji zostały na `bottom-24`, więc nadal wiszą nad paskiem.
-- Podczas ładowania telefon pokazuje **wordmark `talent.`** (`components/LadowanieMarki.tsx`) — na pulpicie i w fallbacku całej sekcji (`app/(app)/loading.tsx`). Szkielet z pulsującymi klockami zostaje od `md`, gdzie realnie zapowiada układ kolumn.
-- Pilnuje tego `lib/marka-aplikacji.test.ts` (5 testów czyta źródła) oraz E2E `tests/11-responsywnosc.spec.ts` (nawigację łapie po `aria-label`, nie po klasach CSS).
+- Podczas ładowania telefon pokazuje **wordmark `talent.`** (`components/LadowanieMarki.tsx`) — na pulpicie i w fallbacku całej sekcji (`app/(app)/loading.tsx`). Napis rysuje `components/WordmarkTalent.tsx`: pogrubiony SVG w HTML, a nie tło pobierane z pliku, więc maluje się razem z pierwszą klatką (wcześniej napis „wskakiwał” po chwili) i stoi w tym samym miejscu, co na `/start` — nakładka jest pełnoekranowa, więc nic nie przeskakuje przy wejściu do aplikacji. Szkielet z pulsującymi klockami zostaje od `md`, gdzie realnie zapowiada układ kolumn.
+- Trasy z przewidywalnym układem mają własny szkielet zamiast wordmarka — m.in. `/ustawienia` (`app/(app)/ustawienia/loading.tsx`): logo na cały ekran czytało się tam jak ponowne uruchomienie aplikacji, a nie jak wejście w formularz.
+- Pilnuje tego `lib/marka-aplikacji.test.ts` (9 testów czyta źródła) oraz E2E `tests/11-responsywnosc.spec.ts` (nawigację łapie po `aria-label`, nie po klasach CSS).
 
 ## Panel rodzica (`/rodzic`)
 

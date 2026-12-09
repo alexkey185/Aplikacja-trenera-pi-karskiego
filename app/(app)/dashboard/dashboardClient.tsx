@@ -35,6 +35,7 @@ export function DashboardClient({
   pigulki = {},
   druzyna = null,
   liczbaZawodnikow = null,
+  imieTrenera = null,
   grafikWszystkichDruzyn = false,
 }: {
   initialDni: string[];
@@ -50,6 +51,8 @@ export function DashboardClient({
   druzyna?: DruzynaPulpitu | null;
   /** Wielkość kadry aktywnej drużyny — pigułka w karcie powitania. */
   liczbaZawodnikow?: number | null;
+  /** Imię trenera z metadanych konta — karta powitania mówi „Cześć, Adam!”. */
+  imieTrenera?: string | null;
   /** Siatka i „Nadchodzące” pokazują wydarzenia wszystkich drużyn trenera. */
   grafikWszystkichDruzyn?: boolean;
 }) {
@@ -86,6 +89,7 @@ export function DashboardClient({
           wydarzeniaDzis={wydarzeniaDzis}
           druzyna={druzyna}
           liczbaZawodnikow={liczbaZawodnikow}
+          imieTrenera={imieTrenera}
         />
       )}
 

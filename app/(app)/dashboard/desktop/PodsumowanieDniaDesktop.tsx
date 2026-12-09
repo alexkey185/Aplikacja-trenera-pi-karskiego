@@ -4,6 +4,7 @@ import {
   formatLiczbeWydarzen,
   getKolorBadge,
   odmienPoLiczbie,
+  powitanieTrenera,
 } from '@/lib/dashboard-prezentacja';
 import { formatDzienMiesiacPL } from '@/lib/dates';
 import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
@@ -34,12 +35,15 @@ export function PodsumowanieDniaDesktop({
   wydarzeniaDzis,
   druzyna = null,
   liczbaZawodnikow = null,
+  imieTrenera = null,
 }: {
   dzisISO: string;
   wydarzeniaDzis: TreningZObecnoscia[];
   druzyna?: DruzynaPulpitu | null;
   /** Wielkość kadry aktywnej drużyny; `null`, gdy zapytanie nie zwróciło liczby. */
   liczbaZawodnikow?: number | null;
+  /** Imię trenera z metadanych konta — powitanie personalne zamiast ogólnego. */
+  imieTrenera?: string | null;
 }) {
   const data = formatDzienMiesiacPL(dzisISO);
 
@@ -62,7 +66,7 @@ export function PodsumowanieDniaDesktop({
         <div className="min-w-0">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-green-500/30 bg-green-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ok-strong">
             <Sparkles className="h-3 w-3" aria-hidden />
-            Cześć trenerze!
+            {powitanieTrenera(imieTrenera)}
           </span>
 
           <p className="mt-2 text-2xl font-black leading-tight text-fg lg:text-3xl">{data}</p>

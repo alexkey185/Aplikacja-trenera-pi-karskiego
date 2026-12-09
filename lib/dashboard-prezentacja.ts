@@ -129,6 +129,24 @@ export function formatLiczbeWydarzen(liczba: number): string {
   return odmienPoLiczbie(liczba, ['wydarzenie', 'wydarzenia', 'wydarzeń']);
 }
 
+/**
+ * Powitanie trenera na pulpicie („Cześć, Adam!”).
+ *
+ * Imię znamy z `user_metadata.imie` (to samo źródło, którego używa formularz
+ * profilu w Ustawieniach), więc nie ma powodu witać wszystkich jednakowym
+ * „Cześć trenerze!”. Puste imię — starsze konta, konto demo bez metadanych —
+ * wraca do formuły ogólnej, żeby na pulpicie nie pojawiło się „Cześć, !”.
+ *
+ * Pierwsza litera idzie na wielką: w metadanych da się zapisać „adam”
+ * (formularz tego nie wymusza), a powitanie z małej litery czyta się jak błąd.
+ */
+export function powitanieTrenera(imie?: string | null): string {
+  const czyste = imie?.trim();
+  if (!czyste) return 'Cześć trenerze!';
+
+  return `Cześć, ${czyste.charAt(0).toUpperCase()}${czyste.slice(1)}!`;
+}
+
 /** Krótka nazwa dnia tygodnia bez kropki („pon”, „wt”, …). */
 export function formatDzienTyg(data: Date): string {
   return data.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');

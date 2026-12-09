@@ -1,13 +1,8 @@
 ﻿import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
-import {
-  getDzisISO,
-  getMonday,
-  addDays,
-  toISO,
-  isEventStartPassed,
-} from '@/lib/dates';
+import { getDzisISO, getMonday, addDays, toISO, isEventStartPassed } from '@/lib/dates';
+import { getAuthUser } from '@/lib/auth';
 import { DashboardClient } from './dashboardClient';
 import { DashboardMobile } from './DashboardMobile';
 import { PageHeader } from '@/components/PageHeader';
@@ -91,11 +86,17 @@ export default async function Dashboard({
   const druzynaId = await getActiveDruzynaIdFast();
   if (!druzynaId) redirect('/druzyny/nowa');
 
-  const [activeDruzyna, druzyny, device] = await Promise.all([
+  const [activeDruzyna, druzyny, device, authUser] = await Promise.all([
     getActiveDruzyna(),
     getDruzyny(),
     getDevice(),
+    // Imię do powitania („Cześć, Adam!”). To samo źródło metadanych, którego
+    // używa formularz profilu w Ustawieniach; `getAuthUser()` weryfikuje JWT
+    // lokalnie i jest cache'owane per request, więc nie dokłada round-tripu.
+    getAuthUser(),
   ]);
+  const imieTrenera =
+    typeof authUser?.user_metadata?.imie === 'string' ? authUser.user_metadata.imie : null;
   const teamIds = druzyny.map((d) => d.id);
 
   const biezacyMiesiac = dzisStr.substring(0, 7);
@@ -323,6 +324,7 @@ export default async function Dashboard({
           attendanceToCheck={attendanceToCheck}
           pigulki={pigulki}
           druzyna={druzynaPulpitu}
+          imieTrenera={imieTrenera}
           grafikWszystkichDruzyn={druzyny.length > 1}
         />
       ) : (
@@ -340,6 +342,7 @@ export default async function Dashboard({
             pigulki={pigulki}
             druzyna={druzynaPulpitu}
             liczbaZawodnikow={liczbaZawodnikow}
+            imieTrenera={imieTrenera}
             grafikWszystkichDruzyn={druzyny.length > 1}
           />
           <NewEventFAB desktopOnly />

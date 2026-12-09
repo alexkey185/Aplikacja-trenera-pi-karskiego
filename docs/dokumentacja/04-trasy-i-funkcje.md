@@ -68,9 +68,14 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   straciła listę dzisiejszych wydarzeń (powtarzała pierwszy wiersz tygodnia
   i wypychała plan pod zgięcie ekranu) — został licznik
   „Dzisiaj · 9 grudnia · 1 wydarzenie” i plakietka drużyny.
+- Karta powitania wita trenera **po imieniu** („Cześć, Adam!”), gdy konto ma
+  imię w `user_metadata.imie`; bez niego zostaje „Cześć trenerze!”. Zdanie
+  składa jedna funkcja `powitanieTrenera` w `lib/dashboard-prezentacja`, więc
+  telefon i desktop nie mogą się rozjechać.
 - Ładowanie na telefonie: zamiast szkieletu pulpitu stoi wordmark `talent.`
-  (`components/LadowanieMarki.tsx`, ta sama klasa `.splash-wordmark` co na
-  `/start`, więc motyw sam podmienia plik). Pulsujące klocki przy 360 px
+  (`components/LadowanieMarki.tsx`) rysowany przez `components/WordmarkTalent.tsx`
+  — ten sam, pogrubiony SVG w HTML co na `/start`, więc napis nie zmienia
+  wyglądu ani położenia (nakładka `fixed inset-0`). Pulsujące klocki przy 360 px
   wypełniały cały ekran i czytało się to jak zepsuty widok; szkielet zostaje
   od `md`, gdzie zapowiada układ dwukolumnowy.
 - Oba zapisy odświeżają oba panele, żeby pigułki reagowały bez ręcznego

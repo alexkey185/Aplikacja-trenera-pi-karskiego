@@ -10,6 +10,7 @@ import {
   kolorPaskaFrekwencji,
   obliczProcentFrekwencji,
   odmienPoLiczbie,
+  powitanieTrenera,
   sortujPoGodzinie,
   dniOdDzisiaj,
   wybierzDniMobile,
@@ -49,6 +50,25 @@ describe('formatLiczbeWydarzen', () => {
     expect(formatLiczbeWydarzen(22)).toBe('wydarzenia');
     expect(formatLiczbeWydarzen(112)).toBe('wydarzeń');
     expect(formatLiczbeWydarzen(122)).toBe('wydarzenia');
+  });
+});
+
+describe('powitanieTrenera', () => {
+  it('wita trenera po imieniu, gdy znamy je z metadanych', () => {
+    expect(powitanieTrenera('Adam')).toBe('Cześć, Adam!');
+    expect(powitanieTrenera('  Marta  ')).toBe('Cześć, Marta!');
+  });
+
+  it('poprawia mala litere, bo metadane nie wymuszaja wielkiej', () => {
+    expect(powitanieTrenera('adam')).toBe('Cześć, Adam!');
+    expect(powitanieTrenera('łukasz')).toBe('Cześć, Łukasz!');
+  });
+
+  it('bez imienia wraca do formuly ogolnej', () => {
+    // Puste metadane (starsze konto, konto demo) nie moga dac „Cześć, !”.
+    expect(powitanieTrenera()).toBe('Cześć trenerze!');
+    expect(powitanieTrenera(null)).toBe('Cześć trenerze!');
+    expect(powitanieTrenera('   ')).toBe('Cześć trenerze!');
   });
 });
 

@@ -37,6 +37,7 @@ export function DashboardMobile({
   attendanceToCheck,
   pigulki = {},
   druzyna = null,
+  imieTrenera = null,
   grafikWszystkichDruzyn = false,
 }: {
   dniISO: string[];
@@ -51,6 +52,8 @@ export function DashboardMobile({
   /** Pigułki frekwencji per wydarzenie — deklaracje rodziców + wpisy trenera. */
   pigulki?: Record<number, PodsumowanieFrekwencji>;
   druzyna?: DruzynaPulpitu | null;
+  /** Imię trenera z metadanych konta — karta powitania mówi „Cześć, Adam!”. */
+  imieTrenera?: string | null;
   /** Lista dni i „Nadchodzące” obejmują wydarzenia wszystkich drużyn trenera. */
   grafikWszystkichDruzyn?: boolean;
 }) {
@@ -72,6 +75,7 @@ export function DashboardMobile({
           dzisISO={dzisISO}
           dzisiajEvents={dzisiajEvents}
           druzyna={druzyna}
+          imieTrenera={imieTrenera}
         />
       )}
 

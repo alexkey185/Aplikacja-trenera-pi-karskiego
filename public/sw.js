@@ -1,4 +1,4 @@
-const CACHE_NAME = 'talent-static-v10';
+const CACHE_NAME = 'talent-static-v11';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
@@ -9,12 +9,9 @@ const PRECACHE_ASSETS = [
   //
   // Statyczny shell startowy PWA (manifest: start_url). Trzymamy go w cache,
   // żeby ikona otwierała aplikację natychmiast, także przy słabym zasięgu.
-  '/start',
-  // Wordmark na ekranie /start leży w tle CSS (`.splash-wordmark`), więc bez
-  // tych dwóch plików splash z cache byłby pusty, zanim sieć odpowie. Razem
-  // ~14 KB, wersje jasna i ciemna — motyw może się zmienić między startami.
-  '/wordmark-on-dark.svg',
-  '/wordmark-on-light.svg'
+  // Wordmark nie potrzebuje już osobnych plików: `WordmarkTalent` rysuje napis
+  // jako SVG w HTML, więc cache'owany `/start` ma go w środku (stąd v11).
+  '/start'
 ];
 
 // Cache'ujemy WYŁĄCZNIE niezmienne pliki statyczne:

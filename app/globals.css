@@ -229,24 +229,14 @@ html.light .app-bg-desktop {
 }
 
 /* ============================================================
-   EKRAN STARTOWY (/start)
+   WORDMARK MARKI
    ------------------------------------------------------------
-   Wordmark leży w public/ w dwóch wersjach koloru (jasny napis na
-   ciemnym tle i odwrotnie), bo SVG nie da się przemalować tokenem.
-   Motyw wybieramy tą samą klasą, którą next-themes stawia na <html>:
-   `html.light` → ciemny napis, brak klasy (paleta domyślna, ciemna)
-   → jasny napis. Tło ładuje się tylko z reguły, która faktycznie
-   obowiązuje, więc pobieramy jeden plik, a nie dwa.
+   Napis `talent.` rysuje komponent `components/WordmarkTalent.tsx`
+   (SVG w HTML, kolor liter z `currentColor`, kropka z tokenu
+   `--color-ok`). Wcześniej stał tu jako `background-image`
+   z `public/wordmark-on-dark.svg` / `-on-light.svg`: plik leciał
+   osobnym żądaniem, więc na zimnym cache napis „wskakiwał”
+   dopiero po chwili — stąd przeskok przy starcie aplikacji.
+   Zostawiamy tylko notkę, żeby nikt nie szukał tu klasy
+   `.splash-wordmark` (już nie istnieje).
    ============================================================ */
-.splash-wordmark {
-  width: min(70vw, 260px);
-  aspect-ratio: 696 / 250;
-  background-image: url('/wordmark-on-dark.svg');
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-}
-
-html.light .splash-wordmark {
-  background-image: url('/wordmark-on-light.svg');
-}

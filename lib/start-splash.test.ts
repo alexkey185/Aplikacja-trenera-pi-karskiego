@@ -6,78 +6,116 @@ import { describe, expect, it } from 'vitest';
  * Strażnik ekranu startowego (/start) — pierwszego, co widzi użytkownik
  * po kliknięciu ikony PWA.
  *
- * Wordmark nie jest <img>-em, tylko tłem CSS: `.splash-wordmark` podmienia
- * plik zależnie od klasy na <html> (`html.light` → wersja ciemna, brak klasy
- * → wersja jasna). Taki układ łatwo zepsuć „poprawką” w jednym z trzech
- * miejsc — komponencie, CSS albo pre-cache'u service workera — a żaden błąd
- * kompilacji tego nie złapie. Ten test czyta źródła i pilnuje spójności:
+ * Wordmark rysuje teraz komponent `WordmarkTalent` (SVG w HTML), a nie tło CSS
+ * pobierane z `public/`. Powód był praktyczny: plik w tle leciał osobnym
+ * żądaniem, więc na zimnym cache napis „wskakiwał” po kilkuset ms — dokładnie
+ * ten przeskok, który było widać przy starcie. Taki układ łatwo zepsuć
+ * „poprawką” w jednym z miejsc — stronie, komponencie albo pre-cache'u
+ * service workera — a żaden błąd kompilacji tego nie złapie. Ten test czyta
+ * źródła i pilnuje kontraktu:
  *
- *  1. strona używa klasy i ma dostępną nazwę (role="img" + aria-label),
- *  2. CSS definiuje oba warianty i wskazuje na pliki, które istnieją,
- *  3. sw.js pre-cache'uje oba pliki, więc splash z cache nie jest pusty.
+ *  1. `/start` i ekran ładowania używają TEGO SAMEGO komponentu,
+ *  2. krzywe w komponencie to te same, pogrubione litery co w plikach brandingu
+ *     (`public/wordmark-on-*.svg`) — nikt nie podmieni logo „na oko”,
+ *  3. kolory biorą się z tokenów (`currentColor`, `--color-ok`), więc oba
+ *     motywy obsługuje jedna definicja, bez pliku na motyw,
+ *  4. splash nie pobiera już żadnego pliku z sieci — cache'owany `/start`
+ *     wystarcza, żeby napis był widoczny także offline.
  */
 
 const KORZEN = process.cwd();
-const PLIK_STRONY = join(KORZEN, 'app', 'start', 'page.tsx');
-const PLIK_CSS = join(KORZEN, 'app', 'globals.css');
-const PLIK_SW = join(KORZEN, 'public', 'sw.js');
+const czytaj = (...czesci: string[]) => readFileSync(join(KORZEN, ...czesci), 'utf8');
 
-const strona = () => readFileSync(PLIK_STRONY, 'utf8');
-const css = () => readFileSync(PLIK_CSS, 'utf8');
-const sw = () => readFileSync(PLIK_SW, 'utf8');
+const strona = () => czytaj('app', 'start', 'page.tsx');
+const komponent = () => czytaj('components', 'WordmarkTalent.tsx');
+const ladowanie = () => czytaj('components', 'LadowanieMarki.tsx');
+const css = () => czytaj('app', 'globals.css');
+const sw = () => czytaj('public', 'sw.js');
 
-/** Wyciąga zawartość reguły CSS po selektorze; `null`, gdy reguły nie ma. */
-function regula(zrodlo: string, selektor: string): string | null {
-  const wzor = new RegExp(`${selektor}\\s*\\{([^}]*)\\}`, 'm');
-  return wzor.exec(zrodlo)?.[1] ?? null;
+/** Ścieżka liter wyciągnięta z komponentu (`SCIEZKA_WORDMARKA = '…'`). */
+function sciezkaKomponentu(zrodlo: string): string {
+  return zrodlo.match(/SCIEZKA_WORDMARKA\s*=\s*\r?\n?\s*'([^']{200,})'/)?.[1] ?? '';
+}
+
+/** Ścieżka liter wyciągnięta z pliku SVG (`<path d="…">`). */
+function sciezkaSvg(zrodlo: string): string {
+  return zrodlo.match(/<path d="([^"]{200,})"/)?.[1] ?? '';
 }
 
 describe('ekran startowy /start', () => {
-  it('renderuje wordmark jako dostępny obraz, a nie ikonę z biblioteki', () => {
+  it('renderuje wordmark komponentem marki, a nie ikoną z biblioteki', () => {
     const zrodlo = strona();
 
-    expect(zrodlo).toContain('splash-wordmark');
-    expect(zrodlo).toContain('role="img"');
-    expect(zrodlo).toMatch(/aria-label="Talent/);
+    expect(zrodlo).toContain("from '@/components/WordmarkTalent'");
+    expect(zrodlo).toContain('<WordmarkTalent />');
 
-    // Placeholder z lucide (Zap w zielonym kwadracie) został świadomie usunięty
-    // — powrót tej ikony oznacza, że ktoś cofnął zmianę brandingu.
+    // Stary splash (tło CSS) i placeholder z lucide (Zap w kwadracie) zostały
+    // świadomie usunięte — powrót któregokolwiek oznacza cofnięcie brandingu.
+    expect(zrodlo).not.toContain('splash-wordmark');
     expect(zrodlo).not.toContain('lucide-react');
     expect(zrodlo).not.toContain('<Zap');
   });
 
-  it('CSS podstawia ciemny wordmark domyślnie i jasny w motywie jasnym', () => {
-    const zrodlo = css();
+  it('komponent daje dostępny obraz i rozmiar mieszczący się w 360 px', () => {
+    const zrodlo = komponent();
 
-    const bazowa = regula(zrodlo, '\\.splash-wordmark');
-    expect(bazowa, 'brak reguły .splash-wordmark w app/globals.css').not.toBeNull();
-    expect(bazowa).toContain("url('/wordmark-on-dark.svg')");
+    expect(zrodlo).toContain('role="img"');
+    expect(zrodlo).toMatch(/aria-label="Talent/);
 
-    const jasna = regula(zrodlo, 'html\\.light\\s+\\.splash-wordmark');
-    expect(jasna, 'brak nadpisania html.light .splash-wordmark').not.toBeNull();
-    expect(jasna).toContain("url('/wordmark-on-light.svg')");
+    // Proporcja 696:250 i limit szerokości — inaczej na 360 px napis wystaje
+    // poza viewport (to samo ograniczenie, które wcześniej stało w CSS).
+    expect(zrodlo).toContain("VIEWBOX_WORDMARKA = '0 0 696 250'");
+    expect(zrodlo).toContain('w-[min(70vw,260px)]');
 
-    // Rozmiar musi być ograniczony szerokością ekranu, inaczej na 360 px
-    // wordmark (proporcja 696:250) wystaje poza viewport.
-    expect(bazowa).toContain('min(70vw');
+    // Kolory z tokenów zamiast dwóch plików (jeden na motyw).
+    expect(zrodlo).toContain('fill="currentColor"');
+    expect(zrodlo).toContain('var(--color-ok)');
   });
 
-  it('każdy plik wordmarku wskazany w CSS istnieje w public/', () => {
-    const odwolania = [...css().matchAll(/url\('(\/wordmark-[^']+)'\)/g)].map((m) => m[1]);
+  it('rysuje te same, pogrubione litery, co pliki brandingu w public/', () => {
+    const zKomponentu = sciezkaKomponentu(komponent());
+    expect(zKomponentu.length).toBeGreaterThan(1000);
 
-    expect(odwolania.length).toBeGreaterThanOrEqual(2);
-    for (const sciezka of new Set(odwolania)) {
-      expect(existsSync(join(KORZEN, 'public', sciezka.replace(/^\//, ''))), sciezka).toBe(true);
+    for (const plik of ['wordmark-on-light.svg', 'wordmark-on-dark.svg']) {
+      const pelnaSciezka = join(KORZEN, 'public', plik);
+      expect(existsSync(pelnaSciezka), plik).toBe(true);
+
+      // Ta sama geometria w obu wariantach (różnią się tylko kolorami), więc
+      // komponent może mieć jedną definicję liter na oba motywy.
+      expect(sciezkaSvg(readFileSync(pelnaSciezka, 'utf8')), plik).toBe(zKomponentu);
     }
   });
 
-  it('service worker pre-cache\'uje wordmarki razem z /start', () => {
+  it('ekran ładowania w (app) używa tego samego wordmarka i stoi pełnoekranowo', () => {
+    const zrodlo = ladowanie();
+
+    expect(zrodlo).toContain("from '@/components/WordmarkTalent'");
+    expect(zrodlo).toContain('<WordmarkTalent />');
+
+    // `fixed inset-0` trzyma napis dokładnie tam, gdzie stał splash — blok
+    // w treści (`min-h-[65vh]`) przeskakiwał w pionie przy przejściu.
+    expect(zrodlo).toContain('fixed inset-0');
+    expect(zrodlo).not.toContain('min-h-[65vh]');
+    expect(zrodlo).toContain('role="status"');
+  });
+
+  it('CSS nie pobiera już wordmarka jako tła', () => {
+    const zrodlo = css();
+
+    // Komentarz w globals.css może o klasie wspominać, ale reguły nie ma —
+    // napis nie może wrócić do bycia plikiem pobieranym osobnym żądaniem.
+    expect(zrodlo).not.toMatch(/\.splash-wordmark\s*\{/);
+    expect(zrodlo).not.toMatch(/url\('\/wordmark-on-/);
+  });
+
+  it('service worker cache\'uje /start, a nie osobne pliki wordmarka', () => {
     const zrodlo = sw();
 
-    // /start jest serwowany cache-first, więc bez tych plików pierwszy ekran
-    // offline byłby pusty (tło CSS nie miałoby czego pokazać).
+    // /start jest serwowany cache-first i ma napis w HTML, więc offline nie
+    // potrzebuje już dwóch SVG-ów w pre-cache (były tam tylko jako tło CSS).
     expect(zrodlo).toContain("'/start'");
-    expect(zrodlo).toContain("'/wordmark-on-dark.svg'");
-    expect(zrodlo).toContain("'/wordmark-on-light.svg'");
+    expect(zrodlo).not.toContain("'/wordmark-on-dark.svg'");
+    expect(zrodlo).not.toContain("'/wordmark-on-light.svg'");
   });
 });
+

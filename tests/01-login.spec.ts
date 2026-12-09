@@ -28,7 +28,10 @@ test.describe('Logowanie', () => {
       await expect(page.locator('section[aria-label="Powitanie"]')).toBeVisible({
         timeout: 10000,
       });
-      await expect(page.getByText('Cześć trenerze!').first()).toBeVisible();
+      // Powitanie jest personalne, gdy konto ma imię w metadanych
+      // („Cześć, Adam!”), a bez niego wraca do „Cześć trenerze!” — test
+      // akceptuje oba warianty, bo konto testowe może mieć dowolne metadane.
+      await expect(page.getByText(/Cześć(, \S+)?( trenerze)?!/).first()).toBeVisible();
     }
   });
 });

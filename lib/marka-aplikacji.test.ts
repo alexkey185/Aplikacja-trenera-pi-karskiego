@@ -20,22 +20,47 @@ const KORZEN = process.cwd();
 const czytaj = (...czesci: string[]) => readFileSync(join(KORZEN, ...czesci), 'utf8');
 
 const marka = () => czytaj('components', 'LadowanieMarki.tsx');
+const wordmark = () => czytaj('components', 'WordmarkTalent.tsx');
 const ladowaniePulpitu = () => czytaj('app', '(app)', 'dashboard', 'loading.tsx');
 const ladowanieSekcji = () => czytaj('app', '(app)', 'loading.tsx');
+const ladowanieUstawien = () => czytaj('app', '(app)', 'ustawienia', 'loading.tsx');
 const nawigacja = () => czytaj('components', 'BottomNav.tsx');
+const powitanieMobile = () =>
+  czytaj('app', '(app)', 'dashboard', 'mobile', 'PodsumowanieDniaMobile.tsx');
+const powitanieDesktop = () =>
+  czytaj('app', '(app)', 'dashboard', 'desktop', 'PodsumowanieDniaDesktop.tsx');
 
 describe('ekran ładowania z wordmarkiem', () => {
-  it('rysuje wordmark z CSS, a nie ikonę z biblioteki', () => {
+  it('rysuje pogrubiony wordmark marki, a nie ikonę z biblioteki', () => {
     const zrodlo = marka();
 
-    expect(zrodlo).toContain('splash-wordmark');
-    expect(zrodlo).toContain('role="img"');
-    expect(zrodlo).toMatch(/aria-label="Talent/);
+    // Wordmark to teraz SVG w HTML (`WordmarkTalent`), a nie tło CSS: tło
+    // leciało osobnym żądaniem i napis „wskakiwał” po chwili — to był ten
+    // przeskok przy starcie. Tego samego komponentu używa /start.
+    expect(zrodlo).toContain("from '@/components/WordmarkTalent'");
+    expect(zrodlo).toContain('<WordmarkTalent />');
+
     // Komunikat dla czytników ekranu — bez niego splash jest „cichy”.
     expect(zrodlo).toContain('role="status"');
 
     // Placeholder z lucide (ikona w kwadracie) był świadomie odrzucony.
     expect(zrodlo).not.toContain('lucide-react');
+  });
+
+  it('stoi pełnoekranowo, więc napis nie przeskakuje względem /start', () => {
+    const zrodlo = marka();
+
+    expect(zrodlo).toContain('fixed inset-0');
+    expect(zrodlo).toContain('md:hidden');
+    // Ten sam odstęp kropek co na /start trzyma je w tej samej odległości.
+    expect(zrodlo).toContain('mt-7');
+  });
+
+  it('wordmark ma jedną definicję liter i kolory z tokenów', () => {
+    const zrodlo = wordmark();
+
+    expect(zrodlo).toContain('fill="currentColor"');
+    expect(zrodlo).toContain('var(--color-ok)');
   });
 
   it('pulpit pokazuje wordmark na telefonie, a szkielet dopiero od md', () => {
@@ -83,3 +108,37 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).not.toContain('border-t border-surface-2');
   });
 });
+
+describe('szkielety tras z własnym loading.tsx', () => {
+  it('Ustawienia pokazują szkielet, a nie wordmark z fallbacku sekcji', () => {
+    const zrodlo = ladowanieUstawien();
+
+    // Ustawienia to formularz, nie start aplikacji: logo na cały ekran
+    // czytało się jak ponowne uruchomienie apki.
+    expect(zrodlo).not.toContain('LadowanieMarki');
+    expect(zrodlo).not.toContain('WordmarkTalent');
+
+    // Kształt strony: nagłówek z logo drużyny + karty (Wygląd, Powiadomienia,
+    // Profil) i przycisk wylogowania na końcu.
+    expect(zrodlo).toContain('animate-pulse');
+    expect(zrodlo).toContain('max-w-4xl');
+    expect(zrodlo).toContain('space-y-6');
+    expect(zrodlo).toContain('role="status"');
+  });
+});
+
+describe('powitanie trenera z imieniem', () => {
+  it('telefon i desktop korzystają ze wspólnego powitania, nie ze stałej', () => {
+    for (const czytajPlik of [powitanieMobile, powitanieDesktop]) {
+      const zrodlo = czytajPlik();
+
+      // Jedno źródło prawdy: `powitanieTrenera()` z `lib/dashboard-prezentacja`.
+      // Zdanie „Cześć trenerze!” wpisane na sztywno wróciłoby do komponentu
+      // przy pierwszej okazji i rozjechało oba widoki.
+      expect(zrodlo).toContain('powitanieTrenera(imieTrenera)');
+      expect(zrodlo).toContain('imieTrenera?: string | null');
+      expect(zrodlo).not.toContain('>Cześć trenerze!<');
+    }
+  });
+});
+
