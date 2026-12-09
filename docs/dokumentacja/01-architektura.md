@@ -208,8 +208,8 @@ Reguły egzekwowane w kodzie **i** w RLS:
 
 | Element | Plik | Zachowanie |
 | --- | --- | --- |
-| Manifest | `public/manifest.json` | nazwa, ikony, `start_url: /start`, kolory motywu |
-| Splash | `app/start/page.tsx` | statyczny HTML, potem **inline skrypt** przechodzi na `/dashboard` (bez czekania na hydratację: na LTE ~330 ms szybciej) |
+| Manifest | `public/manifest.json` | nazwa, ikony, `start_url: /dashboard`, `id: /start` (stała tożsamość aplikacji), kolory motywu |
+| Splash (stare instalacje) | `app/start/page.tsx` | statyczny HTML, potem **inline skrypt** przechodzi na `/dashboard`; manifest wskazuje już Pulpit, więc trasa obsługuje ikony zainstalowane przed 2026-12-08 |
 | Rejestracja SW | `components/ServiceWorkerRegister.tsx` | tylko produkcja; w dev rejestracje są wyrejestrowywane |
 | Service worker | `public/sw.js` | cache statyków (`talent-static-v13`), `/start` w trybie stale-while-revalidate, obsługa `push`, `notificationclick`, `pushsubscriptionchange` |
 | Aktualizacja | toast „Dostępna nowa wersja” | `SKIP_WAITING` dopiero po kliknięciu „Odśwież” — aplikacja nie przeładowuje się w środku pracy |
@@ -227,7 +227,7 @@ a `/` ma `max-age=300, s-maxage=3600`.
 | `global-error.tsx` | `app/global-error.tsx` | błąd poza layoutem |
 | `not-found.tsx` | `app/not-found.tsx`, `(app)/not-found.tsx` | brak zasobu |
 | Tłumaczenie błędów | `lib/errors.ts` | `getErrorMessage()` mapuje kody Supabase na polskie komunikaty |
-| Sentry | `instrumentation.ts`, `instrumentation-client.ts` | startuje tylko z `NEXT_PUBLIC_SENTRY_DSN`; w przeglądarce SDK (~133 kB gzip) wczytuje się **leniwie** po `load`, a błędy z pierwszych sekund czekają w buforze; `dataCollection` wyłącza dane osobowe |
+| Sentry | `instrumentation.ts`, `instrumentation-client.ts` | startuje tylko z `NEXT_PUBLIC_SENTRY_DSN`; w przeglądarce SDK (~124 kB gzip) wczytuje się **leniwie** — po `load` + 2,5 s przy bezczynności wątku (`requestIdleCallback`), na pierwszy błąd albo na pierwszą interakcję — a błędy z pierwszych sekund czekają w buforze; `dataCollection` wyłącza dane osobowe |
 | Web Vitals | `components/WebVitalsReporter.tsx` | do Sentry trafiają tylko metryki „poor” (SDK ładowany dynamicznie, poza ścieżką startu) |
 | Logi funkcji | `console.error` z prefiksami `[push]`, `[powiadomienia]`, `[deklaracje]` | każda ścieżka raportująca do Sentry ma też log |
 
@@ -247,6 +247,14 @@ a `/` ma `max-age=300, s-maxage=3600`.
   JS na starcie: 258 kB → 184 kB (Sentry ~133 kB gzip zszedł ze ścieżki startu),
   a `/start` nie pobiera już chunków potrzebnych tylko do hydratacji shellu.
   Kliknięcia w dolną nawigację: ~60–70 ms (prefetch `<Link>` + router cache).
+- **Start z ikony PWA** (2026-12-08): `start_url` to `/dashboard`, więc nie ma
+  osobnego dokumentu `/start` — na LTE o ~150–250 ms mniej (jeden TTFB, jeden
+  transfer HTML, jeden parse). `id: /start` **musi** zostać w manifeście: bez
+  niego przeglądarka liczy tożsamość aplikacji z `start_url`, a zmiana
+  tożsamości blokuje aktualizację manifestu — ikony zainstalowane wcześniej
+  nigdy nie dostałyby nowego adresu startowego. `/start` zostaje w SW i w
+  routingu dla tych ikon. Rodzic trafiający na `/dashboard` jest odsyłany do
+  `/rodzic` w layoucie `(app)`, **przed** wyrenderowaniem shella trenera.
 - **Landing**: statyczny HTML, fonty `woff2` z `public/fonts`, pomiar
   `npm run perf:landing` (Slow 4G + 4× CPU; budżety LCP 2500 ms, CLS 0.1).
 - **Nagłówki bezpieczeństwa** (`next.config.ts`): HSTS, `X-Frame-Options`,

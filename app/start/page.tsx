@@ -29,12 +29,21 @@ import { WordmarkTalent } from '@/components/WordmarkTalent';
 const PRZEKIEROWANIE_DO_PULPITU = `(function(){function idz(){if(location.pathname!==('/start'))return;location.replace('/dashboard');}function start(){requestAnimationFrame(function(){requestAnimationFrame(idz);});}if(document.readyState==='complete'){start();}else{document.addEventListener('DOMContentLoaded',start,{once:true});}})();`;
 
 /**
- * Statyczny "app shell" dla ikony PWA (manifest: start_url = /start).
+ * Statyczny "app shell" — wejście do aplikacji dla ikon PWA zainstalowanych
+ * PRZED zmianą z 2026-12-08 (manifest: `start_url = /dashboard`).
  *
- * Dlaczego: /dashboard jest trasą dynamiczną (force-dynamic + Supabase), więc po
- * dłuższym uśpieniu telefonu pierwsze wejście musi obudzić funkcję na Vercelu,
- * odświeżyć wygasły token i wykonać zapytania do bazy — do pierwszego bajtu
- * mijało kilka sekund, a użytkownik widział tylko ciemny splash.
+ * Nowe instalacje otwierają Pulpit bezpośrednio, bo splash to dodatkowy
+ * dokument: TTFB + transfer HTML + parse, zanim wystartuje prawdziwy ekran
+ * (na LTE ~150–250 ms czystej straty). Ta trasa zostaje jednak w spokoju —
+ * `start_url` z manifestu jest zapisane w zainstalowanej ikonie i przeglądarka
+ * nie podmienia go u wszystkich od razu, więc stara ikona musi tu nadal dostać
+ * to samo, natychmiastowe przejście, a nie biały ekran.
+ *
+ * Dlaczego splash w ogóle istniał: /dashboard jest trasą dynamiczną
+ * (force-dynamic + Supabase), więc po dłuższym uśpieniu telefonu pierwsze
+ * wejście musi obudzić funkcję na Vercelu, odświeżyć wygasły token i wykonać
+ * zapytania do bazy — do pierwszego bajtu mijało kilka sekund, a użytkownik
+ * widział tylko ciemny ekran.
  *
  * Ta trasa jest prerenderowana do statycznego HTML (CDN + cache Service Workera),
  * więc maluje się natychmiast, a dopiero potem przechodzimy do /dashboard.

@@ -9,7 +9,7 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-09: **24 pliki / 279 testów jednostkowych, wszystkie zielone**
+Stan na 2026-12-09: **25 plików / 288 testów jednostkowych, wszystkie zielone**
 (`npm test`, ~1 s) oraz 15 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
@@ -28,6 +28,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `sezon-para.test.ts` | 13 | gospodarz/gość, wynik z naszej perspektywy, normalizacja wyniku |
 | `kalendarz-miesiac.test.ts` | 10 | siatka miesiąca, przesunięcie, domyślny dzień |
 | `kolizje-wydarzen.test.ts` | 9 | ten sam slot dnia i godziny, normalizacja `HH:MM:SS`, komunikat |
+| `wydajnosc-lacze.test.ts` | 9 | `staleTimes` routera, Sentry poza ścieżką startu (bezczynność / pierwsza interakcja), `start_url` PWA = Pulpit + stałe `id`, rodzic odesłany przed shellem trenera, `<Link>` w dolnej nawigacji |
 | `theme-tokens.test.ts` | 9 | parytet tokenów w obu paletach, kontrast WCAG |
 | `deklaracje.test.ts` | 19 | statusy, powody, scalanie deklaracji z obecnościami (trener wygrywa), widoczność pigułki |
 | `powiadomienia-wysylka.test.ts` | 8 | kto dostaje push, wykluczenie zgłaszającego, best effort |

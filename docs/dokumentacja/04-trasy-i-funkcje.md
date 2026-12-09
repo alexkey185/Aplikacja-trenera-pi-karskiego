@@ -8,7 +8,7 @@ wymienia kolumna „Dostęp”. Egzekwowanie ról opisuje [01 §7](01-architektu
 | Trasa | Plik | Dostęp | Co robi |
 | --- | --- | --- | --- |
 | `/` | rewrite → `public/talent-landing-v10-intro.html` | publiczny | statyczny landing (SEO, `og:image`, cache CDN) |
-| `/start` | `app/start/page.tsx` | publiczny | splash PWA (`force-static`) → `/dashboard` inline skryptem (bez hydratacji) |
+| `/start` | `app/start/page.tsx` | publiczny | splash dla ikon PWA zainstalowanych przed zmianą `start_url` (`force-static`) → `/dashboard` inline skryptem (bez hydratacji); nowe instalacje otwierają Pulpit bezpośrednio |
 | `/prywatnosc` | `app/prywatnosc/page.tsx` | publiczny | polityka prywatności |
 | `/regulamin` | `app/regulamin/page.tsx` | publiczny | regulamin usługi |
 | `/demo` | `app/demo/page.tsx` | publiczny | wejście na wspólne konto demo (magic link po stronie serwera) |
