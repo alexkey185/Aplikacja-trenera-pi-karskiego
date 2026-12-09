@@ -109,7 +109,8 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ModalDnia` | klient | modal z wydarzeniami dnia (pulpit) |
 | `NewEventFAB`, `NewPlayerFAB`, `NewTeamFAB` | klient | pływające przyciski „dodaj” |
 | `DeleteEventButtonLazy` | klient | leniwe usuwanie wydarzenia (pojedyncze/seria) |
-| `LicznikDeklaracji` | RSC | „3 obecnych · 1 nieobecny” lub „Brak deklaracji rodziców”; `zEtykieta` dodaje „Deklaracje:” (rozróżnienie od listy obecności) |
+| `LicznikDeklaracji` | RSC | „3 obecnych · 1 nieobecny” lub „Brak deklaracji rodziców” — wariant tekstowy dla kart „Dzisiaj” |
+| `dashboard/PigulkaDeklaracji` | RSC | pigułka deklaracji „✓ 7 │ ✗ 1 │ 🕐 7” (obecny / nieobecny / bez odpowiedzi), dostępna (`role="img"`) |
 | `dashboard/LicznikiObecnosci` | RSC | pigułka „✓ 9 │ ✗ 2”, dostępna (`role="img"`, `aria-label`) |
 | `dashboard/ObecnoscDoSprawdzenia` | RSC | plakietka zajęć po starcie bez wpisów |
 | `dashboard/IkonaTypu` | RSC | ikona typu wydarzenia |

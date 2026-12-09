@@ -93,6 +93,7 @@ export function DashboardMobile({
         frekwencjaMiesiaca={frekwencjaMiesiaca}
         nadchodzace={nadchodzace}
         stats={stats}
+        deklaracje={deklaracje}
         druzyna={druzyna}
         grafikWszystkichDruzyn={grafikWszystkichDruzyn}
       />

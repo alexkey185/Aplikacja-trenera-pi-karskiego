@@ -12,15 +12,10 @@ import {
   wybierzNadchodzace,
 } from '@/lib/dashboard-prezentacja';
 import { LicznikiWydarzenia } from '@/components/dashboard/LicznikiObecnosci';
-import { LicznikDeklaracji } from '@/components/LicznikDeklaracji';
+import { PigulkaDeklaracji } from '@/components/dashboard/PigulkaDeklaracji';
 import { isEventStartPassed } from '@/lib/dates';
 import type { DruzynaPulpitu, StatsMap, TreningZObecnoscia } from '@/lib/dashboard-types';
-import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
-
-/** Czy rodzice odpowiedzieli już na to wydarzenie (wtedy pokazujemy licznik). */
-function maDeklaracje(podsumowanie?: PodsumowanieDeklaracji): boolean {
-  return (podsumowanie?.obecni ?? 0) + (podsumowanie?.nieobecni ?? 0) > 0;
-}
+import { maDeklaracje, type PodsumowanieDeklaracji } from '@/lib/deklaracje';
 
 /**
  * Prawa kolumna pulpitu desktopowego: „Nadchodzące” i karta frekwencji.
@@ -32,13 +27,15 @@ function maDeklaracje(podsumowanie?: PodsumowanieDeklaracji): boolean {
  * obecni, krzyżyk = nieobecni). Plakietki znikają, gdy wydarzenie nie ma
  * jeszcze żadnej deklaracji — „0/0” sugerowałoby, że frekwencja jest zerowa.
  *
- * Tutaj też trafiły deklaracje rodziców („1 nieobecny”), odkąd karta powitania
- * przestała dublować listę dzisiejszych wydarzeń. Pokazujemy je tylko wtedy,
- * gdy ktoś odpowiedział — „Brak deklaracji rodziców” przy każdym wierszu byłby
- * szumem, a trener i tak widzi, że plakietek frekwencji jeszcze nie ma.
- * Odpowiedzi rodziców mają etykietę „Deklaracje:”, bo obok stoi pigułka
- * z listy obecności („✕ 2”) i bez podpisu dwa różne liczniki nieobecnych
- * wyglądały jak błąd zliczania.
+ * Tutaj też trafiły deklaracje rodziców, odkąd karta powitania przestała
+ * dublować listę dzisiejszych wydarzeń. Rodzic oznacza obecność albo
+ * nieobecność dziecka, a trener widzi to jako pigułkę w trzech kolorach:
+ * zielona fajka = zadeklarowani obecni, czerwony krzyżyk = nieobecni,
+ * szary zegar = ilu jeszcze nie odpowiedziało. Podpis „deklaracje” jest
+ * konieczny, bo obok stoi pigułka z listy obecności („✓ 7 │ ✗ 1”) i bez
+ * niego dwa różne liczniki nieobecnych wyglądały jak błąd zliczania.
+ * Wiersz bez żadnych danych (nieznana kadra, zero zgłoszeń) nie renderuje
+ * pigułki wcale — „Brak deklaracji rodziców” przy każdym wierszu byłby szumem.
  */
 export function PanelBocznyDesktop({
   eventMap,
@@ -126,12 +123,14 @@ export function PanelBocznyDesktop({
                     <div className="mt-0.5 truncate text-[10px] text-fg-muted">{trening.miejsce}</div>
                   )}
                   {maDeklaracje(deklaracje[trening.id]) && (
-                    <div className="mt-1">
-                      <LicznikDeklaracji
-                        podsumowanie={deklaracje[trening.id]}
-                        rozmiar="xs"
-                        zEtykieta
-                      />
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <PigulkaDeklaracji podsumowanie={deklaracje[trening.id]} />
+                      <span
+                        aria-hidden="true"
+                        className="text-[9px] font-bold uppercase tracking-wider text-fg-faint"
+                      >
+                        deklaracje
+                      </span>
                     </div>
                   )}
                 </div>

@@ -69,10 +69,12 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
 
     // Licznik deklaracji siedzi w „Nadchodzących” — karta powitania przestała
     // dublować listę dzisiejszych wydarzeń, więc deklaracje pokazuje wiersz
-    // najbliższego wydarzenia.
-    await expect(page.getByText('1 nieobecny', { exact: true }).first()).toBeVisible({
-      timeout: 20000,
-    });
+    // najbliższego wydarzenia. Od przeglądu UI to pigułka w trzech kolorach
+    // (zielony/obecny, czerwony/nieobecny, szary/bez odpowiedzi), więc liczbę
+    // czytamy z jej nazwy dostępnej, a nie z tekstu w DOM.
+    await expect(
+      page.getByRole('img', { name: /Deklaracje rodziców:.*1 nieobecny/ }).first(),
+    ).toBeVisible({ timeout: 20000 });
 
     // Stary flow zniknął z pulpitu razem z decyzjami.
     await expect(page.getByText('Zgłoszenia nieobecności')).toHaveCount(0);

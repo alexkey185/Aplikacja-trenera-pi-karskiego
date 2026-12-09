@@ -47,9 +47,14 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   **wszystkich** drużyn trenera (aktywna drużyna rządzi tylko statystykami
   i resztą aplikacji), więc przy >1 drużynie oba kafle podpisują się
   „wszystkie drużyny” / „grafik wszystkich drużyn”.
-- Dwa liczniki przy wydarzeniu mają różne źródła i różne podpisy: pigułka
-  `✓ 9 │ ✗ 2` to wpisy z listy obecności, a `Deklaracje: 3 obecnych ·
-  1 nieobecny` to odpowiedzi rodziców (`LicznikDeklaracji` z `zEtykieta`).
+- Dwa liczniki przy wydarzeniu mają różne źródła i różne kolory: pigułka
+  `✓ 9 │ ✗ 2` (dwa segmenty) to wpisy z listy obecności, a pigułka
+  `✓ 7 │ ✗ 1 │ 🕐 7` z podpisem „deklaracje” to odpowiedzi rodziców
+  (`dashboard/PigulkaDeklaracji`). W deklaracjach zielona fajka = rodzice
+  zadeklarowali obecność, czerwony krzyżyk = nieobecność, szary zegar = ilu
+  zawodników jeszcze nie odpowiedziało (kadra drużyny minus zgłoszenia).
+  Karty „Dzisiaj” używają wariantu tekstowego (`LicznikDeklaracji`), bo nie
+  stoją tam obok licznika frekwencji.
 - Widok zależy od cookie `device`: `DashboardMobile` albo
   `DashboardClient` (desktop) + FAB „Nowe wydarzenie”.
 - Akcje: `zapiszWynikLubNotatke` (notatka wydarzenia), `przeniesTrening` (drag&drop w kalendarzu).

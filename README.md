@@ -207,6 +207,17 @@ miejsca i wyglądały jak doklejone do karty. Połowa z zerem jest pomijana
 żeby „0 / 0” nie wyglądało jak informacja, że nikt nie przyszedł
 (`obecnoscWydarzenia` w `lib/dashboard-prezentacja.ts`).
 
+Odpowiedzi rodziców mają w tym samym wierszu własną pigułkę: zielona fajka
+z liczbą zadeklarowanych obecnych, czerwony krzyżyk z liczbą nieobecnych
+i **szary zegar** z liczbą zawodników, którzy jeszcze nie odpowiedzieli
+(„✓ 7 │ ✗ 1 │ 🕐 7”, komponent `PigulkaDeklaracji`, podpis „deklaracje”).
+Kolory znaczą to samo co na liście obecności, więc trener widzi przed
+zajęciami, ilu rodziców już odpowiedziało — i ilu jeszcze nie. Szary stan
+wymaga wielkości kadry, dlatego `app/(app)/dashboard/page.tsx` pobiera ją
+jednym wąskim zapytaniem (`zawodnicy.select('druzyna_id')`) i dokleja
+`bezOdpowiedzi` przez `policzBezOdpowiedzi` (`lib/deklaracje.ts`) — także dla
+wydarzeń drugiej drużyny trenera.
+
 Ten sam język ma nagłówek ekranu `/kalendarz/[id]/obecnosc`: pigułka
 „✓ 2 │ ✗ 5”, osobny **szary** chip z zegarem i liczbą zawodników bez wpisu,
 procent frekwencji z podpisem i pasek dzielony na zielony (obecni) i czerwony

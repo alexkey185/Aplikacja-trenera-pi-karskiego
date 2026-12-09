@@ -43,10 +43,18 @@ export function jestStatusemDeklaracji(value: unknown): value is StatusDeklaracj
   return value === 'obecny' || value === 'nieobecny';
 }
 
-/** Licznik zgłoszeń jednego wydarzenia. */
+/**
+ * Licznik zgłoszeń jednego wydarzenia.
+ *
+ * `bezOdpowiedzi` to trzeci, szary stan pigułki: ilu zawodników drużyny nie
+ * odpowiedziało jeszcze na to wydarzenie. Liczy się po stronie serwera
+ * (`page.tsx`), bo tylko on zna wielkość kadry danej drużyny — dlatego pole
+ * jest opcjonalne i `podsumujDeklaracje` go nie wypełnia.
+ */
 export type PodsumowanieDeklaracji = {
   obecni: number;
   nieobecni: number;
+  bezOdpowiedzi?: number;
 };
 
 /**
@@ -67,4 +75,38 @@ export function etykietaLicznika(status: StatusDeklaracji, liczba: number): stri
   const forma =
     liczba === 1 ? STATUS_DEKLARACJI_LABEL[status].toLowerCase() : `${status === 'obecny' ? 'obecnych' : 'nieobecnych'}`;
   return `${liczba} ${forma}`;
+}
+
+/**
+ * Ilu zawodników jeszcze nie odpowiedziało na wydarzenie.
+ *
+ * Kadra minus zgłoszenia — trzeci, szary stan pigułki deklaracji. Zwraca `0`,
+ * gdy nie znamy kadry (zapytanie padło, drużyna bez zawodników): brak danych
+ * nie może udawać „nikt nie odpowiedział”, bo trener dostałby alarm o czymś,
+ * czego nie wie. Wartość jest przycinana do zera, bo deklarację może złożyć
+ * ktoś, kto wypadł z kadry już po zgłoszeniu.
+ */
+export function policzBezOdpowiedzi(
+  podsumowanie: PodsumowanieDeklaracji | undefined,
+  liczbaZawodnikow: number | null | undefined,
+): number {
+  const kadra = liczbaZawodnikow ?? 0;
+  if (!Number.isFinite(kadra) || kadra <= 0) return 0;
+
+  const zgloszeni = (podsumowanie?.obecni ?? 0) + (podsumowanie?.nieobecni ?? 0);
+  return Math.max(kadra - zgloszeni, 0);
+}
+
+/**
+ * Czy przy wydarzeniu jest cokolwiek do pokazania: zgłoszenia albo sam szary
+ * stan „nikt jeszcze nie odpowiedział”. Puste podsumowanie (kadra nieznana,
+ * zero zgłoszeń) nie renderuje pigułki wcale.
+ */
+export function maDeklaracje(podsumowanie: PodsumowanieDeklaracji | undefined): boolean {
+  if (!podsumowanie) return false;
+  return (
+    podsumowanie.obecni > 0 ||
+    podsumowanie.nieobecni > 0 ||
+    (podsumowanie.bezOdpowiedzi ?? 0) > 0
+  );
 }

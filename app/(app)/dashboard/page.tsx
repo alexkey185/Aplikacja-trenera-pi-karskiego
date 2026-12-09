@@ -16,7 +16,7 @@ import { Zap } from 'lucide-react';
 import { getDevice } from '@/lib/device';
 import { NewEventFAB } from '@/components/NewEventFAB';
 import { getPodsumowaniaDeklaracji } from '@/lib/deklaracje-trener';
-import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
+import { policzBezOdpowiedzi, type PodsumowanieDeklaracji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
   MonthlyAttendanceEvent,
@@ -108,7 +108,7 @@ export default async function Dashboard({
   );
   const koniecOknaNadchodzacych = toISO(addDays(niedziela, OKNO_NADCHODZACYCH_DNI));
 
-  const [tydzienRes, nadchodzaceRes, miesiacRes, frekwencjaRes, druzynyWydarzenRes, liczbyZawodnikowRes] =
+  const [tydzienRes, nadchodzaceRes, miesiacRes, frekwencjaRes, druzynyWydarzenRes, zawodnicyRes] =
     await Promise.all([
       supabase.rpc('get_treningi_z_frekwencja', {
         p_druzyna_ids: teamIds,
@@ -148,14 +148,12 @@ export default async function Dashboard({
         .select('id, druzyna_id')
         .gte('data', odTygodnia)
         .lte('data', koniecOknaNadchodzacych),
-      // Wielkość kadry aktywnej drużyny — pigułka w karcie powitania. Procent
-      // frekwencji, który tam stał wcześniej, dublował co do wartości kafelek
-      // „Frekwencja” w prawej kolumnie. `head: true` bierze sam `count`,
-      // bez ściągania wierszy zawodników.
-      supabase
-        .from('zawodnicy')
-        .select('id', { count: 'exact', head: true })
-        .eq('druzyna_id', druzynaId),
+      // Kadra per drużyna: jedno wąskie zapytanie (sama kolumna `druzyna_id`)
+      // zamiast `count` na każdą drużynę. Zasila pigułkę „Kadra: N” w karcie
+      // powitania i szary stan pigułki deklaracji („ilu jeszcze nie
+      // odpowiedziało”) w „Nadchodzące”, gdzie wydarzenia pochodzą z kilku
+      // drużyn trenera.
+      supabase.from('zawodnicy').select('druzyna_id').in('druzyna_id', teamIds),
     ]);
 
   const tydzien = (tydzienRes.data ?? []) as TreningRow[];
@@ -174,12 +172,27 @@ export default async function Dashboard({
   const rocznikDruzyny = new Map<string, number | null>(
     druzyny.map((druzyna) => [druzyna.id, druzyna.rocznik]),
   );
+  // To samo mapowanie bez rocznika — potrzebne, żeby policzyć kadrę wydarzenia
+  // (pigułka deklaracji pokazuje, ilu zawodników jeszcze nie odpowiedziało).
+  const druzynaWydarzenia = new Map<number, string | null>(
+    (druzynyWydarzenRes.data ?? []).map((wiersz) => [wiersz.id, wiersz.druzyna_id ?? null]),
+  );
   const rocznikWydarzenia = new Map<number, number | null>(
     (druzynyWydarzenRes.data ?? []).map((wiersz) => [
       wiersz.id,
       wiersz.druzyna_id ? (rocznikDruzyny.get(wiersz.druzyna_id) ?? null) : null,
     ]),
   );
+
+  // Wielkość kadry per drużyna — z jednego zapytania o same `druzyna_id`.
+  // PostgREST zwraca maksymalnie ~1000 wierszy, a klub w tej skali mieści się
+  // w limicie z zapasem; przy przekroczeniu licznik „bez odpowiedzi” byłby
+  // tylko zaniżony (nigdy ujemny — `policzBezOdpowiedzi` przycina do zera).
+  const kadraDruzyny = new Map<string, number>();
+  for (const wiersz of (zawodnicyRes.data ?? []) as { druzyna_id: string | null }[]) {
+    if (!wiersz.druzyna_id) continue;
+    kadraDruzyny.set(wiersz.druzyna_id, (kadraDruzyny.get(wiersz.druzyna_id) ?? 0) + 1);
+  }
 
   const eventMap: Record<string, TreningZObecnoscia[]> = {};
   [...tydzien, ...nadchodzace].forEach((t) => {
@@ -209,6 +222,21 @@ export default async function Dashboard({
     return puste;
   });
 
+  // Trzeci, szary stan pigułki deklaracji: ilu zawodników drużyny wydarzenia
+  // jeszcze nie odpowiedziało. Doklejamy go tutaj, bo tylko ten plik zna kadrę
+  // każdej drużyny — „Nadchodzące” pokazują wydarzenia kilku drużyn trenera.
+  const deklaracjeZKadra: Record<number, PodsumowanieDeklaracji> = {};
+  for (const id of idsDeklaracji) {
+    const idDruzyny = druzynaWydarzenia.get(id) ?? null;
+    deklaracjeZKadra[id] = {
+      ...deklaracje[id],
+      bezOdpowiedzi: policzBezOdpowiedzi(
+        deklaracje[id],
+        idDruzyny ? (kadraDruzyny.get(idDruzyny) ?? 0) : 0,
+      ),
+    };
+  }
+
   let miesObecni = 0;
   let miesTotal = 0;
   for (const wpis of wpisyFrekwencji) {
@@ -222,12 +250,12 @@ export default async function Dashboard({
     miesTotal += obecni + nieobecni;
   }
 
-  // Kadra: `null`, gdy zapytanie padnie — karta powitania po prostu nie pokaże
-  // pigułki, zamiast wywalać cały pulpit.
-  const liczbaZawodnikow = liczbyZawodnikowRes.error ? null : liczbyZawodnikowRes.count;
-  if (liczbyZawodnikowRes.error) {
-    console.error('[Dashboard] nie udało się policzyć kadry:', liczbyZawodnikowRes.error);
+  // Kadra aktywnej drużyny: `null`, gdy zapytanie padnie — karta powitania po
+  // prostu nie pokaże pigułki, zamiast wywalać cały pulpit.
+  if (zawodnicyRes.error) {
+    console.error('[Dashboard] nie udało się policzyć kadry:', zawodnicyRes.error);
   }
+  const liczbaZawodnikow = zawodnicyRes.error ? null : (kadraDruzyny.get(druzynaId) ?? 0);
 
   const attendanceToCheck: AttendanceToCheck[] = [];
   for (const t of treningiWOkresie) {
@@ -285,7 +313,7 @@ export default async function Dashboard({
           stats={stats}
           frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
           attendanceToCheck={attendanceToCheck}
-          deklaracje={deklaracje}
+          deklaracje={deklaracjeZKadra}
           druzyna={druzynaPulpitu}
           grafikWszystkichDruzyn={druzyny.length > 1}
         />
@@ -302,7 +330,7 @@ export default async function Dashboard({
             stats={stats}
             frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
             attendanceToCheck={attendanceToCheck}
-            deklaracje={deklaracje}
+            deklaracje={deklaracjeZKadra}
             druzyna={druzynaPulpitu}
             liczbaZawodnikow={liczbaZawodnikow}
             grafikWszystkichDruzyn={druzyny.length > 1}

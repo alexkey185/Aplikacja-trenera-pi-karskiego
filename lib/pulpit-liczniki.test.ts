@@ -40,6 +40,10 @@ const dashboardClient = readFileSync(
   'utf8',
 );
 const pulpitPage = readFileSync(join('app', '(app)', 'dashboard', 'page.tsx'), 'utf8');
+const pigulaDeklaracji = readFileSync(
+  join('components', 'dashboard', 'PigulkaDeklaracji.tsx'),
+  'utf8',
+);
 
 describe('liczniki frekwencji na pulpicie', () => {
   it('plakietki to fajka i krzyżyk, a nie słowne „Ob.: / Nieob.:”', () => {
@@ -92,5 +96,51 @@ describe('liczniki frekwencji na pulpicie', () => {
     // jeszcze kolumn `obecni` / `nieobecni`.
     expect(pulpitPage).toMatch(/\[\.\.\.tydzien, \.\.\.nadchodzace\]\.forEach/);
     expect(pulpitPage).toMatch(/druzyna_kolor, obecni, nieobecni/);
+  });
+});
+
+describe('deklaracje rodziców w „Nadchodzące”', () => {
+  it('pigułka ma trzy stany w kolorach: zielony, czerwony, szary', () => {
+    // Ustalenie z trenerem: rodzic oznacza obecność albo nieobecność dziecka,
+    // a trener widzi to w „Nadchodzące” jako pigułkę jak na ekranie obecności —
+    // zielona fajka (obecny), czerwony krzyżyk (nieobecny), szary zegar
+    // (jeszcze bez odpowiedzi).
+    expect(pigulaDeklaracji).toMatch(/import \{ Check, Clock, X \} from 'lucide-react'/);
+    expect(pigulaDeklaracji).toMatch(/bg-green-500\/10[^"]*text-ok-strong/);
+    expect(pigulaDeklaracji).toMatch(/bg-red-500\/10[^"]*text-danger-soft/);
+    expect(pigulaDeklaracji).toMatch(/bg-overlay-2[^"]*text-fg-muted/);
+    expect(pigulaDeklaracji).toMatch(/<Clock aria-hidden="true"/);
+    // Cyfry bez kontekstu nic nie mówią czytnikowi ekranu.
+    expect(pigulaDeklaracji).toMatch(/role="img"/);
+    expect(pigulaDeklaracji).toMatch(/aria-label=\{`Deklaracje rodziców: \$\{opis\}`\}/);
+    expect(pigulaDeklaracji).toMatch(/etykietaLicznika\('obecny'/);
+    expect(pigulaDeklaracji).toMatch(/etykietaLicznika\('nieobecny'/);
+  });
+
+  it('„Nadchodzące” na desktopie i na telefonie mają pigułkę z podpisem', () => {
+    for (const plik of [panelBoczny, stopkaMobile]) {
+      expect(plik).toMatch(/<PigulkaDeklaracji podsumowanie=\{deklaracje\[trening\.id\]\} \/>/);
+      expect(plik).toMatch(/maDeklaracje\(deklaracje\[trening\.id\]\)/);
+      expect(plik).toMatch(/>\s*deklaracje\s*<\/span>/);
+    }
+    // Tekstowy wariant zostaje tylko w kartach „Dzisiaj” — w wierszu listy
+    // z pigułką frekwencji dwa różne liczniki nieobecnych myliły się.
+    expect(panelBoczny).not.toMatch(/LicznikDeklaracji/);
+    expect(stopkaMobile).not.toMatch(/LicznikDeklaracji/);
+  });
+
+  it('pulpit dokleja trzeci stan („bez odpowiedzi”) z kadry drużyny', () => {
+    // Bez tego pigułka miałaby tylko dwa kolory — a szary stan mówi trenerowi,
+    // ilu rodziców jeszcze nie odpowiedziało przed zajęciami.
+    expect(pulpitPage).toMatch(/policzBezOdpowiedzi/);
+    expect(pulpitPage).toMatch(/bezOdpowiedzi: policzBezOdpowiedzi\(/);
+    expect(pulpitPage).toMatch(/deklaracje=\{deklaracjeZKadra\}/);
+    // Kadra liczona per drużyna: „Nadchodzące” pokazują wydarzenia kilku drużyn.
+    expect(pulpitPage).toMatch(/kadraDruzyny/);
+    expect(pulpitPage).toMatch(/druzynaWydarzenia/);
+  });
+
+  it('deklaracje docierają do obu widoków mobilnych', () => {
+    expect(dashboardMobile).toMatch(/<StopkaMobile[\s\S]*?deklaracje=\{deklaracje\}/);
   });
 });
