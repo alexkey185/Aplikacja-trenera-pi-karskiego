@@ -50,6 +50,8 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
 | `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci` / `tagObecnosci`, `czyPowiadomicKadre` |
+| `lib/instalacja.ts` | dodawanie aplikacji na ekran główny: `wykryjPlatforme()` (też iPad udający Maca), `przegladarkaWbudowana()` (WhatsApp/Instagram/FB), `krokiInstalacji()` per platforma, `trescWiadomosciDlaRodzica()` — jedno źródło napisów dla karty, `/instalacja` i wiadomości z zaproszenia |
+| `lib/whatsapp.ts` | „wyślij rodzicowi na WhatsApp”: `normalizujNumer()` (9 cyfr → `48…`, `00…`, zero wiodące, odrzucanie śmieci), `formatujNumer()` do podglądu, `linkWhatsApp()` (`wa.me/<numer>?text=`, `encodeURIComponent`), `numerRodzica()` (pierwsze poprawne źródło) i `linkWhatsAppDlaRodzica()` — treść z `lib/instalacja.ts`, więc czat i schowek mają zawsze ten sam tekst |
 | `lib/dashboard-prezentacja.ts` | kolory drużyn, odmiana liczby wydarzeń, `formatTypWydarzenia` („Mecz”), „nadchodzące”, frekwencja, dni listy mobilnej od dzisiaj (`dniOdDzisiaj`) i 3-dniowa siatka (`wybierzDniMobile`) |
 | `lib/dashboard-types.ts` | typy pulpitu |
 | `lib/statystyki-types.ts` | typy statystyk |
@@ -64,6 +66,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/powiadomienia-akcje.ts` | akcje klienta: zapis/usunięcie subskrypcji, test; blokada demo |
 | `lib/powiadomienia-tresci.ts` | treść (nieobecność **i** obecność), tag, licznik zgłoszeń, okno deduplikacji 2 min |
 | `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, `policzDeklaracje()`, best effort |
+| `lib/powiadomienia-pokrycie.ts` | `getPokryciePush()` (service_role) — ilu opiekunów drużyny ma subskrypcję; `etykietaPokrycia()`, `procentPokrycia()`, `czyWartoDopraszac()` (czyste) |
 
 Zasady push:
 
@@ -74,7 +77,12 @@ Zasady push:
   (kolejne potwierdzenia zastępują jeden alert i niosą aktualny licznik),
 - zgłaszający nie dostaje własnego powiadomienia,
 - 404/410 = subskrypcja usuwana bez Sentry (to normalne życie),
-- brak kluczy VAPID = `console.info` i `return 0`, nigdy wyjątek.
+- brak kluczy VAPID = `console.info` i `return 0`, nigdy wyjątek,
+- na iPhone push działa **tylko** po dodaniu ikony na ekran główny, dlatego
+  cała droga instalacji ma jeden adres (`/instalacja`) i jedno źródło napisów
+  (`lib/instalacja.ts`); karta `PWAInstallPrompt` u rodzica pojawia się już
+  przy pierwszym wejściu, a trener ma w `/kadra` licznik pokrycia
+  (`getPokryciePush`) i przycisk „Kopiuj wiadomość dla reszty”.
 
 ### 1.4 Ile kodu w `lib/`
 
@@ -118,7 +126,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `dashboard/IkonaTypu` | RSC | ikona typu wydarzenia |
 | `MiesiacDropdown`, `OkresDropdown` | klient | wybór miesiąca / preset okresu w statystykach |
 | `PushToggle` | klient | włącz/wyłącz push, test, obsługa iOS i stanu „zablokowane” |
-| `PWAInstallPrompt` | klient | zachęta do instalacji PWA (wariant trener/rodzic) |
+| `PWAInstallPrompt` | klient | zachęta do instalacji PWA (wariant trener/rodzic; rodzica wita już przy 1. wejściu), natywny prompt na Androidzie, kroki iOS, link do `/instalacja`, „Nie teraz” na 30 dni |
 | `ServiceWorkerRegister` | klient | rejestracja SW + toast o nowej wersji |
 | `WebVitalsReporter` | klient | metryki „poor” → Sentry (SDK importowany dynamicznie) |
 | `forgot-password-form`, `update-password-form` | klient | formularze Supabase Auth |

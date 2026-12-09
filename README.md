@@ -288,6 +288,9 @@ Jak to działa:
 - Zgłoszenie **obecności** też leci pushem, ale ma tag **na wydarzenie** (`tagObecnosci`): obecność potwierdza prawie cała drużyna, więc kolejne odpowiedzi zastępują jeden alert, a treść niesie aktualny licznik („8 obecnych, 1 nieobecny”) z `policzDeklaracje()`. Gdy licznika nie uda się policzyć, push leci bez liczb — nigdy z wymyślonymi.
 - `public/sw.js` obsługuje `pushsubscriptionchange`: gdy przeglądarka sama unieważni subskrypcję, service worker odtwarza ją i zapisuje przez `POST /api/push/subskrypcja` (klucz VAPID z `/api/push/klucz`), więc telefon nie wypada z obiegu do najbliższego wejścia w Ustawienia.
 - Na iPhone push działa **tylko** po dodaniu aplikacji do ekranu początkowego (iOS 16.4+); komponent `PushToggle` pokazuje wtedy instrukcję zamiast martwego przycisku.
+- Droga instalacji ma jeden adres: `/instalacja` (publiczna, bez logowania). Strona rozpoznaje platformę (`lib/instalacja.ts`), na Androidzie uruchamia systemowe `beforeinstallprompt`, na iPhone pokazuje kroki Safari, a gdy link otworzył się w przeglądarce WhatsAppa/Instagrama — mówi wprost, żeby przejść do Safari/Chrome, bo tam ikony nie da się dodać. Karta `PWAInstallPrompt` u rodzica pojawia się już przy pierwszym wejściu (trenerowi wystarczy druga wizyta), a przy tworzeniu zaproszenia przycisk „Kopiuj wiadomość z instrukcją instalacji” wrzuca do schowka gotowy tekst do wklejenia w grupę.
+- `/kadra` pokazuje kafel „8 z 15 rodziców ma powiadomienia” (`getPokryciePush`, `service_role` — RLS pokazałby trenerowi tylko jego własną subskrypcję) i przycisk „Kopiuj wiadomość dla reszty”. Gdy odczyt się nie uda, kafel po prostu się nie renderuje.
+- Zamiast wklejania w grupę jest też wysyłka **per rodzic**: z karty zawodnika przycisk „Wyślij zaproszenie na WhatsApp” otwiera `wa.me` z gotową treścią (link zaproszenia + kroki instalacji), więc trener tylko naciska „Wyślij”. Numer pochodzi z `zawodnicy.kontakt_rodzica`, a gdy tam pusto — z telefonu w zgodzie RODO (`lib/whatsapp.ts` normalizuje zapis: 9 cyfr dostaje kierunkowy `48`, `00…` i zero wiodące są zdejmowane, śmieci odrzucane). Automatycznej wysyłki nie ma świadomie: wymagałaby WhatsApp Business API (konto Meta, zweryfikowany numer, zatwierdzony szablon, zgoda odbiorcy, opłaty), a przy kilkunastu rodzinach jedno tapnięcie jest szybsze.
 - Wysyłka idzie w `after()` (`next/server`), czyli po odpowiedzi dla rodzica: deklaracja jest już w bazie, a kliknięcie nie czeka na urządzenia kadry.
 - Lista obecności (`/kalendarz/[id]/obecnosc`) pokazuje przy nazwisku plakietkę „zgłoszona · powód”, jeśli rodzic zadeklarował nieobecność — trener od razu widzi, kogo dotyczy push.
 
@@ -312,7 +315,13 @@ redeploy, a na końcu test na urządzeniu. Lista kontrolna:
 2. Android Chrome — push dociera także przy zamkniętej aplikacji,
 3. iPhone (iOS 16.4+) — najpierw „Dodaj do ekranu początkowego”, potem karta w `/ustawienia`,
 4. rodzic deklaruje nieobecność → kadra dostaje „Zgłoszona nieobecność: …”, a w bazie wypełnia się `last_used_at`,
-5. zablokowanie zgody w przeglądarce pokazuje stan „zablokowane”, a „Wyłącz” usuwa wiersz z `push_subscriptions`.
+5. zablokowanie zgody w przeglądarce pokazuje stan „zablokowane”, a „Wyłącz” usuwa wiersz z `push_subscriptions`,
+6. `/instalacja` na telefonie: iPhone pokazuje kroki Safari i ostrzega o przeglądarce WhatsAppa, Android daje „Zainstaluj teraz”, a po instalacji karta zmienia się w „Talent jest już na ekranie głównym”,
+7. `/kadra` → kafel pokrycia pokazuje realną liczbę rodziców z subskrypcją, a „Kopiuj wiadomość dla reszty” wkleja gotowy tekst,
+8. karta zawodnika → „Wyślij zaproszenie na WhatsApp” otwiera czat z rodzicem i wypełnionym tekstem (sprawdź numer w podpisie pod przyciskiem), a bez numeru w karcie pojawia się podpowiedź „uzupełnij go w karcie zawodnika”.
+
+Samouczek dla trenera jest też w PDF-ie: [`docs/samouczek-trenera.pdf`](docs/samouczek-trenera.pdf)
+(źródło: `docs/samouczek-trenera.html`, generator: `node scripts/samouczek-pdf.mjs`).
 
 Pełny plan wdrożenia (kolejność kroków, czego brakuje w Vercelu/GitHubie, rollback
 i otwarte decyzje): [`docs/wdrozenie-push.md`](docs/wdrozenie-push.md).

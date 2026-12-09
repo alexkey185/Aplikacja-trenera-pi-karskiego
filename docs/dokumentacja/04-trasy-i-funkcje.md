@@ -13,6 +13,7 @@ wymienia kolumna „Dostęp”. Egzekwowanie ról opisuje [01 §7](01-architektu
 | `/regulamin` | `app/regulamin/page.tsx` | publiczny | regulamin usługi |
 | `/demo` | `app/demo/page.tsx` | publiczny | wejście na wspólne konto demo (magic link po stronie serwera) |
 | `/zaproszenia/[token]` | `app/zaproszenia/[token]/page.tsx` | publiczny (przyjęcie wymaga logowania) | podgląd zaproszenia, akceptacja, logowanie/rejestracja z `?next=` |
+| `/instalacja` | `app/instalacja/page.tsx` | publiczny | instrukcja dodania ikony na ekran główny: platforma z `userAgent`, natywny prompt na Androidzie, ostrzeżenie o przeglądarce wbudowanej w WhatsAppa |
 | `/auth/login` | `app/auth/login/page.tsx` | publiczny | logowanie e-mail/hasło + Google |
 | `/auth/sign-up` | `app/auth/sign-up/page.tsx` | publiczny | rejestracja z akceptacją regulaminu i polityki |
 | `/auth/sign-up-success` | `app/auth/sign-up-success/page.tsx` | publiczny | informacja o wysłanym potwierdzeniu e-mail |
@@ -96,6 +97,11 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
 
 - Sortowanie po nazwisku, wyszukiwarka (klient), ostatnie 5 treningów jako
   kropki statusów, procent frekwencji z RPC, znacznik „ma konto rodzica”.
+- Nad listą kafel `PokryciePush`: „8 z 15 rodziców ma powiadomienia” + pasek
+  postępu + „Kopiuj wiadomość dla reszty” (schowek dostaje gotową wiadomość
+  z linkiem do `/instalacja`). Liczby pochodzą z `getPokryciePush()`
+  (`service_role`, bo RLS pokazuje trenerowi tylko jego własną subskrypcję);
+  przy błędzie odczytu kafel po prostu się nie renderuje.
 - Pusty stan → „Dodaj pierwszego zawodnika”.
 - Linki: karta zawodnika, edycja, import, FAB „Nowy zawodnik”.
 - `force-dynamic`.
@@ -241,6 +247,26 @@ trener/kierownik → /druzyny/[id]/edytuj → createTeamInvite(email, rola)
 `rodzic` i `zawodnik_id`. Po akceptacji powstaje członkostwo `rodzic`
 oraz powiązanie `zawodnik_opiekunowie`. Poprzednie aktywne zaproszenie dla tej
 samej pary (dziecko, e-mail) jest unieważniane.
+
+Obok „Kopiuj” (sam link) karta ma „Kopiuj wiadomość z instrukcją instalacji”:
+schowek dostaje gotowy tekst z `trescWiadomosciDlaRodzica()` — link
+zaproszenia, kroki dodania ikony na iPhone i Androidzie, ostrzeżenie
+o okienku WhatsAppa i adres `/instalacja`. Trener wkleja to w grupę rodziców,
+nic nie dopisując. Karta instalacji (`PWAInstallPrompt wariant="rodzic"`)
+pokazuje się już przy **pierwszym** wejściu w panel, bo tam rodzic ma
+motywację — na iPhone bez instalacji push w ogóle nie działa.
+
+Trzeci kanał to **„Wyślij zaproszenie na WhatsApp”** (`lib/whatsapp.ts`):
+link `wa.me/<numer>?text=…` otwiera czat z rodzicem i wypełnionym polem
+wiadomości (ta sama treść co w schowku), więc wysyłka to jedno tapnięcie
+w WhatsAppie zamiast kopiuj–przełącz–wklej. Numer bierze się
+z `zawodnicy.kontakt_rodzica`, a gdy tam pusto — z
+`zawodnik_consents.consent_holder_phone`; `zawodnik_opiekunowie` nie ma
+kolumny telefonu, więc nie da się adresować wiadomości per konto. Bez numeru
+zamiast przycisku pojawia się podpowiedź z linkiem do edycji zawodnika.
+WhatsApp w tym trybie **nie wysyła nic sam** — wypełnia pole i czeka na
+„Wyślij”; wysyłka automatyczna wymaga WhatsApp Business API (konto Meta,
+zweryfikowany numer, zatwierdzony szablon, zgoda odbiorcy, opłata za rozmowy).
 
 ### 4.4 Deklaracja obecności i push
 

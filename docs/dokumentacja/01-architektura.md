@@ -59,6 +59,7 @@ app/            routing, strony (RSC), Server Actions, route handlery
   auth/           logowanie, rejestracja, reset hasła, callback OAuth/OTP
   api/            cron, backup JSON, klucz VAPID, subskrypcja push
   zaproszenia/    przyjmowanie zaproszeń do drużyny (publiczne)
+  instalacja/     instrukcja dodania ikony na ekran główny (publiczna)
   demo/           wejście do wspólnego konta demo
   start/          statyczny splash PWA
 components/     komponenty współdzielone (nawigacja, formularze, push, PWA)
@@ -67,9 +68,9 @@ lib/            logika domenowa, dostęp do bazy, schematy, czyste funkcje
   supabase/       klienty: server, client, admin (service role), proxy
 supabase/       konfiguracja CLI + migrations/ (jedyne źródło schematu)
 public/         landing, ikony PWA, sw.js, fonty, obrazki
-scripts/        bramki jakości, generatory typów, narzędzia deweloperskie
+scripts/        bramki jakości, generatory typów i PDF, narzędzia deweloperskie
 tests/          Playwright E2E + fixture'y
-docs/           dokumentacja i notatki wdrożeniowe
+docs/           dokumentacja, notatki wdrożeniowe, samouczek trenera (HTML + PDF)
 ```
 
 Zasada kierunku zależności: **trasy → `lib/`**, nigdy panel trenera → panel

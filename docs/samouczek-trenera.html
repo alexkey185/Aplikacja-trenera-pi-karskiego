@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Samouczek trenera — Talent</title>
+<style>
+  @page { size: A4; margin: 15mm 14mm 17mm; }
+
+  :root {
+    --ink: #10161c;
+    --ink-2: #3d4a56;
+    --muted: #6d7a87;
+    --line: #dde3e9;
+    --soft: #f4f7f9;
+    --ok: #15803d;
+    --ok-bg: #ecfdf3;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --brand: #16a34a;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: var(--ink);
+    font: 10pt/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  h1, h2, h3, h4 { margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
+  h2 {
+    font-size: 15pt; margin: 0 0 7pt; padding-bottom: 4pt;
+    border-bottom: 1.5pt solid var(--ink); page-break-after: avoid;
+  }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 9pt 0 3pt; color: var(--ink-2); text-transform: uppercase; letter-spacing: .08em; }
+  p { margin: 0 0 5pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 15pt; }
+  li { margin: 0 0 2.5pt; }
+  section { margin: 0 0 13pt; }
+  .section-break { page-break-before: always; }
+  .avoid { page-break-inside: avoid; }
+
+  code, .mono {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 8.4pt; background: var(--soft); border: .5pt solid var(--line);
+    border-radius: 2pt; padding: 0 2.5pt;
+  }
+
+  /* etykieta przycisku / pola z aplikacji */
+  .ui {
+    font-weight: 700; font-size: 9pt; background: #eef2f6; color: var(--ink);
+    border: .5pt solid #cfd8e0; border-radius: 2pt; padding: 0 3pt; white-space: nowrap;
+  }
+
+  /* ── okładka ── */
+  .cover { border-top: 6pt solid var(--brand); padding-top: 14pt; page-break-after: always; }
+  .kicker {
+    font-size: 7.5pt; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--brand); margin-bottom: 5pt;
+  }
+  .cover h1 { font-size: 28pt; letter-spacing: -0.03em; }
+  .cover .lead { font-size: 11pt; color: var(--ink-2); margin-top: 8pt; max-width: 150mm; }
+  .cover .meta {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8pt;
+    margin-top: 16pt; border: .75pt solid var(--line); border-radius: 3pt;
+    background: var(--soft); padding: 9pt 11pt;
+  }
+  .cover .meta div { font-size: 8pt; color: var(--muted); }
+  .cover .meta strong { display: block; font-size: 9.5pt; color: var(--ink); margin-top: 1pt; }
+
+  /* ── spis treści ── */
+  .toc { margin-top: 16pt; border: .75pt solid var(--line); border-radius: 3pt; padding: 10pt 12pt; }
+  .toc h4 { margin-top: 0; }
+  .toc ol { columns: 2; column-gap: 12mm; margin: 0; padding-left: 16pt; font-size: 9.2pt; }
+  .toc li { margin-bottom: 3pt; }
+
+  /* ── karty, notki ── */
+  .card {
+    border: .75pt solid var(--line); border-radius: 3pt;
+    padding: 8pt 10pt; margin: 0 0 7pt; page-break-inside: avoid;
+  }
+  .card > :last-child { margin-bottom: 0; }
+  .card h4 { margin-top: 0; }
+
+  .note, .warn, .bad, .good {
+    border-left: 3pt solid var(--muted); border-radius: 0 3pt 3pt 0;
+    padding: 6pt 9pt; margin: 0 0 7pt; font-size: 9.2pt; page-break-inside: avoid;
+  }
+  .note { background: var(--soft); border-left-color: var(--ink-2); }
+  .warn { background: var(--warn-bg); border-left-color: var(--warn); }
+  .bad { background: var(--danger-bg); border-left-color: var(--danger); }
+  .good { background: var(--ok-bg); border-left-color: var(--ok); }
+
+  /* ── kroki numerowane ── */
+  .step { display: flex; gap: 7pt; margin: 0 0 6pt; page-break-inside: avoid; }
+  .step-no {
+    flex: 0 0 auto; width: 14pt; height: 14pt; margin-top: 1pt;
+    border-radius: 999pt; background: var(--brand); color: #fff;
+    font-weight: 800; font-size: 8pt; text-align: center; line-height: 14pt;
+  }
+  .step-body { flex: 1 1 auto; font-size: 9.4pt; }
+  .step-body b { font-size: 9.6pt; }
+
+  /* ── tabele ── */
+  table { width: 100%; border-collapse: collapse; margin: 0 0 8pt; font-size: 8.8pt; }
+  thead th {
+    text-align: left; font-size: 7.4pt; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--muted); border-bottom: 1pt solid var(--ink); padding: 3pt 5pt 3pt 0;
+  }
+  tbody td { padding: 3.5pt 5pt 3.5pt 0; border-bottom: .5pt solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* ── checklista ── */
+  .checklist { list-style: none; padding-left: 0; margin: 0 0 6pt; }
+  .checklist li { display: flex; gap: 6pt; align-items: flex-start; margin-bottom: 4.5pt; font-size: 9.4pt; }
+  .checkbox {
+    flex: 0 0 auto; width: 8.5pt; height: 8.5pt; margin-top: 2pt;
+    border: .9pt solid var(--muted); border-radius: 1.5pt;
+  }
+
+  /* ── FAQ ── */
+  .q {
+    border: .75pt solid var(--line); border-left: 3pt solid var(--brand);
+    border-radius: 0 3pt 3pt 0; padding: 7pt 10pt; margin: 0 0 7pt; page-break-inside: avoid;
+  }
+  .q-title { font-weight: 700; font-size: 9.6pt; margin-bottom: 2pt; }
+  .q-body { font-size: 9pt; color: var(--ink-2); margin: 0; }
+  .q-body b { color: var(--ink); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; }
+  .small { font-size: 8.6pt; color: var(--ink-2); }
+  .muted { color: var(--muted); }
+  .footnote { font-size: 8pt; color: var(--muted); margin-top: 10pt; }
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="kicker">Samouczek · Talent (mój-trener.pl)</div>
+  <h1>Talent od zera<br>do pierwszej obecności</h1>
+  <p class="lead">
+    Praktyczny przewodnik po aplikacji dla trenera: zakładasz drużynę, wrzucasz kadrę, wpisujesz
+    grafik, odhaczasz obecność i zapraszasz rodziców — wraz z gotową instrukcją instalacji ikony
+    na telefonie i wiadomością na WhatsApp. Wszystkie ekrany nazywane są tak, jak w aplikacji.
+  </p>
+
+  <div class="meta">
+    <div>Dla kogo<strong>Trener i kierownik drużyny</strong></div>
+    <div>Czas przejścia<strong>45–60 minut</strong></div>
+    <div>Wersja dokumentu<strong>8 grudnia 2026</strong></div>
+  </div>
+
+  <div class="toc">
+    <h4>Spis treści</h4>
+    <ol>
+      <li>Co to jest Talent i czego nie robi</li>
+      <li>Pierwsze 15 minut: konto i drużyna</li>
+      <li>Kadra: zawodnicy i import z arkusza</li>
+      <li>Kalendarz: treningi, mecze, serie</li>
+      <li>Obecność na treningu</li>
+      <li>Deklaracje rodziców i powiadomienia</li>
+      <li>Statystyki i sezon</li>
+      <li>Rodzice: zaproszenie, WhatsApp, ikona</li>
+      <li>Ustawienia, kopia zapasowa, demo</li>
+      <li>Checklista pierwszego tygodnia</li>
+      <li>Najczęstsze problemy (FAQ)</li>
+      <li>Ściągawka: adresy i skróty</li>
+    </ol>
+  </div>
+
+  <div class="note" style="margin-top:14pt">
+    <b>Jak czytać ten samouczek.</b> Kroki numerowane wykonujesz po kolei. Ramki
+    <i>Wskazówka</i> i <i>Uwaga</i> możesz pominąć przy pierwszym czytaniu — wróć do nich, gdy
+    coś nie zadziała. Nazwy przycisków i pól zapisane są czcionką
+    <span class="ui">jak ta</span>, żeby nie pomylić ich z opisem.
+  </div>
+</header>
+
+<section>
+  <h2>1. Co to jest Talent i czego nie robi</h2>
+
+  <p>
+    Talent to aplikacja webowa dla jednej lub kilku drużyn. Działa w przeglądarce na telefonie i
+    komputerze, a po dodaniu do ekranu głównego zachowuje się jak zwykła aplikacja: ma własną
+    ikonę i otwiera się bez paska adresu. Nie trzeba niczego instalować ze sklepu.
+  </p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h4>Do czego służy</h4>
+      <ul>
+        <li>grafik treningów, meczów i sparingów,</li>
+        <li>lista obecności odhaczana w trakcie zajęć,</li>
+        <li>deklaracje rodziców („będzie” / „nie będzie” + powód),</li>
+        <li>frekwencja, rankingi i statystyki sezonu,</li>
+        <li>panel rodzica — tylko własne dzieci,</li>
+        <li>powiadomienia push dla kadry o zgłoszeniach.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Czego nie robi</h4>
+      <ul>
+        <li>nie wysyła e-maili — linki kopiujesz sam,</li>
+        <li>nie wysyła SMS-ów ani wiadomości WhatsApp automatycznie,</li>
+        <li>nie pobiera opłat od rodziców,</li>
+        <li>nie publikuje niczego publicznie — dane widzi tylko kadra i rodzice,</li>
+        <li>nie zastępuje dokumentacji medycznej ani zgód w papierze.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Trzy role, jedna aplikacja</h3>
+  <table>
+    <thead><tr><th style="width:32mm">Rola</th><th>Co widzi i co może</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Właściciel / kierownik</b><br><span class="small muted">rola <span class="mono">admin</span></span></td>
+        <td>wszystko: drużyny, kadra, grafik, statystyki, zapraszanie trenerów, usunięcie drużyny</td>
+      </tr>
+      <tr>
+        <td><b>Trener</b><br><span class="small muted">rola <span class="mono">trener</span></span></td>
+        <td>kadra, grafik, obecność, statystyki, zapraszanie rodziców</td>
+      </tr>
+      <tr>
+        <td><b>Rodzic</b><br><span class="small muted">rola <span class="mono">rodzic</span></span></td>
+        <td>tylko własne dzieci: obecność, nadchodzące zajęcia, deklaracje, kontakt do trenera</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="warn">
+    <b>Jedno konto = jedna rola w drużynie.</b> Jeśli trener jest równocześnie rodzicem zawodnika
+    z tej samej drużyny, w panelu trenera dostaje skrót <span class="ui">Panel rodzica</span>.
+    Nie trzeba drugiego adresu e-maila.
+  </div>
+</section>
+
+<section>
+  <h2>2. Pierwsze 15 minut: konto i drużyna</h2>
+
+  <div class="step">
+    <span class="step-no">1</span>
+    <div class="step-body">
+      <b>Załóż konto.</b> Wejdź na adres aplikacji i wybierz <span class="ui">Zarejestruj się</span>.
+      Podaj adres e-mail i hasło (albo użyj konta Google). Przy rejestracji zaznaczasz akceptację
+      regulaminu i polityki prywatności — bez tego konto nie powstanie.
+    </div>
+  </div>
+
+  <div class="step">
+    <span class="step-no">2</span>
+    <div class="step-body">
+      <b>Potwierdź e-mail (jeśli dostaniesz wiadomość).</b> Kliknięcie w link z maila kończy
+      rejestrację i przenosi do panelu. Gdy link wygaśnie, poproś o nowy na ekranie logowania.
+    </div>
+  </div>
+
+  <div class="step">
+    <span class="step-no">3</span>
+    <div class="step-body">
+      <b>Utwórz drużynę.</b> Ekran <span class="ui">Nowa drużyna</span> pyta o nazwę, rocznik
+      i kolor. Kolor odróżnia drużyny w kalendarzu, gdy prowadzisz więcej niż jedną.
+    </div>
+  </div>
+
+  <div class="step">
+    <span class="step-no">4</span>
+    <div class="step-body">
+      <b>Zapamiętaj pojęcie „aktywna drużyna”.</b> Kalendarz i kadra pokazują jedną drużynę naraz —
+      tę aktywną. Przełączasz ją na liście <span class="ui">Drużyny</span>. Pulpit jest wyjątkiem:
+      jego siatka tygodnia pokazuje wydarzenia <b>wszystkich</b> Twoich drużyn.
+    </div>
+  </div>
+
+  <div class="step">
+    <span class="step-no">5</span>
+    <div class="step-body">
+      <b>Dodaj ikonę na telefonie.</b> Otwórz <span class="ui">Ustawienia</span> lub adres
+      <span class="mono">/instalacja</span> — strona rozpozna Twój telefon i pokaże właściwe kroki
+      (szczegóły w rozdziale 8).
+    </div>
+  </div>
+
+  <div class="good">
+    <b>Po 15 minutach masz:</b> konto, drużynę i ikonę na telefonie. Kolejny krok to kadra —
+    bez zawodników kalendarz i statystyki nie mają czego liczyć.
+  </div>
+</section>
+
+<section class="section-break">
+  <h2>3. Kadra: zawodnicy i import z arkusza</h2>
+
+  <h3>3.1. Dodanie jednego zawodnika</h3>
+  <p>
+    Z listy <span class="ui">Kadra</span> wybierz <span class="ui">Nowy zawodnik</span> (na telefonie
+    to okrągły przycisk z plusem w prawym dolnym rogu). Formularz ma siedem pól — wypełniaj tylko te,
+    które znasz:
+  </p>
+  <table>
+    <thead><tr><th style="width:38mm">Pole</th><th>Po co</th></tr></thead>
+    <tbody>
+      <tr><td>Imię, nazwisko</td><td>obowiązkowe; nazwisko decyduje o kolejności listy</td></tr>
+      <tr><td>Rocznik</td><td>widoczny na liście i w karcie zawodnika</td></tr>
+      <tr><td>Numer</td><td>1–99, złota plakietka na liście i na wydruku</td></tr>
+      <tr><td>Pozycja</td><td>np. „bramkarz”, „obrońca” — dowolny tekst</td></tr>
+      <tr><td><b>Kontakt do rodzica</b></td><td>telefon rodzica; z niego bierze się przycisk „Wyślij na WhatsApp” (rozdział 8)</td></tr>
+      <tr><td>Notatki</td><td>kontuzje, uwagi — widzi je tylko kadra</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>Telefon wpisuj tak, jak go znasz.</b> System sam rozpozna zapisy
+    <span class="mono">+48 600 100 200</span>, <span class="mono">600100200</span> czy
+    <span class="mono">0048600100200</span> — do wysłania wystarczy 9 cyfr, kierunkowy kraju
+    dopisze się automatycznie. Numer zagraniczny podaj z kierunkowym (np. <span class="mono">+49…</span>).
+  </div>
+
+  <h3>3.2. Import całej listy z arkusza</h3>
+  <p>
+    Masz kadrę w Excelu lub Google Sheets? Skopiuj wiersze (razem z nagłówkiem albo bez) i wklej je
+    na ekranie importu. Kolejność kolumn:
+    <span class="mono">imię, nazwisko, rocznik, numer, pozycja, kontakt</span>.
+    Przecinek, średnik i tabulator są równoważne — decyduje to, co rozpozna parser.
+  </p>
+
+  <div class="step">
+    <span class="step-no">1</span>
+    <div class="step-body"><b>Otwórz import</b> z listy kadry (link <span class="ui">Import</span>).</div>
+  </div>
+  <div class="step">
+    <span class="step-no">2</span>
+    <div class="step-body">
+      <b>Wklej dane</b> i sprawdź podgląd. Wiersze z błędem są oznaczone i nie trafią do bazy —
+      reszta wejdzie. Duplikat to ta sama para imię + nazwisko (bez względu na wielkość liter):
+      takie wiersze zostaną pominięte, żeby nie zdublować kadry przy ponownym imporcie.
+    </div>
+  </div>
+  <div class="step">
+    <span class="step-no">3</span>
+    <div class="step-body">
+      <b>Zatwierdź.</b> Limit to 200 wierszy i 100 KB tekstu na jedno wklejenie — większą kadrę
+      wklej w dwóch turach.
+    </div>
+  </div>
+
+  <h3>3.3. Co widać na liście</h3>
+  <ul>
+    <li><b>Kropki</b> przy nazwisku — statusy z pięciu ostatnich wydarzeń (zielona = obecny, czerwona = nieobecny, szara = brak wpisu).</li>
+    <li><b>Procent frekwencji</b> — liczony z odbytych zajęć; ten sam, który widzisz w karcie zawodnika.</li>
+    <li><b>Plakietka „rodzic”</b> — do zawodnika jest już podpięte konto rodzica, więc nie trzeba go zapraszać.</li>
+    <li><b>Wyszukiwarka i sortowanie</b> — wpisz nazwisko albo numer; sortowanie po nazwisku, numerze, roczniku i frekwencji.</li>
+  </ul>
+
+  <div class="warn">
+    <b>Karta zawodnika to centrum dowodzenia.</b> Klikasz w wiersz i masz: frekwencję z wykresem
+    miesięcy, historię obecności, notatki trenera oraz sekcję <span class="ui">Opiekunowie</span>,
+    w której zapraszasz rodziców. Tam też trafisz, gdy przycisk WhatsApp powie „uzupełnij telefon”.
+  </div>
+</section>
+
+<section>
+  <h2>4. Kalendarz: treningi, mecze, serie</h2>
+
+  <h3>4.1. Dodanie jednego wydarzenia</h3>
+  <p>
+    W kalendarzu wybierz dzień i dodaj wydarzenie. Wypełniasz typ, datę, godzinę, miejsce
+    (dla meczu: <span class="ui">Miejsce rozgrywki</span>) oraz — przy meczu i sparingu —
+    przeciwnika i stronę: <span class="ui">Dom</span> albo <span class="ui">Wyjazd</span>.
+  </p>
+
+  <h3>4.2. Seria treningów</h3>
+  <p>
+    Zamiast klepać każdy wtorek osobno, ustaw <span class="ui">Cykliczność</span> na
+    <span class="ui">co tydzień</span> lub <span class="ui">co 2 tygodnie</span> i podaj datę końcową.
+    Aplikacja od razu pokazuje, ile wystąpień powstanie (maksymalnie 52), a cała seria dostaje
+    wspólny znacznik — dzięki temu można ją później edytować hurtowo.
+  </p>
+
+  <div class="card avoid">
+    <h4>Trzy zasady kalendarza</h4>
+    <ul>
+      <li><b>Jedna drużyna = jedna godzina dnia.</b> Jeśli w tym samym dniu i o tej samej godzinie jest już inne wydarzenie, zapis zostanie odrzucony. To celowe: nie da się prowadzić dwóch zajęć naraz.</li>
+      <li><b>Edycja serii.</b> Przy zmianie pytanie dotyczy zakresu: <span class="ui">to wystąpienie</span> albo <span class="ui">cała seria</span>. W całej serii zmieniasz godzinę, miejsce i typ — <b>dni pozostają te same</b>.</li>
+      <li><b>Przeciąganie.</b> Wydarzenie można przeciągnąć na inny dzień w siatce miesiąca; data jest sprawdzana tak samo jak przy dodawaniu.</li>
+    </ul>
+  </div>
+
+  <h3>4.3. Okresy wolne, święta, wydruk</h3>
+  <ul>
+    <li>
+      <b>Okresy wolne</b> (ferie, przerwa świąteczna, obóz) dodajesz osobno — zaznaczają się na
+      pomarańczowo i nie kolidują z treningami. Maksymalna długość jednego okresu to rok.
+    </li>
+    <li>
+      <b>Święta</b> aplikacja podpisuje sama w siatce miesiąca — nie musisz ich wpisywać.
+    </li>
+    <li>
+      <b>Wydruk tygodnia</b> (<span class="ui">Eksport</span>) to widok A4 gotowy do drukarki lub
+      PDF-a. Zawsze na białym tle, nawet jeśli pracujesz w motywie ciemnym — inaczej oszczędzałbyś
+      toner na czarnych plamach.
+    </li>
+  </ul>
+
+  <div class="note">
+    <b>Kliknięcie w wydarzenie</b> otwiera panel dnia: stąd wejdziesz w edycję, usunięcie i w listę
+    obecności. To ostatnie jest najczęściej używanym przyciskiem w całej aplikacji.
+  </div>
+</section>
+
+<section class="section-break">
+  <h2>5. Obecność na treningu</h2>
+
+  <p>
+    Lista obecności to ekran, po który sięgasz najczęściej — dlatego nie ma tam przycisku „Zapisz”.
+    Jedno tapnięcie = jeden zapis. Kliknij zielony ✓ przy zawodniku, który jest, albo czerwony ✗
+    przy nieobecnym. Zmiana zdania to tapnięcie drugiego przycisku.
+  </p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h4>Co widzisz na górze</h4>
+      <ul>
+        <li>datę, godzinę i typ wydarzenia,</li>
+        <li>pasek frekwencji: ilu obecnych, ilu nieobecnych, ilu bez wpisu,</li>
+        <li>plakietkę deklaracji rodzica (np. „zgłoszona nieobecność — choroba”).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Jak to działa w praktyce</h4>
+      <ul>
+        <li>odhaczasz w trakcie zajęć, telefonem, bez zapisywania,</li>
+        <li>deklaracja rodzica to podpowiedź, nie wyrok — wpis trenera jest ważniejszy,</li>
+        <li>brak wpisu nie oznacza nieobecności: w statystykach liczą się tylko odbyte zajęcia z wpisami.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Deklaracja rodzica nie odhacza zawodnika za Ciebie.</b> Jeśli rodzic zgłosił nieobecność,
+    zobaczysz to przy nazwisku — ale status na liście ustawiasz sam. Dzięki temu frekwencja zawsze
+    odzwierciedla to, co naprawdę było na treningu.
+  </div>
+
+  <div class="warn">
+    <b>Odhaczaj na bieżąco.</b> Statystyki i rankingi liczą się z wpisów, więc lista uzupełniona
+    tydzień po zajęciach zwykle zostaje pusta. Jeśli zdarzy Ci się zapomnieć, wejdź w wydarzenie
+    z kalendarza i wpisz statusy „wstecz” — data wpisu nie przeszkadza w rozliczeniu.
+  </div>
+</section>
+
+<section>
+  <h2>6. Deklaracje rodziców i powiadomienia</h2>
+
+  <h3>6.1. Co robi rodzic</h3>
+  <p>
+    Rodzic w swoim panelu widzi najbliższe zajęcia dziecka i dwa przyciski:
+    <span class="ui">Obecny</span> / <span class="ui">Nieobecny</span>. Nieobecność odsłania powód
+    (choroba, wyjazd, sprawy rodzinne, inne). Odpowiedź można zmienić do rozpoczęcia zajęć — po
+    starcie przyciski znikają.
+  </p>
+
+  <h3>6.2. Kiedy dostajesz powiadomienie</h3>
+  <table>
+    <thead><tr><th style="width:34mm">Zgłoszenie</th><th>Powiadomienie na telefonie kadry</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Nieobecność</b></td>
+        <td>osobny alert na każde zgłoszenie: „Zgłoszona nieobecność: Jan Kowalski” + powód i termin</td>
+      </tr>
+      <tr>
+        <td><b>Obecność</b></td>
+        <td>jeden alert na wydarzenie, aktualizowany przy kolejnych potwierdzeniach — z licznikiem, np. „8 obecnych, 1 nieobecny”</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="small">
+    Kliknięcie w powiadomienie prowadzi prosto na listę obecności tego wydarzenia — czyli tam, gdzie
+    i tak chciałeś wejść. Powiadomienia dostaje cała kadra drużyny: właściciel, trenerzy i kierownicy.
+  </p>
+
+  <div class="card avoid">
+    <h4>Dlaczego alerty nie zamulają paska powiadomień</h4>
+    <ul>
+      <li><b>Obecność ma wspólny tag</b> na wydarzenie, więc piętnaście potwierdzeń to jedno powiadomienie z aktualną liczbą, a nie piętnaście wpisów.</li>
+      <li><b>Powtórki w ciągu dwóch minut</b> nie generują kolejnego alertu — klik–poprawka–klik nie dzwoni dwa razy.</li>
+      <li><b>Autor zgłoszenia nie dostaje własnego powiadomienia</b> (dotyczy trenera, który jest równocześnie rodzicem).</li>
+      <li><b>Awaria pusha nie psuje deklaracji</b> — odpowiedź rodzica jest już zapisana, powiadomienie leci „obok”.</li>
+    </ul>
+  </div>
+
+  <div class="note">
+    <b>Włączanie push.</b> W <span class="ui">Ustawienia → Powiadomienia</span> wybierz
+    <span class="ui">Włącz powiadomienia</span>, a potem <span class="ui">Wyślij test</span>.
+    Jeśli test nie dojdzie, sprawdź rozdział 11 (FAQ). Push włącza się <b>na urządzeniu</b> — telefon
+    i laptop to dwa niezależne przełączniki.
+  </div>
+</section>
+
+<section>
+  <h2>7. Statystyki i sezon</h2>
+
+  <h3>7.1. Statystyki drużyny</h3>
+  <p>
+    Ekran <span class="ui">Statystyki</span> odpowiada na pytanie „jak wygląda frekwencja w tym
+    okresie”. U góry wybierasz zakres: <span class="ui">Ostatnie 30 dni</span>,
+    <span class="ui">Ostatnie 3 miesiące</span>, <span class="ui">Ten sezon</span> (1 sierpnia –
+    30 czerwca), <span class="ui">Cały okres</span> albo konkretny miesiąc z listy.
+  </p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h4>Kafle</h4>
+      <ul>
+        <li>liczba odbytych treningów,</li>
+        <li>liczba wpisów obecności,</li>
+        <li>ilu zawodników było obecnych,</li>
+        <li>procent frekwencji ogółem,</li>
+        <li>treningi bez wpisów (do uzupełnienia).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Ranking i wykres</h4>
+      <ul>
+        <li>ranking zawodników z liczbą braków i nieobecności,</li>
+        <li>lista osób poniżej 70% frekwencji,</li>
+        <li>wykres sześciu miesięcy,</li>
+        <li>najlepszy miesiąc w zakresie.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="small">
+    Linki <span class="ui">popraw obecność</span> prowadzą prosto do właściwego wydarzenia — to
+    najszybsza droga, gdy kafel mówi „treningi bez wpisów”.
+  </p>
+
+  <h3>7.2. Sezon i wyniki</h3>
+  <ul>
+    <li>Ekran <span class="ui">Sezon</span> zbiera tylko mecze i sparingi, od najnowszych.</li>
+    <li>Pary zawsze czyta się „gospodarz – gość”, a wynik pokazujemy <b>z perspektywy Twojej drużyny</b>: wygrany wyjazd 1:3 jest zielony, przegrany dom 1:3 — czerwony.</li>
+    <li>Wynik wpisujesz w polu tekstowym (dwie cyfry, bez zer na początku) i zapisujesz jednym kliknięciem.</li>
+  </ul>
+
+  <div class="good">
+    <b>Rytm, który działa:</b> po każdym treningu odhacz obecność, raz w tygodniu zerknij na
+    statystyki, a po meczu wpisz wynik. Trzy minuty tygodniowo i statystyki nigdy nie kłamią.
+  </div>
+</section>
+
+<section class="section-break">
+  <h2>8. Rodzice: zaproszenie, WhatsApp, ikona</h2>
+
+  <p>
+    Rodzic dostaje własne konto z rolą <span class="mono">rodzic</span> — widzi wyłącznie swoje
+    dzieci, bez dostępu do kadry, notatek i statystyk drużyny. Zapraszasz go z karty zawodnika,
+    a wiadomość wysyłasz jednym z trzech kanałów: schowek, WhatsApp albo własny czat w komunikatorze.
+  </p>
+
+  <h3>8.1. Zaproszenie w czterech krokach</h3>
+
+  <div class="step">
+    <span class="step-no">1</span>
+    <div class="step-body">
+      <b>Otwórz kartę zawodnika</b> (klik w wiersz na liście <span class="ui">Kadra</span>) i zjedź
+      do sekcji <span class="ui">Opiekunowie</span>.
+    </div>
+  </div>
+  <div class="step">
+    <span class="step-no">2</span>
+    <div class="step-body">
+      <b>Wpisz adres e-mail rodzica</b> i kliknij <span class="ui">Utwórz link</span>. Link jest
+      jednorazowy, ważny 7 dni i działa tylko po zalogowaniu się na ten adres. Nowe zaproszenie dla
+      tej samej pary dziecko–e-mail unieważnia poprzednie, więc nie ma ryzyka, że rodzic kliknie
+      stary link.
+    </div>
+  </div>
+  <div class="step">
+    <span class="step-no">3</span>
+    <div class="step-body">
+      <b>Wyślij wiadomość</b> — wybierz kanał z tabeli poniżej. Każdy z nich przenosi ten sam,
+      gotowy tekst: link zaproszenia, kroki instalacji ikony na iPhone i Androidzie oraz ostrzeżenie
+      o przeglądarce w WhatsAppie.
+    </div>
+  </div>
+  <div class="step">
+    <span class="step-no">4</span>
+    <div class="step-body">
+      <b>Rodzic klika link, loguje się lub zakłada konto</b> — po akceptacji pojawia się w sekcji
+      <span class="ui">Powiązane konta</span>, a przy nazwisku zawodnika zapala się plakietka
+      <span class="ui">rodzic</span>.
+    </div>
+  </div>
+
+  <h3>8.2. Trzy kanały wysyłki</h3>
+  <table>
+    <thead><tr><th style="width:52mm">Przycisk</th><th>Do czego</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Kopiuj</b></td>
+        <td>sam link zaproszenia — gdy wysyłasz go własnym kanałem (SMS, e-mail, Messenger)</td>
+      </tr>
+      <tr>
+        <td><b>Kopiuj wiadomość z instrukcją instalacji</b></td>
+        <td>cała wiadomość do wklejenia w grupę rodziców lub w czat z rodzicem</td>
+      </tr>
+      <tr>
+        <td><b>Wyślij zaproszenie na WhatsApp</b><br><span class="small muted">lub „Wyślij instrukcję na WhatsApp”, gdy nie ma aktywnego zaproszenia</span></td>
+        <td>otwiera WhatsApp z czatem do rodzica i wypełnionym polem wiadomości — Ty naciskasz <span class="ui">Wyślij</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card avoid">
+    <h4>Skąd bierze się numer telefonu</h4>
+    <ul>
+      <li><b>Najpierw</b> pole <span class="ui">Kontakt do rodzica</span> z karty zawodnika.</li>
+      <li><b>Jeśli jest puste</b> — telefon z zapisanej zgody RODO opiekuna.</li>
+      <li><b>Jeśli nie ma żadnego</b> — zamiast przycisku pojawia się podpowiedź z linkiem do edycji zawodnika. Jeden telefon na zawodnika w zupełności wystarcza: rodzina z jednym kontaktem dostaje jedną wiadomość.</li>
+    </ul>
+  </div>
+
+  <div class="warn">
+    <b>WhatsApp nie wysyła wiadomości „sam”.</b> Przycisk otwiera gotowy czat — z numerem,
+    treścią i linkami — ale ostatni klik <span class="ui">Wyślij</span> należy do Ciebie. Automatyczna
+    wysyłka bez udziału człowieka wymaga WhatsApp Business API (konto Meta Business, zweryfikowany
+    numer, zatwierdzony szablon wiadomości, zgoda odbiorcy i opłata za rozmowy) — to osobna
+    infrastruktura, a nie kolejny przycisk w aplikacji. Przy kilkunastu rodzinach jedno kliknięcie
+    na rodzica jest szybsze niż wdrażanie API.
+  </div>
+
+  <div class="note">
+    <b>Wysyłasz z komputera?</b> Link otworzy WhatsApp Web i poprosi o zeskanowanie kodu QR przy
+    pierwszym razie. Z telefonu otwiera się od razu aplikacja.
+  </div>
+</section>
+
+<section>
+  <h3>8.3. Ikona na ekranie głównym — instrukcja dla rodzica</h3>
+  <p>
+    Adres <span class="mono">/instalacja</span> jest publiczny — działa bez logowania, więc możesz go
+    wysłać także rodzicowi, który konta jeszcze nie ma. Strona rozpoznaje urządzenie i pokazuje
+    właściwą ścieżkę.
+  </p>
+
+  <table>
+    <thead><tr><th style="width:34mm">Urządzenie</th><th>Kroki</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>iPhone / iPad</b></td>
+        <td>Safari → <span class="ui">Udostępnij</span> (kwadrat ze strzałką) → <span class="ui">Dodaj do ekranu początkowego</span> → <span class="ui">Dodaj</span>. Chrome na iPhonie nie doda ikony — musi to być Safari.</td>
+      </tr>
+      <tr>
+        <td><b>Android</b></td>
+        <td>Chrome → ⋮ → <span class="ui">Zainstaluj aplikację</span> (na starszych telefonach: <span class="ui">Dodaj do ekranu głównego</span>). Na stronie jest też przycisk <span class="ui">Zainstaluj teraz</span>.</td>
+      </tr>
+      <tr>
+        <td><b>Komputer</b></td>
+        <td>Chrome / Edge → ikona instalacji w pasku adresu → <span class="ui">Zainstaluj</span>. Talent otworzy się w osobnym oknie.</td>
+      </tr>
+      <tr>
+        <td><b>Link z WhatsAppa, Instagrama, Messengera</b></td>
+        <td>Najpierw <span class="ui">⋯</span> → <span class="ui">Otwórz w przeglądarce</span>. W okienku komunikatora nie da się dodać ikony — strona mówi o tym wprost.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>8.4. Kafel „pokrycie” na liście kadry</h3>
+  <p>
+    Nad listą zawodników jest karta <span class="ui">Powiadomienia push</span> ze zdaniem typu
+    „8 z 15 rodziców ma powiadomienia”, paskiem postępu i przyciskiem
+    <span class="ui">Kopiuj wiadomość dla reszty</span>. To odpowiedź na pytanie „kto odpadł po
+    drodze” — zamiast zgadywania masz liczbę i gotowy tekst do wysłania.
+  </p>
+  <ul>
+    <li>Powiadomienia o zgłoszeniach obecności dostaje <b>kadra</b>; rodzic używa ikony do szybkiego wejścia w panel i złożenia deklaracji.</li>
+    <li>Rodzeństwo w jednej drużynie liczy się jako <b>jedna osoba</b>, a nie dwa wiersze.</li>
+    <li>Gdy odczyt się nie uda (np. brak konfiguracji serwera), kafel po prostu się nie pokazuje — nigdy nie blokuje kadry.</li>
+  </ul>
+
+  <h3>8.5. Co widzi rodzic po zalogowaniu</h3>
+  <table>
+    <thead><tr><th style="width:40mm">Ekran</th><th>Zawartość</th></tr></thead>
+    <tbody>
+      <tr><td><b>Panel</b></td><td>powitanie, karty dzieci z frekwencją, najbliższe zajęcia z deklaracją jednym kliknięciem</td></tr>
+      <tr><td><b>Karta dziecka</b></td><td>historia obecności, historia deklaracji, najbliższe zajęcia, kontakt do trenera</td></tr>
+      <tr><td><b>Kalendarz</b></td><td>miesiąc z wydarzeniami drużyn dzieci, statusami trenera i deklaracjami rodzica</td></tr>
+      <tr><td><b>Ustawienia</b></td><td>motyw, dane profilu, zmiana hasła, usunięcie konta</td></tr>
+    </tbody>
+  </table>
+
+  <div class="good">
+    <b>Najważniejsze zdanie tego rozdziału:</b> rodzic nie musi nic instalować, żeby korzystać
+    z panelu — ale z ikoną na ekranie głównym robi to jednym kliknięciem, bez wpisywania hasła
+    przy każdej deklaracji.
+  </div>
+</section>
+
+<section class="section-break">
+  <h2>9. Ustawienia, kopia zapasowa, demo</h2>
+
+  <div class="grid-2">
+    <div class="card">
+      <h4>Ustawienia (to urządzenie)</h4>
+      <ul>
+        <li>motyw jasny / ciemny,</li>
+        <li>powiadomienia push: włącz, wyłącz, wyślij test,</li>
+        <li>imię i nazwisko w profilu (używa ich powitanie na pulpicie),</li>
+        <li>wylogowanie i strefa niebezpieczna.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Profil (konto i dane)</h4>
+      <ul>
+        <li>dane konta i logo klubu (tylko kierownik),</li>
+        <li>zgody RODO,</li>
+        <li>kopia zapasowa danych w pliku JSON,</li>
+        <li>zgłoszenie do pomocy,</li>
+        <li>usunięcie konta.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>9.1. Kopia zapasowa</h3>
+  <p>
+    W <span class="ui">Profil</span> jest przycisk pobrania kopii w formacie JSON — cała kadra,
+    grafik i obecności. Rób kopię przed sezonem i przed większym porządkowaniem kadry. Plik
+    otworzysz w każdym edytorze tekstu, więc dane nie znikną razem z kontem.
+  </p>
+
+  <h3>9.2. Zapraszanie drugiego trenera</h3>
+  <p>
+    W ustawieniach drużyny wskaż adres e-mail i rolę (<span class="mono">trener</span> lub
+    <span class="mono">admin</span>). Link jest jednorazowy i ważny 7 dni; działa po zalogowaniu się
+    na zaproszony adres. Właściciel może nadawać obie role, kierownik (admin) tylko trenera.
+  </p>
+
+  <h3>9.3. Konto demo</h3>
+  <p>
+    Adres <span class="mono">/demo</span> otwiera wspólne konto z fikcyjną drużyną — dobre do
+    pokazania aplikacji na zebraniu z rodzicami. Dane demo są odtwarzane codziennie w nocy, a na tym
+    koncie nie da się włączyć pusha ani usunąć konta.
+  </p>
+
+  <div class="note">
+    <b>Zgłoszenia do pomocy</b> idą przez <span class="ui">Profil → Pomoc</span>. Napisz, co
+    robiłeś i co się stało („dodaję trening na 18:00 i dostaję błąd o zajętej godzinie”) — to
+    skraca diagnostykę bardziej niż zrzut ekranu bez kontekstu.
+  </div>
+</section>
+
+<section>
+  <h2>10. Checklista pierwszego tygodnia</h2>
+  <p class="small">
+    Wydrukuj tę stronę i odhaczaj. Każdy punkt to jeden ekran i kilka minut — po tygodniu masz
+    komplet danych, na których statystyki zaczynają być prawdziwe.
+  </p>
+
+  <ul class="checklist">
+    <li><span class="checkbox"></span><span><b>Konto i hasło.</b> Logowanie działa na telefonie i komputerze, e-mail potwierdzony.</span></li>
+    <li><span class="checkbox"></span><span><b>Drużyna.</b> Nazwa, rocznik i kolor ustawione; wiesz, którą drużynę masz aktywną.</span></li>
+    <li><span class="checkbox"></span><span><b>Kadra.</b> Zawodnicy wpisani lub zaimportowani z arkusza, duplikatów brak.</span></li>
+    <li><span class="checkbox"></span><span><b>Numery i kontakty.</b> Numery na koszulkach oraz <span class="ui">Kontakt do rodzica</span> u każdego zawodnika.</span></li>
+    <li><span class="checkbox"></span><span><b>Grafik.</b> Co najmniej 4 tygodnie treningów do przodu, serie wpisane, mecze dodane.</span></li>
+    <li><span class="checkbox"></span><span><b>Okresy wolne.</b> Ferie i przerwy zaznaczone, święta widoczne w kalendarzu.</span></li>
+    <li><span class="checkbox"></span><span><b>Push.</b> Na telefonie <span class="ui">Włącz powiadomienia</span> i <span class="ui">Wyślij test</span> — test doszedł.</span></li>
+    <li><span class="checkbox"></span><span><b>Rodzice.</b> Pierwsze zaproszenia wysłane (WhatsApp lub schowek), plakietki <span class="ui">rodzic</span> się pojawiają.</span></li>
+    <li><span class="checkbox"></span><span><b>Pierwsza obecność.</b> Odhaczona w trakcie zajęć, frekwencja widoczna w karcie zawodnika.</span></li>
+    <li><span class="checkbox"></span><span><b>Wynik meczu.</b> Wpisany w <span class="ui">Sezon</span>, kolor zgodny z wynikiem z Twojej perspektywy.</span></li>
+  </ul>
+
+  <div class="good">
+    <b>Próg „działa”.</b> Jeśli punkty 1–5 i 7 są odhaczone, aplikacja jest gotowa do codziennej
+    pracy. Reszta to porządki, które można robić równolegle z treningami.
+  </div>
+</section>
+
+<section class="section-break">
+  <h2>11. Najczęstsze problemy (FAQ)</h2>
+
+  <div class="q">
+    <div class="q-title">W aplikacji na telefonie widzę pasek adresu, choć dodałem ikonę</div>
+    <p class="q-body">
+      Ikona dodana z linku w komunikatorze albo z Chrome na iPhonie bywa „skrótem do strony”, a nie
+      aplikacją. Na iPhone dodawaj ikonę <b>z Safari</b> (Udostępnij → Dodaj do ekranu początkowego),
+      a na Androidzie z Chrome (⋮ → Zainstaluj aplikację). Rozpoznasz sukces po tym, że po otwarciu
+      z ikony nie ma paska adresu.
+    </p>
+  </div>
+
+  <div class="q">
+    <div class="q-title">Nie dostaję powiadomień o zgłoszeniach</div>
+    <p class="q-body">
+      Sprawdź po kolei: (1) <span class="ui">Ustawienia → Powiadomienia</span> — czy jest
+      <span class="ui">Włącz powiadomienia</span>, a nie <span class="ui">Wyłącz</span>;
+      (2) <span class="ui">Wyślij test</span> — czy dochodzi; (3) systemowe uprawnienia przeglądarki
+      i tryb nie przeszkadzać; (4) na iPhone push wymaga <b>dodania ikony do ekranu głównego</b>
+      (iOS 16.4+) — w Safari bez instalacji nie zadziała; (5) przełącznik jest <b>per urządzenie</b>:
+      włączenie na telefonie nie włącza pusha na laptopie.
+    </p>
+  </div>
+
+  <div class="q">
+    <div class="q-title">Rodzic kliknął link, ale nie widzi dziecka</div>
+    <p class="q-body">
+      Zaproszenie działa tylko dla adresu e-mail, na który zostało wystawione. Najczęstsze przyczyny:
+      literówka w adresie, zalogowanie innym kontem (np. prywatnym zamiast służbowego) albo
+      zaproszenie po terminie (7 dni). Sprawdź sekcję <span class="ui">Powiązane konta</span> i w razie
+      potrzeby wystaw nowe zaproszenie — poprzednie unieważni się automatycznie.
+    </p>
+  </div>
+
+  <div class="q">
+    <div class="q-title">„Ta godzina jest już zajęta” przy dodawaniu treningu</div>
+    <p class="q-body">
+      W jednej drużynie nie mogą się nakładać dwa wydarzenia o tej samej godzinie. Wybierz inną
+      godzinę albo przenieś istniejące wydarzenie na inny dzień (przeciągnięciem w kalendarzu).
+      Pamiętaj, że dotyczy to także serii — sprawdzane są wszystkie jej terminy.
+    </p>
+  </div>
+
+  <div class="q">
+    <div class="q-title">Rodzic mówi, że nie może już zadeklarować obecności</div>
+    <p class="q-body">
+      Deklaracja jest otwarta <b>do rozpoczęcia zajęć</b> — po starcie przyciski znikają. To
+      zabezpieczenie przed zmianą odpowiedzi po fakcie. Trener i tak odhacza obecność samodzielnie,
+      więc deklaracja po terminie nie jest potrzebna.
+    </p>
+  </div>
+
+  <div class="q">
+    <div class="q-title">Przycisk „Wyślij zaproszenie na WhatsApp” się nie pojawia</div>
+    <p class="q-body">
+      Brakuje telefonu rodzica albo zapisany numer nie jest kompletny. Uzupełnij
+      <span class="ui">Kontakt do rodzica</span> w edycji zawodnika — wystarczy 9 cyfr (kierunkowy
+      kraju dopisze się sam). Przy numerze zagranicznym podaj kierunkowy, np.
+      <span class="mono">+49 151…</span>.
+    </p>
+  </div>
+
+  <div class="q">
+    <div class="q-title">Kafel „pokrycie powiadomień” zniknął z listy kadry</div>
+    <p class="q-body">
+      Kafel jest dodatkiem, nie warunkiem pracy: gdy serwer nie może odczytać subskrypcji (np. brak
+      konfiguracji), po prostu się nie renderuje, żeby nie pokazywać zmyślonych liczb. Lista kadry
+      działa normalnie — wróć do tematu, jeśli kafel nie pojawia się przez kilka dni.
+    </p>
+  </div>
+
+  <div class="q">
+    <div class="q-title">Chcę przenieść dane albo usunąć konto</div>
+    <p class="q-body">
+      Najpierw pobierz kopię zapasową (<span class="ui">Profil</span> → plik JSON), potem użyj
+      <span class="ui">Usuń konto</span> w strefie niebezpiecznej. Usunięcie konta zabiera ze sobą
+      dane, do których nie ma już powrotu — kopia zapasowa to jedyne zabezpieczenie.
+    </p>
+  </div>
+</section>
+
+<section>
+  <h2>12. Ściągawka: adresy i skróty</h2>
+
+  <table>
+    <thead><tr><th style="width:46mm">Adres</th><th>Do czego</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">/dashboard</td><td>pulpit: tydzień, nadchodzące, frekwencja miesiąca</td></tr>
+      <tr><td class="mono">/kadra</td><td>lista zawodników, kafel pokrycia powiadomień</td></tr>
+      <tr><td class="mono">/zawodnicy/[id]</td><td>karta zawodnika: frekwencja, historia, opiekunowie</td></tr>
+      <tr><td class="mono">/zawodnicy/import</td><td>import kadry z arkusza</td></tr>
+      <tr><td class="mono">/kalendarz</td><td>grafik, okresy wolne, wydruk tygodnia</td></tr>
+      <tr><td class="mono">/kalendarz/[id]/obecnosc</td><td>lista obecności — tapnięcie zapisuje</td></tr>
+      <tr><td class="mono">/statystyki</td><td>frekwencja, ranking, wykres miesięcy</td></tr>
+      <tr><td class="mono">/sezon</td><td>mecze i sparingi z wynikami</td></tr>
+      <tr><td class="mono">/ustawienia</td><td>motyw, push, profil</td></tr>
+      <tr><td class="mono">/profil</td><td>konto, zgody, kopia zapasowa, usunięcie konta</td></tr>
+      <tr><td class="mono">/instalacja</td><td>instrukcja dodania ikony (publiczna, bez logowania)</td></tr>
+      <tr><td class="mono">/rodzic</td><td>panel rodzica (tylko dla roli <span class="mono">rodzic</span>)</td></tr>
+      <tr><td class="mono">/demo</td><td>wspólne konto demonstracyjne</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Skróty w codziennej pracy</h4>
+  <ul>
+    <li><b>Po treningu:</b> kalendarz → wydarzenie → lista obecności → tapnięcia → gotowe.</li>
+    <li><b>Nowy zawodnik:</b> kadra → Nowy zawodnik → od razu telefon rodzica.</li>
+    <li><b>Zaproszenie rodzica:</b> karta zawodnika → Opiekunowie → e-mail → Utwórz link → WhatsApp.</li>
+    <li><b>Nowy miesiąc grafiku:</b> seria „co tydzień” z datą końcową zamiast pojedynczych wpisów.</li>
+  </ul>
+
+  <p class="footnote">
+    Talent · samouczek trenera · wersja z 8 grudnia 2026. Dokument opisuje stan aplikacji z tego dnia;
+    pełna dokumentacja techniczna (architektura, trasy, testy) leży w katalogu
+    <span class="mono">docs/dokumentacja</span>. Pytania i zgłoszenia: <span class="mono">/profil/pomoc</span>.
+  </p>
+</section>
+
+
+
+
+
+
+
+
+
+</body>
+</html>

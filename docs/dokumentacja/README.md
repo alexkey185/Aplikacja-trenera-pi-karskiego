@@ -27,6 +27,10 @@ Dokumenty historyczne (nie są częścią tego zestawu, ale wciąż przydatne):
 [`docs/wdrozenie-push.md`](../wdrozenie-push.md) — plan wdrożenia push i diagnostyka,
 [`docs/notatka-2026-12-06.md`](../notatka-2026-12-06.md) — łańcuchy wpływu zmian,
 [`supabase/README.md`](../../supabase/README.md) — zasady pracy z migracjami.
+Dla trenera (nie dewelopera) jest osobny
+[samouczek w PDF](../samouczek-trenera.pdf) — 12 rozdziałów, od zakładania konta do checklisty
+pierwszego tygodnia; źródło HTML leży obok (`docs/samouczek-trenera.html`), a PDF generuje
+`node scripts/samouczek-pdf.mjs`.
 
 ## W skrócie
 
@@ -39,7 +43,7 @@ Dokumenty historyczne (nie są częścią tego zestawu, ale wciąż przydatne):
 | Powiadomienia | Web Push (`web-push`, VAPID) + service worker `public/sw.js` |
 | Monitoring | Sentry (opcjonalny, startuje z `NEXT_PUBLIC_SENTRY_DSN`) |
 | Hosting | Vercel, region `fra1`, cron `0 4 * * *` |
-| Testy | Vitest — 24 pliki / 279 testów; Playwright — 15 specyfikacji |
+| Testy | Vitest — 28 plików / 346 testów; Playwright — 15 specyfikacji |
 | Node | 24.x |
 
 ## Szybki start

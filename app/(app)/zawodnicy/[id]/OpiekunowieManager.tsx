@@ -1,8 +1,21 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { Check, Copy, Loader2, MailPlus, ShieldCheck, UserMinus, X } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Loader2,
+  MailPlus,
+  MessageCircle,
+  ShieldCheck,
+  UserMinus,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
+import { adresInstalacji, trescWiadomosciDlaRodzica } from '@/lib/instalacja';
+import { formatujNumer, linkWhatsApp, numerRodzica } from '@/lib/whatsapp';
+import { useMounted } from '@/lib/use-mounted';
 import {
   createParentInvite,
   removePlayerGuardian,
@@ -24,24 +37,44 @@ type Zaproszenie = {
 
 export function OpiekunowieManager({
   zawodnikId,
+  zawodnikImie,
+  telefonRodzica,
+  telefonZeZgody,
   opiekunowie,
   zaproszenia,
 }: {
   zawodnikId: number;
+  /** Imię i nazwisko zawodnika — kontekst w wiadomości dla rodzica. */
+  zawodnikImie?: string | null;
+  /** `zawodnicy.kontakt_rodzica` — telefon z karty zawodnika. */
+  telefonRodzica?: string | null;
+  /** `zawodnik_consents.consent_holder_phone` — uzupełnia brak w karcie. */
+  telefonZeZgody?: string | null;
   opiekunowie: Opiekun[];
   zaproszenia: Zaproszenie[];
 }) {
   const [email, setEmail] = useState('');
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedMessage, setCopiedMessage] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const mounted = useMounted();
+
+  /**
+   * Jeden numer na zawodnika: najpierw to, co trener wpisał w karcie,
+   * potem telefon z zapisanej zgody RODO. `zawodnik_opiekunowie` nie ma
+   * kolumny telefonu, więc nie da się adresować wiadomości per konto.
+   */
+  const numer = numerRodzica(telefonRodzica, telefonZeZgody);
+  const numerDoPokazania = formatujNumer(numer);
 
   const invite = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     setInviteUrl(null);
     setCopied(false);
+    setCopiedMessage(false);
 
     startTransition(async () => {
       try {
@@ -74,6 +107,42 @@ export function OpiekunowieManager({
       setError('Nie udało się skopiować linku. Zaznacz go i skopiuj ręcznie.');
     }
   };
+
+  /**
+   * Jedno źródło treści dla obu kanałów (schowek i WhatsApp): link
+   * zaproszenia — o ile trener zdążył go utworzyć — kroki instalacji na
+   * iPhone/Androidzie i ostrzeżenie o okienku WhatsAppa.
+   */
+  const zbudujTresc = () =>
+    trescWiadomosciDlaRodzica({
+      linkInstalacji: adresInstalacji(window.location.origin),
+      linkZaproszenia: inviteUrl,
+      zawodnik: zawodnikImie ?? null,
+    });
+
+  /**
+   * Ten sam przycisk co „Kopiuj”, ale w schowku ląduje cała wiadomość:
+   * link zaproszenia, kroki instalacji na iPhone/Androidzie i ostrzeżenie
+   * o okienku WhatsAppa. Trener nie musi nic dopisywać ani tłumaczyć.
+   */
+  const copyMessage = async () => {
+    if (!inviteUrl) return;
+    const tresc = zbudujTresc();
+    try {
+      await navigator.clipboard.writeText(tresc);
+      setCopiedMessage(true);
+    } catch {
+      setError('Nie udało się skopiować wiadomości. Zaznacz link i skopiuj go ręcznie.');
+    }
+  };
+
+  /**
+   * „Wyślij na WhatsApp” — `wa.me` otwiera czat z rodzicem i wypełnionym
+   * polem wiadomości, więc trener tylko naciska „Wyślij”. Adres aplikacji
+   * znamy dopiero po hydratacji (`window.location.origin`), dlatego link
+   * liczymy pod `mounted`; na serwerze zostaje sam numer.
+   */
+  const linkWa = mounted && numer ? linkWhatsApp(numer, zbudujTresc()) : null;
 
   const odlaczOpiekuna = (opiekun: Opiekun) => {
     startTransition(async () => {
@@ -164,6 +233,61 @@ export function OpiekunowieManager({
             {copied ? 'Skopiowano' : 'Kopiuj'}
           </button>
         </div>
+      )}
+
+      {inviteUrl && (
+        <>
+          <button
+            type="button"
+            onClick={copyMessage}
+            className={`mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors ${
+              copiedMessage
+                ? 'border-green-400/50 bg-green-500/15 text-ok-soft'
+                : 'border-line bg-overlay-1 text-fg-soft hover:bg-overlay-2 hover:text-fg'
+            }`}
+          >
+            {copiedMessage ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copiedMessage ? 'Wiadomość w schowku' : 'Kopiuj wiadomość z instrukcją instalacji'}
+          </button>
+          <p className="mt-2 text-xs text-fg-muted">
+            Wiadomość zawiera link, kroki dodania ikony na iPhone i Androidzie oraz ostrzeżenie
+            o okienku WhatsAppa — wystarczy wkleić ją w grupę albo wysłać rodzicowi.
+          </p>
+        </>
+      )}
+
+      {/* Per rodzic: jeden czat, jedna treść. `wa.me` tylko wypełnia pole
+          wiadomości — wysyłkę zatwierdza trener, więc nie obchodzimy RODO. */}
+      {numer ? (
+        <a
+          href={linkWa ?? undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-3 py-2.5 text-xs font-bold text-fg transition-colors hover:bg-green-400"
+        >
+          <MessageCircle className="h-3.5 w-3.5" />
+          {inviteUrl ? 'Wyślij zaproszenie na WhatsApp' : 'Wyślij instrukcję na WhatsApp'}
+        </a>
+      ) : (
+        <p className="mt-2 text-xs text-fg-muted">
+          {telefonRodzica
+            ? `Zapisany kontakt („${telefonRodzica}”) nie wygląda na numer telefonu — `
+            : 'Brak telefonu rodzica — '}
+          <Link
+            href={`/zawodnicy/${zawodnikId}/edytuj`}
+            className="font-semibold text-ok-strong hover:underline"
+          >
+            uzupełnij go w karcie zawodnika
+          </Link>
+          , a wyślemy wiadomość jednym kliknięciem.
+        </p>
+      )}
+
+      {numer && (
+        <p className="mt-2 text-xs text-fg-muted">
+          Otworzy się czat z {numerDoPokazania} z gotową wiadomością — wystarczy nacisnąć
+          „Wyślij”. Link otwiera się też na komputerze (WhatsApp Web).
+        </p>
       )}
 
       {error && (
