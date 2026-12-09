@@ -184,6 +184,10 @@ BEGIN
   -- (posiadacz linku dostał go WhatsAppem na numer z karty zawodnika).
   IF v_invite.email IS NOT NULL THEN
     IF v_email IS NULL OR v_email <> v_invite.email THEN
+      RAISE EXCEPTION 'Zaloguj się na adres e-mail, na który wysłano zaproszenie.';
+    END IF;
+  END IF;
+
   IF v_invite.rola = 'rodzic' THEN
     IF v_invite.zawodnik_id IS NULL
       OR NOT public.player_belongs_to_team(v_invite.zawodnik_id, v_invite.druzyna_id) THEN
