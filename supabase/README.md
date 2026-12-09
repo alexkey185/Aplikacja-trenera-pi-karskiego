@@ -20,14 +20,17 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261207170000_statystyki_tylko_odbyte.sql` | `get_statystyki_druzyny` i `get_frekwencja_zawodnikow` liczą wyłącznie treningi z `data <= CURRENT_DATE`. Wcześniej przyszłe wpisy `obecnosc` (m.in. z historii „zgłoszenie → decyzja”) wchodziły do mianownika i zaniżały frekwencję. |
 | `20261208120000_brakujace_rpc.sql` | Domknięcie kontraktu z `lib/supabase/database.types.ts`: tabela `audit_log` (+ `log_audit`, `SECURITY DEFINER`), `zapisz_obecnosc(bigint, jsonb)` (`INSERT … ON CONFLICT` na `(trening_id, zawodnik_id)`, `INVOKER`, bez własnej walidacji — zapis ogranicza RLS tabeli `obecnosc`) i `get_treningi_z_frekwencja(uuid[], date, date)` (wydarzenia z licznikami `obecni` / `nieobecni`). Wcześniej te RPC istniały tylko w produkcyjnej bazie, więc `db reset` dawał aplikację bez zapisu obecności i bez pulpitu. |
 
-**Stan na 2026-12-08 (repo ↔ produkcja):** 11 plików w repo i 11 wersji
-w `supabase_migrations.schema_migrations` produkcji — `npm run check:migrations:drift`
-jest zielone (`11 / 11`, pary `local`/`remote` domknięte).
+| `20261208180000_utwardzenie_rpc.sql` | Utwardzenie funkcji **na produkcji** (aplikacja idzie publicznie): `SET search_path = ''` dla `log_audit`, `zapisz_obecnosc`, `get_treningi_z_frekwencja` i triggera `set_user_id`; `EXECUTE` tylko dla `authenticated` (odbiór grantu `PUBLIC`/`anon`); jawny `ENABLE ROW LEVEL SECURITY` + `REVOKE` na `audit_log`. Ciała funkcji bez zmian (1:1 z produkcją) — różnią się wyłącznie ACL i `search_path`. Bez tego `anon` mógł wołać `log_audit` przez PostgREST i dopisywać wpisy do dziennika audytu z `user_id = NULL`. |
+
+**Stan na 2026-12-08 (repo ↔ produkcja):** 12 plików w repo, z czego
+`20261208180000_utwardzenie_rpc.sql` **czeka na `supabase db push`** — do czasu
+wdrożenia `npm run check:migrations:drift` pokaże `12` w repo i `11` w bazie
+(pary `local`/`remote` domknięte po 11 pierwszych plikach).
 `20261208120000` oznaczono na produkcji przez `migration repair --status applied`
 **bez wykonania SQL**, bo obiekty już tam były. Konsekwencja: `db push` tej
 wersji **już nie powtórzy**, więc świadome utwardzenia z pliku (pusty
-`search_path`, `REVOKE … FROM anon`) nie są na produkcji i wymagają osobnej
-migracji, jeśli będą chciane (`docs/dokumentacja/09-znane-rozbieznosci.md` §1).
+`search_path`, `REVOKE … FROM anon`) nie trafiły na produkcję i wymagały osobnej
+migracji — to właśnie `20261208180000` (`docs/dokumentacja/09-znane-rozbieznosci.md` §1).
 
 **Stan na 2026-12-07 (produkcja):** 10 z 10 ówczesnych plików było w bazie
 produkcyjnej — `supabase migration list --linked` pokazywał 10/10, a
@@ -175,6 +178,32 @@ Trzy rzeczy warte zapamiętania:
 
 Bez `SUPABASE_DB_URL` i bez `supabase link` skrypt kończy się kodem 0
 z adnotacją „Lint bazy pominięty”.
+
+**Czego `db:lint` nie sprawdza:** to `plpgsql_check`, czyli typowanie ciał
+funkcji. Reguły bezpieczeństwa Supabase — `function_search_path_mutable`,
+`rls_disabled_in_public` i pozostałe — należą do Database Lintera i widać je
+tylko w **Dashboard → Advisors → Security**. Zielony `db:lint` nie znaczy więc
+„brak ostrzeżeń bezpieczeństwa”; po wdrożeniu
+`20261208180000_utwardzenie_rpc.sql` cztery pozycje
+`function_search_path_mutable` znikają właśnie stamtąd.
+
+## Pułapki CLI (2026-12-08)
+
+- **nie uruchamiaj dwóch `supabase` CLI równolegle** (np. `db:lint` i
+  `db push --dry-run` w jednym momencie). Dzielą tymczasową rolę logowania
+  `cli_login_postgres` i druga komenda pada na
+  `FATAL: password authentication failed for user "cli_login_postgres" (28P01)`
+  — wygląda jak złe hasło, a jest wyścigiem. Sekwencyjnie działa;
+- **`db push` bez zapisanego hasła zawiesza się na pytaniu o hasło**, a prompt
+  nie trafia do logu zadań w tle (widać tylko `pm exec supabase db push`).
+  Podaj `SUPABASE_DB_PASSWORD` w środowisku albo odśwież link:
+  `npx supabase link --project-ref <ref>`;
+- `migration list --linked` i `db push --dry-run` idą przez Management API
+  i **działają nawet wtedy**, gdy hasło do bazy jest nieaktualne — brak błędu
+  w tych komendach nie dowodzi, że `db push` się powiedzie;
+- CLI pisze większość komunikatów na stderr, więc PowerShell oznacza udane
+  polecenie jako `NativeCommandError` z kodem 1. Prawdę mówi kod wyjścia
+  i `supabase migration list --linked`.
 
 ## Typy bazy (generowane)
 

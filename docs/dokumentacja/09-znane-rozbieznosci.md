@@ -58,23 +58,60 @@ więc funkcje w wersji wyjściowej (bez `search_path`, z domyślnym grantem dla
 `anon`), a repo — wersję utwardzoną. To jedyny rozjazd repo↔produkcja i dotyczy
 wyłącznie bezpieczeństwa: żaden call site nie woła tych RPC bez logowania
 (sprawdzone wszystkie `rpc(...)` w `app/`; `proxy.ts:28,75` przekierowuje
-niezalogowanych). Zrównanie wymaga **nowej** migracji z `CREATE OR REPLACE`
-i `REVOKE` — nie edycji tego pliku.
+niezalogowanych). Zrównanie zrobiła **nowa** migracja
+`20261208180000_utwardzenie_rpc.sql` (akapit niżej) — nie edycja tego pliku.
 
 `is_team_member` i `is_team_admin` zostają poza migracją: istnieją w bazie
 produkcyjnej, ale **nikt ich nie woła** (role liczą `team_role_is_member`
 i `team_role_is_manager`). To pozostałość startera Supabase — po `db reset`
 po prostu ich nie będzie.
 
-**Kolejność przy takiej nowej migracji ma znaczenie.** Nie ma sensu dopisywać
-jej do repo, dopóki nie ma jak jej zaaplikować: plik w repo bez odpowiednika
-w `schema_migrations` daje drift 12/11 i lokalna bramka
-`npm run check:migrations:drift` słusznie zgłasza rozjazd. Praktyczna kolejność:
-(1) sekret `SUPABASE_DB_URL` w repo (patrz `supabase/README.md`), (2) nowa
-migracja, (3) `db push` przez workflow „Migracje DB”, (4) `npm run
-check:migrations:drift` = 12/12. Alternatywa bez sekretu: ręczne wykonanie SQL
-w SQL Editorze i `migration repair --status applied <wersja> --linked`, czyli
-dokładnie ten sam manewr, który zastosowano do `20261208120000`.
+**Zrobione 2026-12-08: `supabase/migrations/20261208180000_utwardzenie_rpc.sql`.**
+Zakres wyszedł szerszy niż trzy RPC, bo przy okazji sprawdzenia całego schematu
+okazało się, że bez `search_path` działa jeszcze trigger `set_user_id()`
+(`SECURITY DEFINER`, widoczny w zrzucie `20261026110026_init_schema.sql`) —
+on też jest w tej migracji. Poza zakresem zostały świadomie:
+
+- `check_rate_limit` — ma już `SET search_path TO 'public'`, a jego ciało używa
+  **niekwalifikowanych** nazw relacji, więc przejście na `''` wywaliłoby
+  limitowanie ruchu w runtime (nie „utwardzamy” przez zepsucie);
+- `is_team_member` / `is_team_admin` — patrz akapit niżej.
+
+Ciała funkcji są 1:1 z produkcją; zmieniają się wyłącznie `search_path` i ACL.
+Trzy RPC wołane z aplikacji są `DROP` + `CREATE` (jak w `20261208120000`, bo
+`CREATE OR REPLACE` nie zmienia nazw parametrów), `set_user_id` — `CREATE OR
+REPLACE`, bo `DROP` zabrałby triggery.
+
+**Kolejność wdrożenia — plik w repo bez wpisu w `schema_migrations` to drift
+12/11** i lokalna bramka `npm run check:migrations:drift` słusznie to zgłasza.
+Dwie drogi:
+
+1. **Z sekretem (docelowa):** (1) `SUPABASE_DB_URL` w repo (patrz
+   `supabase/README.md`), (2) `db push` przez workflow „Migracje DB”,
+   (3) `npm run check:migrations:drift` = 12/12, (4) Dashboard →
+   Advisors → Security: cztery pozycje `function_search_path_mutable`
+   znikają. **Bramka `npm run db:lint` tego nie pokaże** — to `plpgsql_check`
+   (typowanie kodu), a nie security linter, więc jest zielona przed i po.
+2. **Bez sekretu:** wykonać SQL pliku w SQL Editorze i
+   `npx supabase migration repair --status applied 20261208180000 --linked`
+   (ten sam manewr, co przy `20261208120000`, ale tu **SQL musi się wykonać** —
+   inaczej utwardzenia zostaną tylko w historii).
+
+Po wdrożeniu warto sprawdzić ACL jednym zapytaniem:
+
+```sql
+select p.proname, p.prosecdef, p.proconfig, p.proacl
+from pg_proc p
+where p.pronamespace = 'public'::regnamespace
+  and p.proname in ('log_audit','zapisz_obecnosc',
+                    'get_treningi_z_frekwencja','set_user_id');
+-- proconfig = {"search_path=\"\""}, w proacl brak anon i PUBLIC
+```
+
+Żeby taki rozjazd nie powstał po raz trzeci, `npm run check:migrations` ma od
+teraz trzecią regułę: **każda funkcja `SECURITY DEFINER` w nowej migracji musi
+mieć `SET search_path`** (zrzut `20261026110026_init_schema.sql` jest z tego
+zwolniony jako historia).
 
 ### 1a. Żeby to się nie powtórzyło: `npm run check:rpc`
 
@@ -136,7 +173,7 @@ npm run dev:local -- -Reset
 | `docs/notatka-2026-12-06.md` | `tests/13-rodzic-nieobecnosc.spec.ts`, 120 testów jednostkowych | plik nie istnieje; jest 242 testy w 23 plikach |
 | `docs/notatka-2026-12-06.md` | e-mail przez Resend (`RESEND_API_KEY`, `lib/email.ts`) | moduł usunięty, powiadomienia są push-only |
 | `docs/notatka-2026-12-06.md` | plakietka „nowe decyzje” z `panel_odczyty` | flow usunięty, tabela nieużywana |
-| `README.md` | „7 plików migracji” w starszych akapitach | jest 11 plików |
+| `README.md` | „7 plików migracji” w starszych akapitach | jest 12 plików |
 
 Rekomendacja: notatkę traktować jako zapis historyczny (data w nazwie),
 a bieżące liczby brać z tego zestawu dokumentów i z `npm test`.
@@ -226,8 +263,10 @@ kompilacji w Postgresie jest dopiero `npm run dev:local -- -Reset` (§2).
 
 1. ~~Domknąć RPC migracją (§1)~~ — **zrobione** (`20261208120000`, ciała
    zweryfikowane z produkcją 2026-12-08, wersja oznaczona na produkcji przez
-   `migration repair`, drift 11/11). Zostało: `db reset` na maszynie z Dockerem
-   i ewentualna **nowa** migracja z utwardzeniami ACL/`search_path`.
+   `migration repair`). Utwardzenia ACL/`search_path`, które przez to nie
+   weszły na produkcję, domyka `20261208180000_utwardzenie_rpc.sql` — plik
+   gotowy, **czeka na `db push`** (drift 12/11 do tego czasu). Zostało:
+   `db reset` na maszynie z Dockerem.
 2. ~~Naprawić `dev-local.ps1` (§2)~~ — **zrobione**; ograniczenie testu opisuje §2.
 3. ~~Uporządkować `README.md` i oznaczyć notatkę jako historyczną (§3)~~ —
    **zrobione**: bannery „zapis historyczny” w `docs/notatka-2026-12-06.md`

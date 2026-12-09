@@ -14,6 +14,12 @@
 // z `supabase/migrations`. Świeżo dodanej migracji nie sprawdzi, dopóki nie
 // zostanie wgrana (`db push`). To dopełnienie, nie zamiennik `db reset`.
 //
+// Czego ten lint NIE robi: to `plpgsql_check`, czyli typowanie i składnia ciał
+// funkcji. Reguły bezpieczeństwa Supabase (`function_search_path_mutable`,
+// `rls_disabled_in_public`, …) należą do Database Lintera i widać je tylko
+// w Dashboard → Advisors → Security. Zielony `db:lint` nie znaczy więc
+// „brak ostrzeżeń bezpieczeństwa”.
+//
 // Zachowanie bez dostępu do bazy jest takie samo jak w `check-migration-drift`:
 // brak `SUPABASE_DB_URL` i brak `supabase link` → kod 0 plus adnotacja w Actions,
 // żeby zielony krok nie wyglądał na „sprawdzone”.
@@ -48,6 +54,18 @@ const czyste = (tekst) => (tekst || '').replace(/\u001b\[[0-9;]*m/g, '');
 const lacze = dbUrl ? ['--db-url', `"${dbUrl}"`] : ['--linked'];
 const polecenie = `npx supabase db lint ${lacze.join(' ')} --level warning --fail-on error 2>&1`;
 
+// Błąd połączenia to nie wynik linta. Bez tego rozróżnienia rotacja hasła do
+// bazy wygląda jak „lint znalazł problem” i wysyła w złe miejsce: `migration
+// list --linked` dalej działa (idzie przez Management API), więc link wygląda
+// na zdrowy, a `db push` i `db lint` padają na 28P01.
+const WZORCE_POLACZENIA = [
+  /password authentication failed/i,
+  /SQLSTATE 28P01/i,
+  /failed to connect/i,
+  /tenant or user not found/i,
+  /SUPABASE_DB_PASSWORD/i,
+];
+
 let wynik;
 try {
   wynik = execSync(polecenie, {
@@ -56,8 +74,19 @@ try {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 } catch (blad) {
-  console.error('❌ Lint bazy zgłosił problem (albo nie udało się połączyć).');
   const tresc = czyste(blad.stdout || '') + czyste(blad.stderr || '');
+
+  if (WZORCE_POLACZENIA.some((wzorzec) => wzorzec.test(tresc))) {
+    console.error('❌ Lint bazy: nie udało się połączyć z bazą — to problem z dostępem, nie z SQL.');
+    console.error(tresc.trim() || String(blad.message));
+    console.error('\n   Sprawdź, czym łączy się to środowisko:');
+    console.error('   • CI / sekrety: `SUPABASE_DB_URL` (direct `:5432`, nie pooler `:6543`),');
+    console.error('   • lokalnie: `npx supabase link --project-ref <ref>` (pyta o hasło bazy)');
+    console.error('     albo `SUPABASE_DB_PASSWORD` w środowisku.');
+    process.exit(1);
+  }
+
+  console.error('❌ Lint bazy zgłosił problem.');
   console.error(tresc.trim() || String(blad.message));
   console.error('\n   Popraw funkcję w nowej migracji (`CREATE OR REPLACE FUNCTION`), nie w tej,');
   console.error('   która jest już w historii — inaczej `db push` jej nie powtórzy.');
