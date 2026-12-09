@@ -32,6 +32,9 @@ rodzic: ustawDeklaracje → after() → powiadomKadreOZgloszeniu
     → klik → /kalendarz/{id}/obecnosc   (lista obecności tego wydarzenia)
 ```
 
+`powiadomKadreOZgloszeniu` obsługuje **obie** deklaracje rodzica — nieobecność
+(`Zgłoszona nieobecność`, §1a) i obecność (`Zgłoszona obecność`, §2b).
+
 ### 1a. Pełna treść powiadomienia o zgłoszeniu
 
 `lib/powiadomienia-tresci.ts` + `lib/powiadomienia-wysylka.ts` składają payload:
@@ -52,9 +55,22 @@ rodzic: ustawDeklaracje → after() → powiadomKadreOZgloszeniu
 | `title` | imię i nazwisko zawodnika — trener od razu wie, kogo dotyczy |
 | `body` | `data · powód` (`12.12.2026 – 15.12.2026` dla zakresu) + zachęta do odhaczenia |
 | `url` | **lista obecności tego wydarzenia** (`urlObecnosci(treningId)`); po kliknięciu `sw.js` przenosi istniejącą kartę albo otwiera nową |
-| `tag` | `nieobecnosc-{zawodnikId}-{dataOd}` — dwa różne zgłoszenia nie zastępują się, korekta tego samego dnia tak |
+| `tag` | `nieobecnosc-{zawodnikId}-{dataOd}` — dwa różne zgłoszenia nie zastępują się, korekta tego samego dnia tak. Push o **obecności** ma `obecnosc-{treningId}` (jeden alert na wydarzenie, §2b) |
 | `icon` | kolorowa ikona aplikacji 192 px (to, co widać w powiadomieniu) |
 | `badge` | monochromatyczna sylwetka 72 px (`public/icons/badge-72.png`, generowana przez `scripts/generate-badge-72.mjs`) — Android przycina `badge` do sylwetki i pokazuje w pasku stanu |
+
+Zgłoszenie **obecności** (`trescZgloszonejObecnosci()`) wygląda tak:
+
+```json
+{
+  "title": "Zgłoszona obecność: Jan Barański",
+  "body": "12.12.2026 · 8 obecnych, 1 nieobecny. Kliknij, aby zobaczyć listę.",
+  "url": "/kalendarz/42/obecnosc",
+  "tag": "obecnosc-42",
+  "icon": "/icons/icon-192.png",
+  "badge": "/icons/badge-72.png"
+}
+```
 
 Strona `/kalendarz/[id]/obecnosc` wymaga aktywnej drużyny i członkostwa w kadrze
 (RLS `team_role_is_member`) — czyli trafia tam dokładnie ten, kto dostał push.
@@ -94,6 +110,25 @@ Dodatkowo: martwy `lib/email.ts` (Resend, zero wywołań) **usunięty**,
 `.env.example` nie obiecuje już maili, a `NEXT_PUBLIC_SENTRY_DSN` ma w nim
 własną sekcję. Typy pól: `deklaracje_obecnosci.powod` po stronie klienta
 tłumaczy `POWOD_LABEL` z `lib/deklaracje.ts`.
+
+## 2b. Push także o zadeklarowanej obecności (2026-12-09)
+
+Do tej pory kadra dostawała push **tylko** o nieobecności — potwierdzenie
+przyjścia przez rodzica było widoczne wyłącznie w liczniku na pulpicie.
+
+| Element | Rozwiązanie | Test |
+| --- | --- | --- |
+| `czyPowiadomicKadre()` przepuszczał wyłącznie `nieobecny` | funkcja przyjmuje oba statusy; nadal pomija powtórzenie tego samego statusu (korekta powodu) i stosuje okno 2 min na klikanie w kółko | „pierwsza deklaracja obecności też powiadamia kadrę”, „powtórzone »obecny« … nie dubluje pusha”, „powrót z nieobecności na obecność powiadamia” |
+| Alert „per zawodnik” przy obecności = kilkanaście wpisów przed każdym treningiem | `tagObecnosci(treningId)` — **jeden** alert na wydarzenie; kolejne potwierdzenia go zastępują | „tag jest wspólny dla wydarzenia…”, „nie łączy pusha o obecności z alertem o nieobecności” |
+| Sama treść „X zgłosił obecność” nic nie wnosi | `trescZgloszonejObecnosci()` dokłada licznik z `policzDeklaracje()` (service_role): „8 obecnych, 1 nieobecny” | „też powiadamia kadrę i niesie licznik zgłoszeń wydarzenia” |
+| Odczyt licznika mógłby wywalić push | `policzDeklaracje()` zwraca `null` przy błędzie → treść bez liczb, `console.warn`, bez Sentry | „błąd licznika nie blokuje pusha — treść leci bez liczb” |
+| Powód nieobecności mógłby wyciec do treści o obecności | `powod` w `DeklaracjaDoPowiadomienia` jest opcjonalny; akcja ustawia `null` przy `obecny` | typ `DeklaracjaDoPowiadomienia` + testy treści |
+
+Zmiany nazw: `NieobecnoscDoPowiadomienia` → `DeklaracjaDoPowiadomienia`
+(doszedł `status`, `powod` przestał być wymagany). Nazwa funkcji
+`powiadomKadreOZgloszeniu()` została — „zgłoszenie” obejmuje oba statusy.
+
+Stan testów po zmianie: **301 testów w 25 plikach** (`npm test`).
 
 ## 3. Stan konfiguracji (sprawdzony 2026-12-08)
 
@@ -168,6 +203,7 @@ Zostało (szczegóły w sekcji 5):
 | Android Chrome | push dociera przy zamkniętej aplikacji; po restarcie telefonu nadal działa |
 | iPhone (iOS 16.4+) | najpierw „Dodaj do ekranu początkowego”, potem karta w `/ustawienia`; bez instalacji karta pokazuje instrukcję |
 | trener (całość) | rodzic zgłasza nieobecność → push „Zgłoszona nieobecność: …”; drugie zgłoszenie **innego** dziecka nie kasuje pierwszego |
+| trener (obecność) | rodzic klika „Obecny” → push „Zgłoszona obecność: … · N obecnych”; kolejne potwierdzenia **zastępują** ten sam alert (tag per wydarzenie) i podbijają licznik, zamiast mnożyć wpisy |
 | plakietka | po zgłoszeniu `/kalendarz/{id}/obecnosc` pokazuje przy nazwisku „zgłoszona · powód”; po zmianie zdania na „obecny” plakietka znika |
 | zasięg/TTL | wyłącz telefon na kilka godzin po zgłoszeniu, potem włącz: powiadomienie ma czekać (TTL 12 h) |
 | antyspam | dwa szybkie przełączenia „nieobecny → obecny → nieobecny” (w ciągu 2 min) dają **jeden** push |

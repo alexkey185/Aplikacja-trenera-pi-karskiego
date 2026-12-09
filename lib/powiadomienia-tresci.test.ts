@@ -6,7 +6,9 @@ import {
   formatDzien,
   opisZakresu,
   tagNieobecnosci,
+  tagObecnosci,
   trescNowejNieobecnosci,
+  trescZgloszonejObecnosci,
   urlObecnosci,
 } from './powiadomienia-tresci';
 
@@ -59,6 +61,66 @@ describe('trescNowejNieobecnosci', () => {
   });
 });
 
+describe('trescZgloszonejObecnosci', () => {
+  it('trener widzi nazwisko i aktualny licznik zgłoszeń', () => {
+    const tresc = trescZgloszonejObecnosci({
+      zawodnik: 'Jan Barański',
+      dataOd: '2026-12-12',
+      dataDo: '2026-12-12',
+      obecni: 8,
+      nieobecni: 1,
+    });
+
+    expect(tresc.title).toBe('Zgłoszona obecność: Jan Barański');
+    expect(tresc.body).toBe(
+      '12.12.2026 · 8 obecnych, 1 nieobecny. Kliknij, aby zobaczyć listę.',
+    );
+  });
+
+  it('odmienia licznik po polsku (1 obecny, nie „1 obecnych”)', () => {
+    const tresc = trescZgloszonejObecnosci({
+      zawodnik: 'Ala Nowak',
+      dataOd: '2026-12-12',
+      obecni: 1,
+      nieobecni: 0,
+    });
+
+    expect(tresc.body).toContain('1 obecny');
+  });
+
+  it('nie wypisuje zera nieobecnych — to brak informacji, nie fakt', () => {
+    const tresc = trescZgloszonejObecnosci({
+      zawodnik: 'Ala Nowak',
+      dataOd: '2026-12-12',
+      obecni: 3,
+      nieobecni: 0,
+    });
+
+    expect(tresc.body).toBe('12.12.2026 · 3 obecnych. Kliknij, aby zobaczyć listę.');
+    expect(tresc.body).not.toContain('0 nieobecnych');
+  });
+
+  it('gdy licznika nie udało się policzyć, mówi tylko o terminie', () => {
+    const tresc = trescZgloszonejObecnosci({
+      zawodnik: 'Ala Nowak',
+      dataOd: '2026-12-12',
+    });
+
+    expect(tresc.body).toBe('12.12.2026. Kliknij, aby zobaczyć listę.');
+  });
+
+  it('dla wydarzenia wielodniowego pokazuje zakres', () => {
+    const tresc = trescZgloszonejObecnosci({
+      zawodnik: 'Ala Nowak',
+      dataOd: '2026-12-12',
+      dataDo: '2026-12-13',
+      obecni: 2,
+    });
+
+    expect(tresc.body).toContain('12.12.2026 – 13.12.2026');
+  });
+});
+
 describe('tagNieobecnosci', () => {
   it('rozróżnia zawodników i dni — dwa zgłoszenia nie zastępują się nawzajem', () => {
     expect(tagNieobecnosci(7, '2026-12-12')).not.toBe(tagNieobecnosci(8, '2026-12-12'));
@@ -72,6 +134,25 @@ describe('tagNieobecnosci', () => {
 
   it('nie zawiera spacji — tag trafia do payloadu push bez zmian', () => {
     expect(tagNieobecnosci('12', '2026-01-05')).not.toMatch(/\s/);
+  });
+});
+
+describe('tagObecnosci', () => {
+  it('jest wspólny dla całego wydarzenia — kolejne potwierdzenia zastępują jeden alert', () => {
+    expect(tagObecnosci(42)).toBe('obecnosc-42');
+    expect(tagObecnosci(42)).toBe(tagObecnosci('42'));
+  });
+
+  it('różne wydarzenia mają różne tagi', () => {
+    expect(tagObecnosci(42)).not.toBe(tagObecnosci(43));
+  });
+
+  it('nie zjada alertu o nieobecności tego samego dnia', () => {
+    expect(tagObecnosci(7)).not.toBe(tagNieobecnosci(7, '2026-12-12'));
+  });
+
+  it('nie zawiera spacji — tag trafia do payloadu push bez zmian', () => {
+    expect(tagObecnosci(42)).not.toMatch(/\s/);
   });
 });
 
@@ -131,9 +212,37 @@ describe('czyPowiadomicKadre', () => {
     ).toBe(false);
   });
 
-  it('zadeklarowanie obecności nigdy nie powiadamia kadry', () => {
+  it('pierwsza deklaracja obecności też powiadamia kadrę', () => {
     expect(
       czyPowiadomicKadre({ nowyStatus: 'obecny', poprzedniStatus: null, teraz: TERAZ }),
+    ).toBe(true);
+  });
+
+  it('powtórzone „obecny” przy zapisanej obecności nie dubluje pusha', () => {
+    expect(
+      czyPowiadomicKadre({
+        nowyStatus: 'obecny',
+        poprzedniStatus: 'obecny',
+        poprzedniaZmiana: new Date(TERAZ - 26 * 60 * 60 * 1000).toISOString(),
+        teraz: TERAZ,
+      }),
+    ).toBe(false);
+  });
+
+  it('powrót z nieobecności na obecność powiadamia', () => {
+    expect(
+      czyPowiadomicKadre({
+        nowyStatus: 'obecny',
+        poprzedniStatus: 'nieobecny',
+        poprzedniaZmiana: new Date(TERAZ - 60 * 60 * 1000).toISOString(),
+        teraz: TERAZ,
+      }),
+    ).toBe(true);
+  });
+
+  it('status spoza dwóch stanów (np. stary wiersz) nie wysyła pusha', () => {
+    expect(
+      czyPowiadomicKadre({ nowyStatus: 'spozniony', poprzedniStatus: null, teraz: TERAZ }),
     ).toBe(false);
   });
 

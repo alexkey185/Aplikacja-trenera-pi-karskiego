@@ -196,8 +196,9 @@ export async function ustawDeklaracje(
     return { error: `Nie udało się zapisać deklaracji: ${error.message}` };
   }
 
-  // Kadra dostaje push tylko przy nowej nieobecności — bez tego trener
-  // dowiaduje się o niej dopiero przy wejściu w pulpit przed treningiem.
+  // Kadra dostaje push przy każdej zmianie deklaracji — zarówno nieobecności,
+  // jak i potwierdzonej obecności. Bez tego trener dowiaduje się o odpowiedzi
+  // rodzica dopiero przy wejściu w pulpit przed treningiem.
   //
   // Wysyłka idzie w `after()`, czyli PO odpowiedzi dla rodzica: deklaracja jest
   // już w bazie, a czekanie na kilka urządzeń kadry tylko wydłużałoby
@@ -218,7 +219,10 @@ export async function ustawDeklaracje(
       treningId,
       zawodnikId,
       zawodnik: `${zawodnik.imie} ${zawodnik.nazwisko}`.trim(),
-      powod: POWOD_LABEL[powod ?? 'inne'] ?? 'Inne',
+      status,
+      // Powód ma sens tylko przy nieobecności — przy obecności zostaje `null`,
+      // żeby treść pusha nie mówiła „Choroba” o dziecku, które przyszło.
+      powod: status === 'nieobecny' ? (POWOD_LABEL[powod ?? 'inne'] ?? 'Inne') : null,
       dataOd: trening.data,
       dataDo: trening.data,
       // Zgłaszający nie dostaje pusha o własnym zgłoszeniu.

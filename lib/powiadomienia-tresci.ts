@@ -6,8 +6,9 @@
 // a formatowanie da się sprawdzić bez bazy.
 //
 // Decyzje trenera zniknęły razem z akceptacją zgłoszeń — trener dostaje
-// wyłącznie push o nowej nieobecności zadeklarowanej przez rodzica.
+// push o każdej zmianie deklaracji rodzica: nieobecności **i obecności**.
 // ═══════════════════════════════════════════════════════════════
+import { etykietaLicznika } from './deklaracje';
 
 export type TrescPowiadomienia = { title: string; body: string };
 
@@ -64,6 +65,64 @@ export function tagNieobecnosci(zawodnikId: number | string, dataOd: string): st
   return `nieobecnosc-${zawodnikId}-${dataOd}`;
 }
 
+export type ZgloszenieObecnosciWejscie = {
+  zawodnik: string;
+  dataOd: string;
+  dataDo?: string;
+  /**
+   * Stan zgłoszeń wydarzenia po zapisaniu deklaracji, która wywołała push.
+   * `undefined` = nie udało się policzyć (odczyt jest best effort) — wtedy
+   * treść leci bez licznika, bo zmyślona liczba jest gorsza niż jej brak.
+   */
+  obecni?: number;
+  nieobecni?: number;
+};
+
+/**
+ * Treść pusha o zadeklarowanej obecności.
+ *
+ * Sama obecność jest dla kadry informacją, nie alarmem, więc powiadomienie
+ * mówi przede wszystkim **ilu zawodników już odpowiedziało** — trener jednym
+ * spojrzeniem wie, czy warto otwierać listę obecności. Nazwisko zostaje
+ * w tytule, bo to ono powiedziało „jestem”, ale bez licznika treść byłaby
+ * serią identycznych alertów („Ala zgłosiła obecność” × 15).
+ */
+export function trescZgloszonejObecnosci({
+  zawodnik,
+  dataOd,
+  dataDo,
+  obecni,
+  nieobecni,
+}: ZgloszenieObecnosciWejscie): TrescPowiadomienia {
+  const czesci: string[] = [];
+  if (typeof obecni === 'number') czesci.push(etykietaLicznika('obecny', obecni));
+  // Zero nieobecnych to brak informacji, a nie „0 nieobecnych” w powiadomieniu.
+  if (typeof nieobecni === 'number' && nieobecni > 0) {
+    czesci.push(etykietaLicznika('nieobecny', nieobecni));
+  }
+
+  const stan = czesci.length > 0 ? ` · ${czesci.join(', ')}` : '';
+  return {
+    title: `Zgłoszona obecność: ${zawodnik}`,
+    body: `${opisZakresu(dataOd, dataDo)}${stan}. Kliknij, aby zobaczyć listę.`,
+  };
+}
+
+/**
+ * Tag pusha o zadeklarowanej obecności: **jedno powiadomienie na wydarzenie**.
+ *
+ * Obecność zgłasza prawie cała drużyna, więc alert „per zawodnik” (jak przy
+ * nieobecności) zamieniłby pasek powiadomień trenera w kilkanaście wpisów
+ * przed każdym treningiem. Wspólny tag sprawia, że kolejne zgłoszenie
+ * ZASTĘPUJE poprzednie, a treść niesie aktualny licznik.
+ *
+ * Nieobecność zostaje przy tagu per zawodnik i dzień — tam pojedyncze
+ * zgłoszenie jest informacją wartą własnego alertu.
+ */
+export function tagObecnosci(treningId: number | string): string {
+  return `obecnosc-${treningId}`;
+}
+
 // ═══════════════════════════════════════════════════════════════
 // Antyspam: kiedy naprawdę wysyłać push o zgłoszeniu
 // ═══════════════════════════════════════════════════════════════
@@ -95,9 +154,14 @@ export type StanDeklaracjiDoPusha = {
 /**
  * Czy wysłać push o zgłoszeniu do kadry.
  *
- * Push idzie tylko przy **nowej** nieobecności: pierwsza deklaracja, powrót
- * z „obecny” albo zmiana z „obecny”. Korekta powodu (`nieobecny` →
- * `nieobecny`) nie powiadamia ponownie, bo kadra już wie.
+ * Push idzie przy **każdej zmianie** deklaracji: pierwsza odpowiedź (obecność
+ * albo nieobecność), powrót z drugiego stanu. Powtórzenie tego samego statusu
+ * (korekta powodu nieobecności) nie powiadamia ponownie, bo kadra już wie.
+ *
+ * Deklaracja obecności też powiadamia: trener chce wiedzieć, kto potwierdził
+ * przyjście, bez otwierania listy obecności. Żeby nie zamienić tego w serię
+ * alertów, push o obecności ma tag **na wydarzenie** (`tagObecnosci`) i niesie
+ * licznik zgłoszeń — kolejne potwierdzenia zastępują poprzedni alert.
  */
 export function czyPowiadomicKadre({
   nowyStatus,
@@ -106,8 +170,8 @@ export function czyPowiadomicKadre({
   teraz,
   oknoMs = OKNO_DEDUPLIKACJI_MS,
 }: StanDeklaracjiDoPusha): boolean {
-  if (nowyStatus !== 'nieobecny') return false;
-  if (poprzedniStatus === 'nieobecny') return false;
+  if (nowyStatus !== 'obecny' && nowyStatus !== 'nieobecny') return false;
+  if (poprzedniStatus === nowyStatus) return false;
   if (!poprzedniaZmiana) return true;
 
   const czasZmiany = Date.parse(poprzedniaZmiana);

@@ -245,15 +245,29 @@ samej pary (dziecko, e-mail) jest unieważniane.
 ### 4.4 Deklaracja obecności i push
 
 ```
-rodzic klika „Nieobecny” + powód
+rodzic klika „Nieobecny” + powód albo „Obecny”
   → ustawDeklaracje() (walidacja, limit 80/h)
   → INSERT/UPDATE deklaracje_obecnosci
-  → czyPowiadomicKadre()  (nowa nieobecność? minęło 2 min?)
+  → czyPowiadomicKadre()  (zmiana statusu? minęło 2 min?)
   → after(): powiadomKadreOZgloszeniu()
        → kadraDruzyny() (service_role)
+       → policzDeklaracje() — licznik zgłoszeń wydarzenia (tylko obecność)
        → wyslijPush() (VAPID, TTL 12 h)
        → sw.js pokazuje powiadomienie → klik → /kalendarz/[id]/obecnosc
 ```
+
+Push leci przy **każdej zmianie** deklaracji — nie tylko przy nieobecności:
+
+| Status | Tytuł | Tag | Pasek powiadomień |
+| --- | --- | --- | --- |
+| `nieobecny` | `Zgłoszona nieobecność: {zawodnik}` | `nieobecnosc-{zawodnikId}-{data}` | osobny alert na każde zgłoszenie |
+| `obecny` | `Zgłoszona obecność: {zawodnik}` | `obecnosc-{treningId}` | **jeden** alert na wydarzenie — kolejne potwierdzenia go zastępują |
+
+Treść pusha o obecności niesie licznik zgłoszeń („8 obecnych, 1 nieobecny”),
+więc trener jednym spojrzeniem wie, ilu zawodników już odpowiedziało. Obecność
+to codzienność — alert per zawodnik zamieniłby pasek powiadomień w kilkanaście
+wpisów przed każdym treningiem, dlatego tag jest wspólny dla wydarzenia.
+Błąd licznika nie blokuje pusha: treść leci wtedy bez liczb.
 
 ### 4.5 Obecność na treningu
 

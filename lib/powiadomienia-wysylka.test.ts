@@ -11,6 +11,7 @@ import { powiadomKadreOZgloszeniu } from './powiadomienia-wysylka';
 const stan = vi.hoisted(() => ({
   druzyna: { data: { user_id: 'wlasciciel' } as { user_id: string } | null, error: null as unknown },
   czlonkowie: { data: [] as { user_id: string; rola: string }[] | null, error: null as unknown },
+  deklaracje: { data: [] as { status: string }[] | null, error: null as unknown },
 }));
 
 vi.mock('server-only', () => ({}));
@@ -23,7 +24,10 @@ vi.mock('@/lib/supabase/admin', () => ({
       const odpowiedz = tabela === 'druzyny' ? stan.druzyna : stan.czlonkowie;
       const zapytanie = {
         select: () => zapytanie,
-        eq: () => zapytanie,
+        // Licznik zgłoszeń wydarzenia (`deklaracje_obecnosci`) kończy się na `eq`,
+        // zapytania o drużynę — na `maybeSingle()` / `in()`.
+        eq: () =>
+          tabela === 'deklaracje_obecnosci' ? Promise.resolve(stan.deklaracje) : zapytanie,
         in: async () => odpowiedz,
         maybeSingle: async () => odpowiedz,
       };
@@ -39,10 +43,13 @@ const zgloszenie = {
   treningId: 42,
   zawodnikId: 7,
   zawodnik: 'Jan Barański',
+  status: 'nieobecny' as const,
   powod: 'Choroba',
   dataOd: '2026-12-12',
   dataDo: '2026-12-12',
 };
+
+const obecnosc = { ...zgloszenie, status: 'obecny' as const, powod: null };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -54,6 +61,7 @@ beforeEach(() => {
     ],
     error: null,
   };
+  stan.deklaracje = { data: [], error: null };
   push.mockResolvedValue(1);
 });
 
@@ -129,5 +137,56 @@ describe('powiadomKadreOZgloszeniu', () => {
     push.mockResolvedValue(3);
 
     expect(await powiadomKadreOZgloszeniu(zgloszenie)).toBe(3);
+  });
+});
+
+describe('powiadomKadreOZgloszeniu — zadeklarowana obecność', () => {
+  it('też powiadamia kadrę i niesie licznik zgłoszeń wydarzenia', async () => {
+    stan.deklaracje = {
+      data: [{ status: 'obecny' }, { status: 'obecny' }, { status: 'nieobecny' }],
+      error: null,
+    };
+
+    await powiadomKadreOZgloszeniu(obecnosc);
+
+    expect(push.mock.calls[0][1]).toMatchObject({
+      title: 'Zgłoszona obecność: Jan Barański',
+      body: '12.12.2026 · 2 obecnych, 1 nieobecny. Kliknij, aby zobaczyć listę.',
+      url: '/kalendarz/42/obecnosc',
+      tag: 'obecnosc-42',
+    });
+  });
+
+  it('tag jest wspólny dla wydarzenia — kolejne potwierdzenia zastępują jeden alert', async () => {
+    await powiadomKadreOZgloszeniu(obecnosc);
+    await powiadomKadreOZgloszeniu({ ...obecnosc, zawodnikId: 8, zawodnik: 'Ala Nowak' });
+
+    expect(push).toHaveBeenCalledTimes(2);
+    expect(push.mock.calls[0][1].tag).toBe(push.mock.calls[1][1].tag);
+  });
+
+  it('nie łączy pusha o obecności z alertem o nieobecności', async () => {
+    await powiadomKadreOZgloszeniu(obecnosc);
+    await powiadomKadreOZgloszeniu(zgloszenie);
+
+    expect(push.mock.calls[0][1].tag).not.toBe(push.mock.calls[1][1].tag);
+  });
+
+  it('błąd licznika nie blokuje pusha — treść leci bez liczb', async () => {
+    stan.deklaracje = { data: null, error: { message: 'baza padła' } };
+
+    await powiadomKadreOZgloszeniu(obecnosc);
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push.mock.calls[0][1]).toMatchObject({
+      title: 'Zgłoszona obecność: Jan Barański',
+      body: '12.12.2026. Kliknij, aby zobaczyć listę.',
+    });
+  });
+
+  it('zgłaszający nie dostaje pusha o własnej obecności', async () => {
+    await powiadomKadreOZgloszeniu({ ...obecnosc, zglaszajacyId: 'trener-1' });
+
+    expect(push.mock.calls[0][0]).toEqual(['wlasciciel']);
   });
 });

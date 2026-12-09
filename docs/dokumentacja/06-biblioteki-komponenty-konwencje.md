@@ -49,7 +49,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/swieta.ts` | polskie święta, Wielkanoc algorytmem Meeusa, cache per rok |
 | `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
-| `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci`, `czyPowiadomicKadre` |
+| `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci` / `tagObecnosci`, `czyPowiadomicKadre` |
 | `lib/dashboard-prezentacja.ts` | kolory drużyn, odmiana liczby wydarzeń, `formatTypWydarzenia` („Mecz”), „nadchodzące”, frekwencja, dni listy mobilnej od dzisiaj (`dniOdDzisiaj`) i 3-dniowa siatka (`wybierzDniMobile`) |
 | `lib/dashboard-types.ts` | typy pulpitu |
 | `lib/statystyki-types.ts` | typy statystyk |
@@ -62,13 +62,16 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | --- | --- |
 | `lib/push.ts` | `wyslijPush()`, `pushSkonfigurowany()`, VAPID, TTL 12 h, czyszczenie martwych subskrypcji, Sentry |
 | `lib/powiadomienia-akcje.ts` | akcje klienta: zapis/usunięcie subskrypcji, test; blokada demo |
-| `lib/powiadomienia-tresci.ts` | treść, tag, okno deduplikacji 2 min |
-| `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, best effort |
+| `lib/powiadomienia-tresci.ts` | treść (nieobecność **i** obecność), tag, licznik zgłoszeń, okno deduplikacji 2 min |
+| `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, `policzDeklaracje()`, best effort |
 
 Zasady push:
 
 - zgoda jest **na urządzenie** (`endpoint` unikalny globalnie),
 - kadra = właściciel + członkowie `trener`/`admin`,
+- push leci przy każdej zmianie deklaracji: obecność i nieobecność,
+- nieobecność ma tag per zawodnik i dzień, obecność — **na wydarzenie**
+  (kolejne potwierdzenia zastępują jeden alert i niosą aktualny licznik),
 - zgłaszający nie dostaje własnego powiadomienia,
 - 404/410 = subskrypcja usuwana bez Sentry (to normalne życie),
 - brak kluczy VAPID = `console.info` i `return 0`, nigdy wyjątek.
@@ -76,7 +79,7 @@ Zasady push:
 ### 1.4 Ile kodu w `lib/`
 
 Największe moduły: `lib/rodzic.ts` (~530 linii), `lib/dashboard-prezentacja.ts`
-(~218), `lib/import-parser.ts` (~178), `lib/powiadomienia-tresci.ts` (~118).
+(~218), `lib/powiadomienia-tresci.ts` (~182), `lib/import-parser.ts` (~178).
 Reszta to krótkie, jednozadaniowe pliki. Nowy moduł warto trzymać < 300 linii
 i wydzielać czyste funkcje, jeśli ma rosnąć.
 
@@ -136,7 +139,7 @@ Konwencje komponentów:
 | Pliki tras Next | `page.tsx`, `layout.tsx`, `actions.ts`, `route.ts` | `app/(app)/kalendarz/page.tsx` |
 | Pliki `lib/` | kebab-case, rzeczownik domenowy | `kolizje-wydarzen.ts`, `rodzic-czas.ts` |
 | Funkcje i zmienne | polskie nazwy domenowe, `camelCase` | `czyPowiadomicKadre`, `znajdzKolizje` |
-| Typy | `PascalCase`, polskie | `WydarzenieKalendarza`, `NieobecnoscDoPowiadomienia` |
+| Typy | `PascalCase`, polskie | `WydarzenieKalendarza`, `DeklaracjaDoPowiadomienia` |
 | Stałe | `UPPER_SNAKE_CASE` | `OKNO_DEDUPLIKACJI_MS`, `TTL_SEKUNDY` |
 | Tabele/kolumny | `snake_case`, polskie nazwy bez ogonków | `deklaracje_obecnosci`, `do_dnia` |
 | Komentarze | po polsku, „dlaczego”, nie „co” | `// TTL 12 h, bo zgłoszenie wpada wieczorem` |

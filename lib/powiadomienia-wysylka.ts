@@ -2,12 +2,19 @@ import 'server-only';
 
 import * as Sentry from '@sentry/nextjs';
 import { createAdminClient } from '@/lib/supabase/admin';
+import type { StatusDeklaracji } from '@/lib/deklaracje';
 import { wyslijPush } from '@/lib/push';
-import { tagNieobecnosci, trescNowejNieobecnosci, urlObecnosci } from '@/lib/powiadomienia-tresci';
+import {
+  tagNieobecnosci,
+  tagObecnosci,
+  trescNowejNieobecnosci,
+  trescZgloszonejObecnosci,
+  urlObecnosci,
+} from '@/lib/powiadomienia-tresci';
 
 /**
- * Rozsyłanie powiadomień: kadra dostaje push, gdy rodzic zadeklaruje
- * nieobecność dziecka.
+ * Rozsyłanie powiadomień: kadra dostaje push, gdy rodzic zmieni deklarację
+ * obecności dziecka — zgłosi nieobecność **albo** potwierdzi przyjście.
  *
  * Funkcja działa „best effort” i nie rzuca wyjątków: deklaracja jest już
  * zapisana w bazie, więc awaria pusha nie może jej cofnąć ani pokazać
@@ -17,23 +24,63 @@ import { tagNieobecnosci, trescNowejNieobecnosci, urlObecnosci } from '@/lib/pow
  * skrzynka trenera zamieniłaby się w szum.
  */
 
-export type NieobecnoscDoPowiadomienia = {
+export type DeklaracjaDoPowiadomienia = {
   druzynaId: string;
   /** Id wydarzenia — z niego budujemy cel kliknięcia w powiadomienie. */
   treningId: number;
-  /** Id zawodnika — tylko po to, żeby tag powiadomienia był unikalny. */
+  /** Id zawodnika — tylko po to, żeby tag nieobecności był unikalny. */
   zawodnikId: number;
   zawodnik: string;
-  powod: string;
+  /** Co rodzic właśnie zapisał. Zmienia treść i tag powiadomienia. */
+  status: StatusDeklaracji;
+  /** Powód nieobecności; przy zadeklarowanej obecności `null`/brak. */
+  powod?: string | null;
   dataOd: string;
   dataDo: string;
   /**
-   * Kto zgłosił nieobecność. Ten użytkownik nie dostaje własnego powiadomienia:
+   * Kto zgłosił deklarację. Ten użytkownik nie dostaje własnego powiadomienia:
    * gdy rodzic jest jednocześnie trenerem drużyny, push o jego własnym
    * zgłoszeniu byłby tylko szumem (wie, co kliknął).
    */
   zglaszajacyId?: string | null;
 };
+
+type LicznikiDeklaracji = { obecni: number; nieobecni: number };
+
+/**
+ * Ile odpowiedzi ma już wydarzenie — licznik do treści pusha o obecności.
+ *
+ * Czyta `service_role`, bo push dostaje cała kadra, a RLS pokazałby trenerowi
+ * tylko część wierszy. Odczyt jest dodatkiem do treści, nie warunkiem wysyłki:
+ * przy błędzie zwracamy `null`, a powiadomienie leci bez licznika (zmyślona
+ * liczba byłaby gorsza niż jej brak). Dlatego nie idzie to do Sentry —
+ * nieobecność licznika nie psuje żadnej decyzji.
+ */
+async function policzDeklaracje(treningId: number): Promise<LicznikiDeklaracji | null> {
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from('deklaracje_obecnosci')
+      .select('status')
+      .eq('trening_id', treningId);
+
+    if (error) {
+      console.warn('[powiadomienia] licznik zgłoszeń:', error.message);
+      return null;
+    }
+
+    let obecni = 0;
+    let nieobecni = 0;
+    for (const wpis of data ?? []) {
+      if (wpis.status === 'obecny') obecni += 1;
+      else if (wpis.status === 'nieobecny') nieobecni += 1;
+    }
+    return { obecni, nieobecni };
+  } catch (err) {
+    console.warn('[powiadomienia] licznik zgłoszeń:', err);
+    return null;
+  }
+}
 
 /** Kadra drużyny: właściciel + członkowie z rolą trenera lub admina. */
 async function kadraDruzyny(druzynaId: string): Promise<string[]> {
@@ -57,7 +104,7 @@ async function kadraDruzyny(druzynaId: string): Promise<string[]> {
 }
 
 export async function powiadomKadreOZgloszeniu(
-  zgloszenie: NieobecnoscDoPowiadomienia,
+  zgloszenie: DeklaracjaDoPowiadomienia,
 ): Promise<number> {
   try {
     const kadra = await kadraDruzyny(zgloszenie.druzynaId);
@@ -66,12 +113,38 @@ export async function powiadomKadreOZgloszeniu(
       : kadra;
     if (userIds.length === 0) return 0;
 
+    // Klik prowadzi na listę obecności tego wydarzenia, nie na pulpit:
+    // trener po powiadomieniu chce od razu odhaczyć zawodnika.
+    const url = urlObecnosci(zgloszenie.treningId);
+
+    if (zgloszenie.status === 'nieobecny') {
+      return await wyslijPush(userIds, {
+        ...trescNowejNieobecnosci({
+          zawodnik: zgloszenie.zawodnik,
+          powod: zgloszenie.powod ?? 'Inne',
+          dataOd: zgloszenie.dataOd,
+          dataDo: zgloszenie.dataDo,
+        }),
+        url,
+        // Tag per zawodnik i dzień — każde zgłoszenie ma własny alert.
+        tag: tagNieobecnosci(zgloszenie.zawodnikId, zgloszenie.dataOd),
+      });
+    }
+
+    // Obecność: jeden alert na wydarzenie (kolejne potwierdzenia zastępują
+    // poprzedni, zamiast mnożyć wpisy w pasku powiadomień) + aktualny licznik.
+    const liczniki = await policzDeklaracje(zgloszenie.treningId);
+
     return await wyslijPush(userIds, {
-      ...trescNowejNieobecnosci(zgloszenie),
-      // Klik prowadzi na listę obecności tego wydarzenia, nie na pulpit:
-      // trener po powiadomieniu chce od razu odhaczyć nieobecnego.
-      url: urlObecnosci(zgloszenie.treningId),
-      tag: tagNieobecnosci(zgloszenie.zawodnikId, zgloszenie.dataOd),
+      ...trescZgloszonejObecnosci({
+        zawodnik: zgloszenie.zawodnik,
+        dataOd: zgloszenie.dataOd,
+        dataDo: zgloszenie.dataDo,
+        obecni: liczniki?.obecni,
+        nieobecni: liczniki?.nieobecni,
+      }),
+      url,
+      tag: tagObecnosci(zgloszenie.treningId),
     });
   } catch (err) {
     console.error('[powiadomienia] zgłoszenie:', err);
