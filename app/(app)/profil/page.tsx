@@ -4,9 +4,9 @@ import { getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { wyloguj } from '@/lib/auth-akcje';
 import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { ClubLogoUpload } from '@/components/ClubLogoUpload';
+import { ProfilForm } from '@/components/ProfilForm';
 import { PageHeader } from '@/components/PageHeader';
 import { TopBar } from '@/components/TopBar';
-import { ProfilForm } from './ProfilForm';
 import {
   User,
   Mail,
@@ -129,7 +129,23 @@ export default async function Profil() {
         </div>
       )}
 
-      <ProfilForm imie={imie} nazwisko={nazwisko} />
+      {/* Ten sam formularz co na /ustawienia i /rodzic/ustawienia — jedna akcja
+          zapisu (`lib/profil-akcje.ts`). Karta jest tylko dla wyglądu: komponent
+          nie ma własnego tła, bo w Ustawieniach siedzi w karcie sekcji. */}
+      <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-6 mb-4 animate-fadeIn shadow-2xl shadow-black/60">
+        <div className="flex items-center gap-2 mb-4">
+          <User className="w-4 h-4 text-ok" />
+          <h3 className="text-xs font-bold text-fg-soft uppercase tracking-widest">
+            Dane osobowe
+          </h3>
+        </div>
+        <ProfilForm
+          initialImie={imie}
+          initialNazwisko={nazwisko}
+          email={email}
+          rola={activeDruzyna && activeDruzyna.rola !== 'rodzic' ? activeDruzyna.rola : null}
+        />
+      </div>
 
       <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl overflow-hidden mb-4 animate-fadeIn shadow-2xl shadow-black/60">
         <div className="p-5">

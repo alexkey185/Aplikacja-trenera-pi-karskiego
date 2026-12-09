@@ -9,7 +9,7 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-08: **22 pliki / 237 testów jednostkowych, wszystkie zielone**
+Stan na 2026-12-08: **23 pliki / 242 testy jednostkowe, wszystkie zielone**
 (`npm test`, ~1 s) oraz 15 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
@@ -87,7 +87,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 22 pliki / 237 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 23 pliki / 242 testy | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

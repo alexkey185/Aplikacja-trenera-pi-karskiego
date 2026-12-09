@@ -133,7 +133,7 @@ npm run dev:local -- -Reset
 | Miejsce | Co mówi | Stan faktyczny |
 | --- | --- | --- |
 | `README.md` (sekcja o testach) | „29/29 E2E”, „`tests/14-rodzic-ustawienia.spec.ts`” | jest 15 specyfikacji; testy rodzica to `13-rodzic-deklaracje`, `14-rodzic-ustawienia`, `15-rodzic-szybka-obecnosc` |
-| `docs/notatka-2026-12-06.md` | `tests/13-rodzic-nieobecnosc.spec.ts`, 120 testów jednostkowych | plik nie istnieje; jest 237 testów w 22 plikach |
+| `docs/notatka-2026-12-06.md` | `tests/13-rodzic-nieobecnosc.spec.ts`, 120 testów jednostkowych | plik nie istnieje; jest 242 testy w 23 plikach |
 | `docs/notatka-2026-12-06.md` | e-mail przez Resend (`RESEND_API_KEY`, `lib/email.ts`) | moduł usunięty, powiadomienia są push-only |
 | `docs/notatka-2026-12-06.md` | plakietka „nowe decyzje” z `panel_odczyty` | flow usunięty, tabela nieużywana |
 | `README.md` | „7 plików migracji” w starszych akapitach | jest 11 plików |
@@ -154,20 +154,40 @@ a bieżące liczby brać z tego zestawu dokumentów i z `npm test`.
 Nie usuwaj ich „przy okazji” bez migracji i decyzji produktowej — drop bywa
 nieodwracalny, a część danych może być potrzebna do historii.
 
-## 5. Duplikacja logiki profilu
+## 5. Duplikacja logiki profilu — **naprawione 2026-12-08**
 
-**Waga: niska** — dług techniczny, nie błąd.
+**Waga: była niska** — dług techniczny, nie błąd. Został zamknięty, bo dotyczył
+danych użytkownika: poprawka imienia musiała trafić w dwa miejsca, a rozjazd
+był niewidoczny dla `tsc` i testów.
 
-- `lib/profil-akcje.ts` → `aktualizujProfil(formData)` (wspólne dla trenera
-  i rodzica, bez `service_role`).
+Stan przed:
+
+- `lib/profil-akcje.ts` → `aktualizujProfil(formData)` (trener i rodzic,
+  bez `service_role`);
 - `app/(app)/profil/actions.ts` → `zaktualizujProfil(prevState, formData)`
-  (starsza wersja z obsługą usuwania konta w tym samym pliku).
-- Dwa ekrany z formularzem profilu: `/profil` i `/ustawienia` (plus
-  `/rodzic/ustawienia`).
+  (starsza wersja) **oraz** `usunKonto` w tym samym pliku;
+- dwa formularze: wspólny `components/ProfilForm.tsx` i duplikat
+  `app/(app)/profil/ProfilForm.tsx` (`useActionState` + własna karta i banery);
+- `/profil` rewalidował `/profil`, `/dashboard`, `/kadra`, `/kalendarz`,
+  a `/ustawienia` — `/ustawienia`, `/profil`, `/dashboard`, `/rodzic`,
+  `/rodzic/ustawienia`. Zapis u trenera zostawiał stary nagłówek w drugim
+  zestawie tras i odwrotnie.
 
-Rekomendacja: zostawić jedną akcję (`lib/profil-akcje.ts`) i jeden formularz
-współdzielony; usuwanie konta przenieść do osobnego `account-actions.ts`.
-Do tego czasu poprawki imienia/nazwiska trzeba wprowadzać w obu miejscach.
+Co zostało zrobione:
+
+| Zmiana | Plik |
+| --- | --- |
+| Jedna akcja zapisu, rewalidacja = suma tras obu paneli | `lib/profil-akcje.ts` |
+| Usuwanie konta wyprowadzone do `lib/` (obok `auth-akcje.ts` i `profil-akcje.ts`) | `lib/konto-akcje.ts` |
+| Usunięte: `zaktualizujProfil`, `ProfilFormState` i duplikat formularza | `app/(app)/profil/{actions.ts,ProfilForm.tsx}` — **skasowane** |
+| `/profil` renderuje wspólny formularz (w karcie, żeby wygląd się nie zmienił) | `app/(app)/profil/page.tsx` |
+| Import `usunKonto` z `lib/`, a nie z wnętrza trasy `(app)` | `components/DeleteAccountButton.tsx` |
+| Strażnik układu modułów (5 asercji) | `lib/profil-akcje.test.ts` |
+
+Odstępstwo od pierwotnej rekomendacji: usuwanie konta trafiło do
+`lib/konto-akcje.ts`, a nie `account-actions.ts` w katalogu trasy — repo trzyma
+akcje współdzielone w `lib/*-akcje.ts` (`auth`, `profil`, `powiadomienia`),
+a `components/` nie powinien importować plików z wnętrza grupy tras.
 
 ## 6. Drobniejsze obserwacje
 

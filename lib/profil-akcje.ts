@@ -5,12 +5,18 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 
 /**
- * Wspólna akcja zapisu profilu — używana przez panel trenera (`/ustawienia`)
- * i panel rodzica (`/rodzic/ustawienia`).
+ * Wspólna akcja zapisu profilu — jedyne miejsce, które pisze `user_metadata`
+ * (imię/nazwisko). Używają jej trzy ekrany: `/ustawienia`, `/profil`
+ * i `/rodzic/ustawienia`, przez ten sam komponent `components/ProfilForm.tsx`.
  *
- * Leży w `lib/`, a nie w katalogu jednej z tras, bo oba moduły mają z niej
+ * Leży w `lib/`, a nie w katalogu jednej z tras, bo oba panele mają z niej
  * korzystać bez importowania siebie nawzajem (ta sama zasada co
- * `lib/auth-akcje.ts` przy wylogowaniu).
+ * `lib/auth-akcje.ts` przy wylogowaniu i `lib/konto-akcje.ts` przy usuwaniu).
+ *
+ * Historia: do 2026-12-08 istniała druga, starsza akcja
+ * `zaktualizujProfil(prevState, formData)` w `app/(app)/profil/actions.ts`
+ * razem z duplikatem formularza. Poprawka imienia musiała wtedy trafić w oba
+ * miejsca — patrz `09-znane-rozbieznosci.md` §5.
  */
 export type ProfilWynik = { error?: string; success?: boolean };
 
@@ -44,9 +50,14 @@ export async function aktualizujProfil(formData: FormData): Promise<ProfilWynik>
 
   // Imię z metadanych wita użytkownika na obu pulpitach, więc odświeżamy
   // również trasy drugiego modułu — inaczej powitanie zostaje ze starym imieniem.
+  // Lista jest sumą obu paneli (trener + rodzic); wcześniej każda z dwóch akcji
+  // rewalidowała tylko swoje trasy, więc zapis u trenera zostawiał stary nagłówek
+  // w `/kadra` i `/kalendarz`.
   revalidatePath('/ustawienia');
   revalidatePath('/profil');
   revalidatePath('/dashboard');
+  revalidatePath('/kadra');
+  revalidatePath('/kalendarz');
   revalidatePath('/rodzic');
   revalidatePath('/rodzic/ustawienia');
 

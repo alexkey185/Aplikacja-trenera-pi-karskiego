@@ -76,8 +76,8 @@ zajęć. Drugie kliknięcie „obecny” = cofnięcie deklaracji.
 | Plik | Akcja | Uprawnienia | Efekt |
 | --- | --- | --- | --- |
 | `lib/auth-akcje.ts` | `wyloguj()` | zalogowany | `signOut`, czyści cookie drużyny, redirect `/auth/login` |
-| `lib/profil-akcje.ts` | `aktualizujProfil(formData)` | zalogowany | `updateUser` (imię/nazwisko), rewalidacja obu paneli |
-| `app/(app)/profil/actions.ts` | `zaktualizujProfil`, `usunKonto` | zalogowany | usunięcie konta: logo ze Storage + `auth.admin.deleteUser`; demo zablokowane |
+| `lib/profil-akcje.ts` | `aktualizujProfil(formData)` | zalogowany | `updateUser` (imię/nazwisko), rewalidacja obu paneli — jedno miejsce zapisu dla `/ustawienia`, `/profil` i `/rodzic/ustawienia` |
+| `lib/konto-akcje.ts` | `usunKonto()` | zalogowany, nie demo | usunięcie konta: logo ze Storage + `auth.admin.deleteUser`, czyści cookie drużyny, redirect `/` |
 | `app/(app)/profil/logo-actions.ts` | `uploadLogo(druzynaId, formData)` | `requireTeamRole(['admin'])`; 10/h | 2 MB, PNG/JPG/WEBP, Storage + `logo_url?t=` |
 | `app/(app)/sezon/actions.ts` | `zapiszWynikMeczu(id, gosp, gosc)` | członek | UPDATE wyniku |
 | `app/zaproszenia/[token]/actions.ts` | `acceptTeamInvite(token, state, formData)` | zalogowany | zgoda RODO (jeśli brak), RPC `accept_team_invite`, redirect wg roli |

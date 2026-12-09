@@ -1,60 +1,26 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getErrorMessage } from '@/lib/errors';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 
-export type ProfilFormState = {
-  error?: string;
-  success?: boolean;
-} | null;
-
-const profilSchema = z.object({
-  imie: z.string().trim().max(50, 'Imię może mieć maksymalnie 50 znaków').optional(),
-  nazwisko: z.string().trim().max(50, 'Nazwisko może mieć maksymalnie 50 znaków').optional(),
-});
-
-export async function zaktualizujProfil(
-  prevState: ProfilFormState,
-  formData: FormData
-): Promise<ProfilFormState> {
-  const supabase = await createClient();
-
-  const raw = {
-    imie: formData.get('imie'),
-    nazwisko: formData.get('nazwisko'),
-  };
-
-  const parsed = profilSchema.safeParse(raw);
-
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
-  }
-
-  const { error } = await supabase.auth.updateUser({
-    data: {
-      imie: parsed.data.imie ?? '',
-      nazwisko: parsed.data.nazwisko ?? '',
-    },
-  });
-
-  if (error) {
-    return { error: getErrorMessage(error) };
-  }
-
-  revalidatePath('/profil');
-  revalidatePath('/dashboard');
-  revalidatePath('/kadra');
-  revalidatePath('/kalendarz');
-
-  return { success: true };
-}
-
+/**
+ * Usuwanie konta — wspólne dla obu paneli, bo przycisk
+ * (`components/DeleteAccountButton.tsx`) stoi i u trenera, i u rodzica.
+ *
+ * Wcześniej leżało w `app/(app)/profil/actions.ts` razem z akcją zapisu profilu,
+ * przez co `components/` musiał importować plik z wnętrza trasy `(app)`, a
+ * poprawka imienia/nazwiska istniała w dwóch kopiach. Teraz: jedna akcja profilu
+ * (`lib/profil-akcje.ts`) i jedna akcja konta (ten plik).
+ *
+ * Wymaga `service_role` (tylko `auth.admin.deleteUser` potrafi usunąć użytkownika),
+ * więc każdy błąd po drodze jest obsłużony i zwracany jako komunikat — żadna
+ * gałąź nie może zostawić konta w połowie usuniętego bez informacji.
+ */
 export async function usunKonto(): Promise<{ error?: string }> {
   const supabase = await createClient();
 
