@@ -53,6 +53,31 @@ git push main
 - Uwaga z praktyki: w koncie są dwa projekty — `talent` (produkcja) i
   `talent-v2` (nieużywany). Zmienne i deploye dotyczą wyłącznie `talent`.
 
+### 3.1. Domena bywa przypięta do starego wdrożenia — sprawdzaj po deployu
+
+`vercel deploy --prod` tworzy nowy deployment produkcyjny, ale **nie gwarantuje**,
+że `www.talentapp.pl` na niego wskazuje. 2026-12-08 okazało się, że domena
+serwowała commit `36778a6` („perf(start): leniwy Sentry…”), choć na koncie było
+już kilka nowszych wdrożeń produkcyjnych — czyli push przechodził, CI było
+zielone, a użytkownicy widzieli stary build. Objaw: nowa trasa daje 307/404,
+a `Set-Cookie: device=…` (nasz `proxy.ts`) dowodzi, że to nasz kod.
+
+Diagnoza i naprawa:
+
+```powershell
+vercel alias ls                 # co naprawdę wskazuje www.talentapp.pl
+vercel promote https://talent-<hash>-<konto>.vercel.app
+vercel alias set https://talent-<hash>-<konto>.vercel.app www.talentapp.pl
+```
+
+`vercel promote` ustawia deployment jako bieżącą produkcję (i zdejmuje ewentualne
+przypięcie z rollbacku), a `alias set` poprawia ręczne aliasy. Po deployu
+sprawdź to jednym żądaniem — nowa trasa musi odpowiadać 200:
+
+```powershell
+curl.exe -sS -o NUL -D - https://www.talentapp.pl/instalacja    # HTTP/1.1 200
+```
+
 ## 4. Migracje na produkcję
 
 ```powershell
