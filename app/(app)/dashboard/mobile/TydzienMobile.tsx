@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
+  dniOdDzisiaj,
   etykietaDruzyny,
   formatDzienTyg,
   formatTypWydarzenia,
@@ -14,13 +15,19 @@ import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
- * Nawigacja tygodnia + lista 7 dni w widoku mobilnym.
- * Logika (formatowanie, sortowanie, kolory) siedzi w `lib/dashboard-prezentacja`.
+ * Nawigacja tygodnia + lista dni w widoku mobilnym.
+ *
+ * Lista startuje od **dzisiaj** i leci kolejnymi dniami w przód (`dniOdDzisiaj`).
+ * Wcześniej pierwszym wierszem był poniedziałek, więc w środę połowa listy to
+ * były dni, które już minęły, a dzisiejsze zajęcia trzeba było wypatrywać
+ * w środku ekranu. Zakres w nagłówku bierze się z dni faktycznie pokazanych,
+ * żeby „07 gru — 13 gru” nie opisywało listy zaczynającej się 9 grudnia.
+ *
+ * Logika (formatowanie, sortowanie, kolory, wybór dni) siedzi
+ * w `lib/dashboard-prezentacja`.
  */
 export function TydzienMobile({
   dniISO,
-  poniedzialekISO,
-  niedzielaISO,
   prevWeek,
   nextWeek,
   jestWTygodniu,
@@ -30,8 +37,6 @@ export function TydzienMobile({
   grafikWszystkichDruzyn = false,
 }: {
   dniISO: string[];
-  poniedzialekISO: string;
-  niedzielaISO: string;
   prevWeek: string;
   nextWeek: string;
   jestWTygodniu: boolean;
@@ -42,8 +47,11 @@ export function TydzienMobile({
   /** Trener ma więcej niż jedną drużynę — lista dni jest wspólna dla wszystkich. */
   grafikWszystkichDruzyn?: boolean;
 }) {
-  const pn = new Date(poniedzialekISO + 'T00:00:00');
-  const nd = new Date(niedzielaISO + 'T00:00:00');
+  const dniWidoczne = dniOdDzisiaj(dniISO, dzisISO);
+  const pierwszyDzien = new Date((dniWidoczne[0] ?? dzisISO) + 'T00:00:00');
+  const ostatniDzien = new Date(
+    (dniWidoczne[dniWidoczne.length - 1] ?? dzisISO) + 'T00:00:00',
+  );
 
   return (
     <>
@@ -58,9 +66,9 @@ export function TydzienMobile({
 
         <div className="flex-1 text-center">
           <div className="text-sm font-bold leading-tight text-fg">
-            {pn.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })}
+            {pierwszyDzien.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })}
             {' — '}
-            {nd.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })}
+            {ostatniDzien.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })}
           </div>
           {jestWTygodniu ? (
             <div className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-ok">
@@ -88,7 +96,7 @@ export function TydzienMobile({
       </div>
 
       <div className="mb-4 space-y-2">
-        {dniISO.map((iso) => {
+        {dniWidoczne.map((iso) => {
           const dzien = new Date(iso + 'T00:00:00');
           const wydarzenia = sortujPoGodzinie(eventMap[iso] ?? []);
           const isToday = iso === dzisISO;

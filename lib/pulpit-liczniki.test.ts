@@ -55,16 +55,21 @@ const libDeklaracje = readFileSync(join('lib', 'deklaracje.ts'), 'utf8');
 const libDeklaracjeTrener = readFileSync(join('lib', 'deklaracje-trener.ts'), 'utf8');
 
 describe('pigułka frekwencji przy wydarzeniu', () => {
-  it('ma trzy stany w kolorach: zielony, czerwony, szary', () => {
-    // Zielona fajka = obecny, czerwony krzyżyk = nieobecny, szary zegar =
-    // jeszcze bez odpowiedzi. Kolory są te same co na ekranie obecności,
-    // więc trener czyta je w całej aplikacji tak samo.
-    expect(pigulka).toMatch(/import \{ Check, Clock, X \} from 'lucide-react'/);
+  it('ma trzy stany w kolorach — same liczby, bez ikon', () => {
+    // Same liczby: w wierszu mobilnym fajka, krzyzyk i zegar plus trzy cyfry
+    // nie miescily sie w jednej linii, a kolor niesie te informacje sam.
+    // Zielony = obecny, czerwony = nieobecny, szary = jeszcze bez odpowiedzi —
+    // te same kolory co na ekranie obecnosci.
+    expect(pigulka).not.toMatch(/lucide-react/);
     expect(pigulka).toMatch(/bg-green-500\/10[^"]*text-ok-strong/);
     expect(pigulka).toMatch(/bg-red-500\/10[^"]*text-danger-soft/);
     expect(pigulka).toMatch(/bg-overlay-2[^"]*text-fg-muted/);
-    expect(pigulka).toMatch(/<Clock aria-hidden="true"/);
-    // Cyfry bez kontekstu nic nie mówią czytnikowi ekranu.
+    // Kolor nie jest jedynym nosnikiem znaczenia: `title` kazdego segmentu
+    // i `aria-label` calej pigulki mowia to samo slowami.
+    expect(pigulka).toMatch(/title=\{etykietaLicznika\('obecny', obecni\)\}/);
+    expect(pigulka).toMatch(/title=\{etykietaLicznika\('nieobecny', nieobecni\)\}/);
+    expect(pigulka).toContain('title={`${bezOdpowiedzi} bez odpowiedzi`}');
+    // Cyfry bez kontekstu nic nie mowia czytnikowi ekranu.
     expect(pigulka).toMatch(/role="img"/);
     expect(pigulka).toContain('aria-label={`Frekwencja: ${opis}`}');
     expect(pigulka).toMatch(/etykietaLicznika\('obecny'/);
@@ -89,16 +94,35 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
       expect(plik).not.toMatch(/LicznikDeklaracji/);
       expect(plik).not.toMatch(/>\s*deklaracje\s*<\/span>/);
     }
-    // Karta „Dzisiaj” na telefonie ma wersję tekstową (mniej miejsca), ale
-    // z tych samych, scalonych danych.
-    expect(podsumowanieDnia).toMatch(
-      /<LicznikDeklaracji podsumowanie=\{pigulki\[wydarzenie\.id\]\}/,
-    );
+    // Karta „Dzisiaj” na telefonie nie powtarza juz listy wydarzen: pierwszy
+    // wiersz tygodnia to od teraz zawsze dzisiaj, wiec karta zostaje samym
+    // powitaniem z licznikiem, a frekwencje widac w pigulce przy wydarzeniu.
+    expect(podsumowanieDnia).not.toMatch(/LicznikDeklaracji/);
+    expect(podsumowanieDnia).not.toMatch(/kalendarz\/\$\{wydarzenie\.id\}/);
   });
 
   it('kafelek wydarzenia w modalu dnia nie pokazuje liczników', () => {
     expect(eventCard).not.toMatch(/stats/);
     expect(modalDnia).not.toMatch(/stats/);
+  });
+});
+
+describe('mobilna lista dni', () => {
+  it('startuje od dzisiaj i leci kolejnymi dniami', () => {
+    // W srode pierwszym wierszem byl poniedzialek, czyli dni, ktore juz minely,
+    // a dzisiejszy plan trzeba bylo wypatrywac w srodku listy. Kolejnosc liczy
+    // `dniOdDzisiaj`, a naglowek pokazuje realny zakres widocznych dni.
+    expect(tydzienMobile).toMatch(/dniOdDzisiaj\(dniISO, dzisISO\)/);
+    expect(tydzienMobile).toMatch(/\{dniWidoczne\.map\(\(iso\) => \{/);
+    expect(tydzienMobile).not.toMatch(/\{dniISO\.map\(/);
+    expect(tydzienMobile).not.toMatch(/poniedzialekISO/);
+  });
+
+  it('karta powitania nie dubluje dzisiejszych wydarzen', () => {
+    // Lista wydarzen zniknela z karty razem z pierwszym wierszem tygodnia,
+    // ktory jest dzisiaj — inaczej te same zajecia staly w dwoch miejscach.
+    expect(podsumowanieDnia).not.toMatch(/\.map\(/);
+    expect(podsumowanieDnia).toMatch(/formatLiczbeWydarzen\(dzisiajEvents\.length\)/);
   });
 });
 

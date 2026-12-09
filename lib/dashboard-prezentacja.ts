@@ -190,6 +190,24 @@ export function kolorPaskaFrekwencji(procent: number | null): string {
 }
 
 /**
+ * Dni listy mobilnej: bieżący dzień pierwszy, potem kolejne dni.
+ *
+ * Lista tygodnia startowała od poniedziałku, więc w środę pierwsze dwa wiersze
+ * to były dni, które już minęły („wolne”), a dzisiejszy plan trzeba było
+ * wypatrywać w środku listy. Trener przewija ekran w dół, więc lista ma iść
+ * od dziś w przód — dni sprzed dzisiaj wypadają.
+ *
+ * Gdy oglądany tydzień nie zawiera dzisiaj (strzałki ‹ ›), dni zostają
+ * w kolejności kalendarzowej: to podgląd historii albo planu na przyszłość
+ * i wtedy „pierwszy dzień” jest po prostu poniedziałkiem tego tygodnia.
+ */
+export function dniOdDzisiaj(dniISO: readonly string[], dzisISO: string): string[] {
+  const startIdx = dniISO.indexOf(dzisISO);
+  if (startIdx <= 0) return [...dniISO];
+  return dniISO.slice(startIdx);
+}
+
+/**
  * Trzy dni do siatki mobilnej: począwszy od dzisiaj, a gdy tydzień się kończy
  * — dopełnione dniami z początku tygodnia (żeby siatka nie miała dziur).
  */

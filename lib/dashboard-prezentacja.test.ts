@@ -11,6 +11,7 @@ import {
   obliczProcentFrekwencji,
   odmienPoLiczbie,
   sortujPoGodzinie,
+  dniOdDzisiaj,
   wybierzDniMobile,
   wybierzNadchodzace,
 } from './dashboard-prezentacja';
@@ -207,6 +208,47 @@ describe('wybierzDniMobile', () => {
       '2026-12-08',
       '2026-12-09',
     ]);
+  });
+});
+
+describe('dniOdDzisiaj', () => {
+  const tydzien = [
+    '2026-12-07',
+    '2026-12-08',
+    '2026-12-09',
+    '2026-12-10',
+    '2026-12-11',
+    '2026-12-12',
+    '2026-12-13',
+  ];
+
+  it('startuje od dzisiaj i zostawia kolejne dni', () => {
+    // Sroda: dni, ktore minely, wypadaja — trener przewija w dol, wiec lista
+    // ma isc od dzisiaj w przod.
+    expect(dniOdDzisiaj(tydzien, '2026-12-09')).toEqual([
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+      '2026-12-13',
+    ]);
+  });
+
+  it('w poniedzialek pokazuje caly tydzien', () => {
+    expect(dniOdDzisiaj(tydzien, '2026-12-07')).toEqual(tydzien);
+  });
+
+  it('poza ogladanym tygodniem nie zmienia kolejnosci', () => {
+    // Strzalki ‹ › otwieraja historie albo plan na przyszlosc — tam nie ma
+    // "dzisiaj", wiec dni zostaja w kolejnosci kalendarzowej.
+    expect(dniOdDzisiaj(tydzien, '2026-12-20')).toEqual(tydzien);
+    expect(dniOdDzisiaj(tydzien, '2026-11-30')).toEqual(tydzien);
+  });
+
+  it('nie zmienia tablicy wejsciowej', () => {
+    const dni = [...tydzien];
+    dniOdDzisiaj(dni, '2026-12-11');
+    expect(dni).toEqual(tydzien);
   });
 });
 

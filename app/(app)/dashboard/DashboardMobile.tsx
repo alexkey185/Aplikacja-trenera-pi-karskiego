@@ -19,10 +19,14 @@ import { TydzienMobile } from './mobile/TydzienMobile';
  * `lib/dashboard-prezentacja.ts` i ma testy jednostkowe, a kawałki widoku
  * w `./mobile/*`. Wcześniej było tu ~500 linii zmieszanego markapu, obliczeń
  * i mapowania kolorów.
+ *
+ * Układ od góry: zajęcia do sprawdzenia, powitanie (samo powitanie z licznikiem
+ * wydarzeń — bez listy, bo dzisiejszy dzień otwiera tydzień poniżej), lista dni
+ * od dzisiaj w przód (`dniOdDzisiaj`), frekwencja miesiąca, „Nadchodzące”
+ * i skróty.
  */
 export function DashboardMobile({
   dniISO,
-  poniedzialekISO,
   niedzielaISO,
   prevWeek,
   nextWeek,
@@ -36,7 +40,6 @@ export function DashboardMobile({
   grafikWszystkichDruzyn = false,
 }: {
   dniISO: string[];
-  poniedzialekISO: string;
   niedzielaISO: string;
   prevWeek: string;
   nextWeek: string;
@@ -68,15 +71,12 @@ export function DashboardMobile({
         <PodsumowanieDniaMobile
           dzisISO={dzisISO}
           dzisiajEvents={dzisiajEvents}
-          pigulki={pigulki}
           druzyna={druzyna}
         />
       )}
 
       <TydzienMobile
         dniISO={dniISO}
-        poniedzialekISO={poniedzialekISO}
-        niedzielaISO={niedzielaISO}
         prevWeek={prevWeek}
         nextWeek={nextWeek}
         jestWTygodniu={jestWTygodniu}

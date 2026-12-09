@@ -1,4 +1,3 @@
-import { Check, Clock, X } from 'lucide-react';
 import {
   etykietaLicznika,
   maFrekwencje,
@@ -6,21 +5,25 @@ import {
 } from '@/lib/deklaracje';
 
 /**
- * Pigułka frekwencji przy wydarzeniu: zielona fajka + ilu jest obecnych,
- * czerwony krzyżyk + ilu nieobecnych, szary zegar + ilu jeszcze nie
- * odpowiedziało („✓ 7 │ ✗ 1 │ 🕐 7”).
+ * Pigułka frekwencji przy wydarzeniu: same liczby w trzech kolorach —
+ * zielona ilu jest obecnych, czerwona ilu nieobecnych, szara ilu jeszcze nie
+ * odpowiedziało („9 │ 2 │ 5”).
+ *
+ * Ikony (✓ ✗ 🕐) zniknęły na prośbę trenera: w wierszu mobilnym trzy znaki
+ * plus trzy liczby nie mieściły się w jednej linii, a symbol powtarzał to, co
+ * i tak mówi kolor. Kolory zostały te same co na ekranie obecności
+ * (`PasekFrekwencji`), więc trener czyta je w całej aplikacji tak samo:
+ * zielony = obecny, czerwony = nieobecny, szary = jeszcze bez odpowiedzi.
+ * Kto nie odróżnia kolorów, dostaje odpowiedź w `aria-label` i w `title`
+ * każdego segmentu — po to one zostały.
  *
  * Jedna pigułka na OBA źródła: odpowiedzi rodziców (`deklaracje_obecnosci`)
  * i odhaczenia trenera (`obecnosc`). Scala je `scalFrekwencje`, a wpis trenera
  * wygrywa z deklaracją — dziecko zgłoszone przez rodzica jako nieobecne,
  * a potem odhaczone na treningu, liczy się raz i na zielono. Wcześniej obok
- * stała osobna plakietka „✓ 9 │ ✗ 2” z listy obecności, więc przy jednym
+ * stała osobna plakietka „9 │ 2” z listy obecności, więc przy jednym
  * wydarzeniu widniały dwa różne liczniki nieobecnych i wyglądało to jak błąd
  * zliczania.
- *
- * Ten sam język wizualny co nagłówek ekranu `/kalendarz/[id]/obecnosc`
- * (`PasekFrekwencji`), więc trener czyta kolory tak samo w całej aplikacji:
- * zielony = obecny, czerwony = nieobecny, szary = jeszcze bez odpowiedzi.
  *
  * Wiersz bez żadnych danych nie renderuje nic (`maFrekwencje`) — „0 / 0”
  * sugerowałoby, że frekwencja jest zerowa, a to po prostu brak informacji.
@@ -58,8 +61,10 @@ export function PigulkaFrekwencji({
       className={`inline-flex flex-shrink-0 items-center overflow-hidden whitespace-nowrap rounded-full border border-line bg-overlay-1 text-[11px] font-bold leading-none tabular-nums ${className}`.trim()}
     >
       {obecni > 0 && (
-        <span className="inline-flex items-center gap-1 bg-green-500/10 px-1.5 py-[3px] text-ok-strong">
-          <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3.5} />
+        <span
+          title={etykietaLicznika('obecny', obecni)}
+          className="bg-green-500/10 px-2 py-[4px] text-ok-strong"
+        >
           {obecni}
         </span>
       )}
@@ -67,8 +72,10 @@ export function PigulkaFrekwencji({
         <span aria-hidden="true" className="h-3 w-px self-center bg-line" />
       )}
       {nieobecni > 0 && (
-        <span className="inline-flex items-center gap-1 bg-red-500/10 px-1.5 py-[3px] text-danger-soft">
-          <X aria-hidden="true" className="h-3 w-3" strokeWidth={3.5} />
+        <span
+          title={etykietaLicznika('nieobecny', nieobecni)}
+          className="bg-red-500/10 px-2 py-[4px] text-danger-soft"
+        >
           {nieobecni}
         </span>
       )}
@@ -78,9 +85,8 @@ export function PigulkaFrekwencji({
       {bezOdpowiedzi > 0 && (
         <span
           title={`${bezOdpowiedzi} bez odpowiedzi`}
-          className="inline-flex items-center gap-1 bg-overlay-2 px-1.5 py-[3px] text-fg-muted"
+          className="bg-overlay-2 px-2 py-[4px] text-fg-muted"
         >
-          <Clock aria-hidden="true" className="h-3 w-3" strokeWidth={2.5} />
           {bezOdpowiedzi}
         </span>
       )}

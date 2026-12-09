@@ -194,17 +194,20 @@ Rodzic jednym kliknięciem deklaruje „obecny” albo „nieobecny” (z powode
 najbliższych zajęciach — w panelu `/rodzic` i na karcie dziecka. Start jest
 neutralny: dopóki rodzic nie odpowie, żaden przycisk nie jest zaznaczony.
 Trener **nie zatwierdza** deklaracji: frekwencję wydarzenia widzi jako jedną
-małą pigułkę w wierszu wydarzenia — zielona fajka z liczbą obecnych, czerwony
-krzyżyk z liczbą nieobecnych i **szary zegar** z liczbą zawodników, którzy
-jeszcze nie odpowiedzieli („✓ 9 │ ✗ 2 │ 🕐 5”). Stoi ona przy każdym wierszu
+małą pigułkę w wierszu wydarzenia — **same liczby** w trzech kolorach: zielona
+ilu jest obecnych, czerwona ilu nieobecnych, szara ilu jeszcze nie odpowiedziało
+(„9 │ 2 │ 5”). Stoi ona przy każdym wierszu
 „Nadchodzące” (desktop i telefon) oraz przy wydarzeniach tygodnia w widoku
 mobilnym, więc frekwencję widać bez wchodzenia w trening. Wszystkie trzy listy
 rysuje ten sam komponent (`PigulkaFrekwencji` w `components/dashboard/`),
 a kafelek wydarzenia w modalu dnia liczników nie dubluje — wcześniejszy zapis
 „Ob.: 1 Nieob.: 2” rozpychał jego dolny wiersz. Pigułka jest pozioma i niska
 (~20 px), bo dwie plakietki piętrzone jedna pod drugą zajmowały dwa razy tyle
-miejsca i wyglądały jak doklejone do karty. Połowa z zerem jest pomijana
-(„✓ 0 │ ✗ 2” to szum), a plakietki nie ma wcale, gdy wydarzenie nie ma żadnych
+miejsca i wyglądały jak doklejone do karty. Ikony ✓ ✗ 🕐 zniknęły 2026-12-09:
+trzy znaki plus trzy cyfry nie mieściły się w wierszu mobilnym, a kolor mówi
+to samo — kto nie odróżnia kolorów, dostaje odpowiedź w `aria-label` pigułki
+i w `title` każdego segmentu. Połowa z zerem jest pomijana
+(„0 │ 2” to szum), a plakietki nie ma wcale, gdy wydarzenie nie ma żadnych
 danych, żeby „0 / 0” nie wyglądało jak informacja, że nikt nie przyszedł
 (`maFrekwencje` w `lib/deklaracje.ts`).
 
@@ -217,7 +220,7 @@ odhaczone na treningu, liczy się raz i na zielono. Wcześniej obok stały dwie
 osobne plakietki (rodzica i trenera) i przy jednym wydarzeniu widniały dwie
 różne liczby nieobecnych — wyglądało to jak błąd zliczania. Statusy `obecnosc`
 normalizuje `naStatusObecnosci` („spozniony” → obecny, „usprawiedliwiony” →
-nieobecny), tak jak reszta aplikacji. Szary zegar to kadra drużyny minus
+nieobecny), tak jak reszta aplikacji. Szary segment to kadra drużyny minus
 zawodnicy, o których cokolwiek wiadomo, więc wymaga listy id:
 `app/(app)/dashboard/page.tsx` pobiera ją jednym wąskim zapytaniem
 (`zawodnicy.select('id, druzyna_id')`) i podaje do `scalFrekwencje` razem
@@ -233,7 +236,8 @@ odświeżać strony ręcznie, oba zapisy unieważniają trasy obu paneli:
 w akcjach obecności — `/dashboard`, `/statystyki`, `/kalendarz` i `/rodzic*`.
 
 Ten sam język ma nagłówek ekranu `/kalendarz/[id]/obecnosc`: pigułka
-„✓ 2 │ ✗ 5”, osobny **szary** chip z zegarem i liczbą zawodników bez wpisu,
+„✓ 2 │ ✗ 5” (na tym ekranie ikony zostają — to nagłówek, nie wiersz listy),
+osobny **szary** chip z zegarem i liczbą zawodników bez wpisu,
 procent frekwencji z podpisem i pasek dzielony na zielony (obecni) i czerwony
 (nieobecni) — proporcje liczone wśród wpisanych. Wcześniej stało tam „2 / 7”,
 gdzie mianownik wyglądał jak cała kadra, choć oznaczał liczbę wpisanych, obok

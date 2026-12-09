@@ -67,13 +67,14 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     // wieczorem).
     await page.goto(`/dashboard?w=${najblizszyTermin().data}`);
 
-    // Licznik deklaracji siedzi w „Nadchodzących” — karta powitania przestała
-    // dublować listę dzisiejszych wydarzeń, więc deklaracje pokazuje wiersz
-    // najbliższego wydarzenia. Od przeglądu UI to pigułka w trzech kolorach
-    // (zielony/obecny, czerwony/nieobecny, szary/bez odpowiedzi), więc liczbę
-    // czytamy z jej nazwy dostępnej, a nie z tekstu w DOM.
+    // Pigułka frekwencji siedzi w „Nadchodzących” — karta powitania nie
+    // dubluje listy dzisiejszych wydarzeń (na telefonie lista dni startuje
+    // od dzisiaj), więc deklaracje pokazuje wiersz najbliższego wydarzenia.
+    // Od przeglądu UI to pigułka w trzech kolorach (zielony/obecny,
+    // czerwony/nieobecny, szary/bez odpowiedzi) z samymi liczbami — dlatego
+    // liczbę czytamy z jej nazwy dostępnej, a nie z tekstu w DOM.
     await expect(
-      page.getByRole('img', { name: /Deklaracje rodziców:.*1 nieobecny/ }).first(),
+      page.getByRole('img', { name: /Frekwencja:.*1 nieobecny/ }).first(),
     ).toBeVisible({ timeout: 20000 });
 
     // Stary flow zniknął z pulpitu razem z decyzjami.

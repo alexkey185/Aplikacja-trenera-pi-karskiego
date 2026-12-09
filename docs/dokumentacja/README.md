@@ -39,7 +39,7 @@ Dokumenty historyczne (nie są częścią tego zestawu, ale wciąż przydatne):
 | Powiadomienia | Web Push (`web-push`, VAPID) + service worker `public/sw.js` |
 | Monitoring | Sentry (opcjonalny, startuje z `NEXT_PUBLIC_SENTRY_DSN`) |
 | Hosting | Vercel, region `fra1`, cron `0 4 * * *` |
-| Testy | Vitest — 23 pliki / 242 testy; Playwright — 15 specyfikacji |
+| Testy | Vitest — 23 pliki / 265 testów; Playwright — 15 specyfikacji |
 | Node | 24.x |
 
 ## Szybki start

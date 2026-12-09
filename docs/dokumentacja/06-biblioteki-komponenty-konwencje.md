@@ -50,7 +50,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
 | `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci`, `czyPowiadomicKadre` |
-| `lib/dashboard-prezentacja.ts` | kolory drużyn, odmiana liczby wydarzeń, `formatTypWydarzenia` („Mecz”), „nadchodzące”, frekwencja |
+| `lib/dashboard-prezentacja.ts` | kolory drużyn, odmiana liczby wydarzeń, `formatTypWydarzenia` („Mecz”), „nadchodzące”, frekwencja, dni listy mobilnej od dzisiaj (`dniOdDzisiaj`) i 3-dniowa siatka (`wybierzDniMobile`) |
 | `lib/dashboard-types.ts` | typy pulpitu |
 | `lib/statystyki-types.ts` | typy statystyk |
 | `lib/use-mounted.ts` | hook `useMounted()` dla portali/SSR |
@@ -109,8 +109,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ModalDnia` | klient | modal z wydarzeniami dnia (pulpit) |
 | `NewEventFAB`, `NewPlayerFAB`, `NewTeamFAB` | klient | pływające przyciski „dodaj” |
 | `DeleteEventButtonLazy` | klient | leniwe usuwanie wydarzenia (pojedyncze/seria) |
-| `LicznikDeklaracji` | RSC | „3 obecnych · 1 nieobecny” lub „Brak deklaracji rodziców” — wariant tekstowy dla kart „Dzisiaj” |
-| `dashboard/PigulkaFrekwencji` | RSC | pigułka „✓ 7 │ ✗ 1 │ 🕐 7” — deklaracje rodziców + wpisy trenera scalone per zawodnik, dostępna (`role="img"`) |
+| `dashboard/PigulkaFrekwencji` | RSC | pigułka „9 │ 2 │ 5” (same liczby w trzech kolorach) — deklaracje rodziców + wpisy trenera scalone per zawodnik, dostępna (`role="img"` + `title` segmentów) |
 | `dashboard/ObecnoscDoSprawdzenia` | RSC | plakietka zajęć po starcie bez wpisów |
 | `dashboard/IkonaTypu` | RSC | ikona typu wydarzenia |
 | `MiesiacDropdown`, `OkresDropdown` | klient | wybór miesiąca / preset okresu w statystykach |

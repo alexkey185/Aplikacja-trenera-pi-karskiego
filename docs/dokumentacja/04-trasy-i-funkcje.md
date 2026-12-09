@@ -49,15 +49,25 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   „wszystkie drużyny” / „grafik wszystkich drużyn”.
 - Jedna pigułka przy wydarzeniu łączy **oba źródła**: odpowiedzi rodziców
   (`deklaracje_obecnosci`) i wpisy z listy obecności (`obecnosc`)
-  (`dashboard/PigulkaFrekwencji`, „✓ 7 │ ✗ 1 │ 🕐 7”). Zielona fajka = obecny,
-  czerwony krzyżyk = nieobecny, szary zegar = ilu zawodników jeszcze nie
+  (`dashboard/PigulkaFrekwencji`, same liczby: „9 │ 2 │ 5”). Zielona liczba =
+  obecni, czerwona = nieobecni, szara = ilu zawodników jeszcze nie
   odpowiedziało (kadra drużyny minus zawodnicy, o których cokolwiek wiadomo).
-  Scala je `scalFrekwencje` (`lib/deklaracje.ts`) w jeden stan na zawodnika:
+  Ikony ✓ ✗ 🕐 usunięto 2026-12-09 (nie mieściły się w wierszu mobilnym);
+  znaczenie niosą kolory, a dla czytników ekranu `aria-label` pigułki i `title`
+  każdego segmentu. Scala je `scalFrekwencje` (`lib/deklaracje.ts`) w jeden
+  stan na zawodnika:
   deklaracje nakładane są pierwsze, wpisy trenera je nadpisują, więc trener
   wygrywa i to samo dziecko nie trafia do dwóch segmentów. Po rozpoczęciu zajęć
   `liczycDeklaracje: false` — zostaje sam wpis trenera, a szary stan znika.
-  Karty „Dzisiaj” używają wariantu tekstowego (`LicznikDeklaracji`), bo nie
-  stoją tam obok licznika frekwencji.
+- Widok mobilny (`DashboardMobile`): kolejność od góry — zajęcia do sprawdzenia,
+  powitanie, lista dni, frekwencja miesiąca, „Nadchodzące”, skróty i FAB.
+  Lista dni **startuje od dzisiaj** (`dniOdDzisiaj` w `lib/dashboard-prezentacja`),
+  a nie od poniedziałku: w środę pierwsze dwa wiersze były dniami, które minęły,
+  a dzisiejszy plan trzeba było wypatrywać w środku ekranu. Zakres w nagłówku
+  liczy się z dni faktycznie pokazanych (np. „09 gru — 13 gru”). Karta powitania
+  straciła listę dzisiejszych wydarzeń (powtarzała pierwszy wiersz tygodnia
+  i wypychała plan pod zgięcie ekranu) — został licznik
+  „Dzisiaj · 9 grudnia · 1 wydarzenie” i plakietka drużyny.
 - Oba zapisy odświeżają oba panele, żeby pigułki reagowały bez ręcznego
   odświeżania: deklaracja rodzica rewaliduje `/dashboard`
   (`odswiezWidoki` w `app/(rodzic)/rodzic/actions.ts`), a tapnięcie obecności

@@ -313,7 +313,6 @@ export default async function Dashboard({
       {device === 'mobile' ? (
         <DashboardMobile
           dniISO={dni}
-          poniedzialekISO={odTygodnia}
           niedzielaISO={doTygodnia}
           prevWeek={toISO(addDays(poniedzialek, -7))}
           nextWeek={toISO(addDays(poniedzialek, 7))}
