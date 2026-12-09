@@ -132,7 +132,6 @@ function glifDoSciezki(d, przesuniecieX, skala) {
   return czesci.join('');
 }
 
-
 /**
  * Składa cały napis: glify po kolei, z trackingiem, przeskalowane do kapitałki
  * wordmarka. Kropka dostaje tyle miejsca, ile miała w plikach brandingu.
