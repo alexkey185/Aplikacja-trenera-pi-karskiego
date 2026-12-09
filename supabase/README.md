@@ -151,6 +151,31 @@ Skrypt (`scripts/check-migration-drift.mjs`) woła `supabase migration list` i:
 To samo dotyczy typów: `npm run types:check` porównuje `lib/supabase/database.types.ts`
 z żywym schematem i wywala się, gdy plik w repo jest starszy niż baza.
 
+## Lint kodu w bazie (`db:lint`)
+
+```bash
+npm run db:lint
+```
+
+`scripts/db-lint.mjs` woła `supabase db lint` (rozszerzenie `plpgsql_check`)
+i kompiluje **ciała funkcji w bazie**: łapie złe typy, nieistniejące kolumny,
+martwe zmienne — czyli klasę błędów, która w RPC wychodzi dopiero w runtime
+(albo wcale, gdy wołanie siedzi w `try/catch`).
+
+Trzy rzeczy warte zapamiętania:
+
+- to **nie** jest zamiennik `db reset` — lint patrzy na bazę, do której się
+  łączy, a nie na pliki z `supabase/migrations`. Świeżej migracji nie sprawdzi,
+  dopóki nie zostanie wgrana;
+- `--fail-on error` (a nie `warning`): drobne ostrzeżenie plpgsql nie może
+  blokować `main`;
+- CLI wypisuje wynik **na stderr**, razem z `Initialising login role...` —
+  skrypt scala strumienie (`2>&1`) i odfiltrowuje szum, inaczej sukces wygląda
+  jak puste wyjście. Ta sama pułapka co przy `migration repair`.
+
+Bez `SUPABASE_DB_URL` i bez `supabase link` skrypt kończy się kodem 0
+z adnotacją „Lint bazy pominięty”.
+
 ## Typy bazy (generowane)
 
 ```bash
@@ -182,10 +207,11 @@ widoczny już na PR.
 **Stan na 2026-12-08:** w repo są tylko sekrety Vercela — `SUPABASE_DB_URL`
 nie istnieje. Bez niego workflow „Migracje DB” pada na kroku „Wybierz bazę
 docelową” (`Brak sekretu SUPABASE_DB_URL`, `db push` pominięty), a job `baza`
-w `ci.yml` pomija drift i typy z adnotacją „Bramka migracji pominięta”.
-Czyli dopóki sekret nie istnieje, obie bramki są bezczynne, a rozjazd
-repo↔baza wykrywa wyłącznie lokalne `npm run check:migrations:drift`
-(ono korzysta z `supabase link`, nie z sekretu).
+w `ci.yml` pomija drift, typy i `db:lint` z adnotacją „Bramka migracji
+pominięta” / „Lint bazy pominięty”. Czyli dopóki sekret nie istnieje,
+wszystkie trzy bramki są bezczynne, a rozjazd repo↔baza wykrywa wyłącznie
+lokalne `npm run check:migrations:drift` i `npm run db:lint`
+(oba korzystają z `supabase link`, nie z sekretu).
 
 ## Podłączenie istniejącej (produkcyjnej) bazy
 

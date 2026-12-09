@@ -302,6 +302,7 @@ Poza `npm run lint`, `npm test` (Vitest), `npm run build` i Playwrightem CI uruc
 npm run check:migrations          # wzorce w SQL (format nazw, ON CONFLICT ON CONSTRAINT …)
 npm run check:rpc                 # każde `.rpc()`/`.from()` z kodu ma twórcę w migracjach
 npm run check:migrations:drift    # pliki migracji w repo ↔ historia migracji w żywej bazie
+npm run db:lint                   # plpgsql_check na ciałach funkcji w bazie
 npm run types:check               # lib/supabase/database.types.ts nadąża za schematem
 npm run check:budget              # tonaż JS klienta po `npm run build`
 ```
@@ -312,6 +313,7 @@ npm run check:budget              # tonaż JS klienta po `npm run build`
 | `check:rpc` | funkcję lub tabelę wołaną z kodu, której nie tworzy żadna migracja (typowe, gdy typy pochodzą z produkcji) | działa zawsze (tylko pliki) |
 | `check:migrations:drift` | migracja w repo, której nie wykonano na bazie (kod już na `main`, baza jeszcze nie) | ostrzega i kończy się kodem 0 — forki bez sekretów nie są blokowane |
 | `types:check` | rozjazd `database.types.ts` ze schematem (`select` kolumny, której nie ma) | jak wyżej |
+| `db:lint` | błąd plpgsql w ciałach funkcji w bazie (martwa zmienna, zły typ, nieistniejąca kolumna) — `supabase db lint` z `plpgsql_check` | jak wyżej |
 | `check:budget` | chunk > 550 KB lub cały JS klienta > 3000 KB | działa zawsze (czyta `.next/`) |
 
 Typy bazy generuje się z żywej bazy, nie pisze ręcznie:

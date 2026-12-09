@@ -95,6 +95,7 @@ pipeline na czerwono.
 | Budżet bundla | `npm run check:budget` | `.next/static/chunks` **po** buildzie | chunk > 550 KB lub suma > 3000 KB | działa |
 | Dryf migracji | `npm run check:migrations:drift` | `supabase migration list` vs pliki | migracja w repo, której nie ma w bazie | exit 0 + ostrzeżenie |
 | Typy vs schemat | `npm run types:check` | żywy schemat vs `database.types.ts` | plik starszy niż schemat | exit 0 + ostrzeżenie |
+| Lint funkcji w bazie | `npm run db:lint` | `supabase db lint` (`plpgsql_check`) na funkcjach w bazie | błąd plpgsql w ciele funkcji (zły typ, nieistniejąca kolumna) | exit 0 + ostrzeżenie |
 | E2E | `npm run test:e2e` | żywa aplikacja + baza | któryś test | workflow pominięty |
 
 Świadoma decyzja: bramki bazodanowe **nie wywalają** builda bez sekretów, żeby
@@ -106,7 +107,7 @@ naprawdę.
 | Workflow | Plik | Wyzwalacz | Co robi |
 | --- | --- | --- | --- |
 | `CI` — job `Type check & Build` | `.github/workflows/ci.yml` | push/PR do `main`/`master` | lint → testy → `check:migrations` → `check:rpc` → `tsc` → build (placeholder env) → `check:budget` |
-| `CI` — job `Baza (migracje + typy)` | j.w. | j.w. | `check:migrations:drift` + `types:check` na `SUPABASE_DB_URL` |
+| `CI` — job `Baza (migracje + typy)` | j.w. | j.w. | `check:migrations:drift` + `types:check` + `db:lint` na `SUPABASE_DB_URL` |
 | `E2E` | `.github/workflows/e2e.yml` | push/PR/`workflow_dispatch` | sprawdza sekrety, tworzy `.env.local`, konto testowe, Playwright, raport |
 | `Deploy (Vercel)` | `.github/workflows/deploy.yml` | `workflow_run` po zielonym CI lub ręcznie | `vercel deploy --prod` (bez sekretów kończy się `notice`) |
 | `Migracje DB` | `.github/workflows/db-migrate.yml` | ręcznie (`workflow_dispatch`) | `supabase db push` na `staging`/`production` po wpisaniu `APPLIKUJ` |
@@ -140,6 +141,7 @@ Przed mergem do `main` dodatkowo:
 npm run check:migrations
 npm run check:migrations:drift
 npm run types:check
+npm run db:lint
 ```
 
 Zmiana w UI (kalendarz, obecność, rodzic, motyw) → `npm run test:e2e`

@@ -17,6 +17,7 @@
         "check:migrations": "node scripts/check-migrations.mjs",
         "check:rpc": "node scripts/check-rpc-coverage.mjs",
         "check:migrations:drift": "node scripts/check-migration-drift.mjs",
+        "db:lint": "node scripts/db-lint.mjs",
         "types:db": "node scripts/db-types.mjs",
         "types:check": "node scripts/db-types.mjs --check",
         "check:budget": "node scripts/check-bundle-budget.mjs",

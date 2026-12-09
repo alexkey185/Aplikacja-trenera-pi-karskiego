@@ -99,3 +99,11 @@ jobs:
         run: npm run types:check
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+      # plpgsql_check na funkcjach w bazie. Sprawdza to, czego nie widzi żadna
+      # inna bramka: ciała funkcji RPC (martwe zmienne, złe typy, nieistniejące
+      # kolumny). Nie zastępuje `db reset` — patrzy na bazę, nie na pliki migracji.
+      - name: Kod funkcji w bazie (plpgsql)
+        run: npm run db:lint
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
