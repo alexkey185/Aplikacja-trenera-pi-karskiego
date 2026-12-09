@@ -63,7 +63,6 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
   const [
     { data: powiazania, error: powiazaniaError },
     { data: zaproszeniaRodzicow, error: zaproszeniaError },
-    { data: telefonZeZgody },
   ] = await Promise.all([
     supabase
       .from('zawodnik_opiekunowie')
@@ -79,17 +78,6 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
       .is('revoked_at', null)
       .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false }),
-    // Telefon opiekuna ze zgody RODO — ratuje „Wyślij na WhatsApp”, gdy
-    // w karcie zawodnika nikt nie wpisał kontaktu. Błąd odczytu nie może
-    // wywalić karty, więc wynik jest opcjonalny.
-    supabase
-      .from('zawodnik_consents')
-      .select('consent_holder_phone')
-      .eq('zawodnik_id', idNum)
-      .not('consent_holder_phone', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
   ]);
 
   if (powiazaniaError) {
@@ -297,7 +285,6 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
           zawodnikId={idNum}
           zawodnikImie={`${zawodnik.imie} ${zawodnik.nazwisko}`.trim()}
           telefonRodzica={zawodnik.kontakt_rodzica}
-          telefonZeZgody={telefonZeZgody?.consent_holder_phone ?? null}
           opiekunowie={opiekunowie}
           zaproszenia={zaproszeniaRodzicow ?? []}
         />

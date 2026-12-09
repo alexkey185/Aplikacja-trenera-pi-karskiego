@@ -39,17 +39,14 @@ export function OpiekunowieManager({
   zawodnikId,
   zawodnikImie,
   telefonRodzica,
-  telefonZeZgody,
   opiekunowie,
   zaproszenia,
 }: {
   zawodnikId: number;
   /** Imię i nazwisko zawodnika — kontekst w wiadomości dla rodzica. */
   zawodnikImie?: string | null;
-  /** `zawodnicy.kontakt_rodzica` — telefon z karty zawodnika. */
+  /** `zawodnicy.kontakt_rodzica` — jedyne źródło numeru dla `wa.me`. */
   telefonRodzica?: string | null;
-  /** `zawodnik_consents.consent_holder_phone` — uzupełnia brak w karcie. */
-  telefonZeZgody?: string | null;
   opiekunowie: Opiekun[];
   zaproszenia: Zaproszenie[];
 }) {
@@ -62,11 +59,11 @@ export function OpiekunowieManager({
   const mounted = useMounted();
 
   /**
-   * Jeden numer na zawodnika: najpierw to, co trener wpisał w karcie,
-   * potem telefon z zapisanej zgody RODO. `zawodnik_opiekunowie` nie ma
-   * kolumny telefonu, więc nie da się adresować wiadomości per konto.
+   * Jeden numer na zawodnika — ten, który trener wpisał w karcie
+   * (`zawodnicy.kontakt_rodzica`). `zawodnik_opiekunowie` nie ma kolumny
+   * telefonu, więc nie da się adresować wiadomości per konto.
    */
-  const numer = numerRodzica(telefonRodzica, telefonZeZgody);
+  const numer = numerRodzica(telefonRodzica);
   const numerDoPokazania = formatujNumer(numer);
 
   const invite = (event: React.FormEvent<HTMLFormElement>) => {

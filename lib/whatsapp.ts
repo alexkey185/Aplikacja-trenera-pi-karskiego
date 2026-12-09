@@ -11,9 +11,11 @@
  * kolejnego linku. Dlatego tutaj nie ma żadnego klucza API.
  *
  * Numery bierzemy z tego, co aplikacja już ma: `zawodnicy.kontakt_rodzica`
- * (pole „Kontakt do rodzica”, `type="tel"`) i `zawodnik_consents.consent_holder_phone`
- * (`zawodnik_opiekunowie` nie przechowuje telefonu — jest wyłącznie parą
- * „konto ↔ dziecko”).
+ * (pole „Kontakt do rodzica”, `type="tel"`). `zawodnik_opiekunowie` nie
+ * przechowuje telefonu — jest wyłącznie parą „konto ↔ dziecko” — a tabela
+ * `zawodnik_consents` pochodzi ze Sprintu 1 i nie ma jej w migracjach
+ * (bramka `check:rpc` nie pozwala po nią sięgać), więc świadomie nie jest
+ * używana jako zapas.
  *
  * Funkcje są czyste (żadnego `window`), więc testują się w Node.
  */

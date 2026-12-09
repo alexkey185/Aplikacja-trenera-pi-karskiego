@@ -259,10 +259,11 @@ motywację — na iPhone bez instalacji push w ogóle nie działa.
 Trzeci kanał to **„Wyślij zaproszenie na WhatsApp”** (`lib/whatsapp.ts`):
 link `wa.me/<numer>?text=…` otwiera czat z rodzicem i wypełnionym polem
 wiadomości (ta sama treść co w schowku), więc wysyłka to jedno tapnięcie
-w WhatsAppie zamiast kopiuj–przełącz–wklej. Numer bierze się
-z `zawodnicy.kontakt_rodzica`, a gdy tam pusto — z
-`zawodnik_consents.consent_holder_phone`; `zawodnik_opiekunowie` nie ma
-kolumny telefonu, więc nie da się adresować wiadomości per konto. Bez numeru
+w WhatsAppie zamiast kopiuj–przełącz–wklej. Numer bierze się wyłącznie
+z `zawodnicy.kontakt_rodzica` (pole „Kontakt do rodzica”, `type="tel"`);
+`zawodnik_opiekunowie` nie ma kolumny telefonu, więc nie da się adresować
+wiadomości per konto, a `zawodnik_consents` to pozostałość Sprintu 1 bez
+migracji w repo — bramka `check:rpc` nie pozwala po nią sięgać. Bez numeru
 zamiast przycisku pojawia się podpowiedź z linkiem do edycji zawodnika.
 WhatsApp w tym trybie **nie wysyła nic sam** — wypełnia pole i czeka na
 „Wyślij”; wysyłka automatyczna wymaga WhatsApp Business API (konto Meta,
