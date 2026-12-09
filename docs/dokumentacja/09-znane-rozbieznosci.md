@@ -82,22 +82,36 @@ Trzy RPC wołane z aplikacji są `DROP` + `CREATE` (jak w `20261208120000`, bo
 `CREATE OR REPLACE` nie zmienia nazw parametrów), `set_user_id` — `CREATE OR
 REPLACE`, bo `DROP` zabrałby triggery.
 
-**Kolejność wdrożenia — plik w repo bez wpisu w `schema_migrations` to drift
-12/11** i lokalna bramka `npm run check:migrations:drift` słusznie to zgłasza.
-Dwie drogi:
+**Wdrożone 2026-12-08 — plik jest na produkcji, drift 12/12.** Wypchnięte
+`npx supabase db push --linked`; CLI łączy się tymczasową rolą przez Management
+API, więc **hasło do bazy nie było potrzebne** (patrz `supabase/README.md` →
+„Pułapki CLI” — prompt, na którym wcześniej „wisiało”, to potwierdzenie `[Y/n]`,
+nie pytanie o hasło). `supabase migration list --linked` pokazuje
+`20261208180000` w obu kolumnach, `npm run check:migrations:drift` — 12/12.
 
-1. **Z sekretem (docelowa):** (1) `SUPABASE_DB_URL` w repo (patrz
-   `supabase/README.md`), (2) `db push` przez workflow „Migracje DB”,
-   (3) `npm run check:migrations:drift` = 12/12, (4) Dashboard →
-   Advisors → Security: cztery pozycje `function_search_path_mutable`
-   znikają. **Bramka `npm run db:lint` tego nie pokaże** — to `plpgsql_check`
-   (typowanie kodu), a nie security linter, więc jest zielona przed i po.
-2. **Bez sekretu:** wykonać SQL pliku w SQL Editorze i
-   `npx supabase migration repair --status applied 20261208180000 --linked`
-   (ten sam manewr, co przy `20261208120000`, ale tu **SQL musi się wykonać** —
-   inaczej utwardzenia zostaną tylko w historii).
+Weryfikacja nie opiera się na samym wpisie w historii; sprawdzono **zachowanie**
+na produkcji przez PostgREST:
 
-Po wdrożeniu warto sprawdzić ACL jednym zapytaniem:
+| Test (klucz `anon`) | Wynik |
+| --- | --- |
+| `rpc/check_rate_limit` — funkcja **nie**utwardzona | `200`, `{"max":1000,"count":1,"allowed":true}` |
+| `rpc/log_audit` | `401`, `42501` |
+| `rpc/get_treningi_z_frekwencja` | `401`, `{"code":"42501","message":"permission denied for function get_treningi_z_frekwencja"}` |
+
+`401/42501` to odmowa **uprawnienia** (a nie „nie ma takiej funkcji”, co dałoby
+`PGRST202`), a `200` na `check_rate_limit` w tym samym teście pokazuje, że `anon`
+nadal może wołać to, czego świadomie nie zamykaliśmy. Ciała funkcji pod pustym
+`search_path` też działają: `get_treningi_z_frekwencja` zwróciła wiersze jako
+`service_role`, a `log_audit` (też `service_role`) wstawił wpis do `audit_log`
+z `user_id = null`, po czym wpis usunięto.
+
+Do potwierdzenia zostaje tylko panel: cztery pozycje
+`function_search_path_mutable` w **Dashboard → Advisors → Security**.
+**Bramka `npm run db:lint` tego nie pokaże** — to `plpgsql_check` (typowanie
+kodu), a nie security linter, więc jest zielona przed i po.
+
+Jeśli chcesz zobaczyć katalog wprost (wymaga SQL Editora w panelu — CLI nie ma
+jak odpalić `SELECT`-a bez hasła do bazy):
 
 ```sql
 select p.proname, p.prosecdef, p.proconfig, p.proacl
@@ -264,9 +278,11 @@ kompilacji w Postgresie jest dopiero `npm run dev:local -- -Reset` (§2).
 1. ~~Domknąć RPC migracją (§1)~~ — **zrobione** (`20261208120000`, ciała
    zweryfikowane z produkcją 2026-12-08, wersja oznaczona na produkcji przez
    `migration repair`). Utwardzenia ACL/`search_path`, które przez to nie
-   weszły na produkcję, domyka `20261208180000_utwardzenie_rpc.sql` — plik
-   gotowy, **czeka na `db push`** (drift 12/11 do tego czasu). Zostało:
-   `db reset` na maszynie z Dockerem.
+   weszły na produkcję, domknęła `20261208180000_utwardzenie_rpc.sql` —
+   **wdrożona 2026-12-08** (`db push --linked`, drift 12/12, ACL sprawdzone
+   behawioralnie: `anon` → `401/42501`). Zostało: `db reset` na maszynie
+   z Dockerem (dowód, że pliki składają się od zera) i spojrzenie w
+   Dashboard → Advisors → Security.
 2. ~~Naprawić `dev-local.ps1` (§2)~~ — **zrobione**; ograniczenie testu opisuje §2.
 3. ~~Uporządkować `README.md` i oznaczyć notatkę jako historyczną (§3)~~ —
    **zrobione**: bannery „zapis historyczny” w `docs/notatka-2026-12-06.md`
