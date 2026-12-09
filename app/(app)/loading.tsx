@@ -1,45 +1,67 @@
-import { LadowanieMarki } from '@/components/LadowanieMarki';
-
 /**
  * Fallback dla CAŁEJ sekcji (app) — trasy bez własnego `loading.tsx`
- * (np. /sezon, /druzyny, /ustawienia, /zawodnicy) pokazują szkielet
- * natychmiast po pierwszym bajcie, zamiast pustego, ciemnego ekranu.
- * Trasy z własnym loading.tsx nadal używają swoich wersji.
+ * (np. /sezon, /druzyny, /formularze) pokazują szkielet natychmiast po
+ * pierwszym bajcie, zamiast pustego, ciemnego ekranu. Trasy z własnym
+ * `loading.tsx` nadal używają swoich wersji.
  *
- * Na telefonie szkielet zastępuje wordmark `talent.` (`LadowanieMarki`):
- * pulsujące klocki przy 360 px wypełniały cały ekran i czytało się to jak
- * zepsuty widok, a nie jak start aplikacji. Szkielet zostaje od `md`, gdzie
- * realnie pomaga — zapowiada układ kolumn, zanim przyjdą dane.
+ * Telefon dostaje teraz ten sam wariant szkieletu co desktop, tylko w jednej
+ * kolumnie, dopasowany do małego ekranu. Wcześniej stał tu wordmark `talent.`
+ * na pełnym ekranie — przy zwykłym kliknięciu w menu wyglądało to jak restart
+ * aplikacji, a nie jak ładowanie kolejnej listy. Wordmark ma sens tylko tam,
+ * gdzie naprawdę startuje aplikacja (`/start`).
  */
 export default function AppLoading() {
   return (
     <>
-      <LadowanieMarki className="md:hidden" />
+      <div className="w-full md:hidden" aria-hidden="true">
+        <div className="mb-6">
+          <div className="h-6 w-40 animate-pulse rounded-lg bg-surface-2/70" />
+          <div className="mt-2 h-3 w-28 animate-pulse rounded bg-surface-2/50" />
+        </div>
+
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={i}
+              className="animate-pulse rounded-2xl border border-line bg-surface-1/70"
+              style={{ animationDelay: `${i * 80}ms` }}
+            >
+              <div className="flex items-center gap-3 p-4">
+                <div className="h-10 w-10 flex-shrink-0 rounded-xl bg-surface-2/70" />
+                <div className="min-w-0 flex-1">
+                  <div className="h-4 w-32 rounded bg-surface-2/60" />
+                  <div className="mt-2 h-3 w-24 rounded bg-surface-2/40" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
 
       <div className="relative hidden w-full max-w-2xl overflow-hidden md:block">
         <header className="mb-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-surface-2/70 animate-pulse" />
+              <div className="h-12 w-12 animate-pulse rounded-2xl bg-surface-2/70" />
               <div>
-                <div className="w-32 h-6 rounded-lg bg-surface-2/70 animate-pulse mb-2" />
-                <div className="w-24 h-3 rounded bg-surface-2/50 animate-pulse" />
+                <div className="mb-2 h-6 w-32 animate-pulse rounded-lg bg-surface-2/70" />
+                <div className="h-3 w-24 animate-pulse rounded bg-surface-2/50" />
               </div>
             </div>
-            <div className="w-10 h-10 rounded-full bg-surface-2/70 animate-pulse" />
+            <div className="h-10 w-10 animate-pulse rounded-full bg-surface-2/70" />
           </div>
         </header>
 
         <div className="space-y-3">
-          <div className="h-24 rounded-2xl bg-surface-1/70 border border-line animate-pulse" />
-          <div className="h-24 rounded-2xl bg-surface-1/70 border border-line animate-pulse [animation-delay:80ms]" />
-          <div className="h-24 rounded-2xl bg-surface-1/70 border border-line animate-pulse [animation-delay:160ms]" />
+          <div className="h-24 animate-pulse rounded-2xl border border-line bg-surface-1/70" />
+          <div className="h-24 animate-pulse rounded-2xl border border-line bg-surface-1/70 [animation-delay:80ms]" />
+          <div className="h-24 animate-pulse rounded-2xl border border-line bg-surface-1/70 [animation-delay:160ms]" />
         </div>
-
-        <p className="sr-only" role="status">
-          Ładowanie…
-        </p>
       </div>
+
+      <p className="sr-only" role="status">
+        Ładowanie…
+      </p>
     </>
   );
 }

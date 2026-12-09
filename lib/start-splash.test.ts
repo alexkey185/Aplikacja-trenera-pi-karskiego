@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -6,21 +6,24 @@ import { describe, expect, it } from 'vitest';
  * Strażnik ekranu startowego (/start) — pierwszego, co widzi użytkownik
  * po kliknięciu ikony PWA.
  *
- * Wordmark rysuje teraz komponent `WordmarkTalent` (SVG w HTML), a nie tło CSS
+ * Wordmark rysuje komponent `WordmarkTalent` (SVG w HTML), a nie tło CSS
  * pobierane z `public/`. Powód był praktyczny: plik w tle leciał osobnym
  * żądaniem, więc na zimnym cache napis „wskakiwał” po kilkuset ms — dokładnie
- * ten przeskok, który było widać przy starcie. Taki układ łatwo zepsuć
- * „poprawką” w jednym z miejsc — stronie, komponencie albo pre-cache'u
- * service workera — a żaden błąd kompilacji tego nie złapie. Ten test czyta
- * źródła i pilnuje kontraktu:
+ * ten przeskok, który było widać przy starcie.
  *
- *  1. `/start` i ekran ładowania używają TEGO SAMEGO komponentu,
- *  2. krzywe w komponencie to te same, pogrubione litery co w plikach brandingu
- *     (`public/wordmark-on-*.svg`) — nikt nie podmieni logo „na oko”,
- *  3. kolory biorą się z tokenów (`currentColor`, `--color-ok`), więc oba
- *     motywy obsługuje jedna definicja, bez pliku na motyw,
- *  4. splash nie pobiera już żadnego pliku z sieci — cache'owany `/start`
- *     wystarcza, żeby napis był widoczny także offline.
+ * Drugi powód jest typograficzny: napis ma być GRUBY jak w identyfikacji
+ * (Inter 900, ciasny tracking), ale nie może być `<text>` z fontu, bo wtedy
+ * podmienia się w momencie wczytania `.woff2` (najpierw krój zapasowy, potem
+ * skok szerokości). Dlatego krzywe są wypalone w `d`-path przez
+ * `scripts/generate-wordmark.mjs`.
+ *
+ * Test czyta źródła i pilnuje kontraktu:
+ *
+ *  1. `/start` używa komponentu marki (a nie ikony z biblioteki),
+ *  2. krzywe w komponencie to te same litery co w `public/wordmark-bold.svg`
+ *     (nikt nie podmieni logo „na oko”),
+ *  3. napis nie zależy od fontu ani od sieci (`<text>`, `font-family`, `url(`),
+ *  4. kolory biorą się z tokenów, więc oba motywy obsługuje jedna definicja.
  */
 
 const KORZEN = process.cwd();
@@ -28,18 +31,21 @@ const czytaj = (...czesci: string[]) => readFileSync(join(KORZEN, ...czesci), 'u
 
 const strona = () => czytaj('app', 'start', 'page.tsx');
 const komponent = () => czytaj('components', 'WordmarkTalent.tsx');
-const ladowanie = () => czytaj('components', 'LadowanieMarki.tsx');
+const plikBrandu = () => czytaj('public', 'wordmark-bold.svg');
 const css = () => czytaj('app', 'globals.css');
 const sw = () => czytaj('public', 'sw.js');
 
-/** Ścieżka liter wyciągnięta z komponentu (`SCIEZKA_WORDMARKA = '…'`). */
-function sciezkaKomponentu(zrodlo: string): string {
-  return zrodlo.match(/SCIEZKA_WORDMARKA\s*=\s*\r?\n?\s*'([^']{200,})'/)?.[1] ?? '';
+/**
+ * Źródło bez komentarzy. Komentarz w komponencie tłumaczy, czego w nim NIE ma
+ * („nie `<text>`, nie `currentColor`”), więc asercje muszą patrzeć na kod.
+ */
+function bezKomentarzy(zrodlo: string): string {
+  return zrodlo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 }
 
-/** Ścieżka liter wyciągnięta z pliku SVG (`<path d="…">`). */
-function sciezkaSvg(zrodlo: string): string {
-  return zrodlo.match(/<path d="([^"]{200,})"/)?.[1] ?? '';
+/** Ścieżka liter wyciągnięta z komponentu (`SCIEZKA_WORDMARKA = '…'`). */
+function sciezkaKomponentu(zrodlo: string): string {
+  return zrodlo.match(/SCIEZKA_WORDMARKA\s*=\s*'([^']{200,})'/)?.[1] ?? '';
 }
 
 describe('ekran startowy /start', () => {
@@ -62,41 +68,57 @@ describe('ekran startowy /start', () => {
     expect(zrodlo).toContain('role="img"');
     expect(zrodlo).toMatch(/aria-label="Talent/);
 
-    // Proporcja 696:250 i limit szerokości — inaczej na 360 px napis wystaje
-    // poza viewport (to samo ograniczenie, które wcześniej stało w CSS).
-    expect(zrodlo).toContain("VIEWBOX_WORDMARKA = '0 0 696 250'");
+    // Limit szerokości — inaczej na 360 px napis wystaje poza viewport.
     expect(zrodlo).toContain('w-[min(70vw,260px)]');
-
-    // Kolory z tokenów zamiast dwóch plików (jeden na motyw).
-    expect(zrodlo).toContain('fill="currentColor"');
-    expect(zrodlo).toContain('var(--color-ok)');
   });
 
-  it('rysuje te same, pogrubione litery, co pliki brandingu w public/', () => {
+  it('rysuje te same litery i tę samą kropkę co plik brandingu w public/', () => {
     const zKomponentu = sciezkaKomponentu(komponent());
     expect(zKomponentu.length).toBeGreaterThan(1000);
 
-    for (const plik of ['wordmark-on-light.svg', 'wordmark-on-dark.svg']) {
-      const pelnaSciezka = join(KORZEN, 'public', plik);
-      expect(existsSync(pelnaSciezka), plik).toBe(true);
+    const brand = plikBrandu();
+    expect(brand.match(/<path d="([^"]{200,})"/)?.[1]).toBe(zKomponentu);
 
-      // Ta sama geometria w obu wariantach (różnią się tylko kolorami), więc
-      // komponent może mieć jedną definicję liter na oba motywy.
-      expect(sciezkaSvg(readFileSync(pelnaSciezka, 'utf8')), plik).toBe(zKomponentu);
-    }
+    // Kropka też musi się zgadzać: komponent i plik brandingu mają leżeć
+    // na tej samej geometrii (średnica i pozycja względem linii bazowej).
+    const kropka = komponent().match(
+      /KROPKA_WORDMARKA = \{ cx: ([\d.]+), cy: ([\d.]+), r: ([\d.]+) \}/,
+    );
+    expect(kropka, 'brak KROPKA_WORDMARKA w komponencie').not.toBeNull();
+    expect(brand).toContain(
+      `<circle cx="${kropka?.[1]}" cy="${kropka?.[2]}" r="${kropka?.[3]}"`,
+    );
+
+    // Proporcje: viewBox komponentu = viewBox pliku brandingu.
+    const viewBox = komponent().match(/VIEWBOX_WORDMARKA = '([^']+)'/)?.[1];
+    expect(viewBox).toBeTruthy();
+    expect(brand).toContain(`viewBox="${viewBox}"`);
   });
 
-  it('ekran ładowania w (app) używa tego samego wordmarka i stoi pełnoekranowo', () => {
-    const zrodlo = ladowanie();
+  it('nie zależy od fontu ani od żadnego pliku z sieci', () => {
+    const zrodlo = komponent();
+    const kod = bezKomentarzy(zrodlo);
 
-    expect(zrodlo).toContain("from '@/components/WordmarkTalent'");
-    expect(zrodlo).toContain('<WordmarkTalent />');
+    // Napis z `<text>` podmieniałby się po wczytaniu `.woff2` — dokładnie ten
+    // skok szerokości, który był widać na zimnym starcie telefonu.
+    expect(kod).not.toMatch(/<text[\s>]/);
+    expect(kod).not.toMatch(/font-family|fontFamily/);
+    expect(kod).not.toMatch(/url\(/);
+    expect(kod).not.toMatch(/<image[\s>]/);
 
-    // `fixed inset-0` trzyma napis dokładnie tam, gdzie stał splash — blok
-    // w treści (`min-h-[65vh]`) przeskakiwał w pionie przy przejściu.
-    expect(zrodlo).toContain('fixed inset-0');
-    expect(zrodlo).not.toContain('min-h-[65vh]');
-    expect(zrodlo).toContain('role="status"');
+    // Krzywe są generowane, więc komponent musi wskazywać źródło ich powstania.
+    expect(zrodlo).toContain('scripts/generate-wordmark.mjs');
+  });
+
+  it('bierze kolory z tokenów, a nie z koloru rodzica', () => {
+    const kod = bezKomentarzy(komponent());
+
+    // `currentColor` dziedziczył kolor po kontenerze: przygaszony `color`
+    // rodzica robił z logo szary napis na ciemnym tle. `fill` ma być wprost
+    // z tokenu, wtedy motyw przełącza go sam.
+    expect(kod).toContain('fill="var(--color-fg)"');
+    expect(kod).toContain('fill="var(--color-ok)"');
+    expect(kod).not.toContain('currentColor');
   });
 
   it('CSS nie pobiera już wordmarka jako tła', () => {
@@ -108,14 +130,18 @@ describe('ekran startowy /start', () => {
     expect(zrodlo).not.toMatch(/url\('\/wordmark-on-/);
   });
 
-  it('service worker cache\'uje /start, a nie osobne pliki wordmarka', () => {
+  it("service worker cache'uje /start, a nie osobne pliki wordmarka", () => {
     const zrodlo = sw();
 
     // /start jest serwowany cache-first i ma napis w HTML, więc offline nie
-    // potrzebuje już dwóch SVG-ów w pre-cache (były tam tylko jako tło CSS).
+    // potrzebuje SVG-ów w pre-cache (były tam tylko jako tło CSS).
     expect(zrodlo).toContain("'/start'");
     expect(zrodlo).not.toContain("'/wordmark-on-dark.svg'");
     expect(zrodlo).not.toContain("'/wordmark-on-light.svg'");
+    expect(zrodlo).not.toContain("'/wordmark-bold.svg'");
+
+    // Wersja cache musi być podbita przy każdej zmianie napisu — inaczej
+    // telefon z otwartą kartą trzyma stary HTML z lekkim logo.
+    expect(zrodlo).toMatch(/CACHE_NAME = 'talent-static-v\d+'/);
   });
 });
-

@@ -90,8 +90,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ThemeProvider` | klient | `next-themes`, `attribute="class"`, `storageKey="talent-theme"` |
 | `ThemeToggle` | klient | wybór Systemowy / Jasny / Ciemny (tylko Ustawienia) |
 | `BottomNav` | klient | sidebar trenera (≥ `md`) + dolna nawigacja mobilna: pływający, zaokrąglony pasek z 5 pozycjami, aktywna z własnym tłem (`aria-current`) |
-| `WordmarkTalent` | RSC | pogrubiony wordmark `talent.` jako SVG w HTML — litery z `currentColor`, kropka z `--color-ok`; wspólny dla `/start` i ekranów ładowania (żadnego pliku do pobrania) |
-| `LadowanieMarki` | RSC | ekran ładowania z wordmarkiem `talent.` (telefon; pełnoekranowa nakładka `fixed inset-0`, więc napis stoi tam, gdzie na `/start`) |
+| `WordmarkTalent` | RSC | wordmark `talent.` jako SVG w HTML — gruby Inter 900 wypalony w `d`-path (generator `scripts/generate-wordmark.mjs`), litery z `var(--color-fg)`, kropka z `var(--color-ok)`; bez pliku do pobrania i bez zależności od fontu (tylko `/start`) |
 | `RodzicBottomNav` | klient | dolna nawigacja rodzica (3 pozycje, min. 56 px) |
 | `TopBar` | klient | przełącznik drużyny (portal), skrót „Zarządzaj drużynami” |
 | `PageHeader` | RSC | tytuł ekranu, ikona, logo drużyny, slot akcji |

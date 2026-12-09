@@ -38,9 +38,9 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `obecnosc-naglowek.test.ts` | 5 | spójność nagłówka listy obecności |
 | `statusy-obecnosci.test.ts` | 5 | mapowanie 4 statusów bazy na 2 stany UI |
 | `druzyny-role.test.ts` | 4 | właściciel = admin, `rodzic` nie awansuje |
-| `start-splash.test.ts` | 6 | statyczny splash: ten sam wordmark co w ładowaniu, pogrubione krzywe z `public/`, brak pobierania pliku |
+| `start-splash.test.ts` | 7 | statyczny splash: krzywe zgodne z `public/wordmark-bold.svg`, brak `<text>`/fontu, kolory z tokenów, cache `/start` |
 | `topbar-motyw.test.ts` | 4 | brak przełącznika motywu w TopBarze |
-| `marka-aplikacji.test.ts` | 9 | wordmark na ekranie ładowania (telefon, bez przeskoku), szkielet Ustawień, powitanie po imieniu, pływająca dolna nawigacja |
+| `marka-aplikacji.test.ts` | 8 | szkielet ładowania zamiast logo (pulpit i fallback sekcji, także na telefonie), szkielet Ustawień, powitanie po imieniu, pływająca dolna nawigacja |
 | `theme-literals.test.ts` | 1 | brak literalnych kolorów w komponentach |
 
 Zasady pisania testów:

@@ -15,9 +15,9 @@ import { StartRedirect } from './StartRedirect';
  * przechodzimy do /dashboard.
  *
  * Branding: zamiast ikony z biblioteki (wyglądała jak placeholder) stoi tu
- * prawdziwy, pogrubiony wordmark marki (`WordmarkTalent`) — ten sam komponent
- * rysuje ekran ładowania w `(app)`, więc napis nie zmienia wyglądu ani
- * położenia przy przejściu z tej trasy do aplikacji.
+ * prawdziwy wordmark marki (`WordmarkTalent`) — grube, ciasno zestawione
+ * litery z wypalonymi krzywymi SVG, więc napis maluje się z pierwszą klatką
+ * i nie czeka na plik fontu ani na sieć.
  */
 export const dynamic = 'force-static';
 

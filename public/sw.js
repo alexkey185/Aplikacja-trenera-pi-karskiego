@@ -1,4 +1,4 @@
-const CACHE_NAME = 'talent-static-v11';
+const CACHE_NAME = 'talent-static-v12';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
@@ -9,8 +9,10 @@ const PRECACHE_ASSETS = [
   //
   // Statyczny shell startowy PWA (manifest: start_url). Trzymamy go w cache,
   // żeby ikona otwierała aplikację natychmiast, także przy słabym zasięgu.
-  // Wordmark nie potrzebuje już osobnych plików: `WordmarkTalent` rysuje napis
-  // jako SVG w HTML, więc cache'owany `/start` ma go w środku (stąd v11).
+  // Wordmark nie potrzebuje osobnych plików: `WordmarkTalent` rysuje napis
+  // jako SVG w HTML, więc cache'owany `/start` ma go w środku. v12: napis
+  // dostał pogrubione krzywe (Inter 900), więc stary HTML z cache musiał
+  // zostać unieważniony — inaczej telefon pokazywałby lekką odmianę logo.
   '/start'
 ];
 
