@@ -243,10 +243,26 @@ trener/kierownik → /druzyny/[id]/edytuj → createTeamInvite(email, rola)
 
 ### 4.3 Zaproszenie rodzica z karty zawodnika
 
-`/zawodnicy/[id]` → `createParentInvite(zawodnikId, email)` → link z rolą
-`rodzic` i `zawodnik_id`. Po akceptacji powstaje członkostwo `rodzic`
-oraz powiązanie `zawodnik_opiekunowie`. Poprzednie aktywne zaproszenie dla tej
-samej pary (dziecko, e-mail) jest unieważniane.
+`/zawodnicy/[id]` → `createParentInvite(zawodnikId, { email?, telefon? })` →
+link z rolą `rodzic` i `zawodnik_id`. Po akceptacji powstaje członkostwo
+`rodzic` oraz powiązanie `zawodnik_opiekunowie`. Poprzednie aktywne zaproszenie
+dla tej samej pary (dziecko, kontakt) jest unieważniane — przy zaproszeniu „na
+numer” kluczem jest `telefon`, więc dwa różne e-maile pod tym samym numerem
+nadal oznaczają jednego rodzica.
+
+Kontakt jest opcjonalny po obu stronach: **e-mail**, **numer** albo oba.
+
+| Co podał trener | Co sprawdza `accept_team_invite` | Konsekwencja |
+| --- | --- | --- |
+| e-mail | `lower(auth.users.email)` = adres z zaproszenia | tylko wskazane konto dołączy; klasyczny link |
+| numer | nic — autoryzuje token | konto może być założone na dowolny adres (także Google) |
+| oba | e-mail | numer jest wtedy tylko kanałem dostawy |
+
+Przy zaproszeniu „na numer” link działa jak magic link: 32 losowe bajty,
+7 dni, jednorazowo, cofnięcie przez trenera. Numer trafia do bazy
+znormalizowany (`48600100200`), a na publicznej stronie zaproszenia widać go
+zamaskowanego (`+48 600 ••• •20`) — rodzic rozpoznaje swój numer, ale pełny
+kontakt nie wycieka, gdy link zostanie przekazany dalej.
 
 Obok „Kopiuj” (sam link) karta ma „Kopiuj wiadomość z instrukcją instalacji”:
 schowek dostaje gotowy tekst z `trescWiadomosciDlaRodzica()` — link
@@ -259,7 +275,13 @@ motywację — na iPhone bez instalacji push w ogóle nie działa.
 Trzeci kanał to **„Wyślij zaproszenie na WhatsApp”** (`lib/whatsapp.ts`):
 link `wa.me/<numer>?text=…` otwiera czat z rodzicem i wypełnionym polem
 wiadomości (ta sama treść co w schowku), więc wysyłka to jedno tapnięcie
-w WhatsAppie zamiast kopiuj–przełącz–wklej. Numer bierze się wyłącznie
+w WhatsAppie zamiast kopiuj–przełącz–wklej. Gdy linku jeszcze nie ma, ten sam
+przycisk nazywa się **„Zaproś i wyślij na WhatsApp”** i robi obie rzeczy naraz:
+tworzy zaproszenie na numer z karty i przenosi trenera do czatu
+(`window.location.assign`, a nie `window.open` — przeglądarki blokują okna
+otwierane po `await`). Jeśli trener wpisał e-mail, zaproszenie dostaje oba
+kontakty i wtedy `accept_team_invite` nadal wymaga logowania na ten adres.
+Numer bierze się wyłącznie
 z `zawodnicy.kontakt_rodzica` (pole „Kontakt do rodzica”, `type="tel"`);
 `zawodnik_opiekunowie` nie ma kolumny telefonu, więc nie da się adresować
 wiadomości per konto, a `zawodnik_consents` to pozostałość Sprintu 1 bez

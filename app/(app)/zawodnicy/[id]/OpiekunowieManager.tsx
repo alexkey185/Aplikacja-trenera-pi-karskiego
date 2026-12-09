@@ -31,7 +31,9 @@ type Opiekun = {
 
 type Zaproszenie = {
   id: string;
-  email: string;
+  /** `null`, gdy zaproszenie poszło na numer telefonu (magic link). */
+  email: string | null;
+  telefon: string | null;
   expires_at: string;
 };
 
@@ -66,8 +68,14 @@ export function OpiekunowieManager({
   const numer = numerRodzica(telefonRodzica);
   const numerDoPokazania = formatujNumer(numer);
 
-  const invite = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  /**
+   * Wspólna ścieżka obu przycisków: tworzy zaproszenie i zwraca gotowy link
+   * przez `poUtworzeniu` — jedno miejsce na błędy, schowek i toast.
+   */
+  const utworzZaproszenie = (
+    kontakt: { email?: string | null; telefon?: string | null },
+    poUtworzeniu?: (url: string) => void,
+  ) => {
     setError(null);
     setInviteUrl(null);
     setCopied(false);
@@ -75,7 +83,7 @@ export function OpiekunowieManager({
 
     startTransition(async () => {
       try {
-        const result = await createParentInvite(zawodnikId, email);
+        const result = await createParentInvite(zawodnikId, kontakt);
         if (result.error) {
           setError(result.error);
           return;
@@ -84,14 +92,43 @@ export function OpiekunowieManager({
           setError('Nie otrzymano linku zaproszenia.');
           return;
         }
-        setInviteUrl(new URL(result.url, window.location.origin).toString());
+        const pelenUrl = new URL(result.url, window.location.origin).toString();
+        setInviteUrl(pelenUrl);
         setEmail('');
         toast.success('Link zaproszenia dla rodzica został utworzony');
+        poUtworzeniu?.(pelenUrl);
       } catch (caught) {
         setError(
           caught instanceof Error ? caught.message : 'Nie udało się utworzyć zaproszenia.',
         );
       }
+    });
+  };
+
+  const invite = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    utworzZaproszenie({ email });
+  };
+
+  /**
+   * Jeden przycisk dla trenera, który ma tylko numer: tworzy zaproszenie
+   * „na numer” (uprawnia sam token) i od razu otwiera WhatsAppa z gotową
+   * wiadomością. `window.location.assign`, a nie `window.open`, bo przeglądarki
+   * blokują okna otwierane po `await`, a `wa.me` i tak przełącza na WhatsApp.
+   */
+  const zaprosIWyslij = () => {
+    if (!numer) return;
+    utworzZaproszenie({ email: email.trim() || null, telefon: numer }, (url) => {
+      const wa = linkWhatsApp(numer, trescWiadomosciDlaRodzica({
+        linkInstalacji: adresInstalacji(window.location.origin),
+        linkZaproszenia: url,
+        zawodnik: zawodnikImie ?? null,
+      }));
+      if (!wa) {
+        setError('Nie udało się zbudować linku do WhatsAppa.');
+        return;
+      }
+      window.location.assign(wa);
     });
   };
 
@@ -175,6 +212,14 @@ export function OpiekunowieManager({
     });
   };
 
+  /**
+   * Etykieta oczekującego zaproszenia: e-mail, a przy zaproszeniu „na numer”
+   * (magic link) — numer z karty. `formatujNumer` zostawia `+`, żeby trener
+   * od razu widział, do kogo link poleci.
+   */
+  const etykietaZaproszenia = (zaproszenie: Zaproszenie) =>
+    zaproszenie.email ?? formatujNumer(zaproszenie.telefon) ?? 'opiekun';
+
   return (
     <section className="rounded-3xl border border-line bg-surface-1/80 p-6 shadow-2xl shadow-black/60 animate-fadeIn">
       <div className="mb-4 flex items-center gap-2">
@@ -185,12 +230,11 @@ export function OpiekunowieManager({
       <form onSubmit={invite} className="flex flex-col gap-2 sm:flex-row">
         <input
           type="email"
-          required
           maxLength={254}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="adres e-mail rodzica"
-          aria-label="Adres e-mail rodzica"
+          placeholder="adres e-mail rodzica (opcjonalnie)"
+          aria-label="Adres e-mail rodzica (opcjonalnie)"
           className="min-w-0 flex-1 rounded-xl border border-line bg-overlay-1 px-3 py-2.5 text-sm text-fg outline-none focus:border-green-400/60"
         />
         <button
@@ -204,8 +248,10 @@ export function OpiekunowieManager({
       </form>
 
       <p className="mt-2 text-xs text-fg-muted">
-        Link jest ważny 7 dni. Rodzic po zalogowaniu widzi tylko to dziecko — bez dostępu do
-        kadry, notatek i statystyk drużyny.
+        Wystarczy jedno z dwóch: e-mail albo numer z karty zawodnika. Przy zaproszeniu na
+        numer uprawnia sam link (jak w magic linku), więc nie przesyłaj go dalej. Link jest
+        ważny 7 dni, a rodzic po zalogowaniu widzi tylko to dziecko — bez dostępu do kadry,
+        notatek i statystyk drużyny.
       </p>
 
       {inviteUrl && (
@@ -256,15 +302,31 @@ export function OpiekunowieManager({
       {/* Per rodzic: jeden czat, jedna treść. `wa.me` tylko wypełnia pole
           wiadomości — wysyłkę zatwierdza trener, więc nie obchodzimy RODO. */}
       {numer ? (
-        <a
-          href={linkWa ?? undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-3 py-2.5 text-xs font-bold text-fg transition-colors hover:bg-green-400"
-        >
-          <MessageCircle className="h-3.5 w-3.5" />
-          {inviteUrl ? 'Wyślij zaproszenie na WhatsApp' : 'Wyślij instrukcję na WhatsApp'}
-        </a>
+        inviteUrl ? (
+          <a
+            href={linkWa ?? undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-3 py-2.5 text-xs font-bold text-fg transition-colors hover:bg-green-400"
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            Wyślij zaproszenie na WhatsApp
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={zaprosIWyslij}
+            disabled={isPending}
+            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-3 py-2.5 text-xs font-bold text-fg transition-colors hover:bg-green-400 disabled:opacity-50"
+          >
+            {isPending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <MessageCircle className="h-3.5 w-3.5" />
+            )}
+            Zaproś i wyślij na WhatsApp
+          </button>
+        )
       ) : (
         <p className="mt-2 text-xs text-fg-muted">
           {telefonRodzica
@@ -282,8 +344,10 @@ export function OpiekunowieManager({
 
       {numer && (
         <p className="mt-2 text-xs text-fg-muted">
-          Otworzy się czat z {numerDoPokazania} z gotową wiadomością — wystarczy nacisnąć
-          „Wyślij”. Link otwiera się też na komputerze (WhatsApp Web).
+          {inviteUrl
+            ? `Otworzy się czat z ${numerDoPokazania} z gotową wiadomością — wystarczy nacisnąć „Wyślij”.`
+            : `Tworzy zaproszenie na numer ${numerDoPokazania} i od razu otwiera czat z gotową wiadomością.`}{' '}
+          Link otwiera się też na komputerze (WhatsApp Web).
         </p>
       )}
 
@@ -336,7 +400,7 @@ export function OpiekunowieManager({
               className="flex items-center justify-between gap-3 rounded-xl bg-overlay-1 px-3 py-2.5"
             >
               <div className="min-w-0">
-                <div className="truncate text-sm text-fg/80">{zaproszenie.email}</div>
+                <div className="truncate text-sm text-fg/80">{etykietaZaproszenia(zaproszenie)}</div>
                 <div className="text-[10px] text-fg-faint">
                   Wygasa {new Date(zaproszenie.expires_at).toLocaleDateString('pl-PL')}
                 </div>
@@ -345,7 +409,7 @@ export function OpiekunowieManager({
                 type="button"
                 onClick={() => cofnijZaproszenie(zaproszenie.id)}
                 disabled={isPending}
-                aria-label={`Cofnij zaproszenie dla ${zaproszenie.email}`}
+                aria-label={`Cofnij zaproszenie dla ${etykietaZaproszenia(zaproszenie)}`}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-fg-muted hover:bg-overlay-2 disabled:opacity-50"
               >
                 <X className="h-4 w-4" />

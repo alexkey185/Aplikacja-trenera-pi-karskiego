@@ -106,12 +106,17 @@ export default async function EdytujDruzyna({
     created_at: member.created_at,
   }));
 
-  const zaproszeniaDoWidoku: Invitation[] = (invitations ?? []).map((zaproszenie) => ({
-    id: zaproszenie.id,
-    email: zaproszenie.email,
-    expires_at: zaproszenie.expires_at,
-    rola: zaproszenie.rola === 'admin' ? 'admin' : 'trener',
-  }));
+  // Zaproszenie do kadry zawsze ma e-mail — zaproszenie „na numer” powstaje
+  // wyłącznie dla roli 'rodzic'. Generowane typy nie zawężają tego po `rola`,
+  // więc odsiewamy `null` tutaj, zamiast rozluźniać typ całego widoku.
+  const zaproszeniaDoWidoku: Invitation[] = (invitations ?? [])
+    .filter((zaproszenie) => zaproszenie.email !== null)
+    .map((zaproszenie) => ({
+      id: zaproszenie.id,
+      email: zaproszenie.email as string,
+      expires_at: zaproszenie.expires_at,
+      rola: zaproszenie.rola === 'admin' ? 'admin' : 'trener',
+    }));
 
   return (
     <div className="max-w-6xl">

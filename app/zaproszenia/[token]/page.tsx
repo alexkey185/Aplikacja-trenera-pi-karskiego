@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { createHash } from 'node:crypto';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { maskujNumer } from '@/lib/zaproszenia';
 import { wylogujDoAuthZaproszenia } from './actions';
 import { AcceptInviteForm } from './AcceptInviteForm';
 
@@ -34,6 +35,14 @@ export default async function TeamInvitePage({
     ? `${invite.zawodnik_imie} ${invite.zawodnik_nazwisko ?? ''}`.trim()
     : null;
 
+  /**
+   * Kontakt, na który wystawiono zaproszenie. E-mail bywa `null` — trener
+   * zaprosił samym numerem z karty zawodnika. Wtedy uprawnia token, a nie
+   * adres logowania, więc strona nie może żądać „właściwego” e-maila.
+   */
+  const kontaktEmail = invite?.email ?? null;
+  const kontaktTelefon = invite?.telefon ? maskujNumer(invite.telefon) : null;
+
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   let requiresConsent = false;
@@ -50,13 +59,18 @@ export default async function TeamInvitePage({
   }
 
   const nextPath = `/zaproszenia/${token}`;
-  const loginUrl = `/auth/login?next=${encodeURIComponent(nextPath)}&email=${encodeURIComponent(invite?.email ?? '')}`;
-  const signupUrl = `/auth/sign-up?next=${encodeURIComponent(nextPath)}&email=${encodeURIComponent(invite?.email ?? '')}`;
-  const emailMatches = Boolean(
-    user?.email &&
-    invite?.email &&
-    user.email.toLowerCase() === invite.email.toLowerCase(),
-  );
+  // `email` podajemy w linku tylko wtedy, gdy zaproszenie ma adres — przy
+  // zaproszeniu „na numer” nie ma czego podpowiadać w formularzu logowania.
+  const emailParam = kontaktEmail ? `&email=${encodeURIComponent(kontaktEmail)}` : '';
+  const loginUrl = `/auth/login?next=${encodeURIComponent(nextPath)}${emailParam}`;
+  const signupUrl = `/auth/sign-up?next=${encodeURIComponent(nextPath)}${emailParam}`;
+  /**
+   * Zaproszenie z e-mailem: dołączyć może tylko konto o tym adresie.
+   * Zaproszenie „na numer”: autoryzuje token, więc wystarczy być zalogowanym.
+   */
+  const emailMatches = kontaktEmail
+    ? Boolean(user?.email && user.email.toLowerCase() === kontaktEmail.toLowerCase())
+    : Boolean(user);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface-0 p-4 text-fg">
@@ -81,7 +95,20 @@ export default async function TeamInvitePage({
                   {rola === 'admin' ? 'kierownik' : 'trener'}.{' '}
                 </>
               )}
-              Link jest przypisany do adresu <strong className="text-fg">{invite?.email}</strong>.
+              {kontaktEmail ? (
+                <>
+                  Link jest przypisany do adresu{' '}
+                  <strong className="text-fg">{kontaktEmail}</strong>.
+                </>
+              ) : kontaktTelefon ? (
+                <>
+                  Link jest przypisany do numeru{' '}
+                  <strong className="text-fg">{kontaktTelefon}</strong> — konto możesz założyć na
+                  dowolny adres e-mail.
+                </>
+              ) : (
+                <>Link jest jednorazowy i wygasa po 7 dniach.</>
+              )}
             </p>
 
             {!user ? (
@@ -102,7 +129,7 @@ export default async function TeamInvitePage({
             ) : !emailMatches ? (
               <div className="mt-6 space-y-3">
                 <p className="text-sm text-fg-muted">
-                  Wybierz konto przypisane do zaproszenia: <strong className="text-fg">{invite?.email}</strong>.
+                  Wybierz konto przypisane do zaproszenia: <strong className="text-fg">{kontaktEmail}</strong>.
                 </p>
                 <form action={wylogujDoAuthZaproszenia.bind(null, token, 'login')}>
                   <button

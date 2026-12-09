@@ -162,7 +162,8 @@ Nie ma polityki INSERT — bezpośredni insert jest niemożliwy.
 | --- | --- | --- |
 | `id` | uuid | PK |
 | `druzyna_id` | uuid | NOT NULL, FK CASCADE |
-| `email` | text | NOT NULL, `lower(email)` (CHECK) |
+| `email` | text | NULL dozwolone, `lower(email)` (CHECK); `NULL` = zaproszenie „na numer” |
+| `telefon` | text | NULL, 9–15 cyfr (CHECK); E.164 bez „+”, jak `normalizujNumer()` |
 | `token_hash` | text | NOT NULL, UNIQUE, format 64 hex |
 | `rola` | text | CHECK `('admin','trener','rodzic')` |
 | `zawodnik_id` | bigint | FK → `zawodnicy` CASCADE; wymagany **tylko** dla roli `rodzic` (CHECK równoważności) |
@@ -172,6 +173,12 @@ Nie ma polityki INSERT — bezpośredni insert jest niemożliwy.
 | `created_at` | timestamptz | default `now()` |
 
 Token jest losowy (32 bajty hex) i trzymany w bazie wyłącznie jako SHA-256.
+
+Wymagane jest **przynajmniej jedno** z pól `email` / `telefon`
+(CHECK `druzyna_zaproszenia_kontakt_check`): zaproszenie musi mieć czym
+zweryfikować przyjmującego albo czym je dostarczyć. Zaproszenie do kadry
+(`admin`/`trener`) zawsze ma e-mail; `telefon` powstaje tylko dla roli `rodzic`
+— wtedy uprawnia sam token (magic link), a nie adres logowania.
 
 ### `zgloszenia_nieobecnosci` (historia)
 

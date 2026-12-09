@@ -71,7 +71,7 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
       .order('created_at', { ascending: true }),
     supabase
       .from('druzyna_zaproszenia')
-      .select('id, email, expires_at')
+      .select('id, email, telefon, expires_at')
       .eq('zawodnik_id', idNum)
       .eq('rola', 'rodzic')
       .is('accepted_at', null)

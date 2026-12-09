@@ -185,12 +185,13 @@ export type Database = {
           accepted_at: string | null
           created_at: string
           druzyna_id: string
-          email: string
+          email: string | null
           expires_at: string
           id: string
           invited_by: string | null
           revoked_at: string | null
           rola: string
+          telefon: string | null
           token_hash: string
           zawodnik_id: number | null
         }
@@ -199,12 +200,13 @@ export type Database = {
           accepted_at?: string | null
           created_at?: string
           druzyna_id: string
-          email: string
+          email?: string | null
           expires_at: string
           id?: string
           invited_by?: string | null
           revoked_at?: string | null
           rola?: string
+          telefon?: string | null
           token_hash: string
           zawodnik_id?: number | null
         }
@@ -212,12 +214,13 @@ export type Database = {
           accepted_at?: string | null
           created_at?: string
           druzyna_id?: string
-          email?: string
+          email?: string | null
           expires_at?: string
           id?: string
           invited_by?: string | null
           revoked_at?: string | null
           rola?: string
+          telefon?: string | null
           token_hash?: string
           zawodnik_id?: number | null
         }
@@ -784,6 +787,7 @@ export type Database = {
           id: string
           rola: string
           team_name: string
+          telefon: string
           zawodnik_id: number
           zawodnik_imie: string
           zawodnik_nazwisko: string
