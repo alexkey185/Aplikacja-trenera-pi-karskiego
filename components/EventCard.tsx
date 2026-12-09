@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { MapPin, Clock, ClipboardCheck, Pencil } from 'lucide-react';
 import { DeleteEventButtonLazy } from '@/components/DeleteEventButtonLazy';
-import { getKolorBadge, getKolorBorder } from '@/lib/dashboard-prezentacja';
+import { getKolorBadge, getKolorBorder, formatTypWydarzenia } from '@/lib/dashboard-prezentacja';
 
 type EventCardProps = {
   trening: {
@@ -45,9 +45,9 @@ export function EventCard({ trening, variant = 'full' }: EventCardProps) {
               </span>
             )}
             
-            <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-fg capitalize">
-              {trening.typ}
-              {trening.przeciwnik && <span className="text-fg-muted font-medium">vs {trening.przeciwnik}</span>}
+            <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-fg">
+              {formatTypWydarzenia(trening.typ)}
+              {trening.przeciwnik && <span className="text-fg-muted font-medium">vs. {trening.przeciwnik}</span>}
             </div>
           </div>
           

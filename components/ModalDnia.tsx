@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { Calendar as CalendarIcon, Plus, X } from 'lucide-react';
 import { EventCard } from '@/components/EventCard';
+import { formatDzienMiesiacPL } from '@/lib/dates';
 
 /**
  * Modal „wydarzenia wybranego dnia”.
@@ -40,8 +41,6 @@ export function ModalDnia({
   }[];
   onZamknij: () => void;
 }) {
-  const data = new Date(dataISO + 'T00:00:00');
-
   // Escape zamyka modal — tak samo jak klik w tło. Bez tego trener na telefonie
   // musiał trafić w krzyżyk, a na klawiaturze nie było żadnej drogi wyjścia.
   useEffect(() => {
@@ -69,13 +68,7 @@ export function ModalDnia({
       >
         <div className="flex items-center justify-between border-b border-surface-2 bg-surface-2/30 p-6">
           <div>
-            <h2 className="text-xl font-bold capitalize text-fg">
-              {data.toLocaleDateString('pl-PL', {
-                weekday: 'long',
-                day: '2-digit',
-                month: 'long',
-              })}
-            </h2>
+            <h2 className="text-xl font-bold text-fg">{formatDzienMiesiacPL(dataISO)}</h2>
             <p className="text-sm text-fg-muted">Zaplanowane wydarzenia</p>
           </div>
           <button

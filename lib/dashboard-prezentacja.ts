@@ -134,6 +134,19 @@ export function formatDzienTyg(data: Date): string {
   return data.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
 }
 
+/**
+ * Nazwa typu wydarzenia do wyświetlenia: „Mecz”, „Trening”, „Sparing”…
+ *
+ * Wielka litera trafia wyłącznie na początek. Wiersze wydarzeń używały wcześniej
+ * CSS `capitalize`, a to podnosi każde słowo — z „mecz vs Zuch Orzepowice”
+ * robiło się „Mecz Vs Zuch Orzepowice”, więc skrót „vs” wyglądał jak nazwa.
+ */
+export function formatTypWydarzenia(typ: string | null | undefined): string {
+  const nazwa = typ?.trim();
+  if (!nazwa) return '';
+  return nazwa.charAt(0).toUpperCase() + nazwa.slice(1);
+}
+
 /** Sortuje wydarzenia po godzinie, nie zmieniając wejściowej tablicy. */
 export function sortujPoGodzinie(wydarzenia: readonly TreningZObecnoscia[]): TreningZObecnoscia[] {
   return [...wydarzenia].sort((a, b) => a.godzina.localeCompare(b.godzina));

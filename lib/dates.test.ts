@@ -6,6 +6,7 @@ import {
   firstWeekdayMon,
   formatDataKrotka,
   formatDisplay,
+  formatDzienMiesiacPL,
   formatMiesiac,
   formatShort,
   getDzisISO,
@@ -55,6 +56,18 @@ describe('formatowanie dat', () => {
   it('formatDataKrotka zwraca dzień i miesiąc słownie', () => {
     expect(formatDataKrotka('2026-03-10')).toContain('marca');
     expect(formatDataKrotka('2026-03-10')).toContain('10');
+  });
+
+  it('formatDzienMiesiacPL pisze dzień tygodnia z wielkiej, a miesiąc z małej litery', () => {
+    // Po polsku miesiąc w dacie to dopełniacz z małej litery — „8 Grudnia”
+    // wyglądało jak nagłówek, nie jak data.
+    expect(formatDzienMiesiacPL('2026-12-08')).toBe('Wtorek, 8 grudnia');
+    expect(formatDzienMiesiacPL('2026-01-01')).toBe('Czwartek, 1 stycznia');
+    expect(formatDzienMiesiacPL('2026-03-05')).toBe('Czwartek, 5 marca');
+  });
+
+  it('formatDzienMiesiacPL nie dopełnia dnia zerem', () => {
+    expect(formatDzienMiesiacPL('2026-12-09')).toBe('Środa, 9 grudnia');
   });
 
   it('getDzisISO zwraca dzisiejszą datę w formacie ISO', () => {

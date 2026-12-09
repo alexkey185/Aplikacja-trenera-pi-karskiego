@@ -108,7 +108,7 @@ export default async function Dashboard({
   );
   const koniecOknaNadchodzacych = toISO(addDays(niedziela, OKNO_NADCHODZACYCH_DNI));
 
-  const [tydzienRes, nadchodzaceRes, miesiacRes, frekwencjaRes, druzynyWydarzenRes] =
+  const [tydzienRes, nadchodzaceRes, miesiacRes, frekwencjaRes, druzynyWydarzenRes, liczbyZawodnikowRes] =
     await Promise.all([
       supabase.rpc('get_treningi_z_frekwencja', {
         p_druzyna_ids: teamIds,
@@ -148,6 +148,14 @@ export default async function Dashboard({
         .select('id, druzyna_id')
         .gte('data', odTygodnia)
         .lte('data', koniecOknaNadchodzacych),
+      // Wielkość kadry aktywnej drużyny — pigułka w karcie powitania. Procent
+      // frekwencji, który tam stał wcześniej, dublował co do wartości kafelek
+      // „Frekwencja” w prawej kolumnie. `head: true` bierze sam `count`,
+      // bez ściągania wierszy zawodników.
+      supabase
+        .from('zawodnicy')
+        .select('id', { count: 'exact', head: true })
+        .eq('druzyna_id', druzynaId),
     ]);
 
   const tydzien = (tydzienRes.data ?? []) as TreningRow[];
@@ -214,6 +222,13 @@ export default async function Dashboard({
     miesTotal += obecni + nieobecni;
   }
 
+  // Kadra: `null`, gdy zapytanie padnie — karta powitania po prostu nie pokaże
+  // pigułki, zamiast wywalać cały pulpit.
+  const liczbaZawodnikow = liczbyZawodnikowRes.error ? null : liczbyZawodnikowRes.count;
+  if (liczbyZawodnikowRes.error) {
+    console.error('[Dashboard] nie udało się policzyć kadry:', liczbyZawodnikowRes.error);
+  }
+
   const attendanceToCheck: AttendanceToCheck[] = [];
   for (const t of treningiWOkresie) {
     const obecni = Number(t.obecni ?? 0);
@@ -272,6 +287,7 @@ export default async function Dashboard({
           attendanceToCheck={attendanceToCheck}
           deklaracje={deklaracje}
           druzyna={druzynaPulpitu}
+          grafikWszystkichDruzyn={druzyny.length > 1}
         />
       ) : (
         <>
@@ -288,6 +304,8 @@ export default async function Dashboard({
             attendanceToCheck={attendanceToCheck}
             deklaracje={deklaracje}
             druzyna={druzynaPulpitu}
+            liczbaZawodnikow={liczbaZawodnikow}
+            grafikWszystkichDruzyn={druzyny.length > 1}
           />
           <NewEventFAB desktopOnly />
         </>

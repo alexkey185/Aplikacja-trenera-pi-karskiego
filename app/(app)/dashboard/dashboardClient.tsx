@@ -36,6 +36,8 @@ export function DashboardClient({
   attendanceToCheck,
   deklaracje = {},
   druzyna = null,
+  liczbaZawodnikow = null,
+  grafikWszystkichDruzyn = false,
 }: {
   initialDni: string[];
   poniedzialekISO: string;
@@ -49,6 +51,10 @@ export function DashboardClient({
   attendanceToCheck: AttendanceToCheck[];
   deklaracje?: Record<number, PodsumowanieDeklaracji>;
   druzyna?: DruzynaPulpitu | null;
+  /** Wielkość kadry aktywnej drużyny — pigułka w karcie powitania. */
+  liczbaZawodnikow?: number | null;
+  /** Siatka i „Nadchodzące” pokazują wydarzenia wszystkich drużyn trenera. */
+  grafikWszystkichDruzyn?: boolean;
 }) {
   const dzisStr = getDzisISO();
   const dzisWTygodniu = dzisStr >= poniedzialekISO && dzisStr <= niedzielaISO;
@@ -82,7 +88,7 @@ export function DashboardClient({
           dzisISO={dzisStr}
           wydarzeniaDzis={wydarzeniaDzis}
           druzyna={druzyna}
-          frekwencjaMiesiaca={frekwencjaMiesiaca}
+          liczbaZawodnikow={liczbaZawodnikow}
         />
       )}
 
@@ -97,6 +103,7 @@ export function DashboardClient({
         selectedDate={selectedDate}
         eventMap={eventMap}
         onWybierzDzien={handleDayClick}
+        grafikWszystkichDruzyn={grafikWszystkichDruzyn}
       />
 
       <PanelBocznyDesktop
@@ -106,6 +113,7 @@ export function DashboardClient({
         frekwencjaMiesiaca={frekwencjaMiesiaca}
         druzyna={druzyna}
         deklaracje={deklaracje}
+        grafikWszystkichDruzyn={grafikWszystkichDruzyn}
       />
 
       {isModalOpen && (

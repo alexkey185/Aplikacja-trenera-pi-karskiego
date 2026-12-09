@@ -86,10 +86,10 @@ const NAZWY_TYPU: Record<string, string> = {
   turniej: 'turniej',
 };
 
-/** „mecz vs Zuch Orzepowice o 18:00 (09.12.2026)” */
+/** „mecz vs. Zuch Orzepowice o 18:00 (09.12.2026)” */
 export function opisKolizji(kolizja: KolizjaWydarzenia): string {
   const typ = NAZWY_TYPU[kolizja.typ] ?? kolizja.typ;
-  const rywal = kolizja.przeciwnik ? ` vs ${kolizja.przeciwnik}` : '';
+  const rywal = kolizja.przeciwnik ? ` vs. ${kolizja.przeciwnik}` : '';
 
   return `${typ}${rywal} o ${godzinaBezSekund(kolizja.godzina)} (${formatDisplay(kolizja.data)})`;
 }

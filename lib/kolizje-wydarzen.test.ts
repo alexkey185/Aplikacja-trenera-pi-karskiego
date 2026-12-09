@@ -79,7 +79,7 @@ describe('znajdzKolizje', () => {
 
 describe('komunikaty', () => {
   it('opis mówi, co już stoi w kalendarzu', () => {
-    expect(opisKolizji(mecz)).toBe('mecz vs Zuch Orzepowice o 18:00 (09.12.2026)');
+    expect(opisKolizji(mecz)).toBe('mecz vs. Zuch Orzepowice o 18:00 (09.12.2026)');
     expect(opisKolizji(trening)).toBe('trening o 18:00 (09.12.2026)');
   });
 

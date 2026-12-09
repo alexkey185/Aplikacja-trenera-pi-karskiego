@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { BarChart3, ChevronRight, Clock, Plus, Users } from 'lucide-react';
 import {
   etykietaDruzyny,
+  formatTypWydarzenia,
   getKolorBadge,
   getKolorBorder,
   kolorPaskaFrekwencji,
@@ -24,12 +25,15 @@ export function StopkaMobile({
   nadchodzace,
   stats,
   druzyna = null,
+  grafikWszystkichDruzyn = false,
 }: {
   frekwencjaMiesiaca: { obecni: number; total: number };
   nadchodzace: TreningZObecnoscia[];
   /** Liczniki obecnych/nieobecnych per wydarzenie — plakietki w każdym wierszu. */
   stats: StatsMap;
   druzyna?: DruzynaPulpitu | null;
+  /** „Nadchodzące” pokazują wydarzenia wszystkich drużyn trenera. */
+  grafikWszystkichDruzyn?: boolean;
 }) {
   const procent = obliczProcentFrekwencji(frekwencjaMiesiaca);
 
@@ -80,6 +84,11 @@ export function StopkaMobile({
             <span className="text-xs font-bold uppercase tracking-widest text-fg-soft">
               Nadchodzące
             </span>
+            {grafikWszystkichDruzyn && (
+              <span className="ml-auto rounded-md border border-line bg-overlay-1 px-1.5 py-0.5 text-[10px] font-semibold text-fg-faint">
+                wszystkie drużyny
+              </span>
+            )}
           </div>
           <div className="space-y-1.5">
             {nadchodzace.map((trening) => {
@@ -102,9 +111,9 @@ export function StopkaMobile({
                   <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate text-sm font-semibold capitalize text-fg">
-                        {trening.typ}
-                        {trening.przeciwnik ? ` vs ${trening.przeciwnik}` : ''}
+                      <span className="truncate text-sm font-semibold text-fg">
+                        {formatTypWydarzenia(trening.typ)}
+                        {trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''}
                       </span>
                       {etykieta && (
                         <span

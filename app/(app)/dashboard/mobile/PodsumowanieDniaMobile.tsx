@@ -3,6 +3,7 @@ import { CalendarDays, CheckCircle2, MapPin } from 'lucide-react';
 import { LicznikDeklaracji } from '@/components/LicznikDeklaracji';
 import {
   formatLiczbeWydarzen,
+  formatTypWydarzenia,
   getKolorBadge,
   getKolorBorder,
 } from '@/lib/dashboard-prezentacja';
@@ -47,7 +48,7 @@ export function PodsumowanieDniaMobile({
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-bold text-fg">Cześć trenerze!</h2>
           <p className="mt-0.5 text-xs text-fg-muted">
-            Dzisiaj · <span className="capitalize">{dataDzis}</span>
+            Dzisiaj · {dataDzis}
             {dzisiajEvents.length > 0 && (
               <>
                 {' · '}
@@ -77,9 +78,9 @@ export function PodsumowanieDniaMobile({
                 >
                   <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold capitalize text-fg">
-                        {wydarzenie.godzina.slice(0, 5)} · {wydarzenie.typ}
-                        {wydarzenie.przeciwnik && ` vs ${wydarzenie.przeciwnik}`}
+                      <p className="truncate text-sm font-semibold text-fg">
+                        {wydarzenie.godzina.slice(0, 5)} · {formatTypWydarzenia(wydarzenie.typ)}
+                        {wydarzenie.przeciwnik && ` vs. ${wydarzenie.przeciwnik}`}
                       </p>
                       {wydarzenie.druzyna_nazwa && (
                         <p className="truncate text-xs text-fg-muted">{wydarzenie.druzyna_nazwa}</p>

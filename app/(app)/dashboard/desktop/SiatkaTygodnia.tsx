@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { toISO } from '@/lib/dates';
+import { formatDataKrotka, toISO } from '@/lib/dates';
 import { formatDzienTyg, getKolorDruzyny, wybierzDniMobile } from '@/lib/dashboard-prezentacja';
 import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 
@@ -10,6 +10,14 @@ import type { TreningZObecnoscia } from '@/lib/dashboard-types';
  * Siatka tygodnia pulpitu desktopowego: 3 kafelki na mobile, 7 na desktopie.
  * Obliczenia (okno dni mobilnych, kolory) przeniesione do
  * `lib/dashboard-prezentacja.ts` — tu zostaje sam widok.
+ *
+ * Kafelki mają `min-h-[104px]` (wcześniej 160 px): przy pustym dniu zostawało
+ * w nich ~60 px martwej przestrzeni, a „Nadchodzące” spadało pod zgięcie
+ * ekranu. Godzina i kropki drużyn mieszczą się w nowej wysokości.
+ *
+ * `grafikWszystkichDruzyn` dopisuje pod zakresem tygodnia adnotację, że siatka
+ * pokazuje zajęcia WSZYSTKICH drużyn trenera — bez tego wybrana w nagłówku
+ * drużyna (np. 2019) i kropki innego rocznika wyglądały na błąd filtra.
  */
 export function SiatkaTygodnia({
   dniISO,
@@ -22,6 +30,7 @@ export function SiatkaTygodnia({
   selectedDate,
   eventMap,
   onWybierzDzien,
+  grafikWszystkichDruzyn = false,
 }: {
   dniISO: string[];
   poniedzialekISO: string;
@@ -33,6 +42,8 @@ export function SiatkaTygodnia({
   selectedDate: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
   onWybierzDzien: (dataISO: string) => void;
+  /** Trener ma więcej niż jedną drużynę, więc siatka jest wspólna dla wszystkich. */
+  grafikWszystkichDruzyn?: boolean;
 }) {
   const dni = dniISO.map((iso) => new Date(iso + 'T00:00:00'));
   const dniMobile = wybierzDniMobile(dniISO, dzisISO);
@@ -45,8 +56,8 @@ export function SiatkaTygodnia({
         : '';
 
   return (
-    <div className="mb-5 animate-fadeIn rounded-3xl border border-surface-2 bg-surface-1/90 p-4 shadow-2xl shadow-black/60">
-      <div className="mb-4 flex items-center justify-between">
+    <div className="mb-4 animate-fadeIn rounded-3xl border border-surface-2 bg-surface-1/90 p-3 shadow-2xl shadow-black/60 md:p-4">
+      <div className="mb-3 flex items-center justify-between md:mb-4">
         <Link
           href={`/dashboard?w=${prevWeek}`}
           className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg transition-colors hover:bg-overlay-3"
@@ -54,20 +65,17 @@ export function SiatkaTygodnia({
           <ChevronLeft className="h-4 w-4" />
         </Link>
         <div className="px-2 text-center">
-          <div className="text-sm font-bold capitalize text-fg">
-            {new Date(poniedzialekISO + 'T00:00:00').toLocaleDateString('pl-PL', {
-              day: '2-digit',
-              month: 'long',
-            })}{' '}
-            -{' '}
-            {new Date(niedzielaISO + 'T00:00:00').toLocaleDateString('pl-PL', {
-              day: '2-digit',
-              month: 'long',
-            })}
+          <div className="text-sm font-bold text-fg">
+            {formatDataKrotka(poniedzialekISO)} – {formatDataKrotka(niedzielaISO)}
           </div>
           {jestWTygodniu && (
             <div className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-ok">
               Bieżący tydzień
+            </div>
+          )}
+          {grafikWszystkichDruzyn && (
+            <div className="mt-0.5 text-[10px] font-semibold text-fg-faint">
+              grafik wszystkich drużyn
             </div>
           )}
         </div>
@@ -89,7 +97,7 @@ export function SiatkaTygodnia({
             <button
               key={dataISO}
               onClick={() => onWybierzDzien(dataISO)}
-              className={`relative flex min-h-[120px] flex-col items-center justify-center rounded-2xl p-3 text-left transition-all ${
+              className={`relative flex min-h-[88px] flex-col items-center justify-center rounded-2xl p-2 text-left transition-all ${
                 klasaKafelka(czyDzis, czyWybrany) ||
                 'border border-line bg-surface-2/60 hover:border-line-strong'
               }`}
@@ -133,7 +141,7 @@ export function SiatkaTygodnia({
             <button
               key={dataISO}
               onClick={() => onWybierzDzien(dataISO)}
-              className={`group relative flex min-h-[160px] flex-col rounded-2xl p-3 text-left transition-all hover:-translate-y-0.5 ${
+              className={`group relative flex min-h-[104px] flex-col rounded-2xl p-3 text-left transition-all hover:-translate-y-0.5 ${
                 klasaKafelka(czyDzis, czyWybrany) ||
                 'border border-line-soft bg-surface-2/50 hover:border-line-strong hover:bg-surface-2'
               }`}
@@ -147,7 +155,7 @@ export function SiatkaTygodnia({
                   {formatDzienTyg(dzien)}
                 </div>
                 <div
-                  className={`mt-0.5 text-2xl font-black leading-none ${
+                  className={`mt-0.5 text-xl font-black leading-none ${
                     czyDzis ? 'text-ok' : czyWybrany ? 'text-info-strong' : 'text-fg'
                   }`}
                 >
@@ -156,7 +164,7 @@ export function SiatkaTygodnia({
               </div>
 
               {eventy.length > 0 && (
-                <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5">
+                <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
                   {eventy.slice(0, 4).map((e, idx) => (
                     <div
                       key={idx}

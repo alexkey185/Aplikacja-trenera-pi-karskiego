@@ -3,6 +3,7 @@ import {
   etykietaDruzyny,
   formatDzienTyg,
   formatLiczbeWydarzen,
+  formatTypWydarzenia,
   getKolorBadge,
   getKolorBorder,
   getKolorDruzyny,
@@ -241,6 +242,26 @@ describe('wybierzDniMobile', () => {
 describe('formatDzienTyg', () => {
   it('zwraca krotka nazwe dnia bez kropki', () => {
     expect(formatDzienTyg(new Date('2026-12-07T00:00:00'))).toBe('pon');
+  });
+});
+
+describe('formatTypWydarzenia', () => {
+  it('podnosi tylko pierwsza litere typu', () => {
+    expect(formatTypWydarzenia('mecz')).toBe('Mecz');
+    expect(formatTypWydarzenia('trening')).toBe('Trening');
+    expect(formatTypWydarzenia('sparing')).toBe('Sparing');
+  });
+
+  it('nie psuje typu, ktory juz ma wielka litere', () => {
+    expect(formatTypWydarzenia('Mecz')).toBe('Mecz');
+    expect(formatTypWydarzenia('INNE')).toBe('INNE');
+  });
+
+  it('przycina spacje i nie wywraca sie na pustej wartosci', () => {
+    expect(formatTypWydarzenia('  mecz  ')).toBe('Mecz');
+    expect(formatTypWydarzenia('')).toBe('');
+    expect(formatTypWydarzenia(null)).toBe('');
+    expect(formatTypWydarzenia(undefined)).toBe('');
   });
 });
 

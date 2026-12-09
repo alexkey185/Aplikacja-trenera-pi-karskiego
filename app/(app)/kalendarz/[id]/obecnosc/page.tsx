@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
 import { jestStatusemDeklaracji } from '@/lib/deklaracje';
+import { formatDzienMiesiacPL } from '@/lib/dates';
 import { ObecnoscForm } from './ObecnoscForm';
 import type { DeklaracjaZawodnika } from './ZawodnikRow';
 import { ArrowLeft, Users, Calendar as CalendarIcon, Clock, MapPin, Pencil, Trophy, Activity } from 'lucide-react';
@@ -95,8 +96,8 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
             )}
             <div className="flex items-center gap-2 text-fg/90">
               <CalendarIcon className="w-4 h-4 text-fg-muted flex-shrink-0" />
-              <span className="font-medium capitalize">
-                {new Date(trening.data + 'T00:00:00').toLocaleDateString('pl-PL', { weekday: 'long', day: '2-digit', month: 'long' })}
+              <span className="font-medium">
+                {formatDzienMiesiacPL(trening.data)}
               </span>
             </div>
             <div className="flex items-center gap-2 text-fg/90">

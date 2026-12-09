@@ -37,6 +37,19 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   plus `getPodsumowaniaDeklaracji` dla liczników.
 - Kafle: podsumowanie dnia, siatka tygodnia, frekwencja miesiąca (tylko odbyte
   treningi), „do sprawdzenia” (zajęcia po starcie bez wpisów), „Nadchodzące”.
+- Karta powitania jest kompaktowa (od `lg` data i pigułki w jednym rzędzie):
+  data (`formatDzienMiesiacPL` → „Wtorek, 8 grudnia”), plakietka aktywnej
+  drużyny, licznik dzisiejszych wydarzeń i wielkość kadry (link do `/kadra`).
+  Procentu frekwencji tam nie ma — powtarzał kafelek w prawej kolumnie.
+  Kafelki siatki mają `min-h-[104px]`, żeby „Nadchodzące” mieściły się bez
+  przewijania.
+- Zakres drużyn: siatka tygodnia i „Nadchodzące” pokazują wydarzenia
+  **wszystkich** drużyn trenera (aktywna drużyna rządzi tylko statystykami
+  i resztą aplikacji), więc przy >1 drużynie oba kafle podpisują się
+  „wszystkie drużyny” / „grafik wszystkich drużyn”.
+- Dwa liczniki przy wydarzeniu mają różne źródła i różne podpisy: pigułka
+  `✓ 9 │ ✗ 2` to wpisy z listy obecności, a `Deklaracje: 3 obecnych ·
+  1 nieobecny` to odpowiedzi rodziców (`LicznikDeklaracji` z `zEtykieta`).
 - Widok zależy od cookie `device`: `DashboardMobile` albo
   `DashboardClient` (desktop) + FAB „Nowe wydarzenie”.
 - Akcje: `zapiszWynikLubNotatke` (notatka wydarzenia), `przeniesTrening` (drag&drop w kalendarzu).

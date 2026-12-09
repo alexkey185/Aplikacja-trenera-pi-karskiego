@@ -35,6 +35,7 @@ export function DashboardMobile({
   attendanceToCheck,
   deklaracje = {},
   druzyna = null,
+  grafikWszystkichDruzyn = false,
 }: {
   dniISO: string[];
   poniedzialekISO: string;
@@ -50,6 +51,8 @@ export function DashboardMobile({
   attendanceToCheck: AttendanceToCheck[];
   deklaracje?: Record<number, PodsumowanieDeklaracji>;
   druzyna?: DruzynaPulpitu | null;
+  /** Lista dni i „Nadchodzące” obejmują wydarzenia wszystkich drużyn trenera. */
+  grafikWszystkichDruzyn?: boolean;
 }) {
   const dzisiajEvents = sortujPoGodzinie(eventMap[dzisISO] ?? []);
   const wszystkieWydarzenia = Object.values(eventMap).flat();
@@ -83,6 +86,7 @@ export function DashboardMobile({
         dzisISO={dzisISO}
         eventMap={eventMap}
         stats={stats}
+        grafikWszystkichDruzyn={grafikWszystkichDruzyn}
       />
 
       <StopkaMobile
@@ -90,6 +94,7 @@ export function DashboardMobile({
         nadchodzace={nadchodzace}
         stats={stats}
         druzyna={druzyna}
+        grafikWszystkichDruzyn={grafikWszystkichDruzyn}
       />
     </div>
   );

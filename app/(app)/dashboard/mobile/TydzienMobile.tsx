@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   etykietaDruzyny,
   formatDzienTyg,
+  formatTypWydarzenia,
   getKolorBadge,
   getKolorBorder,
   sortujPoGodzinie,
@@ -25,6 +26,7 @@ export function TydzienMobile({
   dzisISO,
   eventMap,
   stats,
+  grafikWszystkichDruzyn = false,
 }: {
   dniISO: string[];
   poniedzialekISO: string;
@@ -36,6 +38,8 @@ export function TydzienMobile({
   eventMap: Record<string, TreningZObecnoscia[]>;
   /** Liczniki obecnych/nieobecnych per id wydarzenia (tylko bieżący tydzień). */
   stats: StatsMap;
+  /** Trener ma więcej niż jedną drużynę — lista dni jest wspólna dla wszystkich. */
+  grafikWszystkichDruzyn?: boolean;
 }) {
   const pn = new Date(poniedzialekISO + 'T00:00:00');
   const nd = new Date(niedzielaISO + 'T00:00:00');
@@ -65,6 +69,11 @@ export function TydzienMobile({
             <Link href="/dashboard" className="text-[11px] font-semibold text-ok">
               Wróć do bieżącego
             </Link>
+          )}
+          {grafikWszystkichDruzyn && (
+            <div className="mt-0.5 text-[10px] font-semibold text-fg-faint">
+              grafik wszystkich drużyn
+            </div>
           )}
         </div>
 
@@ -140,9 +149,9 @@ export function TydzienMobile({
                         <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 items-center gap-1.5">
-                            <span className="truncate text-sm font-semibold capitalize text-fg">
-                              {trening.typ}
-                              {trening.przeciwnik ? ` vs ${trening.przeciwnik}` : ''}
+                            <span className="truncate text-sm font-semibold text-fg">
+                              {formatTypWydarzenia(trening.typ)}
+                              {trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''}
                             </span>
                             {/* Sam kolor krawędzi nie mówi, czyje to zajęcia —
                                 rocznik drużyny rozróżnia dwa treningi tego dnia. */}

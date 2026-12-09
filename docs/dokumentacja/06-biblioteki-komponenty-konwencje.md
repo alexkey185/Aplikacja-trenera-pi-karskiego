@@ -35,7 +35,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 
 | Plik | Rola |
 | --- | --- |
-| `lib/dates.ts` | strefa `Europe/Warsaw`, `getDzisISO`, `isEventStartPassed`, formaty PL, siatka tygodnia |
+| `lib/dates.ts` | strefa `Europe/Warsaw`, `getDzisISO`, `isEventStartPassed`, formaty PL (w tym `formatDzienMiesiacPL` — „Wtorek, 8 grudnia”), siatka tygodnia |
 | `lib/schemas.ts` | wszystkie schematy Zod + `parseFormData` + `zodToFieldErrors` |
 | `lib/errors.ts` | mapowanie błędów Supabase i parametrów URL na polskie komunikaty |
 | `lib/action-result.ts` | typ `FormState`, `revalidateKalendarz()` |
@@ -50,7 +50,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
 | `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci`, `czyPowiadomicKadre` |
-| `lib/dashboard-prezentacja.ts` | kolory drużyn, odmiana liczby wydarzeń, „nadchodzące”, frekwencja |
+| `lib/dashboard-prezentacja.ts` | kolory drużyn, odmiana liczby wydarzeń, `formatTypWydarzenia` („Mecz”), „nadchodzące”, frekwencja |
 | `lib/dashboard-types.ts` | typy pulpitu |
 | `lib/statystyki-types.ts` | typy statystyk |
 | `lib/use-mounted.ts` | hook `useMounted()` dla portali/SSR |
@@ -109,7 +109,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ModalDnia` | klient | modal z wydarzeniami dnia (pulpit) |
 | `NewEventFAB`, `NewPlayerFAB`, `NewTeamFAB` | klient | pływające przyciski „dodaj” |
 | `DeleteEventButtonLazy` | klient | leniwe usuwanie wydarzenia (pojedyncze/seria) |
-| `LicznikDeklaracji` | RSC | „3 obecnych · 1 nieobecny” lub „Brak deklaracji rodziców” |
+| `LicznikDeklaracji` | RSC | „3 obecnych · 1 nieobecny” lub „Brak deklaracji rodziców”; `zEtykieta` dodaje „Deklaracje:” (rozróżnienie od listy obecności) |
 | `dashboard/LicznikiObecnosci` | RSC | pigułka „✓ 9 │ ✗ 2”, dostępna (`role="img"`, `aria-label`) |
 | `dashboard/ObecnoscDoSprawdzenia` | RSC | plakietka zajęć po starcie bez wpisów |
 | `dashboard/IkonaTypu` | RSC | ikona typu wydarzenia |

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { BarChart3 as BarChart3Icon, Clock } from 'lucide-react';
 import {
+  formatTypWydarzenia,
   getKolorBadge,
   getKolorBorder,
   getKolorDruzyny,
@@ -35,6 +36,9 @@ function maDeklaracje(podsumowanie?: PodsumowanieDeklaracji): boolean {
  * przestała dublować listę dzisiejszych wydarzeń. Pokazujemy je tylko wtedy,
  * gdy ktoś odpowiedział — „Brak deklaracji rodziców” przy każdym wierszu byłby
  * szumem, a trener i tak widzi, że plakietek frekwencji jeszcze nie ma.
+ * Odpowiedzi rodziców mają etykietę „Deklaracje:”, bo obok stoi pigułka
+ * z listy obecności („✕ 2”) i bez podpisu dwa różne liczniki nieobecnych
+ * wyglądały jak błąd zliczania.
  */
 export function PanelBocznyDesktop({
   eventMap,
@@ -43,6 +47,7 @@ export function PanelBocznyDesktop({
   frekwencjaMiesiaca,
   druzyna = null,
   deklaracje = {},
+  grafikWszystkichDruzyn = false,
 }: {
   eventMap: Record<string, TreningZObecnoscia[]>;
   /** Liczniki obecnych/nieobecnych per wydarzenie — plakietki w każdym wierszu. */
@@ -50,8 +55,10 @@ export function PanelBocznyDesktop({
   dzisISO: string;
   frekwencjaMiesiaca: { obecni: number; total: number };
   druzyna?: DruzynaPulpitu | null;
-  /** Odpowiedzi rodziców per wydarzenie — „3 obecnych · 1 nieobecny”. */
+  /** Odpowiedzi rodziców per wydarzenie — „Deklaracje: 3 obecnych · 1 nieobecny”. */
   deklaracje?: Record<number, PodsumowanieDeklaracji>;
+  /** Lista pokazuje wydarzenia wszystkich drużyn trenera, nie tylko aktywnej. */
+  grafikWszystkichDruzyn?: boolean;
 }) {
   // Liczy się także dzisiejszy dzień — „Nadchodzące” to najbliższe zajęcia,
   // a lista jest teraz jedynym miejscem na pulpicie, gdzie widać ich licznik
@@ -73,6 +80,11 @@ export function PanelBocznyDesktop({
         <div className="mb-4 flex items-center gap-2">
           <Clock className="h-3.5 w-3.5 text-info" />
           <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">Nadchodzące</h2>
+          {grafikWszystkichDruzyn && (
+            <span className="ml-auto rounded-md border border-line bg-overlay-1 px-1.5 py-0.5 text-[10px] font-semibold text-fg-faint">
+              wszystkie drużyny
+            </span>
+          )}
         </div>
         {nadchodzace.length === 0 ? (
           <div className="py-6 text-center text-sm text-fg-faint">Brak</div>
@@ -106,16 +118,20 @@ export function PanelBocznyDesktop({
                     />
                     <span className="truncate">{trening.druzyna_nazwa}</span>
                   </div>
-                  <div className="truncate text-xs font-semibold capitalize text-fg">
-                    {trening.godzina} · {trening.typ}
-                    {trening.przeciwnik && ` vs ${trening.przeciwnik}`}
+                  <div className="truncate text-xs font-semibold text-fg">
+                    {trening.godzina} · {formatTypWydarzenia(trening.typ)}
+                    {trening.przeciwnik && ` vs. ${trening.przeciwnik}`}
                   </div>
                   {trening.miejsce && (
                     <div className="mt-0.5 truncate text-[10px] text-fg-muted">{trening.miejsce}</div>
                   )}
                   {maDeklaracje(deklaracje[trening.id]) && (
                     <div className="mt-1">
-                      <LicznikDeklaracji podsumowanie={deklaracje[trening.id]} rozmiar="xs" />
+                      <LicznikDeklaracji
+                        podsumowanie={deklaracje[trening.id]}
+                        rozmiar="xs"
+                        zEtykieta
+                      />
                     </div>
                   )}
                 </div>

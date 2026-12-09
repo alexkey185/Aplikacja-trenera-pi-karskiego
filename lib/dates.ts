@@ -133,3 +133,16 @@ export function formatMiesiac(iso: string): string {
 export function formatDataKrotka(iso: string): string {
   return new Date(iso + 'T00:00:00').toLocaleDateString('pl-PL', { day: '2-digit', month: 'long' });
 }
+
+/**
+ * „Wtorek, 8 grudnia” — dzień tygodnia z wielkiej litery, miesiąc z małej.
+ *
+ * Po polsku nazwy miesięcy piszemy małą literą, więc nie da się tego zrobić
+ * klasą CSS `capitalize`: podnosiła ona każde słowo i z „wtorek, 8 grudnia”
+ * robiła „Wtorek, 8 Grudnia”. Nazwy bierzemy z tablic w tym pliku, a nie
+ * z `toLocaleDateString`, żeby wynik nie zależał od wersji ICU w Node.
+ */
+export function formatDzienMiesiacPL(iso: string): string {
+  const d = parseISO(iso);
+  return `${DAYS_LONG[d.getDay()]}, ${d.getDate()} ${MONTHS_PL_GENITIVE[d.getMonth()]}`;
+}
