@@ -9,8 +9,9 @@ import {
   sortujPoGodzinie,
 } from '@/lib/dashboard-prezentacja';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
-import { LicznikiWydarzenia } from '@/components/dashboard/LicznikiObecnosci';
-import type { StatsMap, TreningZObecnoscia } from '@/lib/dashboard-types';
+import { PigulkaFrekwencji } from '@/components/dashboard/PigulkaFrekwencji';
+import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
+import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
  * Nawigacja tygodnia + lista 7 dni w widoku mobilnym.
@@ -25,7 +26,7 @@ export function TydzienMobile({
   jestWTygodniu,
   dzisISO,
   eventMap,
-  stats,
+  pigulki = {},
   grafikWszystkichDruzyn = false,
 }: {
   dniISO: string[];
@@ -36,8 +37,8 @@ export function TydzienMobile({
   jestWTygodniu: boolean;
   dzisISO: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
-  /** Liczniki obecnych/nieobecnych per id wydarzenia (tylko bieżący tydzień). */
-  stats: StatsMap;
+  /** Pigułki frekwencji per id wydarzenia — deklaracje rodziców + wpisy trenera. */
+  pigulki?: Record<number, PodsumowanieFrekwencji>;
   /** Trener ma więcej niż jedną drużynę — lista dni jest wspólna dla wszystkich. */
   grafikWszystkichDruzyn?: boolean;
 }) {
@@ -171,12 +172,11 @@ export function TydzienMobile({
                           </div>
                         </div>
                         <div className="flex flex-shrink-0 items-center gap-2">
-                          {/* Obecni/nieobecni: plakietki fajka/krzyżyk w miejscu,
-                              gdzie wcześniej był tylko chevron. Bez nich trener
-                              musiał wchodzić w każdy trening, żeby zobaczyć
-                              frekwencję. Ten sam komponent rysuje liczniki
-                              w „Nadchodzące” na desktopie i na telefonie. */}
-                          <LicznikiWydarzenia stats={stats} id={trening.id} />
+                          {/* Jedna pigułka na wydarzenie — deklaracje rodziców
+                              i wpisy trenera scalone per zawodnik. Bez niej
+                              trener musiał wchodzić w każdy trening, żeby
+                              zobaczyć frekwencję. */}
+                          <PigulkaFrekwencji podsumowanie={pigulki[trening.id]} />
                           <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
                         </div>
                       </Link>

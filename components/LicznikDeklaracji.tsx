@@ -1,23 +1,26 @@
 import { UserCheck, UserX } from 'lucide-react';
-import { etykietaLicznika, type PodsumowanieDeklaracji } from '@/lib/deklaracje';
+import { etykietaLicznika, type PodsumowanieFrekwencji } from '@/lib/deklaracje';
 
 /**
- * Podgląd deklaracji rodziców przy wydarzeniu: „3 obecnych · 1 nieobecny”.
+ * Podgląd frekwencji przy wydarzeniu: „3 obecnych · 1 nieobecny”.
  *
- * Brak deklaracji też jest informacją („nikt jeszcze nie odpowiedział”),
- * dlatego komponent nie znika przy zerze.
+ * Brak jakichkolwiek danych też jest informacją („nikt jeszcze nie
+ * odpowiedział”), dlatego komponent nie znika przy zerze.
  *
- * W „Nadchodzące” liczniki rodziców rysuje `dashboard/PigulkaDeklaracji`
- * (trzy kolorowe stany: obecny / nieobecny / bez odpowiedzi) — tam obok stoi
- * jeszcze pigułka z listy obecności i dwa różne liczniki nieobecnych trzeba
- * było rozróżnić kolorem i podpisem. Ten wariant tekstowy zostaje dla kart
- * „Dzisiaj”, gdzie miejsca jest mniej i nie ma drugiego licznika.
+ * W „Nadchodzące” liczniki rysuje `dashboard/PigulkaFrekwencji` (trzy kolorowe
+ * stany: obecny / nieobecny / bez odpowiedzi), bo w wierszu listy jest na nią
+ * miejsce i widać ją z daleka. Ten wariant tekstowy zostaje dla kart „Dzisiaj”,
+ * gdzie miejsca jest mniej.
+ *
+ * Dane są te same co w pigułce — deklaracje rodziców i wpisy trenera scalone
+ * per zawodnik (`scalFrekwencje`), więc oba widoki nie mogą pokazać różnych
+ * liczb dla tego samego wydarzenia.
  */
 export function LicznikDeklaracji({
   podsumowanie,
   rozmiar = 'sm',
 }: {
-  podsumowanie?: PodsumowanieDeklaracji;
+  podsumowanie?: PodsumowanieFrekwencji;
   rozmiar?: 'sm' | 'xs';
 }) {
   const { obecni, nieobecni } = podsumowanie ?? { obecni: 0, nieobecni: 0 };

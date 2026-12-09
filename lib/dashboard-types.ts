@@ -29,8 +29,6 @@ export type TreningZObecnoscia = {
   druzyna_rocznik?: number | null;
 };
 
-export type StatsMap = Record<string, { obecni: number; nieobecni: number }>;
-
 /**
  * Minimum danych o drużynie, jakie potrzebuje pulpit: powitanie i karta
  * statystyk podpisują się nazwą drużyny w jej kolorze.

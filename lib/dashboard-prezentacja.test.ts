@@ -9,13 +9,12 @@ import {
   getKolorDruzyny,
   kolorPaskaFrekwencji,
   obliczProcentFrekwencji,
-  obecnoscWydarzenia,
   odmienPoLiczbie,
   sortujPoGodzinie,
   wybierzDniMobile,
   wybierzNadchodzace,
 } from './dashboard-prezentacja';
-import type { StatsMap, TreningZObecnoscia } from './dashboard-types';
+import type { TreningZObecnoscia } from './dashboard-types';
 
 function trening(czesc: Partial<TreningZObecnoscia>): TreningZObecnoscia {
   return {
@@ -141,34 +140,6 @@ describe('wybierzNadchodzace', () => {
       trening({ id: i + 1, data: '2026-12-' + String(20 + i) }),
     );
     expect(wybierzNadchodzace(wydarzenia, '2026-12-19')).toHaveLength(3);
-  });
-});
-
-describe('obecnoscWydarzenia', () => {
-  const stats: StatsMap = { '7': { obecni: 9, nieobecni: 2 } };
-
-  it('zwraca liczniki zapisane w mapie statystyk', () => {
-    expect(obecnoscWydarzenia(stats, 7)).toEqual({ obecni: 9, nieobecni: 2 });
-  });
-
-  it('brak wpisu w mapie to brak plakietki, nie zera', () => {
-    // Wydarzenia spoza tygodnia i te bez RPC nie mają wpisu — wiersz ma
-    // wtedy pokazać samą godzinę, a nie „0 obecnych / 0 nieobecnych”.
-    expect(obecnoscWydarzenia(stats, 8)).toBeNull();
-    expect(obecnoscWydarzenia(undefined, 7)).toBeNull();
-  });
-
-  it('zera, wartości ujemne i NaN traktuje jak brak wpisów', () => {
-    expect(obecnoscWydarzenia({ '1': { obecni: 0, nieobecni: 0 } }, 1)).toBeNull();
-    expect(obecnoscWydarzenia({ '1': { obecni: -3, nieobecni: -1 } }, 1)).toBeNull();
-    expect(obecnoscWydarzenia({ '1': { obecni: Number.NaN, nieobecni: 0 } }, 1)).toBeNull();
-  });
-
-  it('przycina ujemne wartości pojedynczego licznika do zera', () => {
-    expect(obecnoscWydarzenia({ '1': { obecni: 7, nieobecni: -2 } }, 1)).toEqual({
-      obecni: 7,
-      nieobecni: 0,
-    });
   });
 });
 

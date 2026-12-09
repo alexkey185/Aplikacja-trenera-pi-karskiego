@@ -8,6 +8,7 @@
 // Model jest dwustanowy — rodzic odpowiada „obecny” albo „nieobecny”.
 // Nie ma już zgłoszeń czekających na decyzję trenera.
 // ═══════════════════════════════════════════════════════════════
+import { naStatusObecnosci } from './statusy-obecnosci';
 
 export const POWODY_NIEOBECNOSCI = [
   { value: 'choroba', label: 'Choroba' },
@@ -44,30 +45,95 @@ export function jestStatusemDeklaracji(value: unknown): value is StatusDeklaracj
 }
 
 /**
- * Licznik zgłoszeń jednego wydarzenia.
+ * Licznik pigułki jednego wydarzenia: „✓ 7 │ ✗ 1 │ 🕐 7”.
  *
- * `bezOdpowiedzi` to trzeci, szary stan pigułki: ilu zawodników drużyny nie
- * odpowiedziało jeszcze na to wydarzenie. Liczy się po stronie serwera
- * (`page.tsx`), bo tylko on zna wielkość kadry danej drużyny — dlatego pole
- * jest opcjonalne i `podsumujDeklaracje` go nie wypełnia.
+ * `bezOdpowiedzi` to trzeci, szary stan: ilu zawodników drużyny nie ma ani
+ * odpowiedzi rodzica, ani wpisu trenera. Wypełnia go `scalFrekwencje`, bo
+ * potrzebuje do tego obu źródeł i znajomości kadry — dlatego pole jest
+ * opcjonalne.
  */
-export type PodsumowanieDeklaracji = {
+export type PodsumowanieFrekwencji = {
   obecni: number;
   nieobecni: number;
   bezOdpowiedzi?: number;
 };
 
 /**
- * Zlicza deklaracje. Wiersze z nieznanym statusem są pomijane —
- * baza pilnuje CHECK, więc to tylko zabezpieczenie przed starym cache.
+ * Jeden wpis frekwencji: odpowiedź rodzica (`deklaracje_obecnosci`) albo
+ * odhaczenie trenera (`obecnosc`). Statusy obu tabel sprowadzamy do dwóch
+ * stanów w jednym miejscu — inaczej pigułka liczyłaby to samo dziecko dwa razy.
  */
-export function podsumujDeklaracje(statusy: readonly string[]): PodsumowanieDeklaracji {
-  const podsumowanie: PodsumowanieDeklaracji = { obecni: 0, nieobecni: 0 };
-  for (const status of statusy) {
-    if (status === 'obecny') podsumowanie.obecni += 1;
-    else if (status === 'nieobecny') podsumowanie.nieobecni += 1;
+export type WpisFrekwencji = {
+  zawodnik_id: number;
+  /** Surowa wartość z bazy: `deklaracje_obecnosci.status` lub `obecnosc.status`. */
+  status: string;
+};
+
+/**
+ * Scala oba źródła w licznik pigułki przy wydarzeniu.
+ *
+ * Ustalenie z trenerem: pigułka pokazuje WSZYSTKO, co wiadomo o frekwencji —
+ * zgłoszenia rodziców i wpisy z listy obecności — ale wpis trenera jest
+ * ważniejszy. Rodzic zgłasza nieobecność (dziecko na czerwono), dziecko
+ * przychodzi na trening i trener odhacza je jako obecne: w pigułce ma być
+ * zielone, a nie jednocześnie czerwone i zielone. Dlatego najpierw nakładamy
+ * deklaracje, a potem NADPISUJEMY je wpisami trenera (jeden stan na zawodnika).
+ *
+ * `kadra` to id zawodników drużyny wydarzenia. Bez niej znamy tylko tych,
+ * którzy odpowiedzieli, więc szary stan wynosi 0 — brak danych nie może
+ * udawać alarmu „nikt nie odpowiedział”.
+ *
+ * `liczycDeklaracje: false` wyłącza odpowiedzi rodziców: po rozpoczęciu zajęć
+ * deklaracja nie jest dowodem obecności, więc liczy się wyłącznie lista
+ * obecności trenera, a szary stan znika (nie ma już na co czekać).
+ */
+export function scalFrekwencje({
+  kadra = [],
+  deklaracje = [],
+  obecnosci = [],
+  liczycDeklaracje = true,
+}: {
+  kadra?: readonly number[];
+  deklaracje?: readonly WpisFrekwencji[];
+  obecnosci?: readonly WpisFrekwencji[];
+  liczycDeklaracje?: boolean;
+} = {}): PodsumowanieFrekwencji {
+  // Jeden stan na zawodnika — dzięki temu żadne dziecko nie trafi do dwóch
+  // segmentów pigułki, a wpis trenera naturalnie wygrywa z deklaracją.
+  const stan = new Map<number, StatusDeklaracji>();
+
+  if (liczycDeklaracje) {
+    for (const wpis of deklaracje) {
+      // Stary cache albo ręczny wpis w bazie nie może wysadzić pigułki.
+      if (jestStatusemDeklaracji(wpis.status)) stan.set(wpis.zawodnik_id, wpis.status);
+    }
   }
-  return podsumowanie;
+
+  // Lista obecności nadpisuje deklaracje: `obecnosc` zna jeszcze historyczne
+  // statusy („spozniony”, „usprawiedliwiony”), które `naStatusObecnosci`
+  // sprowadza do dwóch stanów tak samo jak reszta aplikacji.
+  for (const wpis of obecnosci) {
+    const status = naStatusObecnosci(wpis.status);
+    if (status) stan.set(wpis.zawodnik_id, status);
+  }
+
+  let obecni = 0;
+  let nieobecni = 0;
+  for (const status of stan.values()) {
+    if (status === 'obecny') obecni += 1;
+    else nieobecni += 1;
+  }
+
+  // Szary stan to kadra minus zawodnicy, o których cokolwiek wiadomo. Liczy
+  // się tylko dla wydarzeń przed startem — po treningu nikt już nie czeka.
+  let bezOdpowiedzi = 0;
+  if (liczycDeklaracje) {
+    for (const id of kadra) {
+      if (!stan.has(id)) bezOdpowiedzi += 1;
+    }
+  }
+
+  return bezOdpowiedzi > 0 ? { obecni, nieobecni, bezOdpowiedzi } : { obecni, nieobecni };
 }
 
 /** `1 obecny` / `3 obecnych` — polska odmiana po liczbie. */
@@ -78,31 +144,11 @@ export function etykietaLicznika(status: StatusDeklaracji, liczba: number): stri
 }
 
 /**
- * Ilu zawodników jeszcze nie odpowiedziało na wydarzenie.
- *
- * Kadra minus zgłoszenia — trzeci, szary stan pigułki deklaracji. Zwraca `0`,
- * gdy nie znamy kadry (zapytanie padło, drużyna bez zawodników): brak danych
- * nie może udawać „nikt nie odpowiedział”, bo trener dostałby alarm o czymś,
- * czego nie wie. Wartość jest przycinana do zera, bo deklarację może złożyć
- * ktoś, kto wypadł z kadry już po zgłoszeniu.
+ * Czy przy wydarzeniu jest cokolwiek do pokazania: wpisy, zgłoszenia albo sam
+ * szary stan „nikt jeszcze nie odpowiedział”. Puste podsumowanie (kadra
+ * nieznana, zero zgłoszeń, wydarzenie po starcie) nie renderuje pigułki.
  */
-export function policzBezOdpowiedzi(
-  podsumowanie: PodsumowanieDeklaracji | undefined,
-  liczbaZawodnikow: number | null | undefined,
-): number {
-  const kadra = liczbaZawodnikow ?? 0;
-  if (!Number.isFinite(kadra) || kadra <= 0) return 0;
-
-  const zgloszeni = (podsumowanie?.obecni ?? 0) + (podsumowanie?.nieobecni ?? 0);
-  return Math.max(kadra - zgloszeni, 0);
-}
-
-/**
- * Czy przy wydarzeniu jest cokolwiek do pokazania: zgłoszenia albo sam szary
- * stan „nikt jeszcze nie odpowiedział”. Puste podsumowanie (kadra nieznana,
- * zero zgłoszeń) nie renderuje pigułki wcale.
- */
-export function maDeklaracje(podsumowanie: PodsumowanieDeklaracji | undefined): boolean {
+export function maFrekwencje(podsumowanie: PodsumowanieFrekwencji | undefined): boolean {
   if (!podsumowanie) return false;
   return (
     podsumowanie.obecni > 0 ||

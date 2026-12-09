@@ -9,8 +9,8 @@ import { etykietaLicznika } from '@/lib/deklaracje';
  * Wcześniej stało tu „2 / 7” — mianownik był niejasny (7 to liczba WPISANYCH,
  * a nie kadra), obok zaś 10-px linijka „obecnych · 5 nieob. · 8 do sprawdzenia”,
  * a zielona strzałka „w górę” sugerowała wzrost przy 29% frekwencji.
- * Teraz liczby mają ikony tej samej formy, co plakietki na pulpicie
- * (`LicznikiObecnosci`), a słowa nie są skracane.
+ * Teraz liczby mają ikony tej samej formy, co pigułka na pulpicie
+ * (`dashboard/PigulkaFrekwencji`), a słowa nie są skracane.
  *
  * Cyfry bez kontekstu nic nie mówią czytnikowi ekranu, więc pigułka, chip
  * i procent dostają `role="img"` z pełnym zdaniem w `aria-label`.

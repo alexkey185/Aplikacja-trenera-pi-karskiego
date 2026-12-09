@@ -8,7 +8,7 @@
  * poprawka (np. odmiana „wydarzeń”) wymagała dwóch identycznych zmian.
  * Tu nie ma JSX-a i Reacta — tylko dane wejściowe → dane wyjściowe.
  */
-import type { StatsMap, TreningZObecnoscia } from './dashboard-types';
+import type { TreningZObecnoscia } from './dashboard-types';
 
 /** Kolor kropki / tła dla koloru drużyny z bazy (`text`, nullable). */
 export function getKolorDruzyny(kolor: string | null | undefined): string {
@@ -150,31 +150,6 @@ export function formatTypWydarzenia(typ: string | null | undefined): string {
 /** Sortuje wydarzenia po godzinie, nie zmieniając wejściowej tablicy. */
 export function sortujPoGodzinie(wydarzenia: readonly TreningZObecnoscia[]): TreningZObecnoscia[] {
   return [...wydarzenia].sort((a, b) => a.godzina.localeCompare(b.godzina));
-}
-
-/**
- * Liczniki obecności jednego wydarzenia (`obecni` / `nieobecni`) z mapy
- * statystyk pulpitu.
- *
- * `null` znaczy „brak wpisów”: tak wyglądają zajęcia, które dopiero będą,
- * i te, których trener jeszcze nie uzupełnił. Wiersz nie pokazuje wtedy
- * plakietki „0 / 0”, bo wyglądałaby jak informacja, że nikt nie przyszedł.
- */
-export function obecnoscWydarzenia(
-  stats: StatsMap | undefined,
-  id: number,
-): { obecni: number; nieobecni: number } | null {
-  const licznik = stats?.[String(id)];
-  if (!licznik) return null;
-
-  const liczba = (wartosc: number) =>
-    Number.isFinite(wartosc) ? Math.max(0, Math.trunc(wartosc)) : 0;
-
-  const obecni = liczba(licznik.obecni);
-  const nieobecni = liczba(licznik.nieobecni);
-  if (obecni === 0 && nieobecni === 0) return null;
-
-  return { obecni, nieobecni };
 }
 
 /**

@@ -11,11 +11,10 @@ import {
   obliczProcentFrekwencji,
   wybierzNadchodzace,
 } from '@/lib/dashboard-prezentacja';
-import { LicznikiWydarzenia } from '@/components/dashboard/LicznikiObecnosci';
-import { PigulkaDeklaracji } from '@/components/dashboard/PigulkaDeklaracji';
+import { PigulkaFrekwencji } from '@/components/dashboard/PigulkaFrekwencji';
 import { isEventStartPassed } from '@/lib/dates';
-import type { DruzynaPulpitu, StatsMap, TreningZObecnoscia } from '@/lib/dashboard-types';
-import { maDeklaracje, type PodsumowanieDeklaracji } from '@/lib/deklaracje';
+import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
+import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 
 /**
  * Prawa kolumna pulpitu desktopowego: „Nadchodzące” i karta frekwencji.
@@ -23,37 +22,32 @@ import { maDeklaracje, type PodsumowanieDeklaracji } from '@/lib/deklaracje';
  * Karta frekwencji dotyczy WYŁĄCZNIE aktywnej drużyny (selektor w nagłówku ma
  * zmieniać statystyki), więc podpisujemy ją nazwą drużyny w jej kolorze.
  * „Nadchodzące” pokazuje wydarzenia wszystkich drużyn klubu — każda karta ma
- * pasek i kropkę w kolorze swojej drużyny oraz plakietki frekwencji (fajka =
- * obecni, krzyżyk = nieobecni). Plakietki znikają, gdy wydarzenie nie ma
- * jeszcze żadnej deklaracji — „0/0” sugerowałoby, że frekwencja jest zerowa.
+ * pasek i kropkę w kolorze swojej drużyny oraz pigułkę frekwencji.
  *
- * Tutaj też trafiły deklaracje rodziców, odkąd karta powitania przestała
- * dublować listę dzisiejszych wydarzeń. Rodzic oznacza obecność albo
- * nieobecność dziecka, a trener widzi to jako pigułkę w trzech kolorach:
- * zielona fajka = zadeklarowani obecni, czerwony krzyżyk = nieobecni,
- * szary zegar = ilu jeszcze nie odpowiedziało. Podpis „deklaracje” jest
- * konieczny, bo obok stoi pigułka z listy obecności („✓ 7 │ ✗ 1”) i bez
- * niego dwa różne liczniki nieobecnych wyglądały jak błąd zliczania.
- * Wiersz bez żadnych danych (nieznana kadra, zero zgłoszeń) nie renderuje
- * pigułki wcale — „Brak deklaracji rodziców” przy każdym wierszu byłby szumem.
+ * Pigułka (`PigulkaFrekwencji`) to JEDEN licznik z obu źródeł: odpowiedzi
+ * rodziców i odhaczeń trenera. Wpis trenera wygrywa z deklaracją, więc
+ * dziecko zgłoszone jako nieobecne, a potem obecne na treningu, liczy się
+ * raz i na zielono. Wcześniej stały tu dwie plakietki (deklaracje po lewej
+ * z podpisem, frekwencja po prawej) i dwa różne liczniki nieobecnych przy
+ * jednym wydarzeniu wyglądały jak błąd zliczania.
+ *
+ * Wiersz bez żadnych danych (nieznana kadra, zero zgłoszeń, zajęcia po
+ * starcie) nie renderuje pigułki wcale — „0 / 0” byłoby szumem.
  */
 export function PanelBocznyDesktop({
   eventMap,
-  stats,
   dzisISO,
   frekwencjaMiesiaca,
   druzyna = null,
-  deklaracje = {},
+  pigulki = {},
   grafikWszystkichDruzyn = false,
 }: {
   eventMap: Record<string, TreningZObecnoscia[]>;
-  /** Liczniki obecnych/nieobecnych per wydarzenie — plakietki w każdym wierszu. */
-  stats: StatsMap;
   dzisISO: string;
   frekwencjaMiesiaca: { obecni: number; total: number };
   druzyna?: DruzynaPulpitu | null;
-  /** Odpowiedzi rodziców per wydarzenie — „Deklaracje: 3 obecnych · 1 nieobecny”. */
-  deklaracje?: Record<number, PodsumowanieDeklaracji>;
+  /** Pigułki frekwencji per wydarzenie — deklaracje rodziców + wpisy trenera. */
+  pigulki?: Record<number, PodsumowanieFrekwencji>;
   /** Lista pokazuje wydarzenia wszystkich drużyn trenera, nie tylko aktywnej. */
   grafikWszystkichDruzyn?: boolean;
 }) {
@@ -122,19 +116,8 @@ export function PanelBocznyDesktop({
                   {trening.miejsce && (
                     <div className="mt-0.5 truncate text-[10px] text-fg-muted">{trening.miejsce}</div>
                   )}
-                  {maDeklaracje(deklaracje[trening.id]) && (
-                    <div className="mt-1 flex items-center gap-1.5">
-                      <PigulkaDeklaracji podsumowanie={deklaracje[trening.id]} />
-                      <span
-                        aria-hidden="true"
-                        className="text-[9px] font-bold uppercase tracking-wider text-fg-faint"
-                      >
-                        deklaracje
-                      </span>
-                    </div>
-                  )}
                 </div>
-                <LicznikiWydarzenia stats={stats} id={trening.id} />
+                <PigulkaFrekwencji podsumowanie={pigulki[trening.id]} />
               </Link>
             ))}
           </div>

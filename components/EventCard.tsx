@@ -28,7 +28,7 @@ type EventCardProps = {
  * Nie pokazuje liczników obecności: przy przycisku „Obecność” dopisywały się
  * one słownie („Ob.: 1 Nieob.: 2”), przez co dolny wiersz kafelka puchł,
  * a same liczby i tak trzeba było odczytywać z listy. Frekwencja jest teraz
- * w „Nadchodzące” (plakietki fajka/krzyżyk — `LicznikiObecnosci`), a pełne
+ * w „Nadchodzące” (pigułka fajka/krzyżyk/zegar — `PigulkaFrekwencji`), a pełne
  * dane są o jedno kliknięcie dalej, na liście obecności.
  */
 export function EventCard({ trening, variant = 'full' }: EventCardProps) {

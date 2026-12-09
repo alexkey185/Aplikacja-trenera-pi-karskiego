@@ -1,29 +1,39 @@
 import { Check, Clock, X } from 'lucide-react';
-import { etykietaLicznika, type PodsumowanieDeklaracji } from '@/lib/deklaracje';
+import {
+  etykietaLicznika,
+  maFrekwencje,
+  type PodsumowanieFrekwencji,
+} from '@/lib/deklaracje';
 
 /**
- * Pigułka odpowiedzi rodziców: zielona fajka + ilu zadeklarowało obecność,
- * czerwony krzyżyk + ilu nieobecność, szary zegar + ilu jeszcze nie
+ * Pigułka frekwencji przy wydarzeniu: zielona fajka + ilu jest obecnych,
+ * czerwony krzyżyk + ilu nieobecnych, szary zegar + ilu jeszcze nie
  * odpowiedziało („✓ 7 │ ✗ 1 │ 🕐 7”).
  *
- * Ten sam język wizualny co `LicznikiObecnosci` (wpisy z listy obecności)
- * i nagłówek ekranu `/kalendarz/[id]/obecnosc` (`PasekFrekwencji`), więc trener
- * czyta kolory tak samo w całej aplikacji: zielony = obecny, czerwony =
- * nieobecny, szary = jeszcze bez odpowiedzi.
+ * Jedna pigułka na OBA źródła: odpowiedzi rodziców (`deklaracje_obecnosci`)
+ * i odhaczenia trenera (`obecnosc`). Scala je `scalFrekwencje`, a wpis trenera
+ * wygrywa z deklaracją — dziecko zgłoszone przez rodzica jako nieobecne,
+ * a potem odhaczone na treningu, liczy się raz i na zielono. Wcześniej obok
+ * stała osobna plakietka „✓ 9 │ ✗ 2” z listy obecności, więc przy jednym
+ * wydarzeniu widniały dwa różne liczniki nieobecnych i wyglądało to jak błąd
+ * zliczania.
  *
- * Komponentu nie da się pomylić z frekwencją: pigułka frekwencji ma zawsze
- * dwa segmenty (fajka/krzyżyk), a ta — trzeci, szary, i stoi z podpisem
- * „deklaracje”. Wiersz bez żadnych danych nie renderuje nic (`maDeklaracje`).
+ * Ten sam język wizualny co nagłówek ekranu `/kalendarz/[id]/obecnosc`
+ * (`PasekFrekwencji`), więc trener czyta kolory tak samo w całej aplikacji:
+ * zielony = obecny, czerwony = nieobecny, szary = jeszcze bez odpowiedzi.
+ *
+ * Wiersz bez żadnych danych nie renderuje nic (`maFrekwencje`) — „0 / 0”
+ * sugerowałoby, że frekwencja jest zerowa, a to po prostu brak informacji.
  *
  * Cyfry bez kontekstu nic nie mówią czytnikowi ekranu, więc cała pigułka ma
  * `role="img"` i pełne zdanie w `aria-label`; kolorowe segmenty są
  * `aria-hidden`.
  */
-export function PigulkaDeklaracji({
+export function PigulkaFrekwencji({
   podsumowanie,
   className = '',
 }: {
-  podsumowanie?: PodsumowanieDeklaracji;
+  podsumowanie?: PodsumowanieFrekwencji;
   /** Dodatkowe klasy układu, gdy wiersz gospodarza potrzebuje innego ułożenia. */
   className?: string;
 }) {
@@ -31,7 +41,7 @@ export function PigulkaDeklaracji({
   const nieobecni = podsumowanie?.nieobecni ?? 0;
   const bezOdpowiedzi = Math.max(podsumowanie?.bezOdpowiedzi ?? 0, 0);
 
-  if (obecni <= 0 && nieobecni <= 0 && bezOdpowiedzi <= 0) return null;
+  if (!maFrekwencje(podsumowanie)) return null;
 
   const opis = [
     obecni > 0 ? etykietaLicznika('obecny', obecni) : null,
@@ -44,7 +54,7 @@ export function PigulkaDeklaracji({
   return (
     <span
       role="img"
-      aria-label={`Deklaracje rodziców: ${opis}`}
+      aria-label={`Frekwencja: ${opis}`}
       className={`inline-flex flex-shrink-0 items-center overflow-hidden whitespace-nowrap rounded-full border border-line bg-overlay-1 text-[11px] font-bold leading-none tabular-nums ${className}`.trim()}
     >
       {obecni > 0 && (

@@ -4,11 +4,10 @@ import { useState } from 'react';
 import { getDzisISO } from '@/lib/dates';
 import { sortujPoGodzinie } from '@/lib/dashboard-prezentacja';
 import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdzenia';
-import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
+import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
   DruzynaPulpitu,
-  StatsMap,
   TreningZObecnoscia,
 } from '@/lib/dashboard-types';
 import { PodsumowanieDniaDesktop } from './desktop/PodsumowanieDniaDesktop';
@@ -31,10 +30,9 @@ export function DashboardClient({
   nextWeek,
   jestWTygodniu,
   eventMap,
-  stats,
   frekwencjaMiesiaca,
   attendanceToCheck,
-  deklaracje = {},
+  pigulki = {},
   druzyna = null,
   liczbaZawodnikow = null,
   grafikWszystkichDruzyn = false,
@@ -46,10 +44,9 @@ export function DashboardClient({
   nextWeek: string;
   jestWTygodniu: boolean;
   eventMap: Record<string, TreningZObecnoscia[]>;
-  stats: StatsMap;
   frekwencjaMiesiaca: { obecni: number; total: number };
   attendanceToCheck: AttendanceToCheck[];
-  deklaracje?: Record<number, PodsumowanieDeklaracji>;
+  pigulki?: Record<number, PodsumowanieFrekwencji>;
   druzyna?: DruzynaPulpitu | null;
   /** Wielkość kadry aktywnej drużyny — pigułka w karcie powitania. */
   liczbaZawodnikow?: number | null;
@@ -108,11 +105,10 @@ export function DashboardClient({
 
       <PanelBocznyDesktop
         eventMap={eventMap}
-        stats={stats}
         dzisISO={dzisStr}
         frekwencjaMiesiaca={frekwencjaMiesiaca}
         druzyna={druzyna}
-        deklaracje={deklaracje}
+        pigulki={pigulki}
         grafikWszystkichDruzyn={grafikWszystkichDruzyn}
       />
 

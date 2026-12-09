@@ -7,7 +7,7 @@ import {
   getKolorBadge,
   getKolorBorder,
 } from '@/lib/dashboard-prezentacja';
-import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
+import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
@@ -18,17 +18,20 @@ import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
  * jest wolny, karta pokazuje samo powitanie, a plan trener widzi w tygodniu
  * poniżej.
  *
- * `deklaracje` = liczniki odpowiedzi rodziców per wydarzenie.
+ * `pigulki` = liczniki frekwencji per wydarzenie: odpowiedzi rodziców i wpisy
+ * trenera scalone per zawodnik (`scalFrekwencje`). Karta pokazuje je w wersji
+ * tekstowej, bo przy dwóch wydarzeniach pigułka z trzema segmentami nie mieści
+ * się w wierszu.
  */
 export function PodsumowanieDniaMobile({
   dzisISO,
   dzisiajEvents,
-  deklaracje = {},
+  pigulki = {},
   druzyna = null,
 }: {
   dzisISO: string;
   dzisiajEvents: TreningZObecnoscia[];
-  deklaracje?: Record<number, PodsumowanieDeklaracji>;
+  pigulki?: Record<number, PodsumowanieFrekwencji>;
   druzyna?: DruzynaPulpitu | null;
 }) {
   const dataDzis = new Date(dzisISO + 'T00:00:00').toLocaleDateString('pl-PL', {
@@ -98,7 +101,7 @@ export function PodsumowanieDniaMobile({
                     </p>
                   )}
                   <div className="mt-1">
-                    <LicznikDeklaracji podsumowanie={deklaracje[wydarzenie.id]} rozmiar="xs" />
+                    <LicznikDeklaracji podsumowanie={pigulki[wydarzenie.id]} rozmiar="xs" />
                   </div>
                 </Link>
               ))}

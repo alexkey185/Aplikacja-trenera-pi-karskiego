@@ -27,7 +27,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/druzyny-types.ts` | `Druzyna`, `DruzynaRola`, `DruzynaRolaCzlonka` |
 | `lib/rodzic.ts` | `getRodzicPanel()`, `getDzieckoSzczegoly()`, `getRodzicKalendarz()`, `zakresMiesiaca()` |
 | `lib/trener-kontakt.ts` | e-mail trenera dla rodzica (service role, best effort) |
-| `lib/deklaracje-trener.ts` | `getPodsumowaniaDeklaracji()` — liczniki dla kadry |
+| `lib/deklaracje-trener.ts` | `getWpisyFrekwencji()` — wpisy deklaracji i listy obecności dla pigułek kadry |
 | `lib/rate-limit.ts` | `checkRateLimit()`, `enforceRateLimit()` (RPC, fail-open) |
 | `lib/demo.ts` | konto demo, seed, `resetDemoDaily()` |
 
@@ -39,7 +39,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/schemas.ts` | wszystkie schematy Zod + `parseFormData` + `zodToFieldErrors` |
 | `lib/errors.ts` | mapowanie błędów Supabase i parametrów URL na polskie komunikaty |
 | `lib/action-result.ts` | typ `FormState`, `revalidateKalendarz()` |
-| `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `podsumujDeklaracje` |
+| `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `scalFrekwencje` (deklaracje + lista obecności per zawodnik), `maFrekwencje` |
 | `lib/statusy-obecnosci.ts` | sprowadzenie 4 statusów bazy do 2 stanów UI |
 | `lib/rodzic-czas.ts` | etykiety „trwa / dziś / jutro / za N dni” |
 | `lib/kalendarz-miesiac.ts` | siatka miesiąca, przesunięcie miesiąca, domyślny dzień |
@@ -105,13 +105,12 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ClubLogoUpload` | klient | upload logo (2 MB, PNG/JPG/WEBP) |
 | `DeleteAccountButton` | klient | usunięcie konta z potwierdzeniem |
 | `DatePicker`, `TimePicker` | klient | pola daty/godziny w formularzach wydarzeń |
-| `EventCard` | klient | karta wydarzenia (typ, godzina, rywal, frekwencja) |
+| `EventCard` | klient | karta wydarzenia (typ, godzina, rywal) — bez liczników frekwencji |
 | `ModalDnia` | klient | modal z wydarzeniami dnia (pulpit) |
 | `NewEventFAB`, `NewPlayerFAB`, `NewTeamFAB` | klient | pływające przyciski „dodaj” |
 | `DeleteEventButtonLazy` | klient | leniwe usuwanie wydarzenia (pojedyncze/seria) |
 | `LicznikDeklaracji` | RSC | „3 obecnych · 1 nieobecny” lub „Brak deklaracji rodziców” — wariant tekstowy dla kart „Dzisiaj” |
-| `dashboard/PigulkaDeklaracji` | RSC | pigułka deklaracji „✓ 7 │ ✗ 1 │ 🕐 7” (obecny / nieobecny / bez odpowiedzi), dostępna (`role="img"`) |
-| `dashboard/LicznikiObecnosci` | RSC | pigułka „✓ 9 │ ✗ 2”, dostępna (`role="img"`, `aria-label`) |
+| `dashboard/PigulkaFrekwencji` | RSC | pigułka „✓ 7 │ ✗ 1 │ 🕐 7” — deklaracje rodziców + wpisy trenera scalone per zawodnik, dostępna (`role="img"`) |
 | `dashboard/ObecnoscDoSprawdzenia` | RSC | plakietka zajęć po starcie bez wpisów |
 | `dashboard/IkonaTypu` | RSC | ikona typu wydarzenia |
 | `MiesiacDropdown`, `OkresDropdown` | klient | wybór miesiąca / preset okresu w statystykach |

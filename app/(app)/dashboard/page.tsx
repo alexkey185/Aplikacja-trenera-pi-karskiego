@@ -15,8 +15,8 @@ import { TopBar } from '@/components/TopBar';
 import { Zap } from 'lucide-react';
 import { getDevice } from '@/lib/device';
 import { NewEventFAB } from '@/components/NewEventFAB';
-import { getPodsumowaniaDeklaracji } from '@/lib/deklaracje-trener';
-import { policzBezOdpowiedzi, type PodsumowanieDeklaracji } from '@/lib/deklaracje';
+import { getWpisyFrekwencji, type WpisyWydarzen } from '@/lib/deklaracje-trener';
+import { scalFrekwencje, type PodsumowanieFrekwencji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
   MonthlyAttendanceEvent,
@@ -124,7 +124,7 @@ export default async function Dashboard({
           p_do: koniecOknaNadchodzacych,
         })
         .select(
-          'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_nazwa, druzyna_kolor, obecni, nieobecni',
+          'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_nazwa, druzyna_kolor',
         ),
       supabase.rpc('get_treningi_z_frekwencja', {
         p_druzyna_ids: teamIds,
@@ -148,12 +148,12 @@ export default async function Dashboard({
         .select('id, druzyna_id')
         .gte('data', odTygodnia)
         .lte('data', koniecOknaNadchodzacych),
-      // Kadra per drużyna: jedno wąskie zapytanie (sama kolumna `druzyna_id`)
-      // zamiast `count` na każdą drużynę. Zasila pigułkę „Kadra: N” w karcie
-      // powitania i szary stan pigułki deklaracji („ilu jeszcze nie
-      // odpowiedziało”) w „Nadchodzące”, gdzie wydarzenia pochodzą z kilku
-      // drużyn trenera.
-      supabase.from('zawodnicy').select('druzyna_id').in('druzyna_id', teamIds),
+      // Kadra per drużyna: jedno wąskie zapytanie (id + `druzyna_id`) zamiast
+      // `count` na każdą drużynę. Zasila pigułkę „Kadra: N” w karcie powitania
+      // oraz szary stan pigułki frekwencji („ilu jeszcze nie odpowiedziało”)
+      // w „Nadchodzące”, gdzie wydarzenia pochodzą z kilku drużyn trenera —
+      // bez listy id nie da się policzyć, kto nie ma żadnego wpisu.
+      supabase.from('zawodnicy').select('id, druzyna_id').in('druzyna_id', teamIds),
     ]);
 
   const tydzien = (tydzienRes.data ?? []) as TreningRow[];
@@ -184,14 +184,23 @@ export default async function Dashboard({
     ]),
   );
 
-  // Wielkość kadry per drużyna — z jednego zapytania o same `druzyna_id`.
-  // PostgREST zwraca maksymalnie ~1000 wierszy, a klub w tej skali mieści się
-  // w limicie z zapasem; przy przekroczeniu licznik „bez odpowiedzi” byłby
-  // tylko zaniżony (nigdy ujemny — `policzBezOdpowiedzi` przycina do zera).
+  // Wielkość kadry per drużyna — z jednego zapytania o `id` i `druzyna_id`.
+  // Lista id (nie tylko licznik) jest potrzebna, żeby policzyć szary stan
+  // pigułki: „bez odpowiedzi” to zawodnik, który nie ma ani deklaracji, ani
+  // wpisu trenera. PostgREST zwraca maksymalnie ~1000 wierszy, a klub w tej
+  // skali mieści się w limicie z zapasem; przy przekroczeniu licznik byłby
+  // tylko zaniżony (nigdy ujemny — szary stan to różnica zbiorów).
   const kadraDruzyny = new Map<string, number>();
-  for (const wiersz of (zawodnicyRes.data ?? []) as { druzyna_id: string | null }[]) {
+  const zawodnicyDruzyny = new Map<string, number[]>();
+  for (const wiersz of (zawodnicyRes.data ?? []) as {
+    id: number;
+    druzyna_id: string | null;
+  }[]) {
     if (!wiersz.druzyna_id) continue;
     kadraDruzyny.set(wiersz.druzyna_id, (kadraDruzyny.get(wiersz.druzyna_id) ?? 0) + 1);
+    const kadra = zawodnicyDruzyny.get(wiersz.druzyna_id);
+    if (kadra) kadra.push(wiersz.id);
+    else zawodnicyDruzyny.set(wiersz.druzyna_id, [wiersz.id]);
   }
 
   const eventMap: Record<string, TreningZObecnoscia[]> = {};
@@ -200,41 +209,42 @@ export default async function Dashboard({
     eventMap[t.data].push(doWydarzenia(t, rocznikWydarzenia.get(t.id) ?? null));
   });
 
-  const stats: Record<string, { obecni: number; nieobecni: number }> = {};
-  // Liczniki pokazują się przy każdym wierszu listy wydarzeń — także w
-  // „Nadchodzące”, czyli poza bieżącym tygodniem. Wcześniej mapa powstawała
-  // tylko z `tydzien`, więc przyszłe wydarzenia nie miały plakietek wcale.
-  [...tydzien, ...nadchodzace].forEach((t) => {
-    stats[String(t.id)] = { obecni: t.obecni ?? 0, nieobecni: t.nieobecni ?? 0 };
+  // Pigułka frekwencji przy każdym wydarzeniu obu list: odpowiedzi rodziców
+  // (`deklaracje_obecnosci`) i wpisy trenera (`obecnosc`) scalone per zawodnik.
+  // Wpis trenera wygrywa z deklaracją — dziecko zgłoszone jako nieobecne,
+  // a potem odhaczone na treningu, liczy się raz i na zielono. Dlatego nie
+  // bierzemy już liczników z RPC (`obecni`/`nieobecni` to dwa niezależne
+  // zbiory, nie da się ich scalić per zawodnik): mapa `stats` została
+  // zastąpiona jednym źródłem prawdy dla wszystkich wierszy list.
+  // Frekwencja to dodatek — jej brak nie może wywalić pulpitu.
+  const idsPigulek = Array.from(new Set([...tydzien, ...nadchodzace].map((t) => t.id)));
+  const pusteWpisy: WpisyWydarzen = { deklaracje: {}, obecnosci: {} };
+  const wpisyWydarzen = await getWpisyFrekwencji(idsPigulek).catch((err) => {
+    console.error('[Dashboard] nie udało się pobrać frekwencji wydarzeń:', err);
+    return pusteWpisy;
   });
 
-  // Liczniki deklaracji rodziców dla karty „Dzisiaj” (tylko dzisiejsze wydarzenia).
-  // Deklaracje to dodatek — ich brak nie może wywalić pulpitu.
-  const idsDeklaracji = Array.from(
-    new Set([...tydzien, ...nadchodzace].map((trening) => trening.id)),
-  );
-  const deklaracje: Record<number, PodsumowanieDeklaracji> = await getPodsumowaniaDeklaracji(
-    idsDeklaracji,
-  ).catch((err) => {
-    console.error('[Dashboard] nie udało się pobrać deklaracji obecności:', err);
-    const puste: Record<number, PodsumowanieDeklaracji> = {};
-    for (const id of idsDeklaracji) puste[id] = { obecni: 0, nieobecni: 0 };
-    return puste;
-  });
+  // Termin wydarzenia decyduje, czy liczyć deklaracje rodziców: po rozpoczęciu
+  // zajęć deklaracja nie jest dowodem obecności, więc zostaje sam wpis trenera.
+  const terminWydarzenia = new Map<number, { data: string; godzina: string }>();
+  for (const t of [...tydzien, ...nadchodzace]) {
+    terminWydarzenia.set(t.id, { data: t.data, godzina: t.godzina });
+  }
 
-  // Trzeci, szary stan pigułki deklaracji: ilu zawodników drużyny wydarzenia
-  // jeszcze nie odpowiedziało. Doklejamy go tutaj, bo tylko ten plik zna kadrę
-  // każdej drużyny — „Nadchodzące” pokazują wydarzenia kilku drużyn trenera.
-  const deklaracjeZKadra: Record<number, PodsumowanieDeklaracji> = {};
-  for (const id of idsDeklaracji) {
+  const pigulki: Record<number, PodsumowanieFrekwencji> = {};
+  for (const id of idsPigulek) {
     const idDruzyny = druzynaWydarzenia.get(id) ?? null;
-    deklaracjeZKadra[id] = {
-      ...deklaracje[id],
-      bezOdpowiedzi: policzBezOdpowiedzi(
-        deklaracje[id],
-        idDruzyny ? (kadraDruzyny.get(idDruzyny) ?? 0) : 0,
-      ),
-    };
+    const termin = terminWydarzenia.get(id);
+    // Kadra jest znana tylko dla wydarzeń własnych drużyn trenera — bez niej
+    // szary stan wynosi 0 (brak danych nie udaje „nikt nie odpowiedział”).
+    pigulki[id] = scalFrekwencje({
+      kadra: idDruzyny ? (zawodnicyDruzyny.get(idDruzyny) ?? []) : [],
+      deklaracje: wpisyWydarzen.deklaracje[id] ?? [],
+      obecnosci: wpisyWydarzen.obecnosci[id] ?? [],
+      liczycDeklaracje: termin
+        ? !isEventStartPassed(termin.data, termin.godzina, teraz)
+        : true,
+    });
   }
 
   let miesObecni = 0;
@@ -310,10 +320,9 @@ export default async function Dashboard({
           jestWTygodniu={jestWTygodniu}
           dzisISO={dzisStr}
           eventMap={eventMap}
-          stats={stats}
           frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
           attendanceToCheck={attendanceToCheck}
-          deklaracje={deklaracjeZKadra}
+          pigulki={pigulki}
           druzyna={druzynaPulpitu}
           grafikWszystkichDruzyn={druzyny.length > 1}
         />
@@ -327,10 +336,9 @@ export default async function Dashboard({
             nextWeek={toISO(addDays(poniedzialek, 7))}
             jestWTygodniu={jestWTygodniu}
             eventMap={eventMap}
-            stats={stats}
             frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
             attendanceToCheck={attendanceToCheck}
-            deklaracje={deklaracjeZKadra}
+            pigulki={pigulki}
             druzyna={druzynaPulpitu}
             liczbaZawodnikow={liczbaZawodnikow}
             grafikWszystkichDruzyn={druzyny.length > 1}

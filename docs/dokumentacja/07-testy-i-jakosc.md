@@ -9,7 +9,7 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-08: **23 pliki / 260 testów jednostkowych, wszystkie zielone**
+Stan na 2026-12-08: **23 pliki / 259 testów jednostkowych, wszystkie zielone**
 (`npm test`, ~1 s) oraz 15 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
@@ -20,7 +20,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | Plik | Testy | Co pilnuje |
 | --- | --- | --- |
 | `schemas.test.ts` | 30 | walidacja formularzy, daty, godziny, numery, hasła, zgody |
-| `dashboard-prezentacja.test.ts` | 28 | kolory drużyn, odmiana „wydarzeń”, typ wydarzenia, nadchodzące, frekwencja, 3 dni mobile |
+| `dashboard-prezentacja.test.ts` | 24 | kolory drużyn, odmiana „wydarzeń”, typ wydarzenia, nadchodzące, frekwencja, 3 dni mobile |
 | `dates.test.ts` | 25 | strefa Europe/Warsaw, `isEventStartPassed`, formaty (też `Wtorek, 8 grudnia`), tydzień |
 | `import-parser.test.ts` | 21 | separatory, nagłówki, błędy wierszy, normalizacja pozycji, CSV injection |
 | `powiadomienia-tresci.test.ts` | 19 | treść push, tag, okno deduplikacji 2 min, adres obecności |
@@ -29,10 +29,10 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `kalendarz-miesiac.test.ts` | 10 | siatka miesiąca, przesunięcie, domyślny dzień |
 | `kolizje-wydarzen.test.ts` | 9 | ten sam slot dnia i godziny, normalizacja `HH:MM:SS`, komunikat |
 | `theme-tokens.test.ts` | 9 | parytet tokenów w obu paletach, kontrast WCAG |
-| `deklaracje.test.ts` | 14 | statusy, powody, podsumowanie, odmiana etykiet, „bez odpowiedzi”, widoczność pigułki |
+| `deklaracje.test.ts` | 19 | statusy, powody, scalanie deklaracji z obecnościami (trener wygrywa), widoczność pigułki |
 | `powiadomienia-wysylka.test.ts` | 8 | kto dostaje push, wykluczenie zgłaszającego, best effort |
 | `okresy-wolne.test.ts` | 7 | zakresy, `okresDlaDnia`, sortowanie, opis |
-| `pulpit-liczniki.test.ts` | 14 | plakietki frekwencji, pomijanie zer, pigułka deklaracji w trzech kolorach, rewalidacja po zapisie trenera i rodzica |
+| `pulpit-liczniki.test.ts` | 12 | jedna pigułka frekwencji (deklaracje + obecności), pomijanie zer, rewalidacja po zapisie trenera i rodzica |
 | `rodzic-czas.test.ts` | 7 | „trwa / dziś / jutro / za N dni” w Warszawie |
 | `swieta.test.ts` | 6 | święta stałe i ruchome, Wigilia od 2025 |
 | `obecnosc-naglowek.test.ts` | 5 | spójność nagłówka listy obecności |

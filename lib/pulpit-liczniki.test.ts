@@ -5,18 +5,25 @@ import { describe, expect, it } from 'vitest';
 /**
  * Strażnik miejsca, w którym pulpit pokazuje frekwencję.
  *
- * Ustalenie z trenerem: przy wydarzeniu mają być DWIE małe plakietki —
- * zielona fajka + liczba obecnych i czerwony krzyżyk + liczba nieobecnych —
- * a nie słowny zapis „Ob.: 1 Nieob.: 2”, który rozpychał kafelek w modalu dnia.
- * Liczniki żyją więc wyłącznie na listach („Nadchodzące” na desktopie, tydzień
- * i „Nadchodzące” na telefonie), a kafelek wydarzenia ich nie dubluje.
+ * Ustalenie z trenerem (grudzień 2026): pigułka przy wydarzeniu pokazuje
+ * WSZYSTKO, co wiadomo o frekwencji — odpowiedzi rodziców (`deklaracje_obecnosci`)
+ * i wpisy trenera (`obecnosc`) — ale wpis trenera wygrywa z deklaracją.
+ * Rodzic zgłasza nieobecność (dziecko na czerwono), dziecko przychodzi na
+ * trening i trener odhacza obecność: w pigułce ma być JEDNO zielone, a nie
+ * jednocześnie czerwone i zielone.
+ *
+ * Wcześniej stały obok siebie dwie plakietki: „✓ 9 │ ✗ 2” z listy obecności
+ * (po prawej) i pigułka deklaracji z podpisem „deklaracje” (pod opisem). Ten
+ * sam zawodnik liczył się dwa razy, liczby się nie zgadzały, a miejsce
+ * w wierszu się marnowało.
  *
  * Test czyta źródła, bo komponentów nie da się tu wyrenderować (vitest chodzi
- * w środowisku `node`, bez DOM). Chodzi o to, żeby kolejny refaktor nie
- * przywrócił słownych liczników po cichu.
+ * w środowisku `node`, bez DOM). Samo scalanie per zawodnik ma testy
+ * jednostkowe w `lib/deklaracje.test.ts` — tutaj pilnujemy układu wierszy
+ * i tego, skąd strona bierze dane.
  */
 
-const liczniki = readFileSync(join('components', 'dashboard', 'LicznikiObecnosci.tsx'), 'utf8');
+const pigulka = readFileSync(join('components', 'dashboard', 'PigulkaFrekwencji.tsx'), 'utf8');
 const eventCard = readFileSync(join('components', 'EventCard.tsx'), 'utf8');
 const modalDnia = readFileSync(join('components', 'ModalDnia.tsx'), 'utf8');
 const panelBoczny = readFileSync(
@@ -31,6 +38,10 @@ const tydzienMobile = readFileSync(
   join('app', '(app)', 'dashboard', 'mobile', 'TydzienMobile.tsx'),
   'utf8',
 );
+const podsumowanieDnia = readFileSync(
+  join('app', '(app)', 'dashboard', 'mobile', 'PodsumowanieDniaMobile.tsx'),
+  'utf8',
+);
 const dashboardMobile = readFileSync(
   join('app', '(app)', 'dashboard', 'DashboardMobile.tsx'),
   'utf8',
@@ -40,108 +51,106 @@ const dashboardClient = readFileSync(
   'utf8',
 );
 const pulpitPage = readFileSync(join('app', '(app)', 'dashboard', 'page.tsx'), 'utf8');
-const pigulaDeklaracji = readFileSync(
-  join('components', 'dashboard', 'PigulkaDeklaracji.tsx'),
-  'utf8',
-);
+const libDeklaracje = readFileSync(join('lib', 'deklaracje.ts'), 'utf8');
+const libDeklaracjeTrener = readFileSync(join('lib', 'deklaracje-trener.ts'), 'utf8');
 
-describe('liczniki frekwencji na pulpicie', () => {
-  it('plakietki to fajka i krzyżyk, a nie słowne „Ob.: / Nieob.:”', () => {
-    expect(liczniki).toMatch(/import \{ Check, X \} from 'lucide-react'/);
-    // W komentarzu wolno przytoczyć stary zapis, ale w JSX ma go nie być.
-    expect(liczniki).not.toMatch(/>Ob\.:/);
-    expect(liczniki).not.toMatch(/>Nieob\.:/);
-    // Same cyfry nic nie mówią czytnikowi ekranu — pełne zdanie idzie w aria-label.
-    expect(liczniki).toMatch(/role="img"/);
-    expect(liczniki).toMatch(/aria-label=\{tekst\}/);
-    expect(liczniki).toMatch(/etykietaLicznika\('obecny'/);
+describe('pigułka frekwencji przy wydarzeniu', () => {
+  it('ma trzy stany w kolorach: zielony, czerwony, szary', () => {
+    // Zielona fajka = obecny, czerwony krzyżyk = nieobecny, szary zegar =
+    // jeszcze bez odpowiedzi. Kolory są te same co na ekranie obecności,
+    // więc trener czyta je w całej aplikacji tak samo.
+    expect(pigulka).toMatch(/import \{ Check, Clock, X \} from 'lucide-react'/);
+    expect(pigulka).toMatch(/bg-green-500\/10[^"]*text-ok-strong/);
+    expect(pigulka).toMatch(/bg-red-500\/10[^"]*text-danger-soft/);
+    expect(pigulka).toMatch(/bg-overlay-2[^"]*text-fg-muted/);
+    expect(pigulka).toMatch(/<Clock aria-hidden="true"/);
+    // Cyfry bez kontekstu nic nie mówią czytnikowi ekranu.
+    expect(pigulka).toMatch(/role="img"/);
+    expect(pigulka).toContain('aria-label={`Frekwencja: ${opis}`}');
+    expect(pigulka).toMatch(/etykietaLicznika\('obecny'/);
+    expect(pigulka).toMatch(/etykietaLicznika\('nieobecny'/);
   });
 
-  it('plakietka jest jednolinijkowa i pomija połowę z zerem', () => {
-    // Dwie plakietki w kolumnie piętrzyły się jedna pod drugą i puchła od nich
-    // cała karta „Nadchodzące”. Kompaktowa forma to JEDEN poziomy wiersz.
-    expect(liczniki).not.toMatch(/flex-col/);
-    expect(liczniki).toMatch(/whitespace-nowrap/);
-    expect(liczniki).toMatch(/if \(obecni <= 0 && nieobecni <= 0\) return null/);
-    expect(liczniki).toMatch(/obecni > 0 &&/);
+  it('jest jednolinijkowa i znika, gdy nie ma żadnych danych', () => {
+    // Trzy segmenty w kolumnie piętrzyłyby się jeden pod drugim i puchłaby od
+    // nich cała karta. Brak danych to brak pigułki — „0 / 0” sugerowałoby,
+    // że frekwencja jest zerowa.
+    expect(pigulka).not.toMatch(/flex-col/);
+    expect(pigulka).toMatch(/whitespace-nowrap/);
+    expect(pigulka).toMatch(/if \(!maFrekwencje\(podsumowanie\)\) return null/);
+    expect(pigulka).toMatch(/obecni > 0 &&/);
+    expect(pigulka).toMatch(/bezOdpowiedzi > 0 &&/);
   });
 
-  it('liczniki wydarzenia znikają, gdy nie ma danych o obecności', () => {
-    // `obecnoscWydarzenia` zwraca null dla braku wpisu, samych zer i śmieci —
-    // wtedy nie renderujemy „0/0”, bo to sugerowałoby zerową frekwencję.
-    expect(liczniki).toMatch(/obecnoscWydarzenia/);
-    expect(liczniki).toMatch(/if \(!obecnosc\) return null/);
+  it('wiersz listy ma JEDNĄ pigułkę — bez drugiej plakietki i bez podpisu', () => {
+    for (const plik of [panelBoczny, stopkaMobile, tydzienMobile]) {
+      expect(plik).toMatch(/<PigulkaFrekwencji podsumowanie=\{pigulki\[trening\.id\]\} \/>/);
+      expect(plik).not.toMatch(/LicznikiWydarzenia/);
+      expect(plik).not.toMatch(/LicznikDeklaracji/);
+      expect(plik).not.toMatch(/>\s*deklaracje\s*<\/span>/);
+    }
+    // Karta „Dzisiaj” na telefonie ma wersję tekstową (mniej miejsca), ale
+    // z tych samych, scalonych danych.
+    expect(podsumowanieDnia).toMatch(
+      /<LicznikDeklaracji podsumowanie=\{pigulki\[wydarzenie\.id\]\}/,
+    );
   });
 
   it('kafelek wydarzenia w modalu dnia nie pokazuje liczników', () => {
     expect(eventCard).not.toMatch(/stats/);
     expect(modalDnia).not.toMatch(/stats/);
   });
-
-  it('„Nadchodzące” na desktopie i na telefonie mają plakietki', () => {
-    expect(panelBoczny).toMatch(/<LicznikiWydarzenia stats=\{stats\} id=\{trening\.id\} \/>/);
-    expect(stopkaMobile).toMatch(/<LicznikiWydarzenia stats=\{stats\} id=\{trening\.id\} \/>/);
-    expect(tydzienMobile).toMatch(/<LicznikiWydarzenia stats=\{stats\} id=\{trening\.id\} \/>/);
-  });
-
-  it('statystyki docierają do list z danymi pulpitu', () => {
-    expect(dashboardClient).toMatch(/<PanelBocznyDesktop[\s\S]*?stats=\{stats\}/);
-    expect(dashboardMobile).toMatch(/<StopkaMobile[\s\S]*?stats=\{stats\}/);
-  });
-
-  it('mapa liczników obejmuje też wydarzenia spoza bieżącego tygodnia', () => {
-    // „Nadchodzące” to wydarzenia PO niedzieli bieżącego tygodnia. Gdy mapa
-    // powstawała tylko z `tydzien`, karty z tej listy nie miały czym się
-    // podpisać i plakietki po prostu nie było — a RPC nie zwracało wtedy
-    // jeszcze kolumn `obecni` / `nieobecni`.
-    expect(pulpitPage).toMatch(/\[\.\.\.tydzien, \.\.\.nadchodzace\]\.forEach/);
-    expect(pulpitPage).toMatch(/druzyna_kolor, obecni, nieobecni/);
-  });
 });
 
-describe('deklaracje rodziców w „Nadchodzące”', () => {
-  it('pigułka ma trzy stany w kolorach: zielony, czerwony, szary', () => {
-    // Ustalenie z trenerem: rodzic oznacza obecność albo nieobecność dziecka,
-    // a trener widzi to w „Nadchodzące” jako pigułkę jak na ekranie obecności —
-    // zielona fajka (obecny), czerwony krzyżyk (nieobecny), szary zegar
-    // (jeszcze bez odpowiedzi).
-    expect(pigulaDeklaracji).toMatch(/import \{ Check, Clock, X \} from 'lucide-react'/);
-    expect(pigulaDeklaracji).toMatch(/bg-green-500\/10[^"]*text-ok-strong/);
-    expect(pigulaDeklaracji).toMatch(/bg-red-500\/10[^"]*text-danger-soft/);
-    expect(pigulaDeklaracji).toMatch(/bg-overlay-2[^"]*text-fg-muted/);
-    expect(pigulaDeklaracji).toMatch(/<Clock aria-hidden="true"/);
-    // Cyfry bez kontekstu nic nie mówią czytnikowi ekranu.
-    expect(pigulaDeklaracji).toMatch(/role="img"/);
-    expect(pigulaDeklaracji).toMatch(/aria-label=\{`Deklaracje rodziców: \$\{opis\}`\}/);
-    expect(pigulaDeklaracji).toMatch(/etykietaLicznika\('obecny'/);
-    expect(pigulaDeklaracji).toMatch(/etykietaLicznika\('nieobecny'/);
+describe('pulpit scala deklaracje rodziców z wpisami trenera', () => {
+  it('wpis trenera nadpisuje deklarację, a nie dokłada drugi stan', () => {
+    // Kolejność w `scalFrekwencje` jest tu istotna: najpierw deklaracje,
+    // potem lista obecności na tej samej mapie (jeden stan na zawodnika).
+    const startDeklaracji = libDeklaracje.indexOf('for (const wpis of deklaracje)');
+    const startObecnosci = libDeklaracje.indexOf('for (const wpis of obecnosci)');
+    expect(startDeklaracji).toBeGreaterThan(-1);
+    expect(startObecnosci).toBeGreaterThan(startDeklaracji);
+    expect(libDeklaracje).toMatch(/stan\.set\(wpis\.zawodnik_id, status\)/);
+    // Trzy stany liczone z jednej mapy — dlatego nikt nie trafi do dwóch
+    // segmentów pigułki.
+    expect(libDeklaracje).toMatch(/for \(const status of stan\.values\(\)\)/);
+    expect(libDeklaracje).toMatch(/if \(!stan\.has\(id\)\) bezOdpowiedzi \+= 1/);
   });
 
-  it('„Nadchodzące” na desktopie i na telefonie mają pigułkę z podpisem', () => {
-    for (const plik of [panelBoczny, stopkaMobile]) {
-      expect(plik).toMatch(/<PigulkaDeklaracji podsumowanie=\{deklaracje\[trening\.id\]\} \/>/);
-      expect(plik).toMatch(/maDeklaracje\(deklaracje\[trening\.id\]\)/);
-      expect(plik).toMatch(/>\s*deklaracje\s*<\/span>/);
-    }
-    // Tekstowy wariant zostaje tylko w kartach „Dzisiaj” — w wierszu listy
-    // z pigułką frekwencji dwa różne liczniki nieobecnych myliły się.
-    expect(panelBoczny).not.toMatch(/LicznikDeklaracji/);
-    expect(stopkaMobile).not.toMatch(/LicznikDeklaracji/);
+  it('zapytanie o frekwencję bierze OBIE tabele naraz', () => {
+    // Wcześniej pulpit pobierał tylko `deklaracje_obecnosci`, a frekwencję brał
+    // z RPC jako dwie osobne liczby — per zawodnik nie dało się ich scalić.
+    expect(libDeklaracjeTrener).toMatch(/from\('deklaracje_obecnosci'\)/);
+    expect(libDeklaracjeTrener).toMatch(/from\('obecnosc'\)/);
+    expect(libDeklaracjeTrener).toMatch(/select\('trening_id, zawodnik_id, status'\)/);
+    expect(libDeklaracjeTrener).toMatch(/Promise\.all/);
   });
 
-  it('pulpit dokleja trzeci stan („bez odpowiedzi”) z kadry drużyny', () => {
-    // Bez tego pigułka miałaby tylko dwa kolory — a szary stan mówi trenerowi,
-    // ilu rodziców jeszcze nie odpowiedziało przed zajęciami.
-    expect(pulpitPage).toMatch(/policzBezOdpowiedzi/);
-    expect(pulpitPage).toMatch(/bezOdpowiedzi: policzBezOdpowiedzi\(/);
-    expect(pulpitPage).toMatch(/deklaracje=\{deklaracjeZKadra\}/);
-    // Kadra liczona per drużyna: „Nadchodzące” pokazują wydarzenia kilku drużyn.
-    expect(pulpitPage).toMatch(/kadraDruzyny/);
-    expect(pulpitPage).toMatch(/druzynaWydarzenia/);
+  it('strona liczy pigułki z obu źródeł i przekazuje je do widoków', () => {
+    expect(pulpitPage).toMatch(/getWpisyFrekwencji/);
+    expect(pulpitPage).toMatch(/scalFrekwencje\(\{/);
+    expect(pulpitPage).toMatch(/deklaracje: wpisyWydarzen\.deklaracje\[id\]/);
+    expect(pulpitPage).toMatch(/obecnosci: wpisyWydarzen\.obecnosci\[id\]/);
+    // Szary stan potrzebuje kadry wydarzenia — bez listy id nie da się policzyć,
+    // kto nie ma żadnego wpisu.
+    expect(pulpitPage).toMatch(/zawodnicyDruzyny\.get\(idDruzyny\)/);
+    // Stara mapa liczników z RPC nie może wrócić: dawała drugi, niezależny
+    // licznik nieobecnych obok pigułki.
+    expect(pulpitPage).not.toMatch(/const stats: Record/);
   });
 
-  it('deklaracje docierają do obu widoków mobilnych', () => {
-    expect(dashboardMobile).toMatch(/<StopkaMobile[\s\S]*?deklaracje=\{deklaracje\}/);
+  it('po rozpoczęciu zajęć deklaracja nie liczy się jako obecność', () => {
+    // Deklaracja sprzed treningu nie jest dowodem, że dziecko było.
+    expect(pulpitPage).toMatch(/liczycDeklaracje/);
+    expect(pulpitPage).toMatch(/isEventStartPassed\(termin\.data, termin\.godzina, teraz\)/);
+  });
+
+  it('pigułki docierają do obu widoków pulpitu', () => {
+    expect(dashboardClient).toMatch(/<PanelBocznyDesktop[\s\S]*?pigulki=\{pigulki\}/);
+    expect(dashboardMobile).toMatch(/<StopkaMobile[\s\S]*?pigulki=\{pigulki\}/);
+    expect(dashboardMobile).toMatch(/<TydzienMobile[\s\S]*?pigulki=\{pigulki\}/);
+    expect(pulpitPage).toMatch(/<DashboardClient[\s\S]*?pigulki=\{pigulki\}/);
+    expect(pulpitPage).toMatch(/<DashboardMobile[\s\S]*?pigulki=\{pigulki\}/);
   });
 });
 
@@ -164,7 +173,7 @@ describe('pigułki reagują na zapis — trener i rodzic', () => {
   it('tap trenera odświeża pulpit, kalendarz, statystyki i panel rodzica', () => {
     // W UI trener odhacza obecność tapnięciem, czyli przez `zapiszJednaObecnosc`.
     // Ta akcja rewalidowała wyłącznie listę obecności, więc pulpit po powrocie
-    // pokazywał stare plakietki, dopóki trener nie odświeżył strony ręcznie.
+    // pokazywał stare pigułki, dopóki trener nie odświeżył strony ręcznie.
     const odswiezanie = cialoFunkcji(akcjeObecnosci, 'odswiezWidoki');
 
     for (const trasa of [
@@ -196,11 +205,12 @@ describe('pigułki reagują na zapis — trener i rodzic', () => {
     );
   });
 
-  it('pigułka deklaracji nie zmienia się od listy obecności', () => {
-    // Dwie różne tabele: `deklaracje_obecnosci` (odpowiedź rodzica) i `obecnosc`
-    // (odhaczenie trenera). Zapis obecności nie może ruszać deklaracji, bo
-    // pigułka „deklaracje” pokazywałaby wtedy stan listy obecności.
+  it('tap trenera nie nadpisuje deklaracji rodzica w bazie', () => {
+    // Scalenie dzieje się wyłącznie w liczniku (`scalFrekwencje`), a źródła
+    // zostają rozdzielone: `obecnosc` (trener) i `deklaracje_obecnosci`
+    // (rodzic). Zapis obecności nie może ruszać tabeli deklaracji, bo rodzic
+    // straciłby własną odpowiedź, gdyby trener odhaczył inaczej.
     expect(akcjeObecnosci).not.toContain('deklaracje_obecnosci');
-    expect(akcjeObecnosci).not.toContain('from(\'deklaracje');
+    expect(akcjeObecnosci).not.toContain("from('deklaracje");
   });
 });

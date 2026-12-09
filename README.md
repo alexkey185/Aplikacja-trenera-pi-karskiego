@@ -194,33 +194,40 @@ Rodzic jednym kliknięciem deklaruje „obecny” albo „nieobecny” (z powode
 najbliższych zajęciach — w panelu `/rodzic` i na karcie dziecka. Start jest
 neutralny: dopóki rodzic nie odpowie, żaden przycisk nie jest zaznaczony.
 Trener **nie zatwierdza** deklaracji: frekwencję wydarzenia widzi jako jedną
-małą pigułkę w wierszu wydarzenia — zielona fajka z liczbą obecnych i czerwony
-krzyżyk z liczbą nieobecnych („✓ 9 │ ✗ 2”). Stoi ona przy każdym wierszu
+małą pigułkę w wierszu wydarzenia — zielona fajka z liczbą obecnych, czerwony
+krzyżyk z liczbą nieobecnych i **szary zegar** z liczbą zawodników, którzy
+jeszcze nie odpowiedzieli („✓ 9 │ ✗ 2 │ 🕐 5”). Stoi ona przy każdym wierszu
 „Nadchodzące” (desktop i telefon) oraz przy wydarzeniach tygodnia w widoku
-mobilnym, więc frekwencję widać bez wchodzenia w trening. Ten sam komponent
-(`LicznikiObecnosci` w `components/dashboard/`) rysuje wszystkie trzy listy,
+mobilnym, więc frekwencję widać bez wchodzenia w trening. Wszystkie trzy listy
+rysuje ten sam komponent (`PigulkaFrekwencji` w `components/dashboard/`),
 a kafelek wydarzenia w modalu dnia liczników nie dubluje — wcześniejszy zapis
 „Ob.: 1 Nieob.: 2” rozpychał jego dolny wiersz. Pigułka jest pozioma i niska
 (~20 px), bo dwie plakietki piętrzone jedna pod drugą zajmowały dwa razy tyle
 miejsca i wyglądały jak doklejone do karty. Połowa z zerem jest pomijana
-(„✓ 0 │ ✗ 2” to szum), a plakietki nie ma wcale, gdy wydarzenie nie ma wpisów,
-żeby „0 / 0” nie wyglądało jak informacja, że nikt nie przyszedł
-(`obecnoscWydarzenia` w `lib/dashboard-prezentacja.ts`).
+(„✓ 0 │ ✗ 2” to szum), a plakietki nie ma wcale, gdy wydarzenie nie ma żadnych
+danych, żeby „0 / 0” nie wyglądało jak informacja, że nikt nie przyszedł
+(`maFrekwencje` w `lib/deklaracje.ts`).
 
-Odpowiedzi rodziców mają w tym samym wierszu własną pigułkę: zielona fajka
-z liczbą zadeklarowanych obecnych, czerwony krzyżyk z liczbą nieobecnych
-i **szary zegar** z liczbą zawodników, którzy jeszcze nie odpowiedzieli
-(„✓ 7 │ ✗ 1 │ 🕐 7”, komponent `PigulkaDeklaracji`, podpis „deklaracje”).
-Kolory znaczą to samo co na liście obecności, więc trener widzi przed
-zajęciami, ilu rodziców już odpowiedziało — i ilu jeszcze nie. Szary stan
-wymaga wielkości kadry, dlatego `app/(app)/dashboard/page.tsx` pobiera ją
-jednym wąskim zapytaniem (`zawodnicy.select('druzyna_id')`) i dokleja
-`bezOdpowiedzi` przez `policzBezOdpowiedzi` (`lib/deklaracje.ts`) — także dla
-wydarzeń drugiej drużyny trenera.
+Pigułka jest **jedna dla obu źródeł**: odpowiedzi rodziców
+(`deklaracje_obecnosci`) i odhaczeń trenera (`obecnosc`). Scala je
+`scalFrekwencje` (`lib/deklaracje.ts`) w jeden stan na zawodnika — najpierw
+nakłada deklaracje, potem **nadpisuje** je wpisami trenera, więc wpis trenera
+wygrywa. Dlatego dziecko zgłoszone przez rodzica jako nieobecne, a potem
+odhaczone na treningu, liczy się raz i na zielono. Wcześniej obok stały dwie
+osobne plakietki (rodzica i trenera) i przy jednym wydarzeniu widniały dwie
+różne liczby nieobecnych — wyglądało to jak błąd zliczania. Statusy `obecnosc`
+normalizuje `naStatusObecnosci` („spozniony” → obecny, „usprawiedliwiony” →
+nieobecny), tak jak reszta aplikacji. Szary zegar to kadra drużyny minus
+zawodnicy, o których cokolwiek wiadomo, więc wymaga listy id:
+`app/(app)/dashboard/page.tsx` pobiera ją jednym wąskim zapytaniem
+(`zawodnicy.select('id, druzyna_id')`) i podaje do `scalFrekwencje` razem
+z `liczycDeklaracje: !isEventStartPassed(...)` — po rozpoczęciu zajęć
+deklaracja nie jest już dowodem obecności, zostaje sam wpis trenera, a szary
+stan znika. Kadra liczona jest też dla wydarzeń drugiej drużyny trenera.
 
-Pigułka reaguje na oba źródła, ale każde na swoje: odpowiedź rodzica
-(`deklaracje_obecnosci`) zmienia pigułkę „deklaracje”, a odhaczenie trenera na
-liście obecności (`obecnosc`) — pigułkę frekwencji. Żeby nie trzeba było
+Pigułka reaguje na oba źródła, ale źródła zostają rozdzielone: odpowiedź
+rodzica trafia do `deklaracje_obecnosci`, a odhaczenie trenera do `obecnosc`
+i `zapiszJednaObecnosc` nigdy nie dotyka deklaracji. Żeby nie trzeba było
 odświeżać strony ręcznie, oba zapisy unieważniają trasy obu paneli:
 `odswiezWidoki` w akcjach rodzica rewaliduje `/dashboard`, a ten sam helper
 w akcjach obecności — `/dashboard`, `/statystyki`, `/kalendarz` i `/rodzic*`.

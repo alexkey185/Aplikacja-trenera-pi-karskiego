@@ -34,7 +34,7 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   tydzień (dowolny dzień w tygodniu jest normalizowany do poniedziałku).
 - Dane: RPC `get_treningi_z_frekwencja` dla tygodnia, kolejnych 120 dni
   („Nadchodzące”, max 5) i okna 30 dni wstecz do końca miesiąca;
-  plus `getPodsumowaniaDeklaracji` dla liczników.
+  plus `getWpisyFrekwencji` (deklaracje rodziców + lista obecności) dla pigułek.
 - Kafle: podsumowanie dnia, siatka tygodnia, frekwencja miesiąca (tylko odbyte
   treningi), „do sprawdzenia” (zajęcia po starcie bez wpisów), „Nadchodzące”.
 - Karta powitania jest kompaktowa (od `lg` data i pigułki w jednym rzędzie):
@@ -47,12 +47,15 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   **wszystkich** drużyn trenera (aktywna drużyna rządzi tylko statystykami
   i resztą aplikacji), więc przy >1 drużynie oba kafle podpisują się
   „wszystkie drużyny” / „grafik wszystkich drużyn”.
-- Dwa liczniki przy wydarzeniu mają różne źródła i różne kolory: pigułka
-  `✓ 9 │ ✗ 2` (dwa segmenty) to wpisy z listy obecności, a pigułka
-  `✓ 7 │ ✗ 1 │ 🕐 7` z podpisem „deklaracje” to odpowiedzi rodziców
-  (`dashboard/PigulkaDeklaracji`). W deklaracjach zielona fajka = rodzice
-  zadeklarowali obecność, czerwony krzyżyk = nieobecność, szary zegar = ilu
-  zawodników jeszcze nie odpowiedziało (kadra drużyny minus zgłoszenia).
+- Jedna pigułka przy wydarzeniu łączy **oba źródła**: odpowiedzi rodziców
+  (`deklaracje_obecnosci`) i wpisy z listy obecności (`obecnosc`)
+  (`dashboard/PigulkaFrekwencji`, „✓ 7 │ ✗ 1 │ 🕐 7”). Zielona fajka = obecny,
+  czerwony krzyżyk = nieobecny, szary zegar = ilu zawodników jeszcze nie
+  odpowiedziało (kadra drużyny minus zawodnicy, o których cokolwiek wiadomo).
+  Scala je `scalFrekwencje` (`lib/deklaracje.ts`) w jeden stan na zawodnika:
+  deklaracje nakładane są pierwsze, wpisy trenera je nadpisują, więc trener
+  wygrywa i to samo dziecko nie trafia do dwóch segmentów. Po rozpoczęciu zajęć
+  `liczycDeklaracje: false` — zostaje sam wpis trenera, a szary stan znika.
   Karty „Dzisiaj” używają wariantu tekstowego (`LicznikDeklaracji`), bo nie
   stoją tam obok licznika frekwencji.
 - Oba zapisy odświeżają oba panele, żeby pigułki reagowały bez ręcznego

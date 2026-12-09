@@ -11,7 +11,7 @@ Główne obszary produktu:
 
 | Obszar | Co robi |
 | --- | --- |
-| Pulpit trenera | tydzień z wydarzeniami, najbliższe zajęcia, frekwencja miesiąca, zajęcia bez wpisów, liczniki deklaracji |
+| Pulpit trenera | tydzień z wydarzeniami, najbliższe zajęcia, frekwencja miesiąca, zajęcia bez wpisów, pigułka frekwencji przy wydarzeniu (deklaracje rodziców + lista obecności) |
 | Kadra | zawodnicy, wyszukiwanie, ostatnie 5 treningów, frekwencja, import CSV/wklejania, zapraszanie rodziców |
 | Kalendarz | miesiąc + panel dnia, treningi/mecze/sparingi/turnieje, serie cykliczne, okresy wolne, święta, przenoszenie, obecności |
 | Statystyki | ranking frekwencji, braki wpisów, wykres miesięczny, presety okresów |

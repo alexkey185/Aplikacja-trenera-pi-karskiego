@@ -1,11 +1,10 @@
 import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdzenia';
 import { addDays, parseISO, toISO } from '@/lib/dates';
 import { sortujPoGodzinie, wybierzNadchodzace } from '@/lib/dashboard-prezentacja';
-import type { PodsumowanieDeklaracji } from '@/lib/deklaracje';
+import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
   DruzynaPulpitu,
-  StatsMap,
   TreningZObecnoscia,
 } from '@/lib/dashboard-types';
 import { PodsumowanieDniaMobile } from './mobile/PodsumowanieDniaMobile';
@@ -30,10 +29,9 @@ export function DashboardMobile({
   jestWTygodniu,
   dzisISO,
   eventMap,
-  stats,
   frekwencjaMiesiaca,
   attendanceToCheck,
-  deklaracje = {},
+  pigulki = {},
   druzyna = null,
   grafikWszystkichDruzyn = false,
 }: {
@@ -45,11 +43,10 @@ export function DashboardMobile({
   jestWTygodniu: boolean;
   dzisISO: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
-  /** Liczniki obecnych/nieobecnych per wydarzenie — widoczne przy każdym wierszu. */
-  stats: StatsMap;
   frekwencjaMiesiaca: { obecni: number; total: number };
   attendanceToCheck: AttendanceToCheck[];
-  deklaracje?: Record<number, PodsumowanieDeklaracji>;
+  /** Pigułki frekwencji per wydarzenie — deklaracje rodziców + wpisy trenera. */
+  pigulki?: Record<number, PodsumowanieFrekwencji>;
   druzyna?: DruzynaPulpitu | null;
   /** Lista dni i „Nadchodzące” obejmują wydarzenia wszystkich drużyn trenera. */
   grafikWszystkichDruzyn?: boolean;
@@ -71,7 +68,7 @@ export function DashboardMobile({
         <PodsumowanieDniaMobile
           dzisISO={dzisISO}
           dzisiajEvents={dzisiajEvents}
-          deklaracje={deklaracje}
+          pigulki={pigulki}
           druzyna={druzyna}
         />
       )}
@@ -85,15 +82,14 @@ export function DashboardMobile({
         jestWTygodniu={jestWTygodniu}
         dzisISO={dzisISO}
         eventMap={eventMap}
-        stats={stats}
+        pigulki={pigulki}
         grafikWszystkichDruzyn={grafikWszystkichDruzyn}
       />
 
       <StopkaMobile
         frekwencjaMiesiaca={frekwencjaMiesiaca}
         nadchodzace={nadchodzace}
-        stats={stats}
-        deklaracje={deklaracje}
+        pigulki={pigulki}
         druzyna={druzyna}
         grafikWszystkichDruzyn={grafikWszystkichDruzyn}
       />

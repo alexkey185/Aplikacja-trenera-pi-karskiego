@@ -9,10 +9,9 @@ import {
   obliczProcentFrekwencji,
 } from '@/lib/dashboard-prezentacja';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
-import { LicznikiWydarzenia } from '@/components/dashboard/LicznikiObecnosci';
-import { PigulkaDeklaracji } from '@/components/dashboard/PigulkaDeklaracji';
-import { maDeklaracje, type PodsumowanieDeklaracji } from '@/lib/deklaracje';
-import type { DruzynaPulpitu, StatsMap, TreningZObecnoscia } from '@/lib/dashboard-types';
+import { PigulkaFrekwencji } from '@/components/dashboard/PigulkaFrekwencji';
+import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
+import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
 
 /**
  * Dolna część pulpitu mobilnego: karta frekwencji, nadchodzące wydarzenia,
@@ -22,25 +21,23 @@ import type { DruzynaPulpitu, StatsMap, TreningZObecnoscia } from '@/lib/dashboa
  * w kolorze drużyny — po przełączeniu drużyny w nagłówku widać, czyje to
  * statystyki.
  *
- * W „Nadchodzące” wiersz pokazuje dwie różne informacje o tym samym
- * wydarzeniu: pigułkę z listy obecności (po prawej, tylko fajka/krzyżyk)
- * i pigułkę deklaracji rodziców (pod opisem, z szarym zegarem i podpisem
- * „deklaracje”).
+ * W „Nadchodzące” wiersz pokazuje przy wydarzeniu JEDNĄ pigułkę frekwencji:
+ * odpowiedzi rodziców i wpisy trenera scalone per zawodnik (`scalFrekwencje`).
+ * Wcześniej stały tu dwie plakietki — deklaracje pod opisem i frekwencja po
+ * prawej — więc ten sam nieobecny liczył się dwa razy i liczby się nie
+ * zgadzały.
  */
 export function StopkaMobile({
   frekwencjaMiesiaca,
   nadchodzace,
-  stats,
-  deklaracje = {},
+  pigulki = {},
   druzyna = null,
   grafikWszystkichDruzyn = false,
 }: {
   frekwencjaMiesiaca: { obecni: number; total: number };
   nadchodzace: TreningZObecnoscia[];
-  /** Liczniki obecnych/nieobecnych per wydarzenie — plakietki w każdym wierszu. */
-  stats: StatsMap;
-  /** Odpowiedzi rodziców per wydarzenie — pigułka „✓ 7 │ ✗ 1 │ 🕐 7”. */
-  deklaracje?: Record<number, PodsumowanieDeklaracji>;
+  /** Pigułki frekwencji per wydarzenie — deklaracje rodziców + wpisy trenera. */
+  pigulki?: Record<number, PodsumowanieFrekwencji>;
   druzyna?: DruzynaPulpitu | null;
   /** „Nadchodzące” pokazują wydarzenia wszystkich drużyn trenera. */
   grafikWszystkichDruzyn?: boolean;
@@ -139,19 +136,8 @@ export function StopkaMobile({
                       {trening.godzina}
                       {trening.miejsce ? ` · ${trening.miejsce}` : ''}
                     </div>
-                    {maDeklaracje(deklaracje[trening.id]) && (
-                      <div className="mt-1 flex items-center gap-1.5">
-                        <PigulkaDeklaracji podsumowanie={deklaracje[trening.id]} />
-                        <span
-                          aria-hidden="true"
-                          className="text-[9px] font-bold uppercase tracking-wider text-fg-faint"
-                        >
-                          deklaracje
-                        </span>
-                      </div>
-                    )}
                   </div>
-                  <LicznikiWydarzenia stats={stats} id={trening.id} />
+                  <PigulkaFrekwencji podsumowanie={pigulki[trening.id]} />
                   <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
                 </Link>
               );
