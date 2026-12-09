@@ -17,7 +17,7 @@ test.describe('Widok mobilny (Responsywność)', () => {
     await expect(sidebar).not.toBeVisible();
 
     // BottomNav (Mobile) powinien być widoczny
-    const bottomNav = page.locator('nav.fixed.bottom-0');
+    const bottomNav = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
     await expect(bottomNav).toBeVisible();
 
     // Sprawdźmy, czy możemy nawigować z dolnego paska

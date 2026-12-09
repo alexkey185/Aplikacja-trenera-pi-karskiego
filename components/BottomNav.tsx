@@ -89,8 +89,17 @@ export function BottomNav() {
         </div>
       </aside>
 
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-1 border-t border-surface-2 pb-[env(safe-area-inset-bottom)]">
-        <ul className="grid grid-cols-5 list-none m-0 p-0">
+      {/* Dolna nawigacja jak w aplikacjach mobilnych (Flashscore): pasek
+          „pływa” nad treścią — zaokrąglony, odsunięty od krawędzi, z cieniem
+          i rozmyciem tła. Aktywna pozycja ma własne jasne tło i kolor marki,
+          więc widać, gdzie jesteś, bez czytania podpisów.
+          Wariant przyklejony do krawędzi z górną linią zlewał się z listą
+          dnia i ucinał ostatni wiersz ekranu — dlatego inset-x-2 + bottom. */}
+      <nav
+        aria-label="Nawigacja (dolna)"
+        className="fixed inset-x-2 bottom-[calc(0.5rem_+_env(safe-area-inset-bottom))] z-40 rounded-[22px] border border-line bg-surface-1/95 shadow-2xl shadow-black/50 backdrop-blur-xl md:hidden"
+      >
+        <ul className="m-0 grid list-none grid-cols-5 gap-1 p-1.5">
           {[
             ITEMS.dashboard,
             ITEMS.squad,
@@ -101,15 +110,16 @@ export function BottomNav() {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
-              <li key={item.href} className="relative">
+              <li key={item.href}>
                 <Link
                   href={item.href}
-                  className={`flex flex-col items-center justify-center gap-1 py-3 text-[10px] font-semibold transition-colors ${
-                    active ? 'text-ok' : 'text-fg-muted'
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-semibold leading-none transition-colors ${
+                    active ? 'bg-green-500/15 text-ok' : 'text-fg-muted active:bg-surface-2'
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
-                  <span>{item.label}</span>
+                  <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 2} />
+                  <span className="max-w-full truncate">{item.label}</span>
                 </Link>
               </li>
             );

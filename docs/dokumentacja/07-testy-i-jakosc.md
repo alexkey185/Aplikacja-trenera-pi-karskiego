@@ -9,7 +9,7 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-09: **23 pliki / 265 testów jednostkowych, wszystkie zielone**
+Stan na 2026-12-09: **24 pliki / 270 testów jednostkowych, wszystkie zielone**
 (`npm test`, ~1 s) oraz 15 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
@@ -40,6 +40,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `druzyny-role.test.ts` | 4 | właściciel = admin, `rodzic` nie awansuje |
 | `start-splash.test.ts` | 4 | statyczny splash i przekierowanie |
 | `topbar-motyw.test.ts` | 4 | brak przełącznika motywu w TopBarze |
+| `marka-aplikacji.test.ts` | 5 | wordmark na ekranie ładowania (telefon) i pływająca dolna nawigacja |
 | `theme-literals.test.ts` | 1 | brak literalnych kolorów w komponentach |
 
 Zasady pisania testów:
@@ -87,7 +88,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 23 pliki / 265 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 24 pliki / 270 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

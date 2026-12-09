@@ -123,6 +123,13 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 - Demo tworzy osobne konto z fikcyjnymi danymi. Dodaj do środowiska serwerowego Vercel `SUPABASE_SERVICE_ROLE_KEY` oraz długi, losowy `CRON_SECRET`. `DEMO_ACCOUNT_EMAIL` może pozostać `demo@example.com` albo zostać ustawiony na dedykowany, nieużywany adres.
 - Vercel uruchamia reset demo codziennie o 04:00 UTC. Pierwsze wejście na `/demo` utworzy konto i przykładową drużynę, jeśli jeszcze ich nie ma.
 
+## Mobilny interfejs trenera
+
+- Dolna nawigacja to **pływający, zaokrąglony pasek** nad treścią (jak w aplikacjach typu Flashscore): pięć pozycji, aktywna ma własne jaśniejsze tło i kolor marki, więc widać, gdzie jesteś, bez czytania podpisów (`components/BottomNav.tsx`). Pasek siedzi nad `env(safe-area-inset-bottom)`, ma `aria-label="Nawigacja (dolna)"`, a aktywna pozycja `aria-current="page"`.
+- Wcześniej pasek był przyklejony do dolnej krawędzi z górną linią — zlewał się z treścią i ucinał ostatni wiersz listy dnia. FAB-y i zachęta do instalacji zostały na `bottom-24`, więc nadal wiszą nad paskiem.
+- Podczas ładowania telefon pokazuje **wordmark `talent.`** (`components/LadowanieMarki.tsx`) — na pulpicie i w fallbacku całej sekcji (`app/(app)/loading.tsx`). Szkielet z pulsującymi klockami zostaje od `md`, gdzie realnie zapowiada układ kolumn.
+- Pilnuje tego `lib/marka-aplikacji.test.ts` (5 testów czyta źródła) oraz E2E `tests/11-responsywnosc.spec.ts` (nawigację łapie po `aria-label`, nie po klasach CSS).
+
 ## Panel rodzica (`/rodzic`)
 
 Rodzic widzi wyłącznie własne dzieci (RLS `players_select_parent`) i wydarzenia drużyn, w których ma członkostwo `rodzic` — dlatego ma osobną grupę tras i osobną nawigację.

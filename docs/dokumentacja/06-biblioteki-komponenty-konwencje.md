@@ -89,7 +89,8 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ToastListener` | klient | czyta `?toast=` i `?imported/?skipped` z URL |
 | `ThemeProvider` | klient | `next-themes`, `attribute="class"`, `storageKey="talent-theme"` |
 | `ThemeToggle` | klient | wybór Systemowy / Jasny / Ciemny (tylko Ustawienia) |
-| `BottomNav` | klient | sidebar trenera (≥ `md`) + dolna nawigacja (5 pozycji) |
+| `BottomNav` | klient | sidebar trenera (≥ `md`) + dolna nawigacja mobilna: pływający, zaokrąglony pasek z 5 pozycjami, aktywna z własnym tłem (`aria-current`) |
+| `LadowanieMarki` | RSC | ekran ładowania z wordmarkiem `talent.` (telefon; ta sama klasa `.splash-wordmark` co na `/start`) |
 | `RodzicBottomNav` | klient | dolna nawigacja rodzica (3 pozycje, min. 56 px) |
 | `TopBar` | klient | przełącznik drużyny (portal), skrót „Zarządzaj drużynami” |
 | `PageHeader` | RSC | tytuł ekranu, ikona, logo drużyny, slot akcji |

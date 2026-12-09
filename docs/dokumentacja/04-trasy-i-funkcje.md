@@ -68,6 +68,11 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   straciła listę dzisiejszych wydarzeń (powtarzała pierwszy wiersz tygodnia
   i wypychała plan pod zgięcie ekranu) — został licznik
   „Dzisiaj · 9 grudnia · 1 wydarzenie” i plakietka drużyny.
+- Ładowanie na telefonie: zamiast szkieletu pulpitu stoi wordmark `talent.`
+  (`components/LadowanieMarki.tsx`, ta sama klasa `.splash-wordmark` co na
+  `/start`, więc motyw sam podmienia plik). Pulsujące klocki przy 360 px
+  wypełniały cały ekran i czytało się to jak zepsuty widok; szkielet zostaje
+  od `md`, gdzie zapowiada układ dwukolumnowy.
 - Oba zapisy odświeżają oba panele, żeby pigułki reagowały bez ręcznego
   odświeżania: deklaracja rodzica rewaliduje `/dashboard`
   (`odswiezWidoki` w `app/(rodzic)/rodzic/actions.ts`), a tapnięcie obecności
@@ -278,7 +283,7 @@ Konto demo nie może włączyć pusha ani usunąć konta.
 | Miejsce | Zawartość |
 | --- | --- |
 | Sidebar trenera (`BottomNav`, od `md`) | GŁÓWNE: Pulpit, Kadra · TRENING: Kalendarz, Sezon, Statystyki · KONTO: Drużyny, Ustawienia |
-| Dolna nawigacja trenera (`< md`) | Pulpit, Kadra, Kalendarz, Statystyki, Ustawienia (5 pozycji) |
+| Dolna nawigacja trenera (`< md`) | Pulpit, Kadra, Kalendarz, Statystyki, Ustawienia (5 pozycji) w pływającym, zaokrąglonym pasku z cieniem; aktywna pozycja ma własne tło, `aria-label="Nawigacja (dolna)"` i `aria-current="page"` |
 | Nagłówek trenera (`PageHeader` + `TopBar`) | logo drużyny, tytuł ekranu, przełącznik drużyny, „Zarządzaj drużynami” |
 | Panel rodzica (od `md`) | pigułki Panel / Kalendarz / Ustawienia + opcjonalny „Panel trenera” |
 | Dolna nawigacja rodzica (`< md`) | Panel / Kalendarz / Ustawienia, każda min. 56 px |
