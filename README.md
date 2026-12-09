@@ -278,6 +278,12 @@ redeploy, a na końcu test na urządzeniu. Lista kontrolna:
 Pełny plan wdrożenia (kolejność kroków, czego brakuje w Vercelu/GitHubie, rollback
 i otwarte decyzje): [`docs/wdrozenie-push.md`](docs/wdrozenie-push.md).
 
+> **Charakter dokumentu:** `docs/wdrozenie-push.md` to **zapis historyczny**
+> z 2026-12-08 — plan, który został wykonany (deploy, para VAPID, auto-deploy).
+> Aktualne liczby bierz z tego README, z
+> [`docs/dokumentacja/`](docs/dokumentacja/README.md) oraz z komend
+> `npm test` / `npm run check:migrations`.
+
 ### Deploy na produkcję
 
 Push do `main` wdraża sam: `.github/workflows/deploy.yml` czeka na zielone

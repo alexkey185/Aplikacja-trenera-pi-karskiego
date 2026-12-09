@@ -66,6 +66,16 @@ produkcyjnej, ale **nikt ich nie woła** (role liczą `team_role_is_member`
 i `team_role_is_manager`). To pozostałość startera Supabase — po `db reset`
 po prostu ich nie będzie.
 
+**Kolejność przy takiej nowej migracji ma znaczenie.** Nie ma sensu dopisywać
+jej do repo, dopóki nie ma jak jej zaaplikować: plik w repo bez odpowiednika
+w `schema_migrations` daje drift 12/11 i lokalna bramka
+`npm run check:migrations:drift` słusznie zgłasza rozjazd. Praktyczna kolejność:
+(1) sekret `SUPABASE_DB_URL` w repo (patrz `supabase/README.md`), (2) nowa
+migracja, (3) `db push` przez workflow „Migracje DB”, (4) `npm run
+check:migrations:drift` = 12/12. Alternatywa bez sekretu: ręczne wykonanie SQL
+w SQL Editorze i `migration repair --status applied <wersja> --linked`, czyli
+dokładnie ten sam manewr, który zastosowano do `20261208120000`.
+
 ### 1a. Żeby to się nie powtórzyło: `npm run check:rpc`
 
 Ta klasa błędu nie miała żadnej bramki: `check:migrations` patrzy na SQL,
@@ -198,7 +208,10 @@ kompilacji w Postgresie jest dopiero `npm run dev:local -- -Reset` (§2).
    `migration repair`, drift 11/11). Zostało: `db reset` na maszynie z Dockerem
    i ewentualna **nowa** migracja z utwardzeniami ACL/`search_path`.
 2. ~~Naprawić `dev-local.ps1` (§2)~~ — **zrobione**; ograniczenie testu opisuje §2.
-3. Uporządkować `README.md` i oznaczyć notatkę jako historyczną (§3).
+3. ~~Uporządkować `README.md` i oznaczyć notatkę jako historyczną (§3)~~ —
+   **zrobione**: bannery „zapis historyczny” w `docs/notatka-2026-12-06.md`
+   i `docs/wdrozenie-push.md` oraz odnośnik w `README.md`; `docs/dokumentacja/README.md`
+   wymieniał oba te pliki jako historyczne już wcześniej.
 4. Usunąć albo udokumentować martwe elementy schematu (§4) — decyzja produktowa.
 5. Scalić akcje profilu (§5).
 6. Posprzątać nieużywane obrazki i wygenerowane PDF-y (§6).

@@ -1,5 +1,13 @@
 # Wdrożenie powiadomień push — plan i lista kontrolna
 
+> **Zapis historyczny (2026-12-08).** Plan został wykonany: kod push jest
+> wdrożony, para VAPID stoi w Vercelu, auto-deploy działa. Dokument trzyma
+> wartość jako **lista kontrolna testów na urządzeniach** (sekcja 5)
+> i **instrukcja diagnostyki** (sekcja 8), a nie jako źródło bieżącego stanu —
+> ten opisują `README.md`, `docs/dokumentacja/08-wdrozenie-i-eksploatacja.md`
+> i `supabase/README.md`. Otwarte decyzje produktowe zbierane są w
+> `docs/dokumentacja/09-znane-rozbieznosci.md`.
+
 Stan na 2026-12-08 (wieczór). Kod push jest kompletny i **wdrożony na produkcję**
 (deployment `talent-9czxosgba-alexkey185-7970.vercel.app` z commita `d0b56c0`),
 para VAPID stoi w Vercelu (Production/Preview/Development), migracja
