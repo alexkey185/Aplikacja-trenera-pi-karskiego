@@ -218,6 +218,13 @@ jednym wąskim zapytaniem (`zawodnicy.select('druzyna_id')`) i dokleja
 `bezOdpowiedzi` przez `policzBezOdpowiedzi` (`lib/deklaracje.ts`) — także dla
 wydarzeń drugiej drużyny trenera.
 
+Pigułka reaguje na oba źródła, ale każde na swoje: odpowiedź rodzica
+(`deklaracje_obecnosci`) zmienia pigułkę „deklaracje”, a odhaczenie trenera na
+liście obecności (`obecnosc`) — pigułkę frekwencji. Żeby nie trzeba było
+odświeżać strony ręcznie, oba zapisy unieważniają trasy obu paneli:
+`odswiezWidoki` w akcjach rodzica rewaliduje `/dashboard`, a ten sam helper
+w akcjach obecności — `/dashboard`, `/statystyki`, `/kalendarz` i `/rodzic*`.
+
 Ten sam język ma nagłówek ekranu `/kalendarz/[id]/obecnosc`: pigułka
 „✓ 2 │ ✗ 5”, osobny **szary** chip z zegarem i liczbą zawodników bez wpisu,
 procent frekwencji z podpisem i pasek dzielony na zielony (obecni) i czerwony

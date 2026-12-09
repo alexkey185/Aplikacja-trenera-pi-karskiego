@@ -55,6 +55,14 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   zawodników jeszcze nie odpowiedziało (kadra drużyny minus zgłoszenia).
   Karty „Dzisiaj” używają wariantu tekstowego (`LicznikDeklaracji`), bo nie
   stoją tam obok licznika frekwencji.
+- Oba zapisy odświeżają oba panele, żeby pigułki reagowały bez ręcznego
+  odświeżania: deklaracja rodzica rewaliduje `/dashboard`
+  (`odswiezWidoki` w `app/(rodzic)/rodzic/actions.ts`), a tapnięcie obecności
+  przez trenera — `/dashboard`, `/statystyki`, `/kalendarz` i `/rodzic*`
+  (`odswiezWidoki` w `app/(app)/kalendarz/[id]/obecnosc/actions.ts`).
+  Wcześniej tap-to-save (`zapiszJednaObecnosc`) odświeżał tylko listę
+  obecności, więc trener wracał na pulpit i widział stare plakietki — Next
+  trzyma payload RSC do nawigacji wstecz, o ile trasa nie została unieważniona.
 - Widok zależy od cookie `device`: `DashboardMobile` albo
   `DashboardClient` (desktop) + FAB „Nowe wydarzenie”.
 - Akcje: `zapiszWynikLubNotatke` (notatka wydarzenia), `przeniesTrening` (drag&drop w kalendarzu).

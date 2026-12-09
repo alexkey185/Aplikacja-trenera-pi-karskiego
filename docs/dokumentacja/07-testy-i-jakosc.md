@@ -9,7 +9,7 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-08: **23 pliki / 257 testów jednostkowych, wszystkie zielone**
+Stan na 2026-12-08: **23 pliki / 260 testów jednostkowych, wszystkie zielone**
 (`npm test`, ~1 s) oraz 15 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
@@ -32,7 +32,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `deklaracje.test.ts` | 14 | statusy, powody, podsumowanie, odmiana etykiet, „bez odpowiedzi”, widoczność pigułki |
 | `powiadomienia-wysylka.test.ts` | 8 | kto dostaje push, wykluczenie zgłaszającego, best effort |
 | `okresy-wolne.test.ts` | 7 | zakresy, `okresDlaDnia`, sortowanie, opis |
-| `pulpit-liczniki.test.ts` | 11 | plakietki frekwencji, pomijanie zer, pigułka deklaracji w trzech kolorach |
+| `pulpit-liczniki.test.ts` | 14 | plakietki frekwencji, pomijanie zer, pigułka deklaracji w trzech kolorach, rewalidacja po zapisie trenera i rodzica |
 | `rodzic-czas.test.ts` | 7 | „trwa / dziś / jutro / za N dni” w Warszawie |
 | `swieta.test.ts` | 6 | święta stałe i ruchome, Wigilia od 2025 |
 | `obecnosc-naglowek.test.ts` | 5 | spójność nagłówka listy obecności |
@@ -87,7 +87,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 23 pliki / 257 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 23 pliki / 260 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

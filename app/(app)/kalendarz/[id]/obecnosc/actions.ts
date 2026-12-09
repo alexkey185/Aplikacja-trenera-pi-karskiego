@@ -15,9 +15,43 @@ const VALID_STATUSES: readonly Status[] = [
 ] as const;
 
 /**
+ * Odświeżenie wszystkich ekranów, na których widać frekwencję.
+ *
+ * Do 2026-12-08 robił to wyłącznie nieużywany w UI batch `zapiszObecnosc`,
+ * a tap-to-save (`zapiszJednaObecnosc`) odświeżał tylko listę obecności.
+ * Skutek: trener odhaczał zawodników, wracał na pulpit i widział stare
+ * plakietki (`✓ 2 │ ✗ 0`) — bo trasa `/dashboard` nie została unieważniona
+ * w cache routera, mimo że dane w bazie były już nowe. Rodzic miał to
+ * odwrotnie: jego deklaracja odświeża pulpit trenera (`odswiezWidoki`
+ * w `app/(rodzic)/rodzic/actions.ts`), więc oba kierunki muszą być symetryczne.
+ *
+ * Pozycje po kolei:
+ *  • `/kalendarz` i `/kalendarz/{id}/obecnosc` — lista obecności i kalendarz,
+ *  • `/dashboard` — plakietki frekwencji, kafel „frekwencja miesiąca” i pigułki
+ *    deklaracji w „Nadchodzące” (szary stan = kadra minus zgłoszenia),
+ *  • `/statystyki` — frekwencja liczona z tych samych wpisów,
+ *  • `/rodzic*` — panel opiekuna pokazuje frekwencję dziecka, a tap trenera
+ *    ma tam dojść bez ręcznego odświeżania (przy batchu nie znamy zawodnika,
+ *    więc `zawodnikId` jest opcjonalny).
+ */
+function odswiezWidoki(treningId: number, zawodnikId?: number): void {
+  revalidatePath('/kalendarz');
+  revalidatePath(`/kalendarz/${treningId}/obecnosc`);
+  revalidatePath('/dashboard');
+  revalidatePath('/statystyki');
+  revalidatePath('/rodzic');
+  revalidatePath('/rodzic/kalendarz');
+  if (zawodnikId) revalidatePath(`/rodzic/dziecko/${zawodnikId}`);
+}
+
+/**
  * Zapisuje obecność JEDNEGO zawodnika.
  * Wywoływane natychmiast po tapnięciu — bez czekania na "Zapisz wszystko".
  * Idempotentne: można wywołać wielokrotnie dla tego samego (trening, zawodnik).
+ *
+ * Odświeża wszystkie widoki frekwencji (nie tylko tę listę) — inaczej pulpit
+ * po powrocie z obecności pokazywał stare plakietki, dopóki trener nie
+ * odświeżył strony ręcznie.
  */
 export async function zapiszJednaObecnosc(
   treningId: number,
@@ -53,7 +87,7 @@ export async function zapiszJednaObecnosc(
     throw new Error('Nie udało się zapisać.');
   }
 
-  revalidatePath(`/kalendarz/${treningId}/obecnosc`);
+  odswiezWidoki(treningId, zawodnikId);
 }
 
 /**
@@ -98,9 +132,6 @@ export async function zapiszObecnosc(treningId: number, formData: FormData) {
     }
   }
 
-  revalidatePath('/kalendarz');
-  revalidatePath(`/kalendarz/${treningId}/obecnosc`);
-  revalidatePath('/dashboard');
-  revalidatePath('/statystyki');
+  odswiezWidoki(treningId);
 }
 

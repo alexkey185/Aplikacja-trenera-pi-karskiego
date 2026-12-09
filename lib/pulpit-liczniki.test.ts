@@ -144,3 +144,63 @@ describe('deklaracje rodziców w „Nadchodzące”', () => {
     expect(dashboardMobile).toMatch(/<StopkaMobile[\s\S]*?deklaracje=\{deklaracje\}/);
   });
 });
+
+describe('pigułki reagują na zapis — trener i rodzic', () => {
+  const akcjeObecnosci = readFileSync(
+    join('app', '(app)', 'kalendarz', '[id]', 'obecnosc', 'actions.ts'),
+    'utf8',
+  );
+  const akcjeRodzica = readFileSync(join('app', '(rodzic)', 'rodzic', 'actions.ts'), 'utf8');
+
+  /** Wycinek pliku: od nagłówka funkcji do następnej deklaracji funkcji. */
+  function cialoFunkcji(zrodlo: string, nazwa: string): string {
+    const start = zrodlo.indexOf(`function ${nazwa}(`);
+    expect(start, `brak funkcji ${nazwa}`).toBeGreaterThan(-1);
+    const dalej = zrodlo.slice(start + 1);
+    const koniec = dalej.search(/\n(?:export )?(?:async )?function /);
+    return koniec === -1 ? dalej : dalej.slice(0, koniec);
+  }
+
+  it('tap trenera odświeża pulpit, kalendarz, statystyki i panel rodzica', () => {
+    // W UI trener odhacza obecność tapnięciem, czyli przez `zapiszJednaObecnosc`.
+    // Ta akcja rewalidowała wyłącznie listę obecności, więc pulpit po powrocie
+    // pokazywał stare plakietki, dopóki trener nie odświeżył strony ręcznie.
+    const odswiezanie = cialoFunkcji(akcjeObecnosci, 'odswiezWidoki');
+
+    for (const trasa of [
+      '/kalendarz',
+      '/dashboard',
+      '/statystyki',
+      '/rodzic',
+      '/rodzic/kalendarz',
+    ]) {
+      expect(odswiezanie, `brak revalidatePath('${trasa}')`).toContain(
+        `revalidatePath('${trasa}')`,
+      );
+    }
+    // Ekran obecności to trasa dynamiczna — jej rewalidacja musi zostać.
+    expect(odswiezanie).toMatch(/revalidatePath\(`\/kalendarz\/\$\{treningId\}\/obecnosc`\)/);
+    // Obie akcje (tap i batch) muszą iść przez wspólny helper.
+    expect(cialoFunkcji(akcjeObecnosci, 'zapiszJednaObecnosc')).toContain(
+      'odswiezWidoki(treningId, zawodnikId)',
+    );
+    expect(cialoFunkcji(akcjeObecnosci, 'zapiszObecnosc')).toContain('odswiezWidoki(treningId)');
+  });
+
+  it('oba kierunki są symetryczne: deklaracja rodzica → pulpit, tap trenera → panel rodzica', () => {
+    expect(cialoFunkcji(akcjeRodzica, 'odswiezWidoki')).toContain(
+      "revalidatePath('/dashboard')",
+    );
+    expect(cialoFunkcji(akcjeObecnosci, 'odswiezWidoki')).toContain(
+      '/rodzic/dziecko/${zawodnikId}',
+    );
+  });
+
+  it('pigułka deklaracji nie zmienia się od listy obecności', () => {
+    // Dwie różne tabele: `deklaracje_obecnosci` (odpowiedź rodzica) i `obecnosc`
+    // (odhaczenie trenera). Zapis obecności nie może ruszać deklaracji, bo
+    // pigułka „deklaracje” pokazywałaby wtedy stan listy obecności.
+    expect(akcjeObecnosci).not.toContain('deklaracje_obecnosci');
+    expect(akcjeObecnosci).not.toContain('from(\'deklaracje');
+  });
+});
