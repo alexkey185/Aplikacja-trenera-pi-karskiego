@@ -1,4 +1,4 @@
-const CACHE_NAME = 'talent-static-v12';
+const CACHE_NAME = 'talent-static-v13';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
@@ -72,17 +72,28 @@ self.addEventListener('fetch', (event) => {
   // Wyjątek: statyczny shell startowy PWA. To dokument, ale w pełni statyczny
   // (bez danych użytkownika), więc może być cache-first — dzięki temu start
   // z ikony nie czeka na sieć ani na zimną funkcję serwera.
+  //
+  // v13: odpowiedź z cache idzie od razu, a świeża kopia dociąga się w tle.
+  // Bez tego telefon po wdrożeniu serwowałby stary HTML `/start` wskazujący na
+  // pliki JS, których na serwerze już nie ma (404 → splash nie rusza) — a
+  // przekierowanie na Pulpit jest teraz inline skryptem w tym HTML-u.
   if (url.pathname === '/start') {
     event.respondWith(
       caches.match('/start', { ignoreVary: true }).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((response) => {
+        const zSieci = fetch(request).then((response) => {
           if (response.status === 200) {
             const responseClone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put('/start', responseClone));
           }
           return response;
         });
+
+        if (!cached) return zSieci;
+
+        // Odświeżenie w tle nie może wywrócić odpowiedzi dla użytkownika
+        // (np. brak sieci) — bierzemy to, co mamy w cache.
+        void zSieci.catch(() => {});
+        return cached;
       })
     );
     return;

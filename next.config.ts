@@ -32,6 +32,23 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '5mb',
     },
     optimizePackageImports: ['lucide-react'],
+    // Cache routera po stronie przeglądarki (pamięć, nie dysk).
+    //
+    // Domyślnie `dynamic` = 0, czyli KAŻDE kliknięcie w zakładkę to nowe
+    // żądanie do serwera — na LTE oznacza to round-trip + render strony
+    // (kilkaset ms, przy słabym zasięgu ponad sekundę). Trener przełącza się
+    // między Pulpitem a Kadrą kilkanaście razy pod rząd, więc 30 s „pamięci”
+    // daje powtórne przejścia natychmiast — bez sieci.
+    //
+    // Bezpieczeństwo świeżości: trasy i tak są `force-dynamic`, a Server
+    // Actions (zapis obecności, dodanie wydarzenia) unieważniają segment
+    // w cache routera, więc po zapisie użytkownik widzi nowe dane od razu.
+    // Ryzyko ogranicza się do danych, które zmieniłby ktoś INNY w ciągu
+    // 30 sekund — przy tej skali (jeden trener, jedna drużyna) nieistotne.
+    staleTimes: {
+      dynamic: 30,
+      static: 300,
+    },
   },
   // Landing pod "/" bez iframe: dokument HTML z public/ jest serwowany
   // bezpośrednio (jedno żądanie zamiast dwóch, własne meta i og:image).

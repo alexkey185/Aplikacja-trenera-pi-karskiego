@@ -143,5 +143,16 @@ describe('ekran startowy /start', () => {
     // Wersja cache musi być podbita przy każdej zmianie napisu — inaczej
     // telefon z otwartą kartą trzyma stary HTML z lekkim logo.
     expect(zrodlo).toMatch(/CACHE_NAME = 'talent-static-v\d+'/);
+
+    // Shell `/start` ma odświeżać się w tle (stale-while-revalidate): po
+    // wdrożeniu stary HTML wskazywałby na chunki, których już nie ma, a
+    // przekierowanie na Pulpit siedzi właśnie w tym HTML-u.
+    const obslugaStartu = zrodlo.slice(
+      zrodlo.indexOf("if (url.pathname === '/start')"),
+      zrodlo.indexOf("if (request.mode === 'navigate')"),
+    );
+    expect(obslugaStartu).toContain('caches.match');
+    expect(obslugaStartu).toContain('fetch(request)');
+    expect(obslugaStartu).toContain("cache.put('/start'");
   });
 });

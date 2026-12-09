@@ -1,6 +1,32 @@
 import type { Metadata } from 'next';
 import { WordmarkTalent } from '@/components/WordmarkTalent';
-import { StartRedirect } from './StartRedirect';
+
+/**
+ * Przejście z /start na Pulpit — NATYCHMIAST po pierwszym malowaniu splashu.
+ *
+ * Wcześniej robił to komponent kliencki (`StartRedirect` + `router.replace`
+ * w `useEffect`), czyli przekierowanie mogło wystartować DOPIERO po pobraniu
+ * ~190 kB JS i hydratacji Reacta. Na LTE to ~330 ms stania na splashu
+ * (pomiar: /start → Pulpit 1419 ms, a bezpośrednio /dashboard 1092 ms).
+ *
+ * Ten skrypt nie potrzebuje Reacta: czeka tylko na sparsowanie HTML
+ * (`DOMContentLoaded`) i dwie klatki malowania (żeby splash zdążył się
+ * pokazać — to jest moment marki), a potem robi pełne przejście na Pulpit.
+ * Serwerowy HTML `/dashboard` ma nagłówek i dane w środku, więc przeglądarka
+ * maluje prawdziwy ekran szybciej, niż gdyby czekała na hydratację shella.
+ *
+ * Dlaczego nie `router.replace`: App Router istnieje dopiero po hydratacji,
+ * a hydratacja jest tu jedynym kosztem, który chcemy pominąć.
+ *
+ * Chunk frameworka i tak jest w cache HTTP (`immutable`), więc pełne
+ * przejście nie pobiera go drugi raz.
+ *
+ * Warunki brzegowe:
+ *  - `readyState === 'complete'` (np. powrót z bfcache) — nie czekamy na nic,
+ *  - `pathname` inny niż `/start` — React zdążył już nawigować, nie ruszamy,
+ *  - brak JS — `<noscript>` niżej daje zwykły link do pulpitu.
+ */
+const PRZEKIEROWANIE_DO_PULPITU = `(function(){function idz(){if(location.pathname!==('/start'))return;location.replace('/dashboard');}function start(){requestAnimationFrame(function(){requestAnimationFrame(idz);});}if(document.readyState==='complete'){start();}else{document.addEventListener('DOMContentLoaded',start,{once:true});}})();`;
 
 /**
  * Statyczny "app shell" dla ikony PWA (manifest: start_url = /start).
@@ -11,8 +37,7 @@ import { StartRedirect } from './StartRedirect';
  * mijało kilka sekund, a użytkownik widział tylko ciemny splash.
  *
  * Ta trasa jest prerenderowana do statycznego HTML (CDN + cache Service Workera),
- * więc maluje się natychmiast, a dopiero potem (client-side, bez przeładowania)
- * przechodzimy do /dashboard.
+ * więc maluje się natychmiast, a dopiero potem przechodzimy do /dashboard.
  *
  * Branding: zamiast ikony z biblioteki (wyglądała jak placeholder) stoi tu
  * prawdziwy wordmark marki (`WordmarkTalent`) — grube, ciasno zestawione
@@ -44,7 +69,9 @@ export default function StartPage() {
         </p>
       </div>
 
-      <StartRedirect />
+      {/* Skrypt na końcu treści: HTML splashu jest już sparsowany, więc napis
+          jest w drzewie dokumentu, zanim padnie decyzja o przejściu. */}
+      <script dangerouslySetInnerHTML={{ __html: PRZEKIEROWANIE_DO_PULPITU }} />
 
       <noscript>
         <a
@@ -57,3 +84,4 @@ export default function StartPage() {
     </main>
   );
 }
+

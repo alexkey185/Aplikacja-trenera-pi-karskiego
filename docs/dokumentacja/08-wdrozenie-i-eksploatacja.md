@@ -118,7 +118,7 @@ limit 20;
 
 Warunek każdego testu push: **świeży service worker**. `sw.js` nie ma
 `skipWaiting()` w `install`, więc po deployu trzeba kliknąć „Odśwież”
-w toaście (albo zamknąć wszystkie okna PWA). Cache: `talent-static-v10`.
+w toaście (albo zamknąć wszystkie okna PWA). Cache: `talent-static-v13`.
 
 ## 6. Sentry (opcjonalnie)
 

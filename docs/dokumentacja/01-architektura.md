@@ -148,6 +148,7 @@ Uwagi:
 | `revalidatePath` | po każdej mutacji | odświeżenie RSC bez pełnego reloadu |
 | `redirect()` | po zapisie | wzorzec POST → redirect (zachowanie historii i odświeżania) |
 | `after()` (`next/server`) | wysyłka push po deklaracji | odpowiedź dla rodzica nie czeka na urządzenia kadry |
+| `experimental.staleTimes` | `next.config.ts` (`dynamic: 30`, `static: 300`) | router cache: powrót na odwiedzoną zakładkę jest natychmiastowy, bez żądania RSC (domyślne 0 s = nowy render po sieci przy każdym kliknięciu) |
 
 Podział mobile/desktop nie jest robiony w CSS: `proxy.ts` wykrywa urządzenie
 z `User-Agent` i zapisuje cookie `device`. `getDevice()` czyta je w Server
@@ -208,9 +209,9 @@ Reguły egzekwowane w kodzie **i** w RLS:
 | Element | Plik | Zachowanie |
 | --- | --- | --- |
 | Manifest | `public/manifest.json` | nazwa, ikony, `start_url: /start`, kolory motywu |
-| Splash | `app/start/page.tsx` + `StartRedirect` | statyczny HTML, potem client-side `/dashboard` |
+| Splash | `app/start/page.tsx` | statyczny HTML, potem **inline skrypt** przechodzi na `/dashboard` (bez czekania na hydratację: na LTE ~330 ms szybciej) |
 | Rejestracja SW | `components/ServiceWorkerRegister.tsx` | tylko produkcja; w dev rejestracje są wyrejestrowywane |
-| Service worker | `public/sw.js` | cache statyków (`talent-static-v10`), obsługa `push`, `notificationclick`, `pushsubscriptionchange` |
+| Service worker | `public/sw.js` | cache statyków (`talent-static-v13`), `/start` w trybie stale-while-revalidate, obsługa `push`, `notificationclick`, `pushsubscriptionchange` |
 | Aktualizacja | toast „Dostępna nowa wersja” | `SKIP_WAITING` dopiero po kliknięciu „Odśwież” — aplikacja nie przeładowuje się w środku pracy |
 | Instalacja | `components/PWAInstallPrompt.tsx` | zachęta na Androidzie i instrukcja na iOS (push wymaga instalacji od iOS 16.4) |
 
@@ -226,14 +227,26 @@ a `/` ma `max-age=300, s-maxage=3600`.
 | `global-error.tsx` | `app/global-error.tsx` | błąd poza layoutem |
 | `not-found.tsx` | `app/not-found.tsx`, `(app)/not-found.tsx` | brak zasobu |
 | Tłumaczenie błędów | `lib/errors.ts` | `getErrorMessage()` mapuje kody Supabase na polskie komunikaty |
-| Sentry | `instrumentation.ts`, `instrumentation-client.ts` | startuje tylko z `NEXT_PUBLIC_SENTRY_DSN`; `dataCollection` wyłącza dane osobowe |
-| Web Vitals | `components/WebVitalsReporter.tsx` | do Sentry trafiają tylko metryki „poor” |
+| Sentry | `instrumentation.ts`, `instrumentation-client.ts` | startuje tylko z `NEXT_PUBLIC_SENTRY_DSN`; w przeglądarce SDK (~133 kB gzip) wczytuje się **leniwie** po `load`, a błędy z pierwszych sekund czekają w buforze; `dataCollection` wyłącza dane osobowe |
+| Web Vitals | `components/WebVitalsReporter.tsx` | do Sentry trafiają tylko metryki „poor” (SDK ładowany dynamicznie, poza ścieżką startu) |
 | Logi funkcji | `console.error` z prefiksami `[push]`, `[powiadomienia]`, `[deklaracje]` | każda ścieżka raportująca do Sentry ma też log |
 
 ## 11. Wydajność i bezpieczeństwo
 
 - **Budżet bundla**: chunk ≤ 550 KB, cały JS klienta ≤ 3000 KB
   (`scripts/check-bundle-budget.mjs`, po `npm run build`).
+- **Start na wolnym łączu** (pomiar Playwright + CDP `Network.emulateNetworkConditions`,
+  `/start` → nagłówek pulpitu, 390×844):
+
+  | Profil | przed 2026-12-08 | po (Sentry leniwie + inline redirect w `/start`) |
+  | --- | --- | --- |
+  | Wi-Fi | 869 ms | **478 ms** |
+  | LTE 8/2 Mb/s, 60 ms | 1425 ms | **1081 ms** |
+  | słaby 1.5/0.5 Mb/s, 150 ms | 3576 ms | **1718 ms** |
+
+  JS na starcie: 258 kB → 184 kB (Sentry ~133 kB gzip zszedł ze ścieżki startu),
+  a `/start` nie pobiera już chunków potrzebnych tylko do hydratacji shellu.
+  Kliknięcia w dolną nawigację: ~60–70 ms (prefetch `<Link>` + router cache).
 - **Landing**: statyczny HTML, fonty `woff2` z `public/fonts`, pomiar
   `npm run perf:landing` (Slow 4G + 4× CPU; budżety LCP 2500 ms, CLS 0.1).
 - **Nagłówki bezpieczeństwa** (`next.config.ts`): HSTS, `X-Frame-Options`,

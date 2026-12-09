@@ -117,7 +117,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `PushToggle` | klient | włącz/wyłącz push, test, obsługa iOS i stanu „zablokowane” |
 | `PWAInstallPrompt` | klient | zachęta do instalacji PWA (wariant trener/rodzic) |
 | `ServiceWorkerRegister` | klient | rejestracja SW + toast o nowej wersji |
-| `WebVitalsReporter` | klient | metryki „poor” → Sentry |
+| `WebVitalsReporter` | klient | metryki „poor” → Sentry (SDK importowany dynamicznie) |
 | `forgot-password-form`, `update-password-form` | klient | formularze Supabase Auth |
 
 Konwencje komponentów:
