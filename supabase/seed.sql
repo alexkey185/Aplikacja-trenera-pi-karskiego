@@ -1,0 +1,11 @@
+-- Seed bazy: celowo pusty.
+--
+-- `supabase/config.toml` wskazuje ten plik (`[db.seed] sql_paths`), więc musi
+-- istnieć, inaczej `supabase db reset` kończy się błędem odczytu seeda.
+--
+-- Dane demo (konto trenera, drużyna, zawodnicy) tworzy aplikacja —
+-- `ensureDemoSeeded()` z `lib/demo.ts`, wywoływane przy wejściu na `/demo`,
+-- a nie SQL. Dzięki temu seed działa też na produkcji, gdzie nie ma `db reset`.
+--
+-- Ten sam komentarz zapisuje `scripts/dev-local.ps1` do
+-- `supabase/.local/supabase/seed.sql` (lokalny workdir `supabase start`).

@@ -173,11 +173,12 @@ Do tego czasu poprawki imienia/nazwiska trzeba wprowadzać w obu miejscach.
 
 | Obserwacja | Dowód | Wpływ |
 | --- | --- | --- |
-| `supabase/config.toml` wskazuje `sql_paths = ["./seed.sql"]`, ale pliku nie ma w repo | `Get-ChildItem supabase -File` → tylko `.gitignore`, `config.toml`, `README.md` | `db reset` może pominąć seed albo zgłosić brak pliku; seed i tak jest dziś pusty (dane demo tworzy aplikacja) |
+| `supabase/config.toml` wskazywał `sql_paths = ["./seed.sql"]`, ale pliku nie było w repo | `Get-ChildItem supabase -File` → tylko `.gitignore`, `config.toml`, `README.md` | **naprawione 2026-12-08:** dodano `supabase/seed.sql` (komentarz + wyjaśnienie, że dane demo tworzy `ensureDemoSeeded()`, nie SQL). Bez pliku `supabase db reset` w korzeniu repo mógł paść na odczycie seeda |
 | `get_obecnosc_view(int)` jest w typach, ale nie w migracjach i nie w kodzie | `database.types.ts:806`, brak wywołań `.rpc` | martwy RPC z produkcji; nie odtwarzamy go — ekran obecności składa dane zwykłymi zapytaniami |
 | `get_zawodnicy_counts` deklaruje `count`, a SQL zwraca `cnt` | `database.types.ts:836-842` vs baseline | nikt tego RPC nie woła, więc rozjazd ujawni się dopiero przy pierwszym użyciu |
-| Pliki w `app/` bez referencji w kodzie: `838ddad6-….jpg`, `logo.jpg`, `talentmobile.jpg` | `git ls-files` je śledzi, ale grep w `app/`, `lib/`, `components/` nic nie znajduje | tylko waga repo; `opengraph-image.png`, `twitter-image.png`, `apple-icon.png` są używane przez konwencje Next |
-| `docs/poprawki-2026-12-06.pdf/html`, `docs/raport-*.pdf/html` | pliki generowane skryptami | nie aktualizują się same; traktować jako snapshoty |
+| Pliki w `app/` bez referencji w kodzie: `838ddad6-….jpg`, `logo.jpg`, `talentmobile.jpg` | `git ls-files` je śledzi, ale grep w `app/`, `lib/`, `components/` nic nie znajduje | **usunięte 2026-12-08** (`git grep` po `*.ts/tsx/json/css/md` nie dał żadnego trafienia poza tym wpisem) — ~186 KB mniej w repo. `opengraph-image.png`, `twitter-image.png`, `apple-icon.png` zostają: to konwencje Next |
+| Martwe pliki w `public/`: `talent-landing-v10-intro.html` (34 KB), `wordmark-transparent-400/800.png`, `wordmark-on-dark.png`, `icons/apple-touch-icon.png|.svg`, `icons/favicon-16/32.png`, `icons/favicon.svg`, `icons/icon.svg`, `icons/icon-maskable.svg` | `git grep` po `app/`, `lib/`, `public/manifest.json`, `public/sw.js` nic nie znajduje (manifest i `sw.js` używają `icon-192/512`, `icon-maskable-192/512`, `wordmark-on-*.svg`, `badge-72`) | **świadomie zostawione:** to źródłowe grafiki (SVG/PNG) do regeneracji ikon, a nie artefakty buildu. Usuwać dopiero, gdy nikt nie będzie już zmieniał brandingu |
+| `docs/poprawki-2026-12-06.pdf/html`, `docs/raport-*.pdf/html` | pliki generowane skryptami | **zaakceptowane:** to snapshoty z konkretnej daty (mają baner „zapis historyczny”), nie dokumentacja żywa — nie aktualizują się same i nie powinny |
 | `README.md` miesza opis startera Supabase z dokumentacją produktu | pierwsze 110 linii | mylące dla nowej osoby; ten zestaw dokumentów jest źródłem prawdy |
 
 ## 7. Jak powstał ten audyt

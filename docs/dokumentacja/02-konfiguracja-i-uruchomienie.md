@@ -127,8 +127,9 @@ Skrypt `scripts/dev-local.ps1`:
 - podmienia `project_id` na `moj-trener-local`, żeby nie kolidować z innymi
   projektami na tej maszynie,
 - kopiuje **wszystkie** pliki z `supabase/migrations` (i usuwa z `.local`
-  kopie, których nie ma już w repo), dokłada migrację z bucketem `club-logos`
-  oraz pusty `seed.sql`,
+  kopie, których nie ma już w repo) oraz dokłada migrację z bucketem
+  `club-logos`; `seed.sql` zapisuje lokalnie z komentarzem (w repo ten plik
+  też istnieje, bo wskazuje go `config.toml` — patrz `09` §6),
 - startuje `npm run dev` z kluczami z `supabase status` (nadpisuje `.env.local`
   tylko w tym procesie).
 
