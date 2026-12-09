@@ -6,6 +6,9 @@ const PUBLIC_PATHS = [
   '/start',
   '/prywatnosc',
   '/regulamin',
+  // Instrukcja instalacji PWA — rodzic trafia tu z WhatsAppa **przed**
+  // zalogowaniem, więc trasa musi być publiczna.
+  '/instalacja',
   '/auth',
   '/demo',
   '/zaproszenia',

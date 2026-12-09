@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
+import Link from 'next/link';
 import { Download, X, Share, Plus } from 'lucide-react';
 
 import { useMounted } from '@/lib/use-mounted';
@@ -12,7 +13,13 @@ interface BeforeInstallPromptEvent extends Event {
 
 const DISMISS_KEY = 'pwa_install_dismissed_at';
 const VISITS_KEY = 'pwa_visit_count';
-const VISITS_BEFORE_PROMPT = 2;
+/**
+ * Rodzic dostaje kartę już przy pierwszym wejściu w panel: przychodzi z linku
+ * zaproszenia i właśnie wtedy ma motywację. Na iPhone bez instalacji push
+ * w ogóle nie działa, więc czekanie na drugą wizytę znaczy „może nigdy”.
+ * Trener pracuje w aplikacji codziennie — jemu karta może poczekać.
+ */
+const PROG_ODWIEDZIN: Record<'trener' | 'rodzic', number> = { trener: 2, rodzic: 1 };
 const DISMISS_COOLDOWN_DAYS = 30;
 
 function getVisitCount(): number {
@@ -143,7 +150,7 @@ export function PWAInstallPrompt({ wariant = 'trener' }: { wariant?: 'trener' | 
     mounted &&
     !ukryty &&
     process.env.NODE_ENV === 'production' &&
-    stan.odwiedziny >= VISITS_BEFORE_PROMPT &&
+    stan.odwiedziny >= PROG_ODWIEDZIN[wariant] &&
     !isStandaloneMode() &&
     !isDismissedRecently() &&
     (isIOS() || stan.prompt !== null);
@@ -194,6 +201,14 @@ export function PWAInstallPrompt({ wariant = 'trener' }: { wariant?: 'trener' | 
                   Nie teraz
                 </button>
               </div>
+              {/* Pełna instrukcja per platforma — przydaje się, gdy systemowe
+                  okienko nie wyskoczy (np. Firefox albo już zainstalowane). */}
+              <Link
+                href="/instalacja"
+                className="mt-2 inline-block text-[11px] font-semibold text-ok-strong hover:underline"
+              >
+                Jak to zrobić krok po kroku
+              </Link>
             </div>
           </div>
         ) : (
@@ -236,6 +251,12 @@ export function PWAInstallPrompt({ wariant = 'trener' }: { wariant?: 'trener' | 
             >
               Rozumiem
             </button>
+            <Link
+              href="/instalacja"
+              className="mt-2 block text-center text-[11px] font-semibold text-ok-strong hover:underline"
+            >
+              Otwórz pełną instrukcję
+            </Link>
           </div>
         )}
       </div>

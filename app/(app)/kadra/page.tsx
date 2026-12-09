@@ -4,10 +4,17 @@ import { Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { getDzisISO } from '@/lib/dates';
+import {
+  czyWartoDopraszac,
+  etykietaPokrycia,
+  getPokryciePush,
+  procentPokrycia,
+} from '@/lib/powiadomienia-pokrycie';
 import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
 import { KadraToolbar } from './KadraToolbar';
 import { KadraList } from './KadraList';
+import { PokryciePush } from './PokryciePush';
 import { NewPlayerFAB } from '@/components/NewPlayerFAB';
 
 export const dynamic = 'force-dynamic';
@@ -27,27 +34,37 @@ export default async function Kadra() {
 
   const dzisISO = getDzisISO();
 
-  const [activeDruzyna, druzyny, zawodnicyRes, treningiRes, frekwencjaRes, opiekunowieRes] =
-    await Promise.all([
-      getActiveDruzyna(),
-      getDruzyny(),
-      supabase
-        .from('zawodnicy')
-        .select('id, imie, nazwisko, rocznik, pozycja, numer')
-        .eq('druzyna_id', druzynaId),
-      supabase
-        .from('treningi')
-        .select('id, data, godzina, typ, obecnosc (zawodnik_id, status)')
-        .eq('druzyna_id', druzynaId)
-        .lte('data', dzisISO)
-        .order('data', { ascending: false })
-        .order('godzina', { ascending: false })
-        .limit(5),
-      supabase.rpc('get_frekwencja_zawodnikow', { p_druzyna_id: druzynaId }),
-      // Kto ma już podpięte konto rodzica — jedna lekka kolumna, żeby lista
-      // mogła oznaczyć zawodnika bez wchodzenia w jego kartę.
-      supabase.from('zawodnik_opiekunowie').select('zawodnik_id'),
-    ]);
+  const [
+    activeDruzyna,
+    druzyny,
+    zawodnicyRes,
+    treningiRes,
+    frekwencjaRes,
+    opiekunowieRes,
+    pokrycie,
+  ] = await Promise.all([
+    getActiveDruzyna(),
+    getDruzyny(),
+    supabase
+      .from('zawodnicy')
+      .select('id, imie, nazwisko, rocznik, pozycja, numer')
+      .eq('druzyna_id', druzynaId),
+    supabase
+      .from('treningi')
+      .select('id, data, godzina, typ, obecnosc (zawodnik_id, status)')
+      .eq('druzyna_id', druzynaId)
+      .lte('data', dzisISO)
+      .order('data', { ascending: false })
+      .order('godzina', { ascending: false })
+      .limit(5),
+    supabase.rpc('get_frekwencja_zawodnikow', { p_druzyna_id: druzynaId }),
+    // Kto ma już podpięte konto rodzica — jedna lekka kolumna, żeby lista
+    // mogła oznaczyć zawodnika bez wchodzenia w jego kartę.
+    supabase.from('zawodnik_opiekunowie').select('zawodnik_id'),
+    // Ilu rodziców ma push — czyta `service_role`, bo RLS pokazałby trenerowi
+    // tylko jego własną subskrypcję. `null` = kafel się nie pokazuje.
+    getPokryciePush(druzynaId),
+  ]);
 
   const zawodnicy = zawodnicyRes.data ?? [];
   const last5Raw = (treningiRes.data ?? []) as unknown as TreningZObecnoscia[];
@@ -109,6 +126,15 @@ export default async function Kadra() {
         <div className="mb-3 md:mb-6">
           <KadraToolbar />
         </div>
+      )}
+
+      {pokrycie && (
+        <PokryciePush
+          etykieta={etykietaPokrycia(pokrycie)}
+          procent={procentPokrycia(pokrycie)}
+          opiekunowie={pokrycie.opiekunowie}
+          pokazDopraszanie={czyWartoDopraszac(pokrycie)}
+        />
       )}
 
       {isEmpty ? (

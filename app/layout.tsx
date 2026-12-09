@@ -11,6 +11,15 @@ export const metadata: Metadata = {
   title: 'Talent - Aplikacja Trenera',
   description: 'Zarządzaj drużyną i obecnością',
   manifest: '/manifest.json',
+  // iOS 15/16.0–16.3 nie czyta `display: standalone` z manifestu, więc bez
+  // tych metadanych ikona z ekranu głównego otwierała się z paskiem Safari —
+  // czyli „nie działa jak aplikacja”. Od iOS 16.4 wystarcza sam manifest,
+  // ale te trzy linie nic nie kosztują i zamykają starsze telefony.
+  appleWebApp: {
+    capable: true,
+    title: 'Talent',
+    statusBarStyle: 'default',
+  },
 };
 
 // Pasek adresu w PWA przeglądarka koloruje na podstawie theme-color,
