@@ -335,4 +335,40 @@ migracji i nie został dopisany.
    konta, a dane zawodników przetwarza na polecenie Trenera/klubu (art. 28),
 5. wysłanie informacji o zmianie dokumentów (14 dni przed 24 grudnia 2026).
 
+## 10. Bramki bazowe CI są na `main` pomijane — brak sekretu `SUPABASE_DB_URL`
+
+Stan na 2026-12-10. W ustawieniach repozytorium są tylko trzy sekrety Vercela
+(`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`); nie ma ani
+`SUPABASE_DB_URL`, ani pary `NEXT_PUBLIC_SUPABASE_URL` +
+`SUPABASE_SERVICE_ROLE_KEY`, której wymaga E2E.
+
+Skutki (wszystkie „ciche”, bo dokumentacja w
+[`07-testy-i-jakosc.md`](07-testy-i-jakosc.md) opisuje je jako *świadomą*
+tolerancję dla forków):
+
+| Co | Zachowanie bez sekretu |
+| --- | --- |
+| `npm run check:migrations:drift` | `exit 0` + warning „Bramka migracji pominięta” — **drift repo↔baza nie jest sprawdzany** |
+| `npm run types:check` | `exit 0` + warning — typy bazy nie są porównywane z żywym schematem |
+| `npm run db:lint` | `exit 0` — `plpgsql_check` nie patrzy na ciała funkcji |
+| `E2E` (workflow) | warning + podsumowanie „E2E pominięte”, 0 testów |
+| `db-migrate.yml` | **pada** na kroku „Wybierz bazę docelową” (`Brak sekretu SUPABASE_DB_URL`) — czyli migracje nie mają jak wejść przez CI |
+
+Zielony `CI` na `main` nie oznacza więc, że baza zgadza się z repo. Migracje
+wchodziły tam ręcznie (np. `20261208200000_zaproszenia_numer_jako_kanal`
+jest w bazie — kolumna `druzyna_zaproszenia.telefon` istnieje — a wpis
+w historii migracji mógł nie powstać).
+
+**Do zrobienia (poza kodem):**
+
+1. Settings → Secrets and variables → Actions → dodać `SUPABASE_DB_URL`
+   (connection string z hasłem bazy; pooler lub direct) — ożywia obie bramki
+   i `db-migrate.yml`,
+2. dodać `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+   `SUPABASE_SERVICE_ROLE_KEY` — ożywia E2E,
+3. jeśli migracja weszła „z SQL Editora”, wyrównać historię:
+   `npx supabase migration repair --status applied <wersja> --db-url $env:SUPABASE_DB_URL`
+   (pliki w tym repo są pisane idempotentnie, więc najwyżej `db push` powtórzy
+   je bez skutku).
+
 

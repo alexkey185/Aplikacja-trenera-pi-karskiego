@@ -93,6 +93,12 @@ Uruchamianie w CI wymaga trzech sekretów: `NEXT_PUBLIC_SUPABASE_URL`,
 Bez nich workflow **pomija** E2E (warning + podsumowanie), zamiast malować
 pipeline na czerwono.
 
+> **Stan repozytorium (2026-12-10):** tych sekretów nie ma, więc E2E w CI się
+> nie wykonuje, a bramki bazowe (`check:migrations:drift`, `types:check`,
+> `db:lint`) kończą się warningiem `exit 0`. Zielony `CI` nie potwierdza
+> zgodności bazy z repo — szczegóły i lista do dodania:
+> [`09-znane-rozbieznosci.md` §10](09-znane-rozbieznosci.md).
+
 ## 4. Bramki jakości
 
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
