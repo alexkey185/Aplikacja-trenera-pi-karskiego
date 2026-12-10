@@ -117,24 +117,26 @@ export function StopkaMobile({
                   </div>
                   <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate text-sm font-semibold text-fg">
-                        {formatTypWydarzenia(trening.typ)}
-                        {trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''}
-                      </span>
+                    {/* Rocznik przy godzinie, nie przy tytule: tytuł
+                        z rywalami („Mecz vs. Górnik Zabrze”) łamał się
+                        przedwcześnie, bo o szerokość walczyły z nim plakietka
+                        i pigułka frekwencji. */}
+                    <div className="truncate text-sm font-semibold text-fg">
+                      {formatTypWydarzenia(trening.typ)}
+                      {trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''}
+                    </div>
+                    <div className="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted">
+                      <span className="flex-shrink-0 tabular-nums">{trening.godzina}</span>
                       {etykieta && (
                         <span
-                          className={`flex-shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${getKolorBadge(
+                          className={`flex-shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold leading-none ${getKolorBadge(
                             trening.druzyna_kolor,
                           )}`}
                         >
                           {etykieta}
                         </span>
                       )}
-                    </div>
-                    <div className="truncate text-xs text-fg-muted">
-                      {trening.godzina}
-                      {trening.miejsce ? ` · ${trening.miejsce}` : ''}
+                      {trening.miejsce && <span className="truncate">· {trening.miejsce}</span>}
                     </div>
                   </div>
                   <PigulkaFrekwencji podsumowanie={pigulki[trening.id]} />

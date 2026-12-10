@@ -61,9 +61,14 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
     // Zielony = obecny, czerwony = nieobecny, szary = jeszcze bez odpowiedzi —
     // te same kolory co na ekranie obecnosci.
     expect(pigulka).not.toMatch(/lucide-react/);
-    expect(pigulka).toMatch(/bg-green-500\/10[^"]*text-ok-strong/);
-    expect(pigulka).toMatch(/bg-red-500\/10[^"]*text-danger-soft/);
-    expect(pigulka).toMatch(/bg-overlay-2[^"]*text-fg-muted/);
+    // 15% wypelnienia + wariant `-soft` (w jasnym motywie najciemniejszy,
+    // w ciemnym najjasniejszy) + `font-extrabold`: 11-pikselowe cyfry musza
+    // byc czytelne na boisku w sloncu. `fg-muted` (65% krycia) gubilo sie
+    // na jasnym tle, a `bg-line` nie dzielil segmentow.
+    expect(pigulka).toMatch(/bg-green-500\/15[^"]*text-ok-soft/);
+    expect(pigulka).toMatch(/bg-red-500\/15[^"]*text-danger-soft/);
+    expect(pigulka).toMatch(/bg-overlay-2[^"]*text-fg-soft/);
+    expect(pigulka).toMatch(/text-\[11px\] font-extrabold/);
     // Kolor nie jest jedynym nosnikiem znaczenia: `title` kazdego segmentu
     // i `aria-label` calej pigulki mowia to samo slowami.
     expect(pigulka).toMatch(/title=\{etykietaLicznika\('obecny', obecni\)\}/);

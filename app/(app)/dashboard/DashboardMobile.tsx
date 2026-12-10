@@ -1,6 +1,11 @@
 import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdzenia';
 import { addDays, parseISO, toISO } from '@/lib/dates';
-import { sortujPoGodzinie, wybierzNadchodzace } from '@/lib/dashboard-prezentacja';
+import {
+  dniOdDzisiaj,
+  policzWydarzeniaWDniach,
+  sortujPoGodzinie,
+  wybierzNadchodzace,
+} from '@/lib/dashboard-prezentacja';
 import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
@@ -59,6 +64,14 @@ export function DashboardMobile({
 }) {
   const dzisiajEvents = sortujPoGodzinie(eventMap[dzisISO] ?? []);
   const wszystkieWydarzenia = Object.values(eventMap).flat();
+  // Licznik w karcie powitania liczy dokładnie te dni, które widać w liście
+  // poniżej (`dniOdDzisiaj`): w czwartek lista startuje od czwartku, więc
+  // wydarzenia z poniedziałku–środy nie mogą się w nim pojawiać. `eventMap`
+  // zawiera też „Nadchodzące” z okna 120 dni — stąd zawężenie do dni listy.
+  const liczbaWydarzenWTygodniu = policzWydarzeniaWDniach(
+    eventMap,
+    dniOdDzisiaj(dniISO, dzisISO),
+  );
   // Na mobile widoczny tydzień mają już dni w siatce, więc „Nadchodzące”
   // startują od dnia PO niedzieli — inaczej niedziela dublowałaby się na liście.
   const nadchodzace = wybierzNadchodzace(
@@ -67,14 +80,19 @@ export function DashboardMobile({
   );
 
   return (
-    <div className="pb-28">
+    // pb-36, nie pb-28: FAB „+” stoi na `bottom-24` (96 px) i ma 56 px
+    // wysokości, więc sięga 152 px od dołu ekranu. Przy mniejszym paddingu
+    // ostatnie wiersze (np. niedzielne „wolne”) kończyły się dokładnie pod
+    // przyciskiem i nie dało się ich przewinąć nad niego.
+    <div className="pb-36">
       <ObecnoscDoSprawdzenia wydarzenia={attendanceToCheck} wariant="mobile" />
 
       {jestWTygodniu && (
         <PodsumowanieDniaMobile
           dzisISO={dzisISO}
           dzisiajEvents={dzisiajEvents}
-          druzyna={druzyna}
+          liczbaWydarzenWTygodniu={liczbaWydarzenWTygodniu}
+          jestWTygodniu={jestWTygodniu}
           imieTrenera={imieTrenera}
         />
       )}

@@ -13,6 +13,7 @@ import {
   powitanieTrenera,
   sortujPoGodzinie,
   dniOdDzisiaj,
+  policzWydarzeniaWDniach,
   wybierzDniMobile,
   wybierzNadchodzace,
 } from './dashboard-prezentacja';
@@ -269,6 +270,47 @@ describe('dniOdDzisiaj', () => {
     const dni = [...tydzien];
     dniOdDzisiaj(dni, '2026-12-11');
     expect(dni).toEqual(tydzien);
+  });
+});
+
+describe('policzWydarzeniaWDniach', () => {
+  const tydzien = [
+    '2026-12-07',
+    '2026-12-08',
+    '2026-12-09',
+    '2026-12-10',
+    '2026-12-11',
+    '2026-12-12',
+    '2026-12-13',
+  ];
+
+  it('liczy tylko podane dni', () => {
+    // eventMap pulpitu zawiera tez „Nadchodzace” (okno 120 dni) — licznik
+    // w karcie powitania nie moze ich doliczac do ogladanych dni.
+    const eventMap = {
+      '2026-12-10': [trening({ id: 1 }), trening({ id: 2, typ: 'mecz' })],
+      '2026-12-12': [trening({ id: 3, data: '2026-12-12' })],
+      '2026-12-20': [trening({ id: 4, data: '2026-12-20' })],
+    };
+
+    expect(policzWydarzeniaWDniach(eventMap, tydzien)).toBe(3);
+  });
+
+  it('pomija dni, ktorych lista nie pokazuje', () => {
+    // W czwartek lista startuje od czwartku (dniOdDzisiaj), wiec zajecia
+    // z poniedzialku-srody nie moga sie liczyc do „wydarzen do konca tygodnia”.
+    const eventMap = {
+      '2026-12-07': [trening({ id: 1 }), trening({ id: 2 })],
+      '2026-12-11': [trening({ id: 3, data: '2026-12-11' })],
+    };
+
+    expect(policzWydarzeniaWDniach(eventMap, dniOdDzisiaj(tydzien, '2026-12-10'))).toBe(1);
+  });
+
+  it('pusty zakres daje zero, a brakujace dni nie psuja sumy', () => {
+    expect(policzWydarzeniaWDniach({}, tydzien)).toBe(0);
+    expect(policzWydarzeniaWDniach({ '2026-12-10': [] }, tydzien)).toBe(0);
+    expect(policzWydarzeniaWDniach({ '2026-12-10': [trening({})] }, ['2026-12-10'])).toBe(1);
   });
 });
 

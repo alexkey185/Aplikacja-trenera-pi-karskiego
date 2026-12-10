@@ -4,6 +4,7 @@ import {
   dniOdDzisiaj,
   etykietaDruzyny,
   formatDzienTyg,
+  formatLiczbeWydarzen,
   formatTypWydarzenia,
   getKolorBadge,
   getKolorBorder,
@@ -135,9 +136,7 @@ export function TydzienMobile({
                   <div className={`text-sm ${isPast ? 'text-fg-muted' : 'text-fg-soft'}`}>
                     {wydarzenia.length === 0
                       ? 'wolne'
-                      : `${wydarzenia.length} ${
-                          wydarzenia.length === 1 ? 'wydarzenie' : 'wydarzenia'
-                        }`}
+                      : `${wydarzenia.length} ${formatLiczbeWydarzen(wydarzenia.length)}`}
                   </div>
                 </div>
               </div>
@@ -157,26 +156,31 @@ export function TydzienMobile({
                       >
                         <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
                         <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <span className="truncate text-sm font-semibold text-fg">
-                              {formatTypWydarzenia(trening.typ)}
-                              {trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''}
-                            </span>
-                            {/* Sam kolor krawędzi nie mówi, czyje to zajęcia —
-                                rocznik drużyny rozróżnia dwa treningi tego dnia. */}
+                          <div className="truncate text-sm font-semibold text-fg">
+                            {formatTypWydarzenia(trening.typ)}
+                            {trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''}
+                          </div>
+                          {/* Godzina, rocznik, miejsce — w tej kolejności.
+                              Rocznik stał wcześniej przy tytule i walczył
+                              o szerokość z pigułką frekwencji: „Mecz vs. Górnik
+                              Zabr…” ucinał się, choć w linii metadanych było
+                              pusto. Teraz tytuł ma całą szerokość, a rocznik
+                              siedzi przy godzinie — nie przesuwa się też przy
+                              długiej nazwie boiska, bo to miejsce się ucina. */}
+                          <div className="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted">
+                            <span className="flex-shrink-0 tabular-nums">{trening.godzina}</span>
                             {etykieta && (
                               <span
-                                className={`flex-shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${getKolorBadge(
+                                className={`flex-shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold leading-none ${getKolorBadge(
                                   trening.druzyna_kolor,
                                 )}`}
                               >
                                 {etykieta}
                               </span>
                             )}
-                          </div>
-                          <div className="truncate text-xs text-fg-muted">
-                            {trening.godzina}
-                            {trening.miejsce ? ` · ${trening.miejsce}` : ''}
+                            {trening.miejsce && (
+                              <span className="truncate">· {trening.miejsce}</span>
+                            )}
                           </div>
                         </div>
                         <div className="flex flex-shrink-0 items-center gap-2">

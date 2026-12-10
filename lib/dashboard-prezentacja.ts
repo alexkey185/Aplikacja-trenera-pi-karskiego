@@ -226,6 +226,26 @@ export function dniOdDzisiaj(dniISO: readonly string[], dzisISO: string): string
 }
 
 /**
+ * Liczba wydarzeń w podanych dniach — suma po dniu.
+ *
+ * `eventMap` pulpitu nie zawiera tylko tygodnia: dokładane są do niego również
+ * „Nadchodzące” (okno 120 dni), więc `Object.values(eventMap).flat().length`
+ * zawyżał licznik o wydarzenia z przyszłych tygodni. Dlatego liczymy wyłącznie
+ * dni przekazane przez wołającego.
+ *
+ * Pulpit przekazuje dni WIDOCZNE w liście (`dniOdDzisiaj`), nie cały tydzień:
+ * w czwartek lista startuje od czwartku, więc „11 wydarzeń w tym tygodniu”
+ * (liczone od poniedziałku) kłóciło się z listą, w której wszystkie dni były
+ * „wolne” — tamte zajęcia już się odbyły i lista ich nie pokazuje.
+ */
+export function policzWydarzeniaWDniach(
+  eventMap: Record<string, readonly TreningZObecnoscia[]>,
+  dniISO: readonly string[],
+): number {
+  return dniISO.reduce((suma, iso) => suma + (eventMap[iso]?.length ?? 0), 0);
+}
+
+/**
  * Trzy dni do siatki mobilnej: począwszy od dzisiaj, a gdy tydzień się kończy
  * — dopełnione dniami z początku tygodnia (żeby siatka nie miała dziur).
  */

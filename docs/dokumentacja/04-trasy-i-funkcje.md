@@ -68,7 +68,24 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   liczy się z dni faktycznie pokazanych (np. „09 gru — 13 gru”). Karta powitania
   straciła listę dzisiejszych wydarzeń (powtarzała pierwszy wiersz tygodnia
   i wypychała plan pod zgięcie ekranu) — został licznik
-  „Dzisiaj · 9 grudnia · 1 wydarzenie” i plakietka drużyny.
+  „Dzisiaj · 9 grudnia · 1 wydarzenie”. Plakietki aktywnej drużyny w niej nie ma:
+  ta sama nazwa stoi w przełączniku w nagłówku, a plakietka „KS Wielopole 2014”
+  sugerowała, że cały grafik dotyczy jednego rocznika, choć lista dni pokazuje
+  wydarzenia wszystkich drużyn trenera. Na jej miejscu jest licznik tygodnia
+  („2 wydarzenia do końca tygodnia”) — liczy **te same dni, które widać w liście**
+  (`policzWydarzeniaWDniach` + `dniOdDzisiaj`), więc nie mówi o zajęciach
+  z poniedziałku–środy, których lista już nie pokazuje.
+- Wiersz wydarzenia w liście dni i w „Nadchodzące”: tytuł („Mecz vs. Górnik
+  Zabrze”) ma całą szerokość, a plakietka rocznika przeniosła się do linii
+  metadanych, między godzinę i miejsce („18:00 · 2014 · Boisko Podleśna 21b”).
+  Wcześniej plakietka stała przy tytule i walczyła o miejsce z pigułką frekwencji,
+  więc nazwa rywala ucinała się przedwcześnie; teraz ucina się tylko miejsce.
+  Podpis dnia używa `formatLiczbeWydarzen` („10 wydarzeń”, nie „10 wydarzenia”).
+- Przełącznik drużyny w nagłówku nie ma już sztywnego limitu 120 px na nazwę —
+  szerokość liczy z viewportu (`max-w-[calc(100vw-11rem)]`), więc „KS Wielopole
+  2014” mieści się w całości, a pełna nazwa jest też w `title` przycisku.
+- Lista mobilna ma `pb-36`: FAB „+” stoi na `bottom-24` i ma 56 px, więc sięga
+  152 px od dołu — mniejszy padding zostawiał ostatnie wiersze pod przyciskiem.
 - Karta powitania wita trenera **po imieniu** („Cześć, Adam!”), gdy konto ma
   imię w `user_metadata.imie`; bez niego zostaje „Cześć trenerze!”. Zdanie
   składa jedna funkcja `powitanieTrenera` w `lib/dashboard-prezentacja`, więc

@@ -155,10 +155,18 @@ export function TopBar({
         ref={buttonRef}
         onClick={toggleMenu}
         disabled={isPending}
+        title={
+          activeDruzyna ? `Aktywna drużyna: ${activeDruzyna.nazwa}` : 'Wybierz drużynę'
+        }
         className="flex items-center gap-1.5 bg-surface-2 border border-surface-3 rounded-xl px-3 py-2 text-sm text-fg hover:bg-surface-3 transition-colors disabled:opacity-50 md:gap-2 md:px-4"
       >
         <Users className="w-4 h-4 text-ok flex-shrink-0" />
-        <span className="font-semibold max-w-[120px] truncate md:max-w-[150px]">
+        {/* Szerokość liczona z viewportu, nie ze sztywnego limitu: przy 120px
+            „KS Wielopole 2014” ucinało się do „KS Wielopole 2…”, choć w nagłówku
+            było miejsce (logo 56 px + odstęp). 11rem rezerwy to miejsce na logo,
+            padding głównego kontenera i sam przycisk (ikona + chevron + padding),
+            więc tekst dostaje całą resztę i mieści pełną nazwę drużyny. */}
+        <span className="font-semibold truncate max-w-[calc(100vw-11rem)] md:max-w-[280px]">
             {isPending ? 'Zmienianie...' : (activeDruzyna?.nazwa ?? 'Wybierz drużynę')}
         </span>
         <ChevronDown className={`w-4 h-4 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
