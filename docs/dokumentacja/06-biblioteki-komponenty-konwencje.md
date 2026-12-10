@@ -21,7 +21,10 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/auth-akcje.ts` | `wyloguj()` wspólne dla obu paneli |
 | `lib/profil-akcje.ts` | `aktualizujProfil()` wspólne dla obu paneli (i `/profil`) |
 | `lib/konto-akcje.ts` | `usunKonto()` wspólne dla obu paneli (Storage + `auth.admin.deleteUser`) |
-| `lib/consents.ts` | `ensureConsentRecord()`, wersje `TERMS_VERSION`/`PRIVACY_VERSION` |
+| `lib/consents.ts` | `ensureConsentRecord()`; wersje re-eksportowane z `consents-version.ts` |
+| `lib/consents-version.ts` | `TERMS_VERSION` / `PRIVACY_VERSION` — jedyne źródło wersji dokumentów, bez `server-only`, więc formularz rejestracji też z niego korzysta |
+| `lib/retencja-zaproszen.ts` | granice retencji zaproszeń (30 dni po wygaśnięciu, 12 miesięcy po przyjęciu) — czysta logika, testowalna |
+| `lib/retencja-zaproszen-serwer.ts` | `usunPrzeterminowaneZaproszenia()` — sprzątanie `druzyna_zaproszenia` klientem `service_role`, wołane z crona |
 | `lib/druzyny.ts` | `getDruzyny()`, `getActiveDruzynaIdFast()`, `getActiveDruzynaId()`, `getActiveDruzyna()`, `isParentOnly()` |
 | `lib/druzyny-role.ts` | `resolveDruzynaRola()` — właściciel = admin, fallback trener |
 | `lib/druzyny-types.ts` | `Druzyna`, `DruzynaRola`, `DruzynaRolaCzlonka` |

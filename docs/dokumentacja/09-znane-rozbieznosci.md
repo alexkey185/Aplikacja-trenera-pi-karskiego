@@ -292,3 +292,47 @@ kompilacji w Postgresie jest dopiero `npm run dev:local -- -Reset` (§2).
 4. Usunąć albo udokumentować martwe elementy schematu (§4) — decyzja produktowa.
 5. Scalić akcje profilu (§5).
 6. Posprzątać nieużywane obrazki i wygenerowane PDF-y (§6).
+## 9. Dokumenty prawne — wersja 1.1 (2026-12-10)
+
+**Waga: średnia; teksty poprawione, zostały decyzje i papiery po stronie prawno-organizacyjnej.**
+
+`/regulamin` i `/prywatnosc` opisywały wyłącznie trenera i nie miały pokrycia
+w module opiekuna ani w kanale e-mail (Resend). Wersja 1.1 domyka to, co dało
+się domknąć w kodzie i tekście:
+
+| Obszar | Co było | Co jest |
+| --- | --- | --- |
+| Role | brak definicji opiekuna | definicje Trener / Opiekun / Kadra / Zaproszenie / Link zaproszenia; rozdział o zaproszeniach (§5) i o dostępie opiekuna (§6) |
+| Zaproszenia | brak w dokumencie | token jednorazowy, ważność 7 dni, cofanie, obowiązek przekazania linku tylko adresatowi, brak weryfikacji numeru przez Operatora, zamaskowany numer na stronie zaproszenia |
+| Dane w polityce | tylko trener i zawodnicy | dane konta (w tym metoda logowania i akceptacja dokumentów), dane opiekuna, dane zaproszeń (skrót SHA-256), dane techniczne i subskrypcje push |
+| Cele | brak celu „zaproszenia” | „Zaproszenia i powiadomienia” (art. 6 ust. 1 lit. b i f) obok usługi, zgody, interesu i obowiązków prawnych |
+| Retencja | ogólne „do usunięcia” | 7 dni ważności linku, 30 dni na usunięcie nieprzyjętych, 12 miesięcy dla przyjętych — spójne z cronem `/api/cron/czyszczenie-zaproszen` |
+| Odbiorcy | Resend bez pełnej nazwy, brak Google | Supabase, Vercel (`fra1`), Plus Five Five, Inc. (Resend), Google Ireland Ltd., Sentry, dostawcy push; klauzula SCC |
+| Wersje zgód | `'1.0'` zaszyte w trzech miejscach | `lib/consents-version.ts` = `1.1`; rejestracja i akceptacja zaproszenia biorą wersję z jednego modułu |
+
+**Czego celowo nie zmieniono w kodzie:** `ensureConsentRecord()` nadal dopisuje
+brakujący wiersz w `user_consents`, ale **nie** porównuje wersji — użytkownicy,
+którzy zaakceptowali 1.0, nie dostaną ponownego okna zgody. To świadoma decyzja
+na tę zmianę: dokumenty wchodzą w życie 24 grudnia 2026 z 14-dniowym
+wyprzedzeniem (regulamin §14.2, polityka pkt 10.2), a dalsze korzystanie oznacza
+akceptację. Wymuszone okno zgody to osobna funkcja (banner + porównanie wersji
+w `ensureConsentRecord`), nie skutek uboczny zmiany tekstu.
+
+**Dowód zgody opiekuna na dane dziecka** to dziś łańcuch trzech faktów, nie
+osobna tabela: `druzyna_zaproszenia.accepted_at` (kiedy przyjęto zaproszenie),
+`zawodnik_opiekunowie.created_at` (kiedy konto połączono z kartą) oraz
+`user_consents` (`accepted_at` + wersje dokumentów). Polityka (pkt 4) opisuje
+dokładnie ten mechanizm. Osobny wiersz zgody „na konkretne dziecko” wymaga
+migracji i nie został dopisany.
+
+**Do zrobienia poza kodem (nie da się tego załatwić commitem):**
+
+1. umowa powierzenia (DPA) i SCC z Resend — polityka pkt 6 obiecuje SCC dla
+   przekazań poza EOG,
+2. wpis Resenda, Google i Sentry do rejestru czynności przetwarzania,
+3. decyzja, czy potrzebna jest DPIA (dane dzieci + nowy podmiot przetwarzający),
+4. potwierdzenie przez prawnika modelu z pkt 1 polityki: Administrator prowadzi
+   konta, a dane zawodników przetwarza na polecenie Trenera/klubu (art. 28),
+5. wysłanie informacji o zmianie dokumentów (14 dni przed 24 grudnia 2026).
+
+

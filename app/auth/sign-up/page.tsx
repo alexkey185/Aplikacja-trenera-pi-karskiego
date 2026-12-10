@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/auth/safe-redirect';
 import { tokenZaproszeniaZPath } from '@/lib/zaproszenia';
+import { PRIVACY_VERSION, TERMS_VERSION } from '@/lib/consents-version';
 
 function SignUpPageContent() {
   const [isLoading, setIsLoading] = useState(false);
@@ -50,8 +51,8 @@ function SignUpPageContent() {
         data: {
           full_name: fullName,
           accepted_terms: acceptedTerms,
-          terms_version: '1.0',
-          privacy_version: '1.0',
+          terms_version: TERMS_VERSION,
+          privacy_version: PRIVACY_VERSION,
           accepted_at: acceptedAt,
           signup_user_agent: navigator.userAgent,
           ...(tokenZaproszenia ? { pending_team_invite_token: tokenZaproszenia } : {}),
@@ -90,8 +91,8 @@ function SignUpPageContent() {
       const { error: consentError } = await supabase.from('user_consents').upsert(
         {
           user_id: user.id,
-          terms_version: '1.0',
-          privacy_version: '1.0',
+          terms_version: TERMS_VERSION,
+          privacy_version: PRIVACY_VERSION,
           accepted_at: acceptedAt,
           user_agent: navigator.userAgent,
         },

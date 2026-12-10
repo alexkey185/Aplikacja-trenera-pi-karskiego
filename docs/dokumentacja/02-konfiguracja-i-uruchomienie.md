@@ -47,7 +47,7 @@ Wszystkie zmienne trzymamy w `.env.local` (lokalnie) i w Vercelu
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | tak | tak | klucz publishable/anon dla klienta i SSR |
 | `SUPABASE_SERVICE_ROLE_KEY` | dla demo/push/konta | **nie** | omija RLS: wysyłka push, kontakt trenera, demo, usuwanie konta |
 | `DEMO_ACCOUNT_EMAIL` | nie | nie | adres wspólnego konta demo (domyślnie `demo@example.com`) |
-| `CRON_SECRET` | dla crona | nie | `Bearer` wymagany przez `/api/cron/reset-demo` |
+| `CRON_SECRET` | dla cronów | nie | `Bearer` wymagany przez `/api/cron/reset-demo` i `/api/cron/czyszczenie-zaproszen` |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | dla push | tak | klucz publiczny VAPID; **wkompilowany w bundle** |
 | `VAPID_PRIVATE_KEY` | dla push | **nie** | klucz prywatny VAPID |
 | `VAPID_SUBJECT` | nie | nie | kontakt operatora push; fallback `mailto:kontakt@talentapp.pl` |

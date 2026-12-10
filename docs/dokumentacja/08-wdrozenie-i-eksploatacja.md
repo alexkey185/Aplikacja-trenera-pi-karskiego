@@ -22,9 +22,19 @@ wgrana „tylko na preview” tak naprawdę zmienia produkcję.
   "installCommand": "npm install",
   "framework": "nextjs",
   "regions": ["fra1"],
-  "crons": [{ "path": "/api/cron/reset-demo", "schedule": "0 4 * * *" }]
+  "crons": [
+    { "path": "/api/cron/reset-demo", "schedule": "0 4 * * *" },
+    { "path": "/api/cron/czyszczenie-zaproszen", "schedule": "30 4 * * *" }
+  ]
 }
 ```
+
+Dwa crony, dwa różne powody: `reset-demo` odtwarza konto demonstracyjne,
+a `czyszczenie-zaproszen` realizuje retencję z Polityki prywatności (pkt 5) —
+usuwa zaproszenia nieprzyjęte 30 dni po wygaśnięciu i przyjęte po 12 miesiącach
+(`lib/retencja-zaproszen-serwer.ts`). Oba wymagają `CRON_SECRET` w nagłówku
+`Authorization: Bearer …`; bez niego endpoint odpowiada `503`, a z błędnym
+sekretem `401`.
 
 Kolejność przy zmianie zmiennych:
 

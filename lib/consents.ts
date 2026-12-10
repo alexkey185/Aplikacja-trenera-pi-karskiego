@@ -1,8 +1,11 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { PRIVACY_VERSION, TERMS_VERSION } from './consents-version';
 
-export const TERMS_VERSION = '1.0';
-export const PRIVACY_VERSION = '1.0';
+// Re-eksport, żeby serwerowe moduły nadal miały jedno miejsce importu
+// (`@/lib/consents`), a komponenty klienckie mogły wziąć same wersje
+// z `@/lib/consents-version` — bez `server-only`.
+export { PRIVACY_VERSION, TERMS_VERSION };
 
 export async function ensureConsentRecord(): Promise<void> {
   try {

@@ -12,6 +12,10 @@
     {
       "path": "/api/cron/reset-demo",
       "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/czyszczenie-zaproszen",
+      "schedule": "30 4 * * *"
     }
   ]
 }
