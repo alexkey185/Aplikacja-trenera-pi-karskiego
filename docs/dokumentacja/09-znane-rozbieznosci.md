@@ -359,6 +359,23 @@ wchodziły tam ręcznie (np. `20261208200000_zaproszenia_numer_jako_kanal`
 jest w bazie — kolumna `druzyna_zaproszenia.telefon` istnieje — a wpis
 w historii migracji mógł nie powstać).
 
+**Stan na 2026-12-10:** migracja `20261210120000_obecnosc_updated_at`
+weszła na produkcję **ręcznie** (SQL Editor), bo CI nie ma czym się połączyć.
+Sprawdzone zapytaniem do PostgREST i testem zapisu na tymczasowym wierszu
+(usuniętym po teście):
+
+| Sprawdzenie | Wynik |
+| --- | --- |
+| `select id,created_at,updated_at from obecnosc limit 1` | `200`, kolumna istnieje |
+| backfill `created_at` → `updated_at` | zgodne we wszystkich starych wierszach |
+| INSERT bez `updated_at` | `updated_at = created_at` (default `now()`) |
+| UPDATE statusu (trigger `obecnosc_znacznik_zapisu`) | `created_at` bez zmian, `updated_at` nowszy — trigger działa |
+
+Wpis w `supabase_migrations.schema_migrations` mógł nie powstać. To nieszkodliwe,
+dopóki nikt nie uruchomi `db push`: plik migracji jest idempotentny, więc
+ponowne wykonanie najwyżej odtworzy trigger i funkcję, a potem zapisze wersję
+jako zastosowaną.
+
 **Do zrobienia (poza kodem):**
 
 1. Settings → Secrets and variables → Actions → dodać `SUPABASE_DB_URL`
