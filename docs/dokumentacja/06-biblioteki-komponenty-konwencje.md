@@ -71,7 +71,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/powiadomienia-akcje.ts` | akcje klienta: zapis/usunięcie subskrypcji, test; blokada demo |
 | `lib/powiadomienia-tresci.ts` | treść (nieobecność **i** obecność), tag, licznik zgłoszeń, okno deduplikacji 2 min |
 | `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, `policzDeklaracje()`, best effort |
-| `lib/powiadomienia-pokrycie.ts` | `getPokryciePush()` (service_role) — ilu opiekunów drużyny ma subskrypcję; `etykietaPokrycia()`, `procentPokrycia()`, `czyWartoDopraszac()` (czyste) |
+| `lib/konta-rodzicow.ts` | `etykietaKontRodzicow()`, `procentKontRodzicow()`, `czyPokazywacKafel()` (czyste) — kafel „Konta rodziców” w `/kadra`; liczy zawodników z podpiętym rodzicem, **nie** subskrypcje push (te dostaje wyłącznie kadra) |
 
 Zasady push:
 
@@ -86,8 +86,10 @@ Zasady push:
 - na iPhone push działa **tylko** po dodaniu ikony na ekran główny, dlatego
   cała droga instalacji ma jeden adres (`/instalacja`) i jedno źródło napisów
   (`lib/instalacja.ts`); karta `PWAInstallPrompt` u rodzica pojawia się już
-  przy pierwszym wejściu, a trener ma w `/kadra` licznik pokrycia
-  (`getPokryciePush`) i przycisk „Kopiuj wiadomość dla reszty”.
+  przy pierwszym wejściu, a trener widzi w `/kadra` kafel „Konta rodziców”
+  (`lib/konta-rodzicow.ts`), który podpowiada zaproszenie rodzica z karty
+  zawodnika. Push dostaje **wyłącznie kadra**, więc kafel nie liczy subskrypcji
+  rodziców — pokazywałby zawsze zero.
 
 ### 1.4 Ile kodu w `lib/`
 

@@ -204,7 +204,7 @@ Zostało (szczegóły w sekcji 5):
 | iPhone (iOS 16.4+) | najpierw „Dodaj do ekranu początkowego”, potem karta w `/ustawienia`; bez instalacji karta pokazuje instrukcję |
 | `/instalacja` | iPhone: kroki Safari + ostrzeżenie o Chrome na iOS; link otwarty z WhatsAppa pokazuje „⋯ → Otwórz w przeglądarce”; Android: przycisk „Zainstaluj teraz” (systemowy prompt); po instalacji karta zmienia się w „Talent jest już na ekranie głównym” |
 | zaproszenie | „Utwórz link” → „Kopiuj wiadomość z instrukcją instalacji” wkleja w WhatsAppa link + kroki + adres `/instalacja` |
-| kafel pokrycia | `/kadra` pokazuje „N z M rodziców ma powiadomienia”; po włączeniu pusha przez rodzica liczba rośnie po odświeżeniu |
+| kafel „Konta rodziców” | `/kadra` pokazuje „Brak podpiętych rodziców” albo „N z M zawodników ma konto rodzica”; po podpięciu rodzica z karty zawodnika liczba rośnie po odświeżeniu, a przy komplecie kafel znika (subskrypcji push nie liczy — push dostaje wyłącznie kadra) |
 | trener (całość) | rodzic zgłasza nieobecność → push „Zgłoszona nieobecność: …”; drugie zgłoszenie **innego** dziecka nie kasuje pierwszego |
 | trener (obecność) | rodzic klika „Obecny” → push „Zgłoszona obecność: … · N obecnych”; kolejne potwierdzenia **zastępują** ten sam alert (tag per wydarzenie) i podbijają licznik, zamiast mnożyć wpisy |
 | plakietka | po zgłoszeniu `/kalendarz/{id}/obecnosc` pokazuje przy nazwisku „zgłoszona · powód”; po zmianie zdania na „obecny” plakietka znika |

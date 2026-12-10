@@ -30,10 +30,14 @@ export function NewPlayerFAB() {
 
   return (
     <>
+      {/* `md:hidden`: od `md` w górę pasek kadry ma własny przycisk „Dodaj
+          zawodnika”, więc FAB dublowałby akcję i zasłaniał kropki obecności
+          w ostatnich wierszach listy. Na telefonie jest jedyną akcją dodania —
+          w zasięgu kciuka, bez zabierania miejsca wyszukiwarce. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-green-500 to-green-600 text-fg shadow-2xl shadow-green-500/50 transition-all hover:scale-110 hover:from-green-400 hover:to-green-500 hover:shadow-green-400/70 active:scale-95 md:bottom-8 md:right-8"
+        className="group fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-green-500 to-green-600 text-fg shadow-2xl shadow-green-500/50 transition-all hover:scale-110 hover:from-green-400 hover:to-green-500 hover:shadow-green-400/70 active:scale-95 md:hidden"
         title="Dodaj zawodnika"
         aria-label="Dodaj zawodnika"
         aria-haspopup="dialog"

@@ -5,16 +5,15 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { getDzisISO } from '@/lib/dates';
 import {
-  czyWartoDopraszac,
-  etykietaPokrycia,
-  getPokryciePush,
-  procentPokrycia,
-} from '@/lib/powiadomienia-pokrycie';
+  czyPokazywacKafel,
+  etykietaKontRodzicow,
+  procentKontRodzicow,
+} from '@/lib/konta-rodzicow';
 import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
 import { KadraToolbar } from './KadraToolbar';
 import { KadraList } from './KadraList';
-import { PokryciePush } from './PokryciePush';
+import { KontaRodzicow } from './KontaRodzicow';
 import { NewPlayerFAB } from '@/components/NewPlayerFAB';
 
 export const dynamic = 'force-dynamic';
@@ -41,7 +40,6 @@ export default async function Kadra() {
     treningiRes,
     frekwencjaRes,
     opiekunowieRes,
-    pokrycie,
   ] = await Promise.all([
     getActiveDruzyna(),
     getDruzyny(),
@@ -61,9 +59,6 @@ export default async function Kadra() {
     // Kto ma już podpięte konto rodzica — jedna lekka kolumna, żeby lista
     // mogła oznaczyć zawodnika bez wchodzenia w jego kartę.
     supabase.from('zawodnik_opiekunowie').select('zawodnik_id'),
-    // Ilu rodziców ma push — czyta `service_role`, bo RLS pokazałby trenerowi
-    // tylko jego własną subskrypcję. `null` = kafel się nie pokazuje.
-    getPokryciePush(druzynaId),
   ]);
 
   const zawodnicy = zawodnicyRes.data ?? [];
@@ -109,6 +104,13 @@ export default async function Kadra() {
 
   const isEmpty = zawodnicy.length === 0;
 
+  // Liczby do kafla „Konta rodziców” są już w ręku: kadra i `opiekunowieIds`
+  // (znacznik „ma konto rodzica” na liście). Zero dodatkowych zapytań.
+  const kontaRodzicow = {
+    zawodnikow: zawodnicy.length,
+    zKontem: opiekunowieIds.size,
+  };
+
   return (
     <div className="w-full max-w-screen-2xl">
       <header>
@@ -121,61 +123,62 @@ export default async function Kadra() {
         />
       </header>
 
-      <div className="max-w-3xl md:max-w-5xl">
-      {!isEmpty && (
-        <div className="mb-3 md:mb-6">
-          <KadraToolbar />
-        </div>
-      )}
-
-      {pokrycie && (
-        <PokryciePush
-          etykieta={etykietaPokrycia(pokrycie)}
-          procent={procentPokrycia(pokrycie)}
-          opiekunowie={pokrycie.opiekunowie}
-          pokazDopraszanie={czyWartoDopraszac(pokrycie)}
-        />
-      )}
-
-      {isEmpty ? (
-        <div className="bg-surface-1/80 border border-line rounded-2xl md:rounded-3xl p-8 md:p-12 text-center">
-          <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl md:rounded-3xl bg-surface-2/70 border border-line flex items-center justify-center mx-auto mb-4">
-            <Users className="w-8 h-8 md:w-10 md:h-10 text-ok" strokeWidth={1.5} />
+      {/* pb-36 na telefonie: FAB „+” (tylko mobile, patrz `NewPlayerFAB`) stoi
+          na `bottom-24` i ma 56 px, więc ostatnie wiersze listy muszą dać się
+          przewinąć nad przycisk — ten sam powód co w `DashboardMobile`. */}
+      <div className="max-w-3xl pb-36 md:max-w-5xl md:pb-0">
+        {!isEmpty && (
+          <div className="mb-3 md:mb-6">
+            <KadraToolbar />
           </div>
-          <h3 className="font-bold text-base md:text-xl mb-1 md:mb-2 text-fg">
-            Brak zawodników
-          </h3>
-          <p className="text-xs md:text-sm text-fg-muted mb-5 md:mb-6 max-w-xs mx-auto">
-            Zacznijmy od składu. Dodaj pierwszego zawodnika.
-          </p>
-          <Link
-            href="/zawodnicy/nowy"
-            className="inline-flex items-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-semibold px-4 md:px-5 py-2.5 md:py-3 rounded-xl md:rounded-2xl text-xs md:text-sm"
-          >
-            <Users className="w-4 h-4" />
-            Dodaj pierwszego zawodnika
-          </Link>
-        </div>
-      ) : (
-        <>
-          <KadraList
-            zawodnicy={sortedZawodnicy}
-            dotsMap={dotsMap}
-            frekwencjaMap={frekwencjaMap}
-            last5Dates={last5Dates}
-            opiekunowieIds={opiekunowieIds}
+        )}
+
+        {czyPokazywacKafel(kontaRodzicow) && (
+          <KontaRodzicow
+            etykieta={etykietaKontRodzicow(kontaRodzicow)}
+            procent={procentKontRodzicow(kontaRodzicow)}
           />
-          <div
-            id="kadra-empty-search"
-            hidden
-            className="text-center py-8 text-fg-muted text-sm"
-          >
-            Nie znaleziono zawodnika.
-          </div>
-        </>
-      )}
+        )}
 
-      <NewPlayerFAB />
+        {isEmpty ? (
+          <div className="bg-surface-1/80 border border-line rounded-2xl md:rounded-3xl p-8 md:p-12 text-center">
+            <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl md:rounded-3xl bg-surface-2/70 border border-line flex items-center justify-center mx-auto mb-4">
+              <Users className="w-8 h-8 md:w-10 md:h-10 text-ok" strokeWidth={1.5} />
+            </div>
+            <h3 className="font-bold text-base md:text-xl mb-1 md:mb-2 text-fg">
+              Brak zawodników
+            </h3>
+            <p className="text-xs md:text-sm text-fg-muted mb-5 md:mb-6 max-w-xs mx-auto">
+              Zacznijmy od składu. Dodaj pierwszego zawodnika.
+            </p>
+            <Link
+              href="/zawodnicy/nowy"
+              className="inline-flex items-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-semibold px-4 md:px-5 py-2.5 md:py-3 rounded-xl md:rounded-2xl text-xs md:text-sm"
+            >
+              <Users className="w-4 h-4" />
+              Dodaj pierwszego zawodnika
+            </Link>
+          </div>
+        ) : (
+          <>
+            <KadraList
+              zawodnicy={sortedZawodnicy}
+              dotsMap={dotsMap}
+              frekwencjaMap={frekwencjaMap}
+              last5Dates={last5Dates}
+              opiekunowieIds={opiekunowieIds}
+            />
+            <div
+              id="kadra-empty-search"
+              hidden
+              className="text-center py-8 text-fg-muted text-sm"
+            >
+              Nie znaleziono zawodnika.
+            </div>
+          </>
+        )}
+
+        <NewPlayerFAB />
       </div>
     </div>
   );

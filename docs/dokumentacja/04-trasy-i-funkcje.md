@@ -114,11 +114,19 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
 
 - Sortowanie po nazwisku, wyszukiwarka (klient), ostatnie 5 treningów jako
   kropki statusów, procent frekwencji z RPC, znacznik „ma konto rodzica”.
-- Nad listą kafel `PokryciePush`: „8 z 15 rodziców ma powiadomienia” + pasek
-  postępu + „Kopiuj wiadomość dla reszty” (schowek dostaje gotową wiadomość
-  z linkiem do `/instalacja`). Liczby pochodzą z `getPokryciePush()`
-  (`service_role`, bo RLS pokazuje trenerowi tylko jego własną subskrypcję);
-  przy błędzie odczytu kafel po prostu się nie renderuje.
+- Nad listą pasek `KontaRodzicow`: „Brak podpiętych rodziców” (albo
+  „5 z 12 zawodników ma konto rodzica”) + zdanie „Zaproś ich z karty
+  zawodnika, żeby mogli zgłaszać obecność” i link do `/instalacja`.
+  Liczby biorą się z danych, które kadra już pobiera (`zawodnicy` +
+  `zawodnik_opiekunowie`), więc pasek nie potrzebuje `service_role`
+  i nie robi dodatkowego zapytania; przy komplecie (każdy zawodnik ma
+  rodzica) i przy pustej kadrze w ogóle się nie renderuje.
+- Wyszukiwarka filtruje po stronie klienta (`Szukaj zawodnika...`).
+- **Mobile:** dodawanie zawodnika ma tylko FAB „+” (`NewPlayerFAB`, `< md`),
+  a od `md` w górę — przycisk w pasku narzędzi; ta sama akcja nigdy nie
+  występuje dwa razy na ekranie. Import ma neutralny wariant (obrys), bo
+  zielony jest kolorem głównej akcji. Lista ma `pb-36` na telefonie, żeby
+  ostatnie wiersze dały się przewinąć nad FAB.
 - Pusty stan → „Dodaj pierwszego zawodnika”.
 - Linki: karta zawodnika, edycja, import, FAB „Nowy zawodnik”.
 - `force-dynamic`.
