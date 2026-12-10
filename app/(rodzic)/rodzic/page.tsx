@@ -5,6 +5,8 @@ import { getRodzicPanel } from '@/lib/rodzic';
 import { formatDataKrotka, isEventStartPassed } from '@/lib/dates';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { ObecnoscSzybka } from './ObecnoscSzybka';
+import { DokonczZaproszenie } from './DokonczZaproszenie';
+import { getNiedokonczoneZaproszenie } from './niedokonczone-zaproszenie';
 
 const KOLORY: Record<string, string> = {
   green: 'from-green-400 to-green-700',
@@ -29,6 +31,12 @@ export default async function RodzicPage() {
   const imie = typeof user?.user_metadata.imie === 'string' ? user.user_metadata.imie.trim() : '';
   const { dzieci, wydarzenia } = panel;
 
+  // Rodzic, który przerwał rejestrację przed ostatnim kliknięciem, trafiał tutaj
+  // na „poproś trenera o nowy link” — choć token zaproszenia nadal siedzi
+  // w metadanych jego konta i sam link często działa. Pytamy o to tylko wtedy,
+  // gdy naprawdę nie ma podpiętego dziecka (jeden zbędny request mniej).
+  const niedokonczone = dzieci.length === 0 ? await getNiedokonczoneZaproszenie() : null;
+
   return (
     <div className="w-full">
       <div className="mb-6 animate-fadeIn">
@@ -41,19 +49,23 @@ export default async function RodzicPage() {
       </div>
 
       {dzieci.length === 0 ? (
-        <section className="relative overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-8 text-center shadow-2xl shadow-black/60 animate-fadeIn">
-          <div className="absolute top-0 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-green-500/20 blur-3xl" />
-          <div className="relative">
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl border border-line bg-surface-2/70">
-              <Users className="h-8 w-8 text-ok" strokeWidth={1.5} />
+        <>
+          {niedokonczone && <DokonczZaproszenie zaproszenie={niedokonczone} />}
+          <section className="relative overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-8 text-center shadow-2xl shadow-black/60 animate-fadeIn">
+            <div className="absolute top-0 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-green-500/20 blur-3xl" />
+            <div className="relative">
+              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl border border-line bg-surface-2/70">
+                <Users className="h-8 w-8 text-ok" strokeWidth={1.5} />
+              </div>
+              <h2 className="mb-2 text-lg font-bold text-fg">Brak powiązanych dzieci</h2>
+              <p className="mx-auto max-w-sm text-sm leading-relaxed text-fg-muted">
+                {niedokonczone
+                  ? 'Twoje konto nie jest jeszcze połączone z kartą zawodnika. Kliknij „Dokończ łączenie” powyżej — zaproszenie jest nadal ważne.'
+                  : 'Poproś trenera o link zaproszenia dla rodzica. Po jego otwarciu i zalogowaniu konto zostanie automatycznie powiązane z kartą zawodnika.'}
+              </p>
             </div>
-            <h2 className="mb-2 text-lg font-bold text-fg">Brak powiązanych dzieci</h2>
-            <p className="mx-auto max-w-sm text-sm leading-relaxed text-fg-muted">
-              Poproś trenera o link zaproszenia dla rodzica. Po jego otwarciu i zalogowaniu
-              konto zostanie automatycznie powiązane z kartą zawodnika.
-            </p>
-          </div>
-        </section>
+          </section>
+        </>
       ) : (
         <>
           <section className="mb-6 animate-fadeIn">

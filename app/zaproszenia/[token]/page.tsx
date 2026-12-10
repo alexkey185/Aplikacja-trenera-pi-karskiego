@@ -62,8 +62,9 @@ export default async function TeamInvitePage({
   // `email` podajemy w linku tylko wtedy, gdy zaproszenie ma adres — przy
   // zaproszeniu „na numer” nie ma czego podpowiadać w formularzu logowania.
   const emailParam = kontaktEmail ? `&email=${encodeURIComponent(kontaktEmail)}` : '';
-  const loginUrl = `/auth/login?next=${encodeURIComponent(nextPath)}${emailParam}`;
-  const signupUrl = `/auth/sign-up?next=${encodeURIComponent(nextPath)}${emailParam}`;
+  const rolaParam = isParentInvite ? '&rola=rodzic' : '';
+  const loginUrl = `/auth/login?next=${encodeURIComponent(nextPath)}${emailParam}${rolaParam}`;
+  const signupUrl = `/auth/sign-up?next=${encodeURIComponent(nextPath)}${emailParam}${rolaParam}`;
   /**
    * Zaproszenie z e-mailem: dołączyć może tylko konto o tym adresie.
    * Zaproszenie „na numer”: autoryzuje token, więc wystarczy być zalogowanym.
@@ -131,7 +132,14 @@ export default async function TeamInvitePage({
                 <p className="text-sm text-fg-muted">
                   Wybierz konto przypisane do zaproszenia: <strong className="text-fg">{kontaktEmail}</strong>.
                 </p>
-                <form action={wylogujDoAuthZaproszenia.bind(null, token, 'login')}>
+                <form
+                  action={wylogujDoAuthZaproszenia.bind(
+                    null,
+                    token,
+                    'login',
+                    isParentInvite ? 'rodzic' : null,
+                  )}
+                >
                   <button
                     type="submit"
                     className="block w-full rounded-xl bg-green-500 px-4 py-3 text-center text-sm font-bold text-fg hover:bg-green-400"
@@ -139,7 +147,14 @@ export default async function TeamInvitePage({
                     Zaloguj się i dołącz
                   </button>
                 </form>
-                <form action={wylogujDoAuthZaproszenia.bind(null, token, 'signup')}>
+                <form
+                  action={wylogujDoAuthZaproszenia.bind(
+                    null,
+                    token,
+                    'signup',
+                    isParentInvite ? 'rodzic' : null,
+                  )}
+                >
                   <button
                     type="submit"
                     className="block w-full rounded-xl border border-line px-4 py-3 text-center text-sm font-semibold text-fg-soft hover:bg-overlay-1"
@@ -147,6 +162,16 @@ export default async function TeamInvitePage({
                     Utwórz konto
                   </button>
                 </form>
+                {/* Najczęstsza przyczyna tego ekranu: trener wziął adres z karty
+                    zawodnika (np. służbowy), a rodzic ma konto na innym. Bez tej
+                    podpowiedzi rodzic krąży między logowaniem i rejestracją. */}
+                {isParentInvite && (
+                  <p className="text-xs leading-relaxed text-fg-faint">
+                    Nie masz konta na ten adres? Poproś trenera o nowe zaproszenie{' '}
+                    <strong className="text-fg-soft">na numer telefonu</strong> — przy takim
+                    zaproszeniu konto możesz założyć na dowolny e-mail.
+                  </p>
+                )}
               </div>
             ) : (
               <div className="mt-6">

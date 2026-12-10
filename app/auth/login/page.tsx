@@ -21,6 +21,11 @@ function LoginPageContent() {
   // nie wysyła wtedy ponownego maila potwierdzającego, więc zamiast
   // "sprawdź skrzynkę" pokazujemy jasną instrukcję logowania.
   const existingAccount = searchParams.get('existing') === '1';
+  // Strona zaproszenia dokłada `rola=rodzic`, gdy prowadzi opiekuna. Bez tego
+  // rodzic czytał „Wróć do zarządzania drużyną” i nie wiedział, po co ma się
+  // logować.
+  const dlaRodzica = searchParams.get('rola') === 'rodzic';
+  const rolaParam = dlaRodzica ? '&rola=rodzic' : '';
   const resetUrl = `/auth/forgot-password${
     invitedEmail ? `?email=${encodeURIComponent(invitedEmail)}` : ''
   }`;
@@ -86,7 +91,11 @@ function LoginPageContent() {
     <div style={styles.container}>
       <div style={styles.card}>
         <h1 style={styles.heading}>Zaloguj się</h1>
-        <p style={styles.subheading}>Wróć do zarządzania drużyną</p>
+        <p style={styles.subheading}>
+          {dlaRodzica
+            ? 'Zaloguj się, aby połączyć konto z dzieckiem'
+            : 'Wróć do zarządzania drużyną'}
+        </p>
         {existingAccount && (
           <div style={styles.banner} role="status">
             <p style={{ margin: 0 }}>
@@ -174,7 +183,7 @@ function LoginPageContent() {
               const next = getNextPath();
               if (next !== '/dashboard') {
                 event.preventDefault();
-                router.push(`/auth/sign-up?next=${encodeURIComponent(next)}`);
+                router.push(`/auth/sign-up?next=${encodeURIComponent(next)}${rolaParam}`);
               }
             }}
             style={styles.link}

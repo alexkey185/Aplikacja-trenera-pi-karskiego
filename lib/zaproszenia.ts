@@ -83,3 +83,25 @@ export function maskujNumer(telefon: string | null | undefined): string | null {
 
   return `${poczatek} ••• •${koniec}`;
 }
+
+/**
+ * Token zaproszenia wyciągnięty z parametru `next` (`/zaproszenia/<64 hex>`).
+ *
+ * Dwa zastosowania po stronie klienta:
+ *   1. formularz rejestracji zapisuje token w metadanych konta
+ *      (`pending_team_invite_token`) — po potwierdzeniu e-maila albo logowaniu
+ *      Google trasy `/auth/confirm` i `/auth/callback` odbudują z niego powrót
+ *      na zaproszenie, nawet gdy `next` zginie po drodze;
+ *   2. strony logowania i rejestracji rozpoznają, że prowadzą rodzica, a nie
+ *      trenera — i mówią „konto rodzica” zamiast „konto trenera”.
+ *
+ * Funkcja jest czysta i celowo tolerancyjna tylko w jednym wymiarze: przyjmuje
+ * też pełny URL (po `safeNext` zostaje z niego sama ścieżka, ale `next` bywa
+ * budowany ręcznie). Wszystko inne zwraca `null`, więc nie da się nią podmienić
+ * trasy docelowej.
+ */
+export function tokenZaproszeniaZPath(next: string | null | undefined): string | null {
+  if (!next) return null;
+  const dopasowanie = /(?:^|\/)zaproszenia\/([a-f0-9]{64})(?:[?#]|$)/.exec(next.trim());
+  return dopasowanie ? dopasowanie[1] : null;
+}

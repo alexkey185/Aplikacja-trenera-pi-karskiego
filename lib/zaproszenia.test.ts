@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { maskujNumer, zbudujKontaktZaproszenia } from './zaproszenia';
+import {
+  maskujNumer,
+  tokenZaproszeniaZPath,
+  zbudujKontaktZaproszenia,
+} from './zaproszenia';
 
 /**
  * Zaproszenie dla rodzica może opierać się na e-mailu, numerze telefonu albo
@@ -74,5 +78,45 @@ describe('maskujNumer', () => {
   it('zwraca null, gdy nie ma z czego zbudować numeru', () => {
     expect(maskujNumer(null)).toBeNull();
     expect(maskujNumer('123')).toBeNull();
+  });
+});
+
+/**
+ * Rejestracja i logowanie muszą rozpoznać, że `next` prowadzi na zaproszenie —
+ * od tego zależy, czy rodzic zobaczy „konto rodzica”, czy „konto trenera”.
+ * Testy pilnują też, że funkcja nie rozpozna byle czego: fałszywe trafienie
+ * znaczyłoby token w metadanych konta i copy nie dla tej roli.
+ */
+describe('tokenZaproszeniaZPath', () => {
+  const token = '0123456789abcdef'.repeat(4); // 64 znaki, małe hex
+
+  it('wyciąga token ze ścieżki zaproszenia', () => {
+    expect(tokenZaproszeniaZPath(`/zaproszenia/${token}`)).toBe(token);
+  });
+
+  it('radzi sobie z pełnym URL-em i parametrami, które dokleja safeNext', () => {
+    expect(tokenZaproszeniaZPath(`https://talentapp.pl/zaproszenia/${token}?utm=x`)).toBe(
+      token,
+    );
+    expect(tokenZaproszeniaZPath(`/zaproszenia/${token}#start`)).toBe(token);
+    expect(tokenZaproszeniaZPath(`  /zaproszenia/${token}  `)).toBe(token);
+  });
+
+  it('odrzuca wszystko, co nie jest zaproszeniem', () => {
+    expect(tokenZaproszeniaZPath('/dashboard')).toBeNull();
+    expect(tokenZaproszeniaZPath('/rodzic')).toBeNull();
+    expect(tokenZaproszeniaZPath('/zaproszenia')).toBeNull();
+  });
+
+  it('odrzuca token o złej długości albo nie-hex', () => {
+    expect(tokenZaproszeniaZPath('/zaproszenia/abc123')).toBeNull();
+    expect(tokenZaproszeniaZPath(`/zaproszenia/${'z'.repeat(64)}`)).toBeNull();
+    expect(tokenZaproszeniaZPath(`/zaproszenia/${token.toUpperCase()}`)).toBeNull();
+  });
+
+  it('zwraca null dla braku wartości', () => {
+    expect(tokenZaproszeniaZPath(null)).toBeNull();
+    expect(tokenZaproszeniaZPath(undefined)).toBeNull();
+    expect(tokenZaproszeniaZPath('')).toBeNull();
   });
 });

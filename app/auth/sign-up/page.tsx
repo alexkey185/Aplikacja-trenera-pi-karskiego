@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/auth/safe-redirect';
+import { tokenZaproszeniaZPath } from '@/lib/zaproszenia';
 
 function SignUpPageContent() {
   const [isLoading, setIsLoading] = useState(false);
@@ -25,13 +26,22 @@ function SignUpPageContent() {
   const getNextPath = () =>
     safeNext(searchParams.get('next'), '/dashboard');
 
+  // ── Kontekst zaproszenia ─────────────────────────────────────
+  // Rodzic przychodzi tu z publicznej strony `/zaproszenia/<token>` — dostaje
+  // wtedy `next` z zaproszeniem i `rola=rodzic` (dokłada je strona zaproszenia).
+  // Bez tego rozróżnienia czytał „utwórz konto trenera” i podpisywał
+  // oświadczenie, że jako trener przetwarza dane zawodników — czyli wychodził
+  // z formularza, bo „to nie dla mnie”.
+  const tokenZaproszenia = tokenZaproszeniaZPath(getNextPath());
+  const dlaRodzica = searchParams.get('rola') === 'rodzic';
+  const rolaParam = dlaRodzica ? '&rola=rodzic' : '';
+
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     setIsLoading(true);
 
     const acceptedAt = new Date().toISOString();
-    const inviteToken = /^\/zaproszenia\/([a-f0-9]{64})$/.exec(getNextPath())?.[1];
     const { data, error } = await supabase.auth.signUp({
       email: effectiveEmail,
       password,
@@ -44,7 +54,7 @@ function SignUpPageContent() {
           privacy_version: '1.0',
           accepted_at: acceptedAt,
           signup_user_agent: navigator.userAgent,
-          ...(inviteToken ? { pending_team_invite_token: inviteToken } : {}),
+          ...(tokenZaproszenia ? { pending_team_invite_token: tokenZaproszenia } : {}),
         },
       },
     });
@@ -64,7 +74,7 @@ function SignUpPageContent() {
       router.push(
         `/auth/login?email=${encodeURIComponent(effectiveEmail)}&existing=1${
           next !== '/dashboard' ? `&next=${encodeURIComponent(next)}` : ''
-        }`,
+        }${rolaParam}`,
       );
       return;
     }
@@ -139,10 +149,14 @@ function SignUpPageContent() {
     <div style={styles.container}>
       <div style={styles.card}>
         <h1 style={styles.heading}>Zarejestruj się</h1>
-        <p style={styles.subheading}>Utwórz nowe konto trenera</p>
-        {invitedEmail && (
+        <p style={styles.subheading}>
+          {dlaRodzica ? 'Utwórz konto rodzica' : 'Utwórz nowe konto trenera'}
+        </p>
+        {(invitedEmail || dlaRodzica) && (
           <p style={{ ...styles.subheading, marginBottom: '1.5rem', color: 'var(--color-ok-strong)' }}>
-            Po rejestracji uzyskasz dostęp do zaproszonej drużyny
+            {dlaRodzica
+              ? 'Po założeniu konta automatycznie połączymy je z kartą Twojego dziecka.'
+              : 'Po rejestracji uzyskasz dostęp do zaproszonej drużyny'}
           </p>
         )}
 
@@ -228,7 +242,12 @@ function SignUpPageContent() {
               <Link href="/prywatnosc" className="font-semibold text-ok underline underline-offset-2">
                 Politykę prywatności
               </Link>
-              , a jako trener zobowiązuję się przetwarzać dane zawodników zgodnie z RODO.
+              {/* Rodzic nie jest administratorem danych zawodników — deklaracja
+                  RODO dotyczy wyłącznie trenera, więc nie może się pojawić
+                  w formularzu prowadzonym z linku zaproszenia dla rodzica. */}
+              {dlaRodzica
+                ? '.'
+                : ', a jako trener zobowiązuję się przetwarzać dane zawodników zgodnie z RODO.'}
             </span>
           </label>
 
@@ -255,7 +274,7 @@ function SignUpPageContent() {
               const next = getNextPath();
               if (next !== '/dashboard') {
                 event.preventDefault();
-                router.push(`/auth/login?next=${encodeURIComponent(next)}`);
+                router.push(`/auth/login?next=${encodeURIComponent(next)}${rolaParam}`);
               }
             }}
             style={styles.link}

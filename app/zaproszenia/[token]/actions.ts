@@ -31,6 +31,7 @@ function isMissingConstraintError(error: {
 export async function wylogujDoAuthZaproszenia(
   token: string,
   destination: 'login' | 'signup',
+  rola: 'rodzic' | null = null,
 ): Promise<never> {
   if (!/^[a-f0-9]{64}$/.test(token)) {
     redirect('/auth/sign-up');
@@ -48,7 +49,12 @@ export async function wylogujDoAuthZaproszenia(
   const cookieStore = await cookies();
   cookieStore.delete(ACTIVE_DRUZYNA_COOKIE);
   const authPath = destination === 'login' ? '/auth/login' : '/auth/sign-up';
-  redirect(`${authPath}?next=${encodeURIComponent(`/zaproszenia/${token}`)}`);
+  // `rola=rodzic` przenosi kontekst zaproszenia do formularza logowania
+  // i rejestracji — inaczej rodzic czyta copy dla trenera.
+  const rolaParam = rola === 'rodzic' ? '&rola=rodzic' : '';
+  redirect(
+    `${authPath}?next=${encodeURIComponent(`/zaproszenia/${token}`)}${rolaParam}`,
+  );
 }
 
 export async function acceptTeamInvite(

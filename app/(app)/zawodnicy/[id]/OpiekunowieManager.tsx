@@ -37,6 +37,17 @@ type Zaproszenie = {
   expires_at: string;
 };
 
+/**
+ * Data w formacie `pl-PL` albo `null`, gdy baza podała coś nieparsowalnego.
+ * `created_at` powiązania jest `NOT NULL`, więc `null` znaczy wyłącznie
+ * uszkodzone dane — wtedy po prostu nie pokazujemy daty.
+ */
+function dataPolaczenia(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const data = new Date(iso);
+  return Number.isNaN(data.getTime()) ? null : data.toLocaleDateString('pl-PL');
+}
+
 export function OpiekunowieManager({
   zawodnikId,
   zawodnikImie,
@@ -371,9 +382,18 @@ export function OpiekunowieManager({
               key={opiekun.id}
               className="flex items-center justify-between gap-3 rounded-xl bg-overlay-1 px-3 py-2.5"
             >
-              <span className="min-w-0 truncate text-sm text-fg/80">
-                {opiekun.name || opiekun.email || 'Rodzic'}
-              </span>
+              <div className="min-w-0">
+                <div className="truncate text-sm text-fg/80">
+                  {opiekun.name || opiekun.email || 'Rodzic'}
+                </div>
+                {/* Data powiązania odróżnia „rodzic jeszcze nie kliknął” od
+                    „rodzic jest już podpięty” bez zaglądania w bazę. */}
+                {dataPolaczenia(opiekun.created_at) && (
+                  <div className="text-[10px] text-fg-faint">
+                    Połączony od {dataPolaczenia(opiekun.created_at)}
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => odlaczOpiekuna(opiekun)}
