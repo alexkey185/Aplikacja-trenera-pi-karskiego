@@ -179,7 +179,6 @@ export function PushToggle({
     }
   }, []);
 
-
   // Opis mówi WYŁĄCZNIE o stanie urządzenia — tło („co daje push”) jest
   // w nagłówku karty, żeby to samo zdanie nie pojawiało się dwa razy.
   const opis: Record<Stan, string> = {
