@@ -100,6 +100,40 @@ export function filtrujMapePoDruzynach<T extends { druzyna_id: string }>(
 }
 
 /**
+ * Wydarzenie w kratce siatki: tylko klucz i kolor kropki.
+ *
+ * Tę samą siatkę rysuje kalendarz trenera i kalendarz rodzica, a ich wydarzenia
+ * mają inne pola (`druzyna_kolor` u trenera, `druzynaKolor` u rodzica). Zamiast
+ * dwóch wersji komponentu sprowadzamy mapę do najmniejszego wspólnego kształtu —
+ * dzięki temu przez granicę serwer → klient nie przechodzi żadna funkcja
+ * (`kolorWydarzenia` zostałby odrzucony jako nie-serializowalny props).
+ */
+export type KropkaWydarzenia = {
+  id: number | string;
+  kolor: string | null;
+};
+
+/**
+ * Mapa `data → wydarzenia` sprowadzona do krotek `{ id, kolor }`.
+ * Kolejność dni i wydarzeń zostaje bez zmian (siatka pokazuje pierwsze trzy).
+ */
+export function kropkiWydarzen<T extends { id: number | string }>(
+  mapa: MapaWydarzen<T>,
+  kolor: (wydarzenie: T) => string | null,
+): MapaWydarzen<KropkaWydarzenia> {
+  const wynik: Record<string, readonly KropkaWydarzenia[]> = {};
+
+  for (const [data, wydarzenia] of Object.entries(mapa)) {
+    wynik[data] = wydarzenia.map((wydarzenie) => ({
+      id: wydarzenie.id,
+      kolor: kolor(wydarzenie),
+    }));
+  }
+
+  return wynik;
+}
+
+/**
  * Dzień, który kalendarz zaznacza od razu po wejściu w miesiąc.
  *
  * Kolejność: dzisiaj (jeśli miesiąc jest bieżący) → pierwszy dzień z

@@ -4,12 +4,15 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { ModalDnia } from '@/components/ModalDnia';
+import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
+import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
 import { etykietaDruzyny, getKolorBadge, getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import { MONTHS_PL } from '@/lib/dates';
 import {
   domyslnyDzienWMiesiacu,
   filtrujMapePoDruzynach,
   filtrujPoDruzynach,
+  kropkiWydarzen,
   liczbaWydarzenWRoku,
   miesiacKlucz,
 } from '@/lib/kalendarz-miesiac';
@@ -18,8 +21,6 @@ import { nazwaSwieta } from '@/lib/swieta';
 import { MIESIACE_SKROT } from './constants';
 import { OkresyWolnePanel } from './OkresyWolnePanel';
 import { PanelDnia } from './PanelDnia';
-import { SiatkaMiesiaca } from './SiatkaMiesiaca';
-import { StatystykiMiesiaca } from './StatystykiMiesiaca';
 import type { WydarzenieKalendarza } from './types';
 import { grupujPoDniach } from './utils';
 
@@ -84,6 +85,16 @@ export function KalendarzKlient({
   const mapaWidoczne = useMemo(
     () => filtrujMapePoDruzynach(mapa, ukryteDruzyny),
     [mapa, ukryteDruzyny],
+  );
+
+  /**
+   * Siatka potrzebuje tylko koloru kropki i klucza wydarzenia — reszta pól
+   * (typ, rywal, wyniki) jest zbędna w kratce, a przez granicę komponentów
+   * przechodzi wtedy jeden mały kształt, wspólny z kalendarzem rodzica.
+   */
+  const mapaKropek = useMemo(
+    () => kropkiWydarzen(mapaWidoczne, (wydarzenie) => wydarzenie.druzyna_kolor),
+    [mapaWidoczne],
   );
 
   const licznikiMiesiecy = useMemo(
@@ -255,7 +266,7 @@ export function KalendarzKlient({
         <SiatkaMiesiaca
           rok={rok}
           miesiacIdx={miesiacIdx}
-          dni={mapaWidoczne}
+          dni={mapaKropek}
           wybrany={wybrany}
           dzis={dzis}
           okresyWolne={okresyWolne}

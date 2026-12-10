@@ -22,6 +22,8 @@ export type DaneRodzica = {
   zawodnikId: number;
   treningId: number;
   nazwisko: string;
+  /** Przerwa świąteczna/ferie dopisane do drużyny — `null`, gdy test jej nie zamawiał. */
+  okresWolnyId: string | null;
 };
 
 const HASLO_RODZICA = 'Testowe123!';
@@ -126,9 +128,16 @@ export function najblizszyTermin(): { data: string; godzina: string } {
  * `opcje.miejsce` pozwala oznaczyć wydarzenie unikalną nazwą obiektu — testy
  * rodzica dzielą jedno konto, więc po tekście miejsca najłatwiej trafić w swoją
  * kartę na liście „Najbliższe wydarzenia”.
+ *
+ * `opcje.okresWolny` dopisuje przerwę (ferie, święta) do drużyny — kalendarz
+ * rodzica ma ją pokazać tak samo jak kalendarz trenera, a przez UI da się to
+ * zrobić tylko z panelu kadry.
  */
 export async function przygotujDaneRodzica(
-  opcje: { miejsce?: string } = {},
+  opcje: {
+    miejsce?: string;
+    okresWolny?: { nazwa: string; od: string; doDnia: string };
+  } = {},
 ): Promise<DaneRodzica> {
   const admin = klientAdmin();
 
@@ -200,12 +209,30 @@ export async function przygotujDaneRodzica(
     .single();
   if (bladTreningu) throw new Error(`treningi: ${bladTreningu.message}`);
 
+  // Przerwa świąteczna / ferie — rodzic ma ją zobaczyć na siatce i pod nią.
+  let okresWolnyId: string | null = null;
+  if (opcje.okresWolny) {
+    const { data: okres, error: bladOkresu } = await admin
+      .from('okresy_wolne')
+      .insert({
+        druzyna_id: druzynaId,
+        nazwa: opcje.okresWolny.nazwa,
+        od: opcje.okresWolny.od,
+        do_dnia: opcje.okresWolny.doDnia,
+      })
+      .select('id')
+      .single();
+    if (bladOkresu) throw new Error(`okresy_wolne: ${bladOkresu.message}`);
+    okresWolnyId = okres.id;
+  }
+
   return {
     email: emailRodzica,
     haslo: HASLO_RODZICA,
     zawodnikId: zawodnik.id,
     treningId: trening.id,
     nazwisko,
+    okresWolnyId,
   };
 }
 
@@ -222,6 +249,9 @@ export async function posprzatajDaneRodzica(dane: DaneRodzica): Promise<void> {
   await admin.from('deklaracje_obecnosci').delete().eq('trening_id', dane.treningId);
   await admin.from('obecnosc').delete().eq('trening_id', dane.treningId);
   await admin.from('treningi').delete().eq('id', dane.treningId);
+  if (dane.okresWolnyId) {
+    await admin.from('okresy_wolne').delete().eq('id', dane.okresWolnyId);
+  }
   await admin.from('zawodnik_opiekunowie').delete().eq('zawodnik_id', dane.zawodnikId);
   await admin.from('zawodnicy').delete().eq('id', dane.zawodnikId);
 

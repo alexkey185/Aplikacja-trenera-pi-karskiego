@@ -159,9 +159,10 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 
 - Dane: wszystkie wydarzenia drużyn użytkownika z okna ±1 rok + okresy wolne.
   Jedno zapytanie na rok → przełączanie miesięcy bez kolejnych requestów.
-- Siatka miesiąca (`SiatkaMiesiaca`), panel dnia (`PanelDnia`), statystyki
-  miesiąca (`StatystykiMiesiaca`), święta (`lib/swieta.ts`), okresy wolne
-  (pomarańczowe), kolory drużyn.
+- Siatka miesiąca (`SiatkaMiesiaca` z `components/`), panel dnia (`PanelDnia`),
+  statystyki miesiąca (`StatystykiMiesiaca`), święta (`lib/swieta.ts`), okresy
+  wolne (pomarańczowe), kolory drużyn. Tę samą siatkę i ten sam pasek
+  podsumowania rysuje kalendarz rodzica (§3) — różni je tylko to, co pod nimi.
 - Legenda pod siatką jest jednocześnie **filtrem drużyn**: każda drużyna to
   pigułka (`aria-pressed`), a „Wszystkie” przywraca cały grafik. Filtr działa
   przez `filtrujPoDruzynach()` / `filtrujMapePoDruzynach()` z
@@ -256,7 +257,7 @@ telefonie (Panel / Kalendarz / Ustawienia, min. 56 px), opcjonalny skrót
 | --- | --- |
 | `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem |
 | `/rodzic/dziecko/[id]` | kartę dziecka, historię obecności, historię deklaracji (30), najbliższe zajęcia, kontakt do trenera (`mailto:`) |
-| `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera i deklaracjami |
+| `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera, deklaracjami oraz okresami wolnymi i świętami |
 | `/rodzic/ustawienia` | motyw, informacja o push (rodzic nie włącza pusha), profil (imię i nazwisko edytowalne, e-mail i rola tylko do odczytu), zmiana hasła, wylogowanie, usunięcie konta |
 
 Zasady panelu rodzica:
@@ -272,6 +273,16 @@ Zasady panelu rodzica:
 - Push o deklaracjach obecności (nieobecność **i** potwierdzenie obecności)
   dostaje **kadra**, nie rodzic; dlatego w ustawieniach rodzica jest tylko
   wyjaśnienie w tej samej karcie, bez przycisku włączania.
+- `/rodzic/kalendarz` rysuje **tę samą siatkę co trener**
+  (`components/SiatkaMiesiaca.tsx`): numer dnia zamiast godziny w kratce, kropki
+  wydarzeń w kolorach drużyn, bursztynowe okresy wolne (ferie, przerwa
+  świąteczna) i czerwone numery świąt ustawowych, plus pasek podsumowania
+  miesiąca nad siatką. Wcześniej rodzic dostawał własne kratki z ramkami
+  i godzinami i nie widział przerw, które trener już zaznaczył — „pusty”
+  miesiąc wyglądał jak brak planu. Pod siatką stoi karta „Przerwy i dni wolne”
+  z nazwą i zakresem każdej przerwy, a przy dniu z zajęciami plakietka przerwy
+  lub święta. Siatka rodzica jest tylko do odczytu (bez `onWybierz`), a miesiąc
+  zmienia się linkiem `?miesiac=`, bo rodzic nie planuje zajęć.
 
 ## 4. Najważniejsze przepływy
 

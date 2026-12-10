@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAuthUserId } from '@/lib/auth';
 import { buildISO, daysInMonth, getDzisISO } from '@/lib/dates';
 import { jestStatusemDeklaracji, type StatusDeklaracji } from '@/lib/deklaracje';
+import { sortujOkresy, type OkresWolny } from '@/lib/okresy-wolne';
 import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
 
 // ═══════════════════════════════════════════════════════════════
@@ -382,6 +383,8 @@ export const getDzieckoSzczegoly = cache(
 export type StatusDziecka = { zawodnikId: number; imie: string; status: string };
 
 export type WydarzenieKalendarza = NadchodzaceWydarzenie & {
+  /** Kolor drużyny — kropka w siatce miesiąca, ta sama paleta co u trenera. */
+  druzynaKolor: string;
   /** Obecność zapisana przez trenera (wydarzenia z przeszłości). */
   statusy: StatusDziecka[];
   /** Deklaracje rodziców („obecny” / „nieobecny”). */
@@ -395,6 +398,12 @@ export type RodzicKalendarz = {
   do: string;
   dzieci: MojeDziecko[];
   wydarzenia: WydarzenieKalendarza[];
+  /**
+   * Przerwy świąteczne i ferie drużyn dzieci — kalendarz maluje je na
+   * bursztynowo, tak samo jak kalendarz trenera. Wcześniej rodzic widział
+   * „pusty” miesiąc i nie wiedział, że przerwa jest zaplanowana.
+   */
+  okresyWolne: OkresWolny[];
 };
 
 /**
@@ -438,24 +447,42 @@ export const getRodzicKalendarz = cache(
   async (miesiac: string | undefined): Promise<RodzicKalendarz> => {
     const zakres = zakresMiesiaca(miesiac);
     const { dzieci } = await getRodzicPanel();
-    if (dzieci.length === 0) return { ...zakres, dzieci: [], wydarzenia: [] };
+    if (dzieci.length === 0) return { ...zakres, dzieci: [], wydarzenia: [], okresyWolne: [] };
 
     const supabase = await createClient();
     const druzynaIds = Array.from(new Set(dzieci.map((dziecko) => dziecko.druzynaId)));
     const zawodnikIds = dzieci.map((dziecko) => dziecko.id);
 
-    const { data: treningi, error: treningiError } = await supabase
-      .from('treningi')
-      .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
-      .in('druzyna_id', druzynaIds)
-      .gte('data', zakres.od)
-      .lte('data', zakres.do)
-      .order('data', { ascending: true })
-      .order('godzina', { ascending: true });
+    // Okresy wolne (ferie, przerwa świąteczna) to osobny byt niż wydarzenie —
+    // bez nich kalendarz rodzica wyglądał na „pusty”, choć trener przerwę
+    // zaznaczył. Zakresy są włączne po obu stronach, więc łapiemy też okres,
+    // który zaczyna się w poprzednim miesiącu.
+    const [
+      { data: treningi, error: treningiError },
+      { data: okresy, error: okresyError },
+    ] = await Promise.all([
+      supabase
+        .from('treningi')
+        .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
+        .in('druzyna_id', druzynaIds)
+        .gte('data', zakres.od)
+        .lte('data', zakres.do)
+        .order('data', { ascending: true })
+        .order('godzina', { ascending: true }),
+      supabase
+        .from('okresy_wolne')
+        .select('id, druzyna_id, nazwa, od, do_dnia')
+        .in('druzyna_id', druzynaIds)
+        .gte('do_dnia', zakres.od)
+        .lte('od', zakres.do),
+    ]);
 
     if (treningiError) {
       throw new Error(`Nie udało się pobrać kalendarza: ${treningiError.message}`);
     }
+    // Brak tabeli okresów wolnych nie może wywalić całego kalendarza —
+    // pokazujemy go bez zaznaczonych przerw (tak jak w panelu trenera).
+    if (okresyError) console.error('Nie udało się pobrać okresów wolnych:', okresyError.message);
 
     const idsWydarzen = (treningi ?? []).map((trening) => trening.id);
     const { data: wierszeDeklaracji, error: deklaracjeError } = idsWydarzen.length
@@ -491,6 +518,7 @@ export const getRodzicKalendarz = cache(
 
     const dzieciMap = new Map(dzieci.map((dziecko) => [dziecko.id, dziecko]));
     const druzynyMap = new Map(dzieci.map((dziecko) => [dziecko.druzynaId, dziecko.druzynaNazwa]));
+    const koloryMap = new Map(dzieci.map((dziecko) => [dziecko.druzynaId, dziecko.druzynaKolor]));
     const dotyczyDruzyny = (zawodnikId: number, druzynaId: string) =>
       dzieciMap.get(zawodnikId)?.druzynaId === druzynaId;
 
@@ -503,6 +531,7 @@ export const getRodzicKalendarz = cache(
       przeciwnik: trening.przeciwnik,
       druzynaId: trening.druzyna_id,
       druzynaNazwa: druzynyMap.get(trening.druzyna_id) ?? 'Drużyna',
+      druzynaKolor: koloryMap.get(trening.druzyna_id) ?? 'green',
       statusy: statusy
         .filter(
           (wpis) =>
@@ -526,6 +555,6 @@ export const getRodzicKalendarz = cache(
         })),
     }));
 
-    return { ...zakres, dzieci, wydarzenia };
+    return { ...zakres, dzieci, wydarzenia, okresyWolne: sortujOkresy((okresy ?? []) as OkresWolny[]) };
   },
 );

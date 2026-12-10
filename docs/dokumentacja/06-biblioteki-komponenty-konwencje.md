@@ -28,7 +28,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/druzyny.ts` | `getDruzyny()`, `getActiveDruzynaIdFast()`, `getActiveDruzynaId()`, `getActiveDruzyna()`, `isParentOnly()` |
 | `lib/druzyny-role.ts` | `resolveDruzynaRola()` — właściciel = admin, fallback trener |
 | `lib/druzyny-types.ts` | `Druzyna`, `DruzynaRola`, `DruzynaRolaCzlonka` |
-| `lib/rodzic.ts` | `getRodzicPanel()`, `getDzieckoSzczegoly()`, `getRodzicKalendarz()`, `zakresMiesiaca()` |
+| `lib/rodzic.ts` | `getRodzicPanel()`, `getDzieckoSzczegoly()`, `getRodzicKalendarz()` (wydarzenia + okresy wolne drużyn dzieci), `zakresMiesiaca()` |
 | `lib/trener-kontakt.ts` | e-mail trenera dla rodzica (service role, best effort) |
 | `lib/deklaracje-trener.ts` | `getWpisyFrekwencji()` — wpisy deklaracji i listy obecności dla pigułek kadry |
 | `lib/rate-limit.ts` | `checkRateLimit()`, `enforceRateLimit()` (RPC, fail-open) |
@@ -45,7 +45,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `scalFrekwencje` (deklaracje + lista obecności per zawodnik), `maFrekwencje` |
 | `lib/statusy-obecnosci.ts` | sprowadzenie 4 statusów bazy do 2 stanów UI |
 | `lib/rodzic-czas.ts` | etykiety „trwa / dziś / jutro / za N dni” |
-| `lib/kalendarz-miesiac.ts` | siatka miesiąca, przesunięcie miesiąca, domyślny dzień, filtr drużyn w kalendarzu (`filtrujPoDruzynach`, `filtrujMapePoDruzynach`) |
+| `lib/kalendarz-miesiac.ts` | siatka miesiąca, przesunięcie miesiąca, domyślny dzień, filtr drużyn w kalendarzu (`filtrujPoDruzynach`, `filtrujMapePoDruzynach`), `kropkiWydarzen()` — mapa wydarzeń sprowadzona do `{ id, kolor }` dla wspólnej siatki |
 | `lib/kolizje-wydarzen.ts` | `znajdzKolizje()`, `komunikatKolizji()` (czysta) |
 | `lib/kolizje-wydarzen-serwer.ts` | pobranie wydarzeń z bazy i wywołanie czystej funkcji |
 | `lib/okresy-wolne.ts` | `okresDlaDnia()`, `czyZakresPoprawny()`, `opisZakresu()` |
@@ -94,7 +94,7 @@ Zasady push:
 
 ### 1.4 Ile kodu w `lib/`
 
-Największe moduły: `lib/rodzic.ts` (~530 linii), `lib/dashboard-prezentacja.ts`
+Największe moduły: `lib/rodzic.ts` (~560 linii), `lib/dashboard-prezentacja.ts`
 (~218), `lib/powiadomienia-tresci.ts` (~182), `lib/import-parser.ts` (~178).
 Reszta to krótkie, jednozadaniowe pliki. Nowy moduł warto trzymać < 300 linii
 i wydzielać czyste funkcje, jeśli ma rosnąć.
@@ -126,6 +126,8 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `DeleteAccountButton` | klient | usunięcie konta z potwierdzeniem |
 | `DatePicker`, `TimePicker` | klient | pola daty/godziny w formularzach wydarzeń |
 | `EventCard` | klient | karta wydarzenia (typ, godzina, rywal) — bez liczników frekwencji |
+| `SiatkaMiesiaca` | klient | siatka miesiąca **obu paneli**: numer dnia, kropki wydarzeń w kolorach drużyn, bursztynowe okresy wolne, czerwone numery świąt; bez `onWybierz` rysuje kratki tylko do odczytu (rodzic), z nim przyciski z `aria-pressed` (trener). Dostaje `MapaWydarzen<{ id, kolor }>` z `kropkiWydarzen()` (`lib/kalendarz-miesiac.ts`), więc przez granicę serwer → klient nie przechodzi żadna funkcja |
+| `StatystykiMiesiaca` | RSC | pasek „N wydarzeń │ N treningów N meczów …” nad siatką (obie panele); prop to `readonly { typ: string }[]`, więc trener i rodzic podają własne typy wydarzeń |
 | `ModalDnia` | klient | modal z wydarzeniami dnia (pulpit) |
 | `NewEventFAB`, `NewPlayerFAB`, `NewTeamFAB` | klient | pływające przyciski „dodaj” |
 | `DeleteEventButtonLazy` | klient | leniwe usuwanie wydarzenia (pojedyncze/seria) |

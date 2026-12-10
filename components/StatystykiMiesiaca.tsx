@@ -1,5 +1,4 @@
 import { odmienPoLiczbie } from '@/lib/dashboard-prezentacja';
-import type { WydarzenieKalendarza } from './types';
 
 /** Formy odmiany rzeczownika „wydarzenie” dla nagłówka paska. */
 const WYDARZENIA_FORMY = ['wydarzenie', 'wydarzenia', 'wydarzeń'] as const;
@@ -13,8 +12,7 @@ const POZYCJE = [
 ] as const;
 
 /**
- * Podsumowanie miesiąca w jednej linii — nad siatką, bo tam trener patrzy
- * najpierw.
+ * Podsumowanie miesiąca w jednej linii — nad siatką, bo tam patrzy się najpierw.
  *
  * Wcześniej desktop miał cztery karty `StatCard` po ~90 px wysokości; po
  * skróceniu do plakietek pasek wylądował w prawej kolumnie, czyli na telefonie
@@ -26,7 +24,10 @@ const POZYCJE = [
  * Kropki typów zniknęły razem z kolorami typów w siatce — kolor w kalendarzu
  * znaczy teraz drużynę, a typ jest nazwany słowem przy liczbie.
  *
- * Kalendarz pokazuje wydarzenia wszystkich drużyn trenera, choć przełącznik
+ * Ten sam pasek stoi w kalendarzu trenera i rodzica, dlatego prop przyjmuje
+ * cokolwiek, co ma `typ` — oba panele mają własne typy wydarzeń.
+ *
+ * Kalendarz trenera pokazuje wydarzenia wszystkich jego drużyn, choć przełącznik
  * w nagłówku pokazuje jedną — dlatego przy liczniku stoi drobny dopisek
  * „wszystkie drużyny” (ta sama plakietka co „Nadchodzące” na pulpicie).
  * Gdy trener zawęzi widok pigułkami w legendzie, dopisek znika — licznik
@@ -36,10 +37,11 @@ export function StatystykiMiesiaca({
   wydarzenia,
   wszystkieDruzyny = false,
 }: {
-  wydarzenia: readonly WydarzenieKalendarza[];
-  /** Czy licznik obejmuje wszystkie drużyny trenera (czyli czy nie ma filtra). */
+  wydarzenia: readonly { typ: string }[];
+  /** Czy licznik obejmuje wszystkie drużyny użytkownika (czyli czy nie ma filtra). */
   wszystkieDruzyny?: boolean;
 }) {
+
   const liczniki = POZYCJE.map(({ typ, formy }) => ({
     typ,
     formy,
@@ -80,4 +82,3 @@ export function StatystykiMiesiaca({
     </section>
   );
 }
-

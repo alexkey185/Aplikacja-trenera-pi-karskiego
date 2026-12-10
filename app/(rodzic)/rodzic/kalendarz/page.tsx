@@ -1,18 +1,23 @@
 import Link from 'next/link';
-import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Users } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  Palmtree,
+  PartyPopper,
+  Users,
+} from 'lucide-react';
+import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
+import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
 import { getRodzicKalendarz, type WydarzenieKalendarza } from '@/lib/rodzic';
 import { STATUS_DEKLARACJI_KLASA } from '@/lib/deklaracje';
 import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
-import {
-  DAYS_SHORT,
-  MONTHS_PL,
-  buildISO,
-  daysInMonth,
-  firstWeekdayMon,
-  formatDataKrotka,
-  getDzisISO,
-  pad2,
-} from '@/lib/dates';
+import { kropkiWydarzen } from '@/lib/kalendarz-miesiac';
+import { opisZakresu } from '@/lib/okresy-wolne';
+import { nazwaSwieta } from '@/lib/swieta';
+import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
+import { MONTHS_PL, formatDataKrotka, getDzisISO, pad2 } from '@/lib/dates';
 
 type StylTypu = { kropka: string; badge: string; label: string };
 
@@ -50,7 +55,20 @@ const STATUS_OBECNOSCI: Record<string, { label: string; klasa: string }> = {
   nieobecny: { label: 'nieobecny', klasa: 'text-danger' },
 };
 
-
+/**
+ * Kalendarz rodzica — ta sama siatka miesiąca co u trenera.
+ *
+ * Wcześniej rodzic dostawał własną kratkę (ramka + godzina w środku) i nie
+ * widział zaznaczonych przerw świątecznych ani ferii: trener miał bursztynowe
+ * dni i czerwone numery świąt, a rodzic „pusty” miesiąc, który wyglądał jak brak
+ * planu. Teraz oba panele rysują `SiatkaMiesiaca` z `components/` — numer dnia,
+ * kropki w kolorach drużyn, bursztynowy okres wolny, czerwone święta — a różnica
+ * jest w tym, co pod siatką: rodzic widzi własne deklaracje i statusy trenera,
+ * trener panel dnia z akcjami.
+ *
+ * Nawigacja miesiąca zostaje po stronie serwera (`?miesiac=YYYY-MM`), bo rodzic
+ * tylko przegląda — nie ma tu filtra drużyn, wyboru dnia ani dodawania zajęć.
+ */
 export default async function RodzicKalendarzPage({
   searchParams,
 }: {
@@ -58,17 +76,31 @@ export default async function RodzicKalendarzPage({
 }) {
   const params = await searchParams;
   const kalendarz = await getRodzicKalendarz(params.miesiac);
-  const { rok, miesiacIdx, dzieci, wydarzenia } = kalendarz;
+  const { rok, miesiacIdx, dzieci, wydarzenia, okresyWolne } = kalendarz;
 
-  const poDniach = new Map<string, WydarzenieKalendarza[]>();
+  const poDniach: Record<string, WydarzenieKalendarza[]> = {};
   wydarzenia.forEach((wydarzenie) => {
-    const lista = poDniach.get(wydarzenie.data) ?? [];
-    lista.push(wydarzenie);
-    poDniach.set(wydarzenie.data, lista);
+    (poDniach[wydarzenie.data] ??= []).push(wydarzenie);
   });
 
-  const dni = daysInMonth(rok, miesiacIdx);
-  const offset = firstWeekdayMon(rok, miesiacIdx);
+  // Siatka rysuje tylko kropki — `kropkiWydarzen()` sprowadza mapę do
+  // `{ id, kolor }`, więc komponent nie potrzebuje pełnych wydarzeń.
+  const dni = kropkiWydarzen(poDniach, (wydarzenie) => wydarzenie.druzynaKolor);
+
+  /** Drużyny widoczne w miesiącu — legenda pod siatką pokazuje ich kolory. */
+  const druzyny = [
+    ...new Map(
+      wydarzenia.map((wydarzenie) => [
+        wydarzenie.druzynaId,
+        {
+          id: wydarzenie.druzynaId,
+          nazwa: wydarzenie.druzynaNazwa,
+          kolor: wydarzenie.druzynaKolor,
+        },
+      ]),
+    ).values(),
+  ].sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
+
   const dzis = getDzisISO();
   const miesiacParam = `${rok}-${pad2(miesiacIdx + 1)}`;
 
@@ -110,103 +142,105 @@ export default async function RodzicKalendarzPage({
           Zajęcia drużyn Twoich dzieci — obecność zapisana przez trenera i Twoje deklaracje.
         </p>
       </header>
-      <section className="mb-5 rounded-3xl border border-line bg-surface-1/80 p-4 shadow-2xl shadow-black/60 animate-fadeIn">
-        <div className="mb-3 flex items-center justify-between gap-2">
+
+      <section
+        className="mb-5 rounded-3xl border border-line bg-surface-1/80 p-3 shadow-2xl shadow-black/60 animate-fadeIn md:p-4"
+        aria-label="Kalendarz miesiąca"
+      >
+        <div className="mb-2 flex items-center gap-2">
           <Link
             href={linkMiesiaca(poprzedni.rok, poprzedni.idx)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
             aria-label="Poprzedni miesiąc"
           >
             <ChevronLeft className="h-4 w-4" />
           </Link>
-          <div className="text-center">
-            <div className="text-sm font-bold capitalize text-fg">
-              {MONTHS_PL[miesiacIdx]} {rok}
-            </div>
-            <div className="text-[10px] uppercase tracking-widest text-fg-muted">
-              {wydarzenia.length === 1 ? '1 wydarzenie' : `${wydarzenia.length} wydarzeń`}
-            </div>
+          <div className="min-w-0 flex-1 truncate text-center text-sm font-bold capitalize text-fg">
+            {MONTHS_PL[miesiacIdx]} {rok}
           </div>
           <Link
             href={linkMiesiaca(nastepny.rok, nastepny.idx)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
             aria-label="Następny miesiąc"
           >
             <ChevronRight className="h-4 w-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-7 gap-1">
-          {DAYS_SHORT.map((dzien) => (
-            <div
-              key={dzien}
-              className="py-1 text-center text-[10px] font-bold uppercase tracking-widest text-fg-muted"
-            >
-              {dzien}
-            </div>
-          ))}
-          {Array.from({ length: offset }, (_, indeks) => (
-            <div key={`pusty-${indeks}`} aria-hidden />
-          ))}
-          {Array.from({ length: dni }, (_, indeks) => {
-            const iso = buildISO(rok, miesiacIdx, indeks + 1);
-            const lista = poDniach.get(iso) ?? [];
-            const jestDzis = iso === dzis;
-            return (
-              <div
-                key={iso}
-                className={`min-h-[58px] rounded-xl border p-1 ${
-                  jestDzis ? 'border-green-500/60 bg-green-500/10' : 'border-line bg-surface-1/60'
-                }`}
-              >
-                <div className={`text-[10px] font-bold ${jestDzis ? 'text-ok' : 'text-fg-muted'}`}>
-                  {indeks + 1}
-                </div>
-                <div className="mt-0.5 space-y-0.5">
-                  {lista.slice(0, 2).map((wydarzenie) => {
-                    const styl = TYP_STYL[wydarzenie.typ] ?? TYP_DOMYSLNY;
-                    const podpis = `${styl.label} ${wydarzenie.godzina.slice(0, 5)}`;
-                    return (
-                      <div
-                        key={wydarzenie.id}
-                        className="flex items-center gap-1 truncate text-[9px] font-semibold text-fg-soft"
-                        title={podpis}
-                      >
-                        <span
-                          className={`inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full ${styl.kropka}`}
-                        />
-                        <span className="truncate">{wydarzenie.godzina.slice(0, 5)}</span>
-                      </div>
-                    );
-                  })}
-                  {lista.length > 2 && (
-                    <div className="text-[9px] font-semibold text-fg-muted">
-                      +{lista.length - 2}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <StatystykiMiesiaca wydarzenia={wydarzenia} wszystkieDruzyny={druzyny.length > 1} />
 
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-3 border-t border-line pt-3">
-          {Object.entries(TYP_STYL).map(([typ, styl]) => (
-            <span key={typ} className="inline-flex items-center gap-1.5 text-[10px] text-fg-muted">
-              <span className={`inline-block h-1.5 w-1.5 rounded-full ${styl.kropka}`} />
-              {styl.label}
+        <SiatkaMiesiaca
+          rok={rok}
+          miesiacIdx={miesiacIdx}
+          dni={dni}
+          wybrany={null}
+          dzis={dzis}
+          okresyWolne={okresyWolne}
+        />
+
+
+        {/* Legenda mówi to samo, co u trenera: kolor kropki to drużyna,
+            bursztynowa kratka to okres wolny, czerwony numer to święto. */}
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-t border-line pt-3 text-[10px] text-fg-muted">
+          {druzyny.map((druzyna) => (
+            <span key={druzyna.id} className="inline-flex items-center gap-1.5">
+              <span
+                className={`inline-block h-1.5 w-1.5 rounded-full ${getKolorDruzyny(druzyna.kolor)}`}
+                aria-hidden="true"
+              />
+              {druzyna.nazwa}
             </span>
           ))}
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-2.5 w-2.5 rounded-[4px] border border-amber-500/40 bg-amber-500/15"
+              aria-hidden="true"
+            />
+            okres wolny
+          </span>
+          <span className="font-semibold text-danger">święto</span>
           {dzis.slice(0, 7) !== miesiacParam && (
-            <Link
-              href="/rodzic/kalendarz"
-              className="text-[10px] font-semibold text-ok hover:underline"
-            >
+            <Link href="/rodzic/kalendarz" className="font-semibold text-ok hover:underline">
               Dziś
             </Link>
           )}
         </div>
       </section>
+
+      {okresyWolne.length > 0 && (
+        <section
+          className="mb-5 rounded-3xl border border-amber-500/25 bg-amber-500/10 p-4 animate-fadeIn"
+          aria-label="Przerwy w miesiącu"
+        >
+          <div className="mb-2 flex items-center gap-2">
+            <Palmtree className="h-4 w-4 flex-shrink-0 text-warn" />
+            <h2 className="text-xs font-bold uppercase tracking-widest text-warn">
+              Przerwy i dni wolne
+            </h2>
+          </div>
+          <ul className="space-y-1.5">
+            {okresyWolne.map((okres) => (
+              <li key={okres.id} className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                <span className="font-semibold text-fg">{okres.nazwa}</span>
+                <span className="text-[11px] text-fg-muted">
+                  {opisZakresu(okres.od, okres.do_dnia)}
+                </span>
+                {druzyny.length > 1 && (
+                  <span className="text-[11px] text-fg-muted">
+                    ·{' '}
+                    {druzyny.find((druzyna) => druzyna.id === okres.druzyna_id)?.nazwa ?? 'Drużyna'}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[11px] leading-relaxed text-fg-muted">
+            W te dni trener nie planuje zajęć — przerwy zaznacza kadra drużyny, a kalendarz maluje
+            je na bursztynowo.
+          </p>
+        </section>
+      )}
+
       <section className="animate-fadeIn">
         <div className="mb-3 flex items-center gap-2">
           <CalendarDays className="h-3.5 w-3.5 text-ok" />
@@ -217,114 +251,141 @@ export default async function RodzicKalendarzPage({
 
         {wydarzenia.length === 0 ? (
           <p className="rounded-2xl border border-line bg-surface-1/60 px-4 py-5 text-sm text-fg-muted">
-            W tym miesiącu nie ma zaplanowanych zajęć drużyn Twoich dzieci.
+            {okresyWolne.length > 0
+              ? 'W tym miesiącu nie ma zaplanowanych zajęć — trwa przerwa wypisana wyżej.'
+              : 'W tym miesiącu nie ma zaplanowanych zajęć drużyn Twoich dzieci.'}
           </p>
         ) : (
           <ul className="space-y-4">
-            {Array.from(poDniach.entries()).map(([data, lista]) => (
-              <li key={data}>
-                <div className="mb-1.5 flex items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-fg-soft">
-                    {formatDataKrotka(data)}
-                  </span>
-                  {data === dzis && (
-                    <span className="rounded-full border border-green-400/40 bg-green-500/20 px-1.5 py-0.5 text-[9px] font-bold tracking-widest text-ok-soft">
-                      DZIŚ
+            {Object.entries(poDniach).map(([data, lista]) => {
+              const swietoDnia = nazwaSwieta(data);
+              const wolneDnia = okresyWolne.find(
+                (okres) => data >= okres.od && data <= okres.do_dnia,
+              );
+
+              return (
+                <li key={data}>
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-fg-soft">
+                      {formatDataKrotka(data)}
                     </span>
-                  )}
-                </div>
-                <ul className="space-y-2">
-                  {lista.map((wydarzenie) => {
-                    const styl = TYP_STYL[wydarzenie.typ] ?? TYP_DOMYSLNY;
-                    const dzieciDruzyny = dzieci.filter(
-                      (dziecko) => dziecko.druzynaId === wydarzenie.druzynaId,
-                    );
-                    return (
-                      <li
-                        key={wydarzenie.id}
-                        className="rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30"
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
-                            <span className="text-[10px] font-bold text-fg">
-                              {wydarzenie.godzina.slice(0, 5)}
-                            </span>
-                            <span className={`mt-1 h-1.5 w-1.5 rounded-full ${styl.kropka}`} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${styl.badge}`}
-                              >
-                                {styl.label}
+                    {data === dzis && (
+                      <span className="rounded-full border border-green-400/40 bg-green-500/20 px-1.5 py-0.5 text-[9px] font-bold tracking-widest text-ok-soft">
+                        DZIŚ
+                      </span>
+                    )}
+                    {swietoDnia && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-red-400/40 bg-red-500/20 px-1.5 py-0.5 text-[9px] font-bold text-danger-soft">
+                        <PartyPopper className="h-2.5 w-2.5" aria-hidden="true" />
+                        {swietoDnia}
+                      </span>
+                    )}
+                    {wolneDnia && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-warn">
+                        <Palmtree className="h-2.5 w-2.5" aria-hidden="true" />
+                        {wolneDnia.nazwa}
+                      </span>
+                    )}
+                  </div>
+
+                  <ul className="space-y-2">
+                    {lista.map((wydarzenie) => {
+                      const styl = TYP_STYL[wydarzenie.typ] ?? TYP_DOMYSLNY;
+                      const dzieciDruzyny = dzieci.filter(
+                        (dziecko) => dziecko.druzynaId === wydarzenie.druzynaId,
+                      );
+                      return (
+                        <li
+                          key={wydarzenie.id}
+                          className="rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
+                              <span className="text-[10px] font-bold text-fg">
+                                {wydarzenie.godzina.slice(0, 5)}
                               </span>
-                              <span className="truncate text-[11px] text-fg-muted">
-                                {wydarzenie.druzynaNazwa}
-                              </span>
+                              <span className={`mt-1 h-1.5 w-1.5 rounded-full ${styl.kropka}`} />
                             </div>
-                            {wydarzenie.przeciwnik && (
-                              <div className="mt-0.5 truncate text-sm font-semibold text-fg">
-                                vs {wydarzenie.przeciwnik}
-                              </div>
-                            )}
-                            {wydarzenie.miejsce && (
-                              <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-fg-muted">
-                                <MapPin className="h-3 w-3 flex-shrink-0" />
-                                <span className="truncate">{wydarzenie.miejsce}</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        {dzieciDruzyny.length > 0 && (
-                          <ul className="mt-2 flex flex-wrap items-center gap-1.5">
-                            {dzieciDruzyny.map((dziecko) => {
-                              const obecnosc = wydarzenie.statusy.find(
-                                (wpis) => wpis.zawodnikId === dziecko.id,
-                              );
-                              const deklaracja = wydarzenie.deklaracje.find(
-                                (wpis) => wpis.zawodnikId === dziecko.id,
-                              );
-                              const stanObecnosci = obecnosc ? naStatusObecnosci(obecnosc.status) : null;
-                              const statusObecnosci = stanObecnosci
-                                ? STATUS_OBECNOSCI[stanObecnosci]
-                                : undefined;
-                              return (
-                                <li
-                                  key={dziecko.id}
-                                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-overlay-1 px-2 py-0.5 text-[10px]"
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${styl.badge}`}
                                 >
-                                  <span className="font-semibold text-fg-soft">{dziecko.imie}</span>
-                                  {statusObecnosci ? (
-                                    <span className={`font-semibold ${statusObecnosci.klasa}`}>
-                                      {statusObecnosci.label}
+                                  {styl.label}
+                                </span>
+                                <span className="truncate text-[11px] text-fg-muted">
+                                  {wydarzenie.druzynaNazwa}
+                                </span>
+                              </div>
+                              {wydarzenie.przeciwnik && (
+                                <div className="mt-0.5 truncate text-sm font-semibold text-fg">
+                                  vs {wydarzenie.przeciwnik}
+                                </div>
+                              )}
+                              {wydarzenie.miejsce && (
+                                <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-fg-muted">
+                                  <MapPin className="h-3 w-3 flex-shrink-0" />
+                                  <span className="truncate">{wydarzenie.miejsce}</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          {dzieciDruzyny.length > 0 && (
+                            <ul className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {dzieciDruzyny.map((dziecko) => {
+                                const obecnosc = wydarzenie.statusy.find(
+                                  (wpis) => wpis.zawodnikId === dziecko.id,
+                                );
+                                const deklaracja = wydarzenie.deklaracje.find(
+                                  (wpis) => wpis.zawodnikId === dziecko.id,
+                                );
+                                const stanObecnosci = obecnosc
+                                  ? naStatusObecnosci(obecnosc.status)
+                                  : null;
+                                const statusObecnosci = stanObecnosci
+                                  ? STATUS_OBECNOSCI[stanObecnosci]
+                                  : undefined;
+                                return (
+                                  <li
+                                    key={dziecko.id}
+                                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-overlay-1 px-2 py-0.5 text-[10px]"
+                                  >
+                                    <span className="font-semibold text-fg-soft">
+                                      {dziecko.imie}
                                     </span>
-                                  ) : deklaracja &&
-                                    (deklaracja.status === 'obecny' ||
-                                      deklaracja.status === 'nieobecny') ? (
-                                    <span
-                                      className={`rounded-full border px-1.5 text-[9px] font-semibold ${STATUS_DEKLARACJI_KLASA[deklaracja.status]}`}
-                                    >
-                                      {deklaracja.status === 'nieobecny'
-                                        ? 'zgłoszona nieobecność'
-                                        : 'zgłoszona obecność'}
-                                    </span>
-                                  ) : (
-                                    <span className="text-fg-muted">brak wpisu</span>
-                                  )}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            ))}
+                                    {statusObecnosci ? (
+                                      <span className={`font-semibold ${statusObecnosci.klasa}`}>
+                                        {statusObecnosci.label}
+                                      </span>
+                                    ) : deklaracja &&
+                                      (deklaracja.status === 'obecny' ||
+                                        deklaracja.status === 'nieobecny') ? (
+                                      <span
+                                        className={`rounded-full border px-1.5 text-[9px] font-semibold ${STATUS_DEKLARACJI_KLASA[deklaracja.status]}`}
+                                      >
+                                        {deklaracja.status === 'nieobecny'
+                                          ? 'zgłoszona nieobecność'
+                                          : 'zgłoszona obecność'}
+                                      </span>
+                                    ) : (
+                                      <span className="text-fg-muted">brak wpisu</span>
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
     </div>
   );
 }
+

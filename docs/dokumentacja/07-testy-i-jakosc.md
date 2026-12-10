@@ -9,8 +9,8 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-10: **34 pliki / 403 testy jednostkowe, wszystkie zielone**
-(`npm test`, ~1 s) oraz 15 specyfikacji Playwright.
+Stan na 2026-12-10: **34 pliki / 406 testów jednostkowych, wszystkie zielone**
+(`npm test`, ~1 s) oraz 17 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
 
@@ -81,10 +81,12 @@ przy błędzie, locale `pl-PL`, strefa `Europe/Warsaw`, auto-start `npm run dev`
 | `13-rodzic-deklaracje.spec.ts` | deklaracja rodzica trafia do trenera, ale nie wymaga decyzji |
 | `14-rodzic-ustawienia.spec.ts` | dolna nawigacja i komplet kart ustawień |
 | `15-rodzic-szybka-obecnosc.spec.ts` | deklaracja obecności/nieobecności jednym kliknięciem |
+| `16-start-splash.spec.ts` | ekran startowy `/start` (wordmark, brak migotania) |
+| `17-rodzic-kalendarz.spec.ts` | kalendarz rodzica pokazuje okres wolny i święta tak samo jak u trenera |
 
 Pomocnicze pliki: `tests/helpers.ts` (logowanie, wspólne selektory),
-`tests/rodzic-dane.ts` (tworzy i sprząta konto rodzica, dziecko, drużynę
-i trening przez `service_role`).
+`tests/rodzic-dane.ts` (tworzy i sprząta konto rodzica, dziecko, drużynę,
+trening oraz opcjonalny okres wolny przez `service_role`).
 
 Uruchamianie w CI wymaga trzech sekretów: `NEXT_PUBLIC_SUPABASE_URL`,
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
@@ -96,7 +98,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 34 pliki / 403 testy | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 34 pliki / 406 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

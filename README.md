@@ -144,7 +144,7 @@ Rodzic widzi wyłącznie własne dzieci (RLS `players_select_parent`) i wydarzen
 | --- | --- |
 | `/rodzic` | dzieci z frekwencją, deklaracje obecności przy najbliższych zajęciach (etykieta „dziś / jutro / za N dni”), przełącznik push |
 | `/rodzic/dziecko/[id]` | kartę zawodnika, deklaracje obecności na najbliższe zajęcia, historię deklaracji i obecności, kontakt do trenera (`mailto:`) |
-| `/rodzic/kalendarz` | miesiąc z zajęciami drużyn dzieci, statusami obecności i deklaracjami |
+| `/rodzic/kalendarz` | miesiąc z zajęciami drużyn dzieci, statusami obecności, deklaracjami oraz okresami wolnymi i świętami |
 | `/rodzic/ustawienia` | motyw, push, profil, zmianę hasła, wylogowanie, usunięcie konta |
 
 - Na telefonie nawigacja jest **na dole** (`components/RodzicBottomNav.tsx`: Panel / Kalendarz / Ustawienia) w tym samym pływającym, zaokrąglonym pasku z cieniem i rozmyciem tła co u trenera — aktywna pozycja ma własną pigułkę w kolorze marki, a każda min. 54 px wysokości. Pigułki w nagłówku pojawiają się dopiero od `md`, więc nagłówek przy 360 px mieści się w jednej linii.
@@ -153,7 +153,8 @@ Rodzic widzi wyłącznie własne dzieci (RLS `players_select_parent`) i wydarzen
 - Imię z profilu wita rodzica na pulpicie, a wspólna akcja zapisu leży w `lib/profil-akcje.ts` — z niej korzysta też panel trenera.
 - Kontakt do trenera (`lib/trener-kontakt.ts`) czyta `druzyna_czlonkowie` kluczem `service_role`, bo polityka RLS wpuszcza rodzica tylko do własnego wiersza. Brak klucza, brak adresu albo błąd zapytania = sekcja po prostu się nie renderuje.
 - Etykiety „dziś / jutro / za N dni” liczy `lib/rodzic-czas.ts` w strefie `Europe/Warsaw` (serwer Vercela chodzi w UTC) i pokrywa je `lib/rodzic-czas.test.ts`.
-- Test E2E: `tests/14-rodzic-ustawienia.spec.ts` — dolna nawigacja, cele dotyku, brak poziomego przewijania, karty ustawień, motyw i wylogowanie.
+- Kalendarz rodzica rysuje **tę samą siatkę co trener** (`components/SiatkaMiesiaca.tsx`): numer dnia, kropki wydarzeń w kolorach drużyn, bursztynowe okresy wolne (ferie, przerwa świąteczna) i czerwone numery świąt, a nad siatką ten sam pasek podsumowania miesiąca. Wcześniej rodzic miał własne kratki z ramkami i godzinami — bez zaznaczonych przerw, więc „pusty” miesiąc wyglądał jak brak planu, choć trener przerwę już wpisał. Pod siatką stoi karta „Przerwy i dni wolne” z nazwą i zakresem każdej przerwy, a dni z zajęciami dostają plakietkę przerwy lub święta. Siatka jest tylko do odczytu (bez `onWybierz`), a `getRodzicKalendarz()` pobiera `okresy_wolne` drużyn dzieci obok wydarzeń (RLS `parent_has_team`).
+- Test E2E: `tests/14-rodzic-ustawienia.spec.ts` — dolna nawigacja, cele dotyku, brak poziomego przewijania, karty ustawień, motyw i wylogowanie; `tests/17-rodzic-kalendarz.spec.ts` — przerwa i święto widoczne w kalendarzu rodzica.
 
 ## Testowanie lokalne
 

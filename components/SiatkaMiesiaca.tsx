@@ -2,22 +2,27 @@
 
 import { DAYS_SHORT } from '@/lib/dates';
 import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
-import { dniMiesiaca, type MapaWydarzen } from '@/lib/kalendarz-miesiac';
+import { dniMiesiaca, type KropkaWydarzenia, type MapaWydarzen } from '@/lib/kalendarz-miesiac';
 import { okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
-import type { WydarzenieKalendarza } from './types';
 
 const MAX_KROPEK = 3;
 
 /**
- * Siatka miesiąca — wspólna dla telefonu i komputera.
+ * Siatka miesiąca — wspólna dla kalendarza trenera i rodzica.
  *
- * Jedna siatka dla obu widoków, bo wcześniej telefon rysował tygodnie w
- * pionowej liście, a komputer miesiąc w kratkach i wyglądały jak dwa różne
- * ekrany. Tu każdy dzień pokazuje kropki wydarzeń w kolorach drużyn (ten sam
- * kolor co krawędź wiersza w panelu dnia i na pulpicie) — dzięki temu widać,
- * która drużyna ma zajęcia. Dzień ustawowo wolny ma czerwony numer, a okres
- * wolny od treningów — bursztynowe tło.
+ * Oba panele mają pokazywać to samo miejsce w ten sam sposób: numer dnia,
+ * kropki wydarzeń w kolorach drużyn (ten sam kolor co krawędź wiersza w panelu
+ * dnia i na pulpicie), czerwony numer dnia ustawowo wolnego i bursztynowe tło
+ * okresu wolnego od treningów. Rodzic wcześniej dostawał inną siatkę — kratki
+ * z ramkami, godzinami w środku i bez zaznaczonych ferii — więc przerwa
+ * świąteczna u trenera była widoczna, a u rodzica nie.
+ *
+ * Komponent jest czysto prezentacyjny: dostaje mapę `data → { id, kolor }`
+ * (patrz `kropkiWydarzen()` w `lib/kalendarz-miesiac.ts`), więc może go wołać
+ * zarówno komponent kliencki, jak i strona serwerowa. Bez `onWybierz` rysuje
+ * kratki nieinteraktywne (rodzic tylko patrzy), z nim — przyciski z `aria-pressed`
+ * (trener wybiera dzień do panelu).
  */
 export function SiatkaMiesiaca({
   rok,
@@ -30,13 +35,14 @@ export function SiatkaMiesiaca({
 }: {
   rok: number;
   miesiacIdx: number;
-  /** Mapa `data ISO -> wydarzenia dnia` — już po filtrze drużyn z legendy. */
-  dni: MapaWydarzen<WydarzenieKalendarza>;
+  /** Mapa `data ISO -> kropki wydarzeń dnia` — już po filtrze drużyn z legendy. */
+  dni: MapaWydarzen<KropkaWydarzenia>;
   /** Wybrany dzień (`YYYY-MM-DD`) albo `null`, gdy nic nie wybrano. */
   wybrany: string | null;
   dzis: string;
   okresyWolne: readonly OkresWolny[];
-  onWybierz: (iso: string) => void;
+  /** Brak funkcji = siatka tylko do odczytu (kalendarz rodzica). */
+  onWybierz?: (iso: string) => void;
 }) {
   const komorki = dniMiesiaca(rok, miesiacIdx);
 
@@ -88,6 +94,9 @@ export function SiatkaMiesiaca({
                     : 'text-fg-soft',
           ].join(' ');
 
+          // Opis dla czytników ekranu i podpowiedź pod kursorem — w kratce nie ma
+          // miejsca na nazwę przerwy ani święta, a bez tego rodzic nie wie,
+          // dlaczego dzień jest bursztynowy albo czerwony.
           const opis = [
             iso,
             swieto ? `dzień wolny: ${swieto}` : null,
@@ -97,15 +106,8 @@ export function SiatkaMiesiaca({
             .filter(Boolean)
             .join(', ');
 
-          return (
-            <button
-              key={iso}
-              type="button"
-              onClick={() => onWybierz(iso)}
-              aria-label={opis}
-              aria-pressed={jestWybrany}
-              className={klasaKomorki}
-            >
+          const zawartosc = (
+            <>
               {jestDzis && (
                 <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-green-400" aria-hidden="true" />
               )}
@@ -115,11 +117,33 @@ export function SiatkaMiesiaca({
                 {wydarzenia.slice(0, MAX_KROPEK).map((wydarzenie) => (
                   <span
                     key={wydarzenie.id}
-                    className={`w-1.5 h-1.5 rounded-full ${getKolorDruzyny(wydarzenie.druzyna_kolor)}`}
+                    className={`w-1.5 h-1.5 rounded-full ${getKolorDruzyny(wydarzenie.kolor)}`}
                   />
                 ))}
                 {nadmiar > 0 && <span className="text-[8px] font-bold text-fg-muted leading-none">+{nadmiar}</span>}
               </span>
+            </>
+          );
+
+          if (!onWybierz) {
+            return (
+              <div key={iso} className={klasaKomorki} title={opis} data-dzien={iso}>
+                {zawartosc}
+              </div>
+            );
+          }
+
+          return (
+            <button
+              key={iso}
+              type="button"
+              onClick={() => onWybierz(iso)}
+              aria-label={opis}
+              aria-pressed={jestWybrany}
+              title={opis}
+              className={klasaKomorki}
+            >
+              {zawartosc}
             </button>
           );
         })}

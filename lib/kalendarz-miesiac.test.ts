@@ -4,6 +4,7 @@ import {
   domyslnyDzienWMiesiacu,
   filtrujMapePoDruzynach,
   filtrujPoDruzynach,
+  kropkiWydarzen,
   liczbaWydarzenWMiesiacu,
   liczbaWydarzenWRoku,
   miesiacKlucz,
@@ -134,6 +135,43 @@ describe('filtrujMapePoDruzynach', () => {
   it('dzień bez żadnej widocznej drużyny znika z mapy', () => {
     const wynik = filtrujMapePoDruzynach(mapa, new Set(['a', 'b']));
     expect(Object.keys(wynik)).toEqual([]);
+  });
+});
+
+describe('kropkiWydarzen', () => {
+  it('sprowadza wydarzenia do klucza i koloru kropki, zachowując dni', () => {
+    const mapa = {
+      '2026-12-01': [
+        { id: 1, druzynaKolor: 'green' },
+        { id: 2, druzynaKolor: null },
+      ],
+      '2026-12-02': [{ id: 3, druzynaKolor: 'red' }],
+    };
+
+    const wynik = kropkiWydarzen(mapa, (wydarzenie) => wydarzenie.druzynaKolor);
+
+    expect(Object.keys(wynik)).toEqual(['2026-12-01', '2026-12-02']);
+    expect(wynik['2026-12-01']).toEqual([
+      { id: 1, kolor: 'green' },
+      { id: 2, kolor: null },
+    ]);
+    expect(wynik['2026-12-02']).toEqual([{ id: 3, kolor: 'red' }]);
+  });
+
+  it('czyta kolor przez przekazaną funkcję — mapa trenera ma inne nazwy pól', () => {
+    // Ta sama funkcja obsługuje `WydarzenieKalendarza` trenera
+    // (`druzyna_kolor`) i rodzica (`druzynaKolor`) — siatka dostaje już
+    // jeden wspólny kształt `{ id, kolor }`.
+    const trener = kropkiWydarzen(
+      { '2026-12-05': [{ id: 9, druzyna_kolor: 'blue' }] },
+      (wydarzenie) => wydarzenie.druzyna_kolor,
+    );
+
+    expect(trener['2026-12-05']).toEqual([{ id: 9, kolor: 'blue' }]);
+  });
+
+  it('pusta mapa daje pustą mapę', () => {
+    expect(kropkiWydarzen({}, () => null)).toEqual({});
   });
 });
 
