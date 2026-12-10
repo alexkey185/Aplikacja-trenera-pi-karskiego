@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import { Check, User, X } from 'lucide-react';
-import { POWOD_LABEL, type StatusDeklaracji } from '@/lib/deklaracje';
+import { POWOD_LABEL, STATUS_DEKLARACJI_LABEL, type StatusDeklaracji } from '@/lib/deklaracje';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 
 export type Zawodnik = {
@@ -18,6 +18,8 @@ export type DeklaracjaZawodnika = {
   status: StatusDeklaracji;
   /** Wartość z `POWODY_NIEOBECNOSCI` (np. `choroba`); `null` przy „obecny”. */
   powod: string | null;
+  /** ISO ostatniego zapisu rodzica — rozstrzyga z wpisem trenera, kto jest nowszy. */
+  zapisano?: string | null;
 };
 
 export type StatusValue = 'obecny' | 'nieobecny' | 'nieodnotowano';
@@ -33,6 +35,7 @@ export const ZawodnikRow = memo(function ZawodnikRow({
   status,
   deklaracja,
   odRodzica = false,
+  odTrenera = false,
   onChange,
   index,
 }: {
@@ -41,12 +44,18 @@ export const ZawodnikRow = memo(function ZawodnikRow({
   /** Zgłoszenie rodzica — powód i podpowiedź, kto już odpowiedział. */
   deklaracja?: DeklaracjaZawodnika;
   /**
-   * `true`, gdy pokazany status pochodzi z deklaracji rodzica (trener jeszcze
-   * go nie potwierdził). Wtedy pod nazwiskiem stoi plakietka „od rodzica”,
-   * żeby trener wiedział, kto już odpowiedział — i że tapnięcie zamienia
-   * to zgłoszenie na jego własny wpis.
+   * `true`, gdy pokazany status pochodzi z deklaracji rodzica i jest to
+   * OSTATNI zapis tego wiersza. Wtedy pod nazwiskiem stoi plakietka
+   * „od rodzica”, żeby trener wiedział, kto już odpowiedział — i że tapnięcie
+   * zamienia to zgłoszenie na jego własny, nowszy wpis.
    */
   odRodzica?: boolean;
+  /**
+   * `true`, gdy rodzic odpowiedział, ale nowszy jest wpis trenera. Status jest
+   * wtedy jego (ostatni zapis wygrywa), a plakietka tylko przypomina, że
+   * zgłoszenie rodzica zostało nadpisane tapnięciem na treningu.
+   */
+  odTrenera?: boolean;
   onChange: (id: number, status: MarkedStatusValue) => void;
   index: number;
 }) {
@@ -98,6 +107,14 @@ export const ZawodnikRow = memo(function ZawodnikRow({
                   ? ` · ${powodZgloszenia}`
                   : ''}
               </span>
+            </div>
+          )}
+          {odTrenera && deklaracja && (
+            <div
+              className="mt-1 inline-flex max-w-full items-center gap-1 rounded border border-line bg-overlay-1 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-fg-muted"
+              title={`Rodzic zgłosił wcześniej: ${STATUS_DEKLARACJI_LABEL[deklaracja.status]}. Widoczny jest Twój nowszy wpis — ostatni zapis wygrywa.`}
+            >
+              <span className="truncate">od trenera</span>
             </div>
           )}
         </div>

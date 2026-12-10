@@ -59,25 +59,102 @@ export type PodsumowanieFrekwencji = {
 };
 
 /**
- * Jeden wpis frekwencji: odpowiedź rodzica (`deklaracje_obecnosci`) albo
- * odhaczenie trenera (`obecnosc`). Statusy obu tabel sprowadzamy do dwóch
- * stanów w jednym miejscu — inaczej pigułka liczyłaby to samo dziecko dwa razy.
+ * Surowy wpis jednego źródła frekwencji — dokładnie to, co czyta ekran z bazy.
+ * Statusy obu tabel sprowadzamy do dwóch stanów w jednym miejscu, a czas
+ * ostatniego zapisu mówi, który wpis jest widoczny (`ostatniZapis`).
  */
-export type WpisFrekwencji = {
-  zawodnik_id: number;
+export type ZapisZrodla = {
   /** Surowa wartość z bazy: `deklaracje_obecnosci.status` lub `obecnosc.status`. */
   status: string;
+  /**
+   * ISO czasu ostatniego zapisu: `deklaracje_obecnosci.updated_at` (rodzic)
+   * albo `obecnosc.updated_at` (trener). Opcjonalne, bo starsze zapytania
+   * i testy nie muszą go znać — bez znacznika zostaje dawna reguła.
+   */
+  zapisano?: string | null;
 };
+
+/**
+ * Jeden wpis frekwencji przypisany do zawodnika: odpowiedź rodzica
+ * (`deklaracje_obecnosci`) albo odhaczenie trenera (`obecnosc`).
+ */
+export type WpisFrekwencji = ZapisZrodla & {
+  zawodnik_id: number;
+};
+
+/** Skąd pochodzi widoczny status frekwencji. */
+export type ZrodloFrekwencji = 'trener' | 'rodzic';
+
+/** Widoczny status zawodnika razem z informacją, kto zapisał go ostatni. */
+export type RozstrzygniecieFrekwencji = {
+  status: StatusDeklaracji;
+  zrodlo: ZrodloFrekwencji;
+  /** ISO czasu ostatniego zapisu albo `null`, gdy źródło go nie zna. */
+  zapisano: string | null;
+};
+
+/** ISO → ms. `null` dla braku i dla śmieci (stary cache, ręczny wpis w bazie). */
+function czasZapisu(zapisano: string | null | undefined): number | null {
+  if (!zapisano) return null;
+  const czas = Date.parse(zapisano);
+  return Number.isNaN(czas) ? null : czas;
+}
+
+/**
+ * Kto ma rację, gdy odpowiedziały oba źródła? **Ten, kto zapisał ostatni.**
+ *
+ * Ustalenie z trenerem (grudzień 2026): na liście obecności widać ZAWSZE
+ * ostatni zapis, obojętnie kto go zrobił. Rodzic zgłasza obecność, a trener
+ * potem zmienia na nieobecność → widać wpis trenera. Trener odhacza
+ * nieobecność przed zajęciami, a rodzic zmienia zdanie na „będzie” → widać
+ * deklarację rodzica. Wcześniej wpis trenera wygrywał bezwarunkowo, więc
+ * drugi kierunek był niewidoczny mimo nowszego zapisu.
+ *
+ * Gdy któregoś znacznika brakuje (baza sprzed migracji `obecnosc.updated_at`
+ * albo ręczny wpis bez czasu), kolejności nie da się ustalić — wtedy zostaje
+ * dotychczasowa reguła: ważniejszy jest wpis trenera.
+ */
+export function ostatniZapis({
+  trenera,
+  rodzica,
+}: {
+  trenera?: ZapisZrodla | null;
+  rodzica?: ZapisZrodla | null;
+} = {}): RozstrzygniecieFrekwencji | null {
+  // Historyczne statusy listy obecności („spozniony”, „usprawiedliwiony”)
+  // sprowadzamy do dwóch stanów tak samo jak reszta aplikacji.
+  const statusTrenera = trenera ? naStatusObecnosci(trenera.status) : null;
+  const statusRodzica = rodzica && jestStatusemDeklaracji(rodzica.status) ? rodzica.status : null;
+
+  if (!statusTrenera && !statusRodzica) return null;
+  if (!statusTrenera) {
+    return { status: statusRodzica!, zrodlo: 'rodzic', zapisano: rodzica?.zapisano ?? null };
+  }
+  if (!statusRodzica) {
+    return { status: statusTrenera, zrodlo: 'trener', zapisano: trenera?.zapisano ?? null };
+  }
+
+  const czasTrenera = czasZapisu(trenera?.zapisano);
+  const czasRodzica = czasZapisu(rodzica?.zapisano);
+  if (czasTrenera === null || czasRodzica === null) {
+    return { status: statusTrenera, zrodlo: 'trener', zapisano: trenera?.zapisano ?? null };
+  }
+
+  // Remis (ten sam milisekund) rozstrzygamy na rzecz trenera: to on jest
+  // na miejscu i widzi, czy dziecko naprawdę jest.
+  return czasRodzica > czasTrenera
+    ? { status: statusRodzica, zrodlo: 'rodzic', zapisano: rodzica?.zapisano ?? null }
+    : { status: statusTrenera, zrodlo: 'trener', zapisano: trenera?.zapisano ?? null };
+}
 
 /**
  * Scala oba źródła w licznik pigułki przy wydarzeniu.
  *
  * Ustalenie z trenerem: pigułka pokazuje WSZYSTKO, co wiadomo o frekwencji —
- * zgłoszenia rodziców i wpisy z listy obecności — ale wpis trenera jest
- * ważniejszy. Rodzic zgłasza nieobecność (dziecko na czerwono), dziecko
- * przychodzi na trening i trener odhacza je jako obecne: w pigułce ma być
- * zielone, a nie jednocześnie czerwone i zielone. Dlatego najpierw nakładamy
- * deklaracje, a potem NADPISUJEMY je wpisami trenera (jeden stan na zawodnika).
+ * zgłoszenia rodziców i wpisy z listy obecności — ale każde dziecko liczy się
+ * RAZ, w stanie z **ostatniego zapisu** (`ostatniZapis`). Rodzic zgłasza
+ * nieobecność, a trener po zajęciach odhacza obecność → zielone. Trener
+ * odhacza nieobecność, a rodzic potem zmienia zdanie → czerwone.
  *
  * `kadra` to id zawodników drużyny wydarzenia. Bez niej znamy tylko tych,
  * którzy odpowiedzieli, więc szary stan wynosi 0 — brak danych nie może
@@ -98,23 +175,36 @@ export function scalFrekwencje({
   obecnosci?: readonly WpisFrekwencji[];
   liczycDeklaracje?: boolean;
 } = {}): PodsumowanieFrekwencji {
-  // Jeden stan na zawodnika — dzięki temu żadne dziecko nie trafi do dwóch
-  // segmentów pigułki, a wpis trenera naturalnie wygrywa z deklaracją.
-  const stan = new Map<number, StatusDeklaracji>();
+  // Oba źródła trzymamy osobno, bo dopiero ich zestawienie mówi, kto zapisał
+  // ostatni. Wcześniej deklaracje były wpisywane do mapy i nadpisywane przez
+  // listę obecności, przez co kolejność zapisu nie miała żadnego znaczenia.
+  const zrodla = new Map<number, { trener?: WpisFrekwencji; rodzic?: WpisFrekwencji }>();
+  const wpisyZawodnika = (zawodnikId: number) => {
+    let wpisy = zrodla.get(zawodnikId);
+    if (!wpisy) {
+      wpisy = {};
+      zrodla.set(zawodnikId, wpisy);
+    }
+    return wpisy;
+  };
 
   if (liczycDeklaracje) {
     for (const wpis of deklaracje) {
       // Stary cache albo ręczny wpis w bazie nie może wysadzić pigułki.
-      if (jestStatusemDeklaracji(wpis.status)) stan.set(wpis.zawodnik_id, wpis.status);
+      if (jestStatusemDeklaracji(wpis.status)) wpisyZawodnika(wpis.zawodnik_id).rodzic = wpis;
     }
   }
 
-  // Lista obecności nadpisuje deklaracje: `obecnosc` zna jeszcze historyczne
-  // statusy („spozniony”, „usprawiedliwiony”), które `naStatusObecnosci`
-  // sprowadza do dwóch stanów tak samo jak reszta aplikacji.
   for (const wpis of obecnosci) {
-    const status = naStatusObecnosci(wpis.status);
-    if (status) stan.set(wpis.zawodnik_id, status);
+    if (naStatusObecnosci(wpis.status)) wpisyZawodnika(wpis.zawodnik_id).trener = wpis;
+  }
+
+  // Jeden stan na zawodnika — dzięki temu żadne dziecko nie trafi do dwóch
+  // segmentów pigułki.
+  const stan = new Map<number, StatusDeklaracji>();
+  for (const [zawodnikId, wpisy] of zrodla) {
+    const wynik = ostatniZapis({ trenera: wpisy.trener, rodzica: wpisy.rodzic });
+    if (wynik) stan.set(zawodnikId, wynik.status);
   }
 
   let obecni = 0;

@@ -132,26 +132,35 @@ describe('mobilna lista dni', () => {
 });
 
 describe('pulpit scala deklaracje rodziców z wpisami trenera', () => {
-  it('wpis trenera nadpisuje deklarację, a nie dokłada drugi stan', () => {
-    // Kolejność w `scalFrekwencje` jest tu istotna: najpierw deklaracje,
-    // potem lista obecności na tej samej mapie (jeden stan na zawodnika).
+  it('każde dziecko liczy się raz — stan z ostatniego zapisu', () => {
+    // Oba źródła trzymamy OSOBNO (`trener` / `rodzic`), a dopiero `ostatniZapis`
+    // rozstrzyga, który status jest widoczny. Wcześniej deklaracje i wpisy
+    // lądowały na jednej mapie, więc kolejność zapisu nie miała znaczenia
+    // i zawsze wygrywał trener.
     const startDeklaracji = libDeklaracje.indexOf('for (const wpis of deklaracje)');
     const startObecnosci = libDeklaracje.indexOf('for (const wpis of obecnosci)');
     expect(startDeklaracji).toBeGreaterThan(-1);
     expect(startObecnosci).toBeGreaterThan(startDeklaracji);
-    expect(libDeklaracje).toMatch(/stan\.set\(wpis\.zawodnik_id, status\)/);
+    expect(libDeklaracje).toMatch(/wpisyZawodnika\(wpis\.zawodnik_id\)\.rodzic = wpis/);
+    expect(libDeklaracje).toMatch(/wpisyZawodnika\(wpis\.zawodnik_id\)\.trener = wpis/);
+    expect(libDeklaracje).toMatch(
+      /ostatniZapis\(\{ trenera: wpisy\.trener, rodzica: wpisy\.rodzic \}\)/,
+    );
+    expect(libDeklaracje).toMatch(/stan\.set\(zawodnikId, wynik\.status\)/);
     // Trzy stany liczone z jednej mapy — dlatego nikt nie trafi do dwóch
     // segmentów pigułki.
     expect(libDeklaracje).toMatch(/for \(const status of stan\.values\(\)\)/);
     expect(libDeklaracje).toMatch(/if \(!stan\.has\(id\)\) bezOdpowiedzi \+= 1/);
   });
 
-  it('zapytanie o frekwencję bierze OBIE tabele naraz', () => {
+  it('zapytanie o frekwencję bierze OBIE tabele naraz — z czasem zapisu', () => {
     // Wcześniej pulpit pobierał tylko `deklaracje_obecnosci`, a frekwencję brał
     // z RPC jako dwie osobne liczby — per zawodnik nie dało się ich scalić.
+    // `updated_at` jest częścią zapytania, bo bez niego nie ustalimy, kto
+    // zapisał ostatni (reguła „ostatni zapis wygrywa”).
     expect(libDeklaracjeTrener).toMatch(/from\('deklaracje_obecnosci'\)/);
     expect(libDeklaracjeTrener).toMatch(/from\('obecnosc'\)/);
-    expect(libDeklaracjeTrener).toMatch(/select\('trening_id, zawodnik_id, status'\)/);
+    expect(libDeklaracjeTrener).toMatch(/select\('trening_id, zawodnik_id, status, updated_at'\)/);
     expect(libDeklaracjeTrener).toMatch(/Promise\.all/);
   });
 

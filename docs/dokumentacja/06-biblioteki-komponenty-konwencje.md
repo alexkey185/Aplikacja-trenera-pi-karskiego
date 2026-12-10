@@ -30,7 +30,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/druzyny-types.ts` | `Druzyna`, `DruzynaRola`, `DruzynaRolaCzlonka` |
 | `lib/rodzic.ts` | `getRodzicPanel()`, `getDzieckoSzczegoly()`, `getRodzicKalendarz()` (wydarzenia + okresy wolne drużyn dzieci), `zakresMiesiaca()` |
 | `lib/trener-kontakt.ts` | e-mail trenera dla rodzica (service role, best effort) |
-| `lib/deklaracje-trener.ts` | `getWpisyFrekwencji()` — wpisy deklaracji i listy obecności dla pigułek kadry |
+| `lib/deklaracje-trener.ts` | `getWpisyFrekwencji()` — wpisy deklaracji i listy obecności dla pigułek kadry (z czasem zapisu), `getWpisyObecnosci()` (wiele wydarzeń, panel rodzica), `getWpisyObecnosciWydarzenia()`, `getDeklaracjeWydarzenia()` |
 | `lib/rate-limit.ts` | `checkRateLimit()`, `enforceRateLimit()` (RPC, fail-open) |
 | `lib/demo.ts` | konto demo, seed, `resetDemoDaily()` |
 
@@ -42,7 +42,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/schemas.ts` | wszystkie schematy Zod + `parseFormData` + `zodToFieldErrors` |
 | `lib/errors.ts` | mapowanie błędów Supabase i parametrów URL na polskie komunikaty |
 | `lib/action-result.ts` | typ `FormState`, `revalidateKalendarz()` |
-| `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `scalFrekwencje` (deklaracje + lista obecności per zawodnik), `maFrekwencje` |
+| `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `ostatniZapis` (kto zapisał ostatni — trener czy rodzic — i jaki status jest widoczny), `scalFrekwencje` (deklaracje + lista obecności per zawodnik), `maFrekwencje` |
 | `lib/statusy-obecnosci.ts` | sprowadzenie 4 statusów bazy do 2 stanów UI |
 | `lib/rodzic-czas.ts` | etykiety „trwa / dziś / jutro / za N dni” |
 | `lib/kalendarz-miesiac.ts` | siatka miesiąca, przesunięcie miesiąca, domyślny dzień, filtr drużyn w kalendarzu (`filtrujPoDruzynach`, `filtrujMapePoDruzynach`), `kropkiWydarzen()` — mapa wydarzeń sprowadzona do `{ id, kolor }` dla wspólnej siatki |

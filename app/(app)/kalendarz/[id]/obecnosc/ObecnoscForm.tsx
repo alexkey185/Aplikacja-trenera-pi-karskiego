@@ -3,7 +3,12 @@
 import { useState, useMemo, useCallback } from 'react';
 import { toast } from 'sonner';
 import { zapiszJednaObecnosc } from './actions';
-import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
+import {
+  ostatniZapis,
+  type RozstrzygniecieFrekwencji,
+  type ZapisZrodla,
+  type ZrodloFrekwencji,
+} from '@/lib/deklaracje';
 import { PasekFrekwencji } from './PasekFrekwencji';
 import {
   ZawodnikRow,
@@ -16,26 +21,26 @@ import {
 export function ObecnoscForm({
   treningId,
   zawodnicy,
-  initialStatus,
+  wpisyTrenera,
   deklaracje,
 }: {
   treningId: number;
   zawodnicy: Zawodnik[];
-  initialStatus: Record<number, string>;
-  /** Zgłoszenia rodziców — wchodzą na listę jako status i plakietka „od rodzica”. */
+  /** Wpisy trenera z czasem ostatniego zapisu (`obecnosc.updated_at`). */
+  wpisyTrenera?: Record<number, ZapisZrodla>;
+  /** Zgłoszenia rodziców — widoczne tylko wtedy, gdy są nowsze niż wpis trenera. */
   deklaracje?: Record<number, DeklaracjaZawodnika>;
 }) {
   /**
-   * Wiersze, które pokazują status z deklaracji rodzica (trener jeszcze go
-   * nie dotknął). Trzymamy to osobno od `statuses`, bo po tapnięciu trenera
-   * plakietka „od rodzica” musi zniknąć — od tego momentu na liście jest
-   * wpis trenera (`obecnosc`), a nie zgłoszenie.
+   * Widoczny status wiersza to status z OSTATNIEGO zapisu — obojętnie, czy
+   * zapisał go trener, czy rodzic. Wyliczamy to raz, przy pierwszym
+   * renderze: dalej źródłem prawdy są `statuses` i `zrodlo`, zmieniane
+   * optymistycznie po tapnięciu.
    */
-  const [odRodzica, setOdRodzica] = useState<Record<number, boolean>>(() => {
-    const init: Record<number, boolean> = {};
+  const [rozstrzygniecia] = useState<Record<number, RozstrzygniecieFrekwencji | null>>(() => {
+    const init: Record<number, RozstrzygniecieFrekwencji | null> = {};
     zawodnicy.forEach((z) => {
-      const zTrenera = naStatusObecnosci(initialStatus[z.id]);
-      init[z.id] = !zTrenera && Boolean(deklaracje?.[z.id]?.status);
+      init[z.id] = ostatniZapis({ trenera: wpisyTrenera?.[z.id], rodzica: deklaracje?.[z.id] });
     });
     return init;
   });
@@ -43,14 +48,23 @@ export function ObecnoscForm({
   const [statuses, setStatuses] = useState<Record<number, StatusValue>>(() => {
     const init: Record<number, StatusValue> = {};
     zawodnicy.forEach((z) => {
-      // Deklaracja rodzica wchodzi na listę trenera od razu — rodzic już
-      // odpowiedział, więc trener nie musi odhaczać tego drugi raz.
-      // Kolejność jest istotna: wpis trenera (`obecnosc`) rozstrzyga,
-      // dopiero potem liczy się deklaracja, na końcu „nieodnotowano”.
-      init[z.id] =
-        naStatusObecnosci(initialStatus[z.id]) ??
-        deklaracje?.[z.id]?.status ??
-        'nieodnotowano';
+      init[z.id] = rozstrzygniecia[z.id]?.status ?? 'nieodnotowano';
+    });
+    return init;
+  });
+
+  /**
+   * Kto zapisał widoczny status. Trzymamy to osobno od `statuses`, bo:
+   *  • plakietka „od rodzica” pokazuje się tylko wtedy, gdy deklaracja jest
+   *    NOWSZA niż wpis trenera (wcześniej wystarczyło, że trener nic nie
+   *    zapisał — a kolejność zapisu nie miała znaczenia),
+   *  • tapnięcie trenera od razu przestawia źródło na „trener”, więc
+   *    plakietka znika bez czekania na odświeżenie.
+   */
+  const [zrodlo, setZrodlo] = useState<Record<number, ZrodloFrekwencji | null>>(() => {
+    const init: Record<number, ZrodloFrekwencji | null> = {};
+    zawodnicy.forEach((z) => {
+      init[z.id] = rozstrzygniecia[z.id]?.zrodlo ?? null;
     });
     return init;
   });
@@ -71,18 +85,17 @@ export function ObecnoscForm({
   const handleStatusChange = useCallback(
     async (id: number, status: MarkedStatusValue) => {
       const prev = statuses[id];
-      const prevOdRodzica = Boolean(odRodzica[id]);
+      const prevZrodlo = zrodlo[id] ?? null;
 
-      // Ten sam status i brak zgłoszenia rodzica = nie ma czego zapisywać.
-      // Gdy plakietka „od rodzica” jest, tapnięcie w ten sam status MA sens:
-      // trener potwierdza zgłoszenie, więc musi ono trafić do tabeli
-      // `obecnosc` (inaczej plakietka wracałaby po odświeżeniu).
-      if (prev === status && !prevOdRodzica) return;
+      // Ten sam status zapisany wcześniej przez trenera = nie ma czego zapisywać.
+      // Gdy widoczny status pochodzi z deklaracji rodzica, tapnięcie w ten sam
+      // status MA sens: trener potwierdza zgłoszenie, więc musi ono trafić do
+      // tabeli `obecnosc` jako jego własny, nowszy zapis.
+      if (prev === status && prevZrodlo === 'trener') return;
 
-      // 1) Natychmiast w UI (plus zdjęcie plakietki „od rodzica” — trener
-      //    właśnie potwierdził status, więc wpis jest już jego).
+      // 1) Natychmiast w UI (plus przejęcie wiersza na własny wpis).
       setStatuses((s) => ({ ...s, [id]: status }));
-      setOdRodzica((s) => ({ ...s, [id]: false }));
+      setZrodlo((s) => ({ ...s, [id]: 'trener' }));
 
       // 2) Zapis w tle (bez await w UI)
       try {
@@ -91,19 +104,19 @@ export function ObecnoscForm({
         // 3) Cofnij jeśli padło
         console.error('[handleStatusChange] error:', err);
         setStatuses((s) => ({ ...s, [id]: prev }));
-        setOdRodzica((s) => ({ ...s, [id]: prevOdRodzica }));
+        setZrodlo((s) => ({ ...s, [id]: prevZrodlo }));
         toast.error('Nie udało się zapisać', {
           description: 'Sprawdź połączenie i spróbuj ponownie.',
         });
       }
     },
-    [statuses, odRodzica, treningId],
+    [statuses, zrodlo, treningId],
   );
 
   const total = zawodnicy.length;
   const liczbaOdRodzica = useMemo(
-    () => Object.values(odRodzica).filter(Boolean).length,
-    [odRodzica],
+    () => Object.values(zrodlo).filter((wartosc) => wartosc === 'rodzic').length,
+    [zrodlo],
   );
 
   return (
@@ -115,26 +128,36 @@ export function ObecnoscForm({
 
       {/* Lista — bez "Zapisz wszystko" na dole */}
       <ul className="space-y-1 md:space-y-1.5">
-        {zawodnicy.map((z, i) => (
-          <ZawodnikRow
-            key={z.id}
-            zawodnik={z}
-            status={statuses[z.id]}
-            deklaracja={deklaracje?.[z.id]}
-            odRodzica={Boolean(odRodzica[z.id])}
-            onChange={handleStatusChange}
-            index={i}
-          />
-        ))}
+        {zawodnicy.map((z, i) => {
+          const deklaracja = deklaracje?.[z.id];
+          const zrodloWiersza = zrodlo[z.id] ?? null;
+          return (
+            <ZawodnikRow
+              key={z.id}
+              zawodnik={z}
+              status={statuses[z.id]}
+              deklaracja={deklaracja}
+              // Status widoczny pochodzi z deklaracji rodzica tylko wtedy, gdy
+              // to jego zapis jest ostatni. Gdy trener zapisał później, wiersz
+              // jest jego — plakietka mówi wtedy „od trenera”, żeby nie zginęła
+              // informacja, że rodzic w ogóle odpowiedział.
+              odRodzica={zrodloWiersza === 'rodzic'}
+              odTrenera={zrodloWiersza === 'trener' && Boolean(deklaracja)}
+              onChange={handleStatusChange}
+              index={i}
+            />
+          );
+        })}
       </ul>
 
       {/* Delikatna informacja na dole — bez buttona */}
       <p className="text-center text-xs text-fg-faint pt-2">
-        Każde tapnięcie zapisuje się automatycznie.
+        Każde tapnięcie zapisuje się automatycznie. Na liście widać zawsze ostatni zapis — Twój
+        albo rodzica.
         {liczbaOdRodzica > 0 && (
           <>
             {' '}
-            Pozycje z plakietką „od rodzica” to zgłoszenia rodziców — tapnięcie zamienia je
+            Pozycje z plakietką „od rodzica” to nowsze zgłoszenia rodziców — tapnięcie zamienia je
             w Twój wpis na liście.
           </>
         )}

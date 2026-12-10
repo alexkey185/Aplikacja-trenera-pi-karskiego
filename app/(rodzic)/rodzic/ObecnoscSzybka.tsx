@@ -5,6 +5,8 @@ import { Check, CircleX, Loader2, X } from 'lucide-react';
 import {
   POWODY_NIEOBECNOSCI,
   POWOD_LABEL,
+  STATUS_DEKLARACJI_LABEL,
+  type RozstrzygniecieFrekwencji,
   type StatusDeklaracji,
 } from '@/lib/deklaracje';
 import { ustawDeklaracje, usunDeklaracje, type DeklaracjaState } from './actions';
@@ -37,6 +39,7 @@ export function ObecnoscSzybka({
   status,
   powod,
   moznaZglosic,
+  widoczny,
 }: {
   zawodnikId: number;
   treningId: number;
@@ -45,6 +48,13 @@ export function ObecnoscSzybka({
   powod: string | null;
   /** `false`, gdy zajęcia już się zaczęły — wtedy obecność zapisuje trener. */
   moznaZglosic: boolean;
+  /**
+   * Widoczny status = ostatni zapis (`ostatniZapis`). Trener odhacza obecność
+   * dopiero na zajęciach, ale może też poprawić listę wcześniej — wtedy to jego
+   * wpis jest na liście, a nie deklaracja rodzica. Bez tego pola rodzic
+   * widziałby swoje zgłoszenie i nie wiedział, że zostało nadpisane.
+   */
+  widoczny?: RozstrzygniecieFrekwencji | null;
 }) {
   const [ustawState, ustawAkcja, ustawianie] = useActionState<DeklaracjaState, FormData>(
     ustawDeklaracje,
@@ -67,8 +77,13 @@ export function ObecnoscSzybka({
   );
 
   if (!moznaZglosic) {
-    const opis =
-      status === 'obecny'
+    // Po starcie zajęć rozstrzyga lista obecności trenera, ale jeśli trener
+    // jeszcze nic nie zapisał, zostaje deklaracja rodzica — pokazujemy więc
+    // widoczny status (ostatni zapis), a nie samo zgłoszenie.
+    const trenerZapisal = widoczny?.zrodlo === 'trener' ? widoczny.status : null;
+    const opis = trenerZapisal
+      ? `Trener zapisał: ${STATUS_DEKLARACJI_LABEL[trenerZapisal]}`
+      : status === 'obecny'
         ? 'Zgłoszono obecność'
         : status === 'nieobecny'
           ? `Zgłoszono nieobecność${powod ? ` (${POWOD_LABEL[powod] ?? 'Inne'})` : ''}`
@@ -121,6 +136,16 @@ export function ObecnoscSzybka({
           <CircleX className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
           Nieobecność zgłoszona
           {powod ? ` · ${POWOD_LABEL[powod] ?? 'Inne'}` : ''}
+        </p>
+      )}
+
+      {/* Trener zapisał obecność na liście (np. na wcześniejszych zajęciach)
+          i to jego wpis jest widoczny — rodzic musi wiedzieć, że kolejne
+          kliknięcie nadpisze go własną, nowszą deklaracją. */}
+      {widoczny?.zrodlo === 'trener' && (
+        <p className="inline-flex flex-wrap items-center gap-1 text-[11px] font-semibold text-fg-muted">
+          Trener zapisał: {STATUS_DEKLARACJI_LABEL[widoczny.status]} · Twoje kliknięcie będzie
+          nowsze.
         </p>
       )}
 

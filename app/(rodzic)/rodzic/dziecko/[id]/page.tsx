@@ -255,6 +255,7 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                       status={deklaracja?.status ?? null}
                       powod={deklaracja?.powod ?? null}
                       moznaZglosic={moznaZglosic}
+                      widoczny={wydarzenie.widoczny}
                     />
                   </div>
                 </li>

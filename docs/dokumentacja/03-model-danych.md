@@ -85,6 +85,7 @@ public.zgloszenia_nieobecnosci — historia starego flow (aplikacja nie czyta)
 | `zawodnik_id` | bigint | NOT NULL, FK → `zawodnicy` CASCADE | zawodnik |
 | `status` | text | NOT NULL, default `'obecny'`, CHECK | `obecny`, `nieobecny`, `spozniony`, `usprawiedliwiony` |
 | `created_at` | timestamptz | default `now()` | — |
+| `updated_at` | timestamptz | NOT NULL, default `now()`, trigger `obecnosc_znacznik_zapisu` | czas ostatniego zapisu trenera (także z RPC) |
 
 Unikalność `(trening_id, zawodnik_id)` → zapis obecności jest idempotentny
 (UPSERT po stronie RPC).
@@ -92,6 +93,14 @@ Unikalność `(trening_id, zawodnik_id)` → zapis obecności jest idempotentny
 > **Uwaga:** UI zna tylko dwa stany. `lib/statusy-obecnosci.ts` sprowadza
 > `spozniony` → `obecny`, a `usprawiedliwiony` → `nieobecny`, żeby historia
 > i statystyki nie rozjeżdżały się między ekranami.
+
+> **Kolejność zapisu:** na liście obecności widoczny jest **ostatni zapis** —
+> `ostatniZapis()` (`lib/deklaracje.ts`) porównuje `obecnosc.updated_at`
+> z `deklaracje_obecnosci.updated_at`. Brak któregoś znacznika (baza sprzed
+> migracji `20261210120000`, ręczny wpis) albo remis rozstrzyga na rzecz
+> trenera. Kolumna `created_at` nie wystarczała: RPC `zapisz_obecnosc` robi
+> `ON CONFLICT DO UPDATE`, więc po drugim tapnięciu wiersz nadal wyglądał na
+> pierwszy zapis — dlatego `updated_at` ustawia trigger przy każdym UPDATE.
 
 ### `deklaracje_obecnosci`
 
@@ -106,7 +115,7 @@ rodzica i liczników trenera.
 | `zglaszajacy_id` | uuid | NOT NULL, FK → `auth.users` CASCADE | rodzic, który odpowiedział |
 | `status` | text | NOT NULL, CHECK `('obecny','nieobecny')` | deklaracja |
 | `powod` | text | CHECK `NULL` lub `('choroba','wyjazd','sprawy_rodzinne','inne')` | wymagany tylko przy nieobecności (walidacja w akcji) |
-| `created_at`, `updated_at` | timestamptz | NOT NULL, default `now()` | `updated_at` służy do okna deduplikacji powiadomień push |
+| `created_at`, `updated_at` | timestamptz | NOT NULL, default `now()` | `updated_at` służy do okna deduplikacji powiadomień push i rozstrzyga z `obecnosc.updated_at`, kto zapisał ostatni (widoczny status) |
 | — | — | UNIQUE `(trening_id, zawodnik_id)` | zmiana zdania = UPDATE |
 
 Semantyka: „obecny” drugi raz = DELETE (powrót do stanu neutralnego);
@@ -324,6 +333,9 @@ startera Supabase — nie odtwarzamy jej; po `db reset` po prostu ich nie będzi
 | `20261207160000_okresy_wolne.sql` | `okresy_wolne` + RLS |
 | `20261207170000_statystyki_tylko_odbyte.sql` | statystyki liczą tylko odbyte treningi |
 | `20261208120000_brakujace_rpc.sql` | `audit_log`, `log_audit`, `zapisz_obecnosc`, `get_treningi_z_frekwencja` — domknięcie kontraktu z `database.types.ts` |
+| `20261208180000_utwardzenie_rpc.sql` | utwardzenie produkcji: `search_path = ''` + `EXECUTE` tylko dla `authenticated`, jawne RLS na `audit_log` |
+| `20261208200000_zaproszenia_numer_jako_kanal.sql` | zaproszenie „na numer”: `email` NULL-owalny + `telefon`, `accept_team_invite` porównuje e-mail tylko gdy jest |
+| `20261210120000_obecnosc_updated_at.sql` | `obecnosc.updated_at` + trigger `obecnosc_znacznik_zapisu` — „ostatni zapis wygrywa” (backfill z `created_at`) |
 
 Zasady (skrót z [`supabase/README.md`](../../supabase/README.md)):
 

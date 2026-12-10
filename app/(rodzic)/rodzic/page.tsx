@@ -277,6 +277,7 @@ export default async function RodzicPage() {
                               status={dziecko.status}
                               powod={dziecko.powod}
                               moznaZglosic={moznaZglosic}
+                              widoczny={dziecko.widoczny}
                             />
                           </div>
                         ))}

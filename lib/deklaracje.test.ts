@@ -8,6 +8,7 @@ import {
   etykietaLicznika,
   jestStatusemDeklaracji,
   maFrekwencje,
+  ostatniZapis,
   scalFrekwencje,
 } from './deklaracje';
 
@@ -156,8 +157,124 @@ describe('scalFrekwencje', () => {
     ).toEqual({ obecni: 1, nieobecni: 0 });
   });
 
+  it('ostatni zapis wygrywa w drugą stronę — rodzic poprawił po trenerze', () => {
+    // Trener odhaczył nieobecność przed zajęciami, rodzic zmienił zdanie na
+    // „będzie” później → pigułka ma pokazać zielone, bo to nowszy zapis.
+    expect(
+      scalFrekwencje({
+        deklaracje: [
+          { zawodnik_id: 7, status: 'obecny', zapisano: '2026-12-10T10:05:00.000Z' },
+        ],
+        obecnosci: [
+          { zawodnik_id: 7, status: 'nieobecny', zapisano: '2026-12-10T10:00:00.000Z' },
+        ],
+      }),
+    ).toEqual({ obecni: 1, nieobecni: 0 });
+  });
+
+  it('trener po rodzicu wygrywa swoim nowszym zapisem', () => {
+    expect(
+      scalFrekwencje({
+        deklaracje: [
+          { zawodnik_id: 7, status: 'nieobecny', zapisano: '2026-12-10T10:00:00.000Z' },
+        ],
+        obecnosci: [
+          { zawodnik_id: 7, status: 'obecny', zapisano: '2026-12-10T10:05:00.000Z' },
+        ],
+      }),
+    ).toEqual({ obecni: 1, nieobecni: 0 });
+  });
+
   it('puste wejście daje zera — pigułka wtedy nie renderuje się wcale', () => {
     expect(scalFrekwencje()).toEqual({ obecni: 0, nieobecni: 0 });
+  });
+});
+
+describe('ostatniZapis', () => {
+  const trener = (status: string, zapisano?: string | null) => ({ status, zapisano });
+  const rodzic = (status: string, zapisano?: string | null) => ({ status, zapisano });
+
+  it('z jednym źródłem zwraca jego status i autora', () => {
+    expect(ostatniZapis({ trenera: trener('obecny') })).toEqual({
+      status: 'obecny',
+      zrodlo: 'trener',
+      zapisano: null,
+    });
+    expect(ostatniZapis({ rodzica: rodzic('nieobecny') })).toEqual({
+      status: 'nieobecny',
+      zrodlo: 'rodzic',
+      zapisano: null,
+    });
+    expect(ostatniZapis()).toBeNull();
+    expect(ostatniZapis({ trenera: null, rodzica: null })).toBeNull();
+  });
+
+  it('nowszy zapis rodzica wygrywa z wpisem trenera', () => {
+    expect(
+      ostatniZapis({
+        trenera: trener('nieobecny', '2026-12-10T09:00:00.000Z'),
+        rodzica: rodzic('obecny', '2026-12-10T09:30:00.000Z'),
+      }),
+    ).toEqual({ status: 'obecny', zrodlo: 'rodzic', zapisano: '2026-12-10T09:30:00.000Z' });
+  });
+
+  it('nowszy wpis trenera wygrywa z deklaracją rodzica', () => {
+    expect(
+      ostatniZapis({
+        trenera: trener('obecny', '2026-12-10T09:30:00.000Z'),
+        rodzica: rodzic('nieobecny', '2026-12-10T09:00:00.000Z'),
+      }),
+    ).toEqual({ status: 'obecny', zrodlo: 'trener', zapisano: '2026-12-10T09:30:00.000Z' });
+  });
+
+  it('bez znaczników czasu zostaje dawna reguła — wygrywa trener', () => {
+    // Baza sprzed migracji `obecnosc.updated_at` (albo ręczny wpis bez czasu)
+    // nie pozwala ustalić kolejności, więc nie zmieniamy zachowania.
+    expect(
+      ostatniZapis({ trenera: trener('obecny'), rodzica: rodzic('nieobecny') }),
+    ).toEqual({ status: 'obecny', zrodlo: 'trener', zapisano: null });
+  });
+
+  it('brak czasu po jednej stronie nie przewraca reguły', () => {
+    // Data zapisu rodzica bez znacznika trenera: nie da się porównać → trener.
+    expect(
+      ostatniZapis({
+        trenera: trener('nieobecny', null),
+        rodzica: rodzic('obecny', '2026-12-10T09:30:00.000Z'),
+      }),
+    ).toEqual({ status: 'nieobecny', zrodlo: 'trener', zapisano: null });
+
+    // Śmieć zamiast ISO (stary cache) też nie może wywrócić listy.
+    expect(
+      ostatniZapis({
+        trenera: trener('obecny', '2026-12-10T09:00:00.000Z'),
+        rodzica: rodzic('nieobecny', 'nie-wiem-kiedy'),
+      }),
+    ).toEqual({ status: 'obecny', zrodlo: 'trener', zapisano: '2026-12-10T09:00:00.000Z' });
+  });
+
+  it('identyczny czas rozstrzyga na rzecz trenera', () => {
+    expect(
+      ostatniZapis({
+        trenera: trener('obecny', '2026-12-10T09:00:00.000Z'),
+        rodzica: rodzic('nieobecny', '2026-12-10T09:00:00.000Z'),
+      }),
+    ).toEqual({ status: 'obecny', zrodlo: 'trener', zapisano: '2026-12-10T09:00:00.000Z' });
+  });
+
+  it('nieznany status jednego źródła nie blokuje drugiego', () => {
+    expect(
+      ostatniZapis({
+        trenera: trener('spozniony', '2026-12-10T09:00:00.000Z'),
+        rodzica: rodzic('zaakceptowane', '2026-12-10T09:30:00.000Z'),
+      }),
+    ).toEqual({ status: 'obecny', zrodlo: 'trener', zapisano: '2026-12-10T09:00:00.000Z' });
+    expect(
+      ostatniZapis({
+        trenera: trener('bzdura'),
+        rodzica: rodzic('zaakceptowane'),
+      }),
+    ).toBeNull();
   });
 });
 

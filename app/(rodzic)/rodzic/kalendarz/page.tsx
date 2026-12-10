@@ -11,8 +11,7 @@ import {
 import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
 import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
 import { getRodzicKalendarz, type WydarzenieKalendarza } from '@/lib/rodzic';
-import { STATUS_DEKLARACJI_KLASA } from '@/lib/deklaracje';
-import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
+import { STATUS_DEKLARACJI_KLASA, ostatniZapis } from '@/lib/deklaracje';
 import { kropkiWydarzen } from '@/lib/kalendarz-miesiac';
 import { opisZakresu } from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
@@ -333,18 +332,24 @@ export default async function RodzicKalendarzPage({
                           {dzieciDruzyny.length > 0 && (
                             <ul className="mt-2 flex flex-wrap items-center gap-1.5">
                               {dzieciDruzyny.map((dziecko) => {
-                                const obecnosc = wydarzenie.statusy.find(
-                                  (wpis) => wpis.zawodnikId === dziecko.id,
-                                );
-                                const deklaracja = wydarzenie.deklaracje.find(
-                                  (wpis) => wpis.zawodnikId === dziecko.id,
-                                );
-                                const stanObecnosci = obecnosc
-                                  ? naStatusObecnosci(obecnosc.status)
-                                  : null;
-                                const statusObecnosci = stanObecnosci
-                                  ? STATUS_OBECNOSCI[stanObecnosci]
-                                  : undefined;
+                                // Widoczny status = ostatni zapis. Trener i rodzic
+                                // zapisują do różnych tabel, więc bez porównania
+                                // czasów kalendarz pokazywał wpis trenera nawet
+                                // wtedy, gdy rodzic odpowiedział później.
+                                const widoczny = ostatniZapis({
+                                  trenera:
+                                    wydarzenie.statusy.find(
+                                      (wpis) => wpis.zawodnikId === dziecko.id,
+                                    ) ?? null,
+                                  rodzica:
+                                    wydarzenie.deklaracje.find(
+                                      (wpis) => wpis.zawodnikId === dziecko.id,
+                                    ) ?? null,
+                                });
+                                const statusObecnosci =
+                                  widoczny?.zrodlo === 'trener'
+                                    ? STATUS_OBECNOSCI[widoczny.status]
+                                    : undefined;
                                 return (
                                   <li
                                     key={dziecko.id}
@@ -357,13 +362,11 @@ export default async function RodzicKalendarzPage({
                                       <span className={`font-semibold ${statusObecnosci.klasa}`}>
                                         {statusObecnosci.label}
                                       </span>
-                                    ) : deklaracja &&
-                                      (deklaracja.status === 'obecny' ||
-                                        deklaracja.status === 'nieobecny') ? (
+                                    ) : widoczny?.zrodlo === 'rodzic' ? (
                                       <span
-                                        className={`rounded-full border px-1.5 text-[9px] font-semibold ${STATUS_DEKLARACJI_KLASA[deklaracja.status]}`}
+                                        className={`rounded-full border px-1.5 text-[9px] font-semibold ${STATUS_DEKLARACJI_KLASA[widoczny.status]}`}
                                       >
-                                        {deklaracja.status === 'nieobecny'
+                                        {widoczny.status === 'nieobecny'
                                           ? 'zgłoszona nieobecność'
                                           : 'zgłoszona obecność'}
                                       </span>

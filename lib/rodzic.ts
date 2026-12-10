@@ -2,7 +2,13 @@ import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthUserId } from '@/lib/auth';
 import { buildISO, daysInMonth, getDzisISO } from '@/lib/dates';
-import { jestStatusemDeklaracji, type StatusDeklaracji } from '@/lib/deklaracje';
+import {
+  jestStatusemDeklaracji,
+  ostatniZapis,
+  type RozstrzygniecieFrekwencji,
+  type StatusDeklaracji,
+} from '@/lib/deklaracje';
+import { getWpisyObecnosci } from '@/lib/deklaracje-trener';
 import { sortujOkresy, type OkresWolny } from '@/lib/okresy-wolne';
 import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
 
@@ -53,6 +59,12 @@ export type DzieckoNaWydarzeniu = {
   status: StatusDeklaracji | null;
   /** Powód nieobecności — tylko przy `status = 'nieobecny'`. */
   powod: string | null;
+  /**
+   * Widoczny status = ostatni zapis, obojętnie kto go zrobił (`ostatniZapis`).
+   * Bez tego panel pokazywał samą deklarację rodzica, choć trener mógł już
+   * zapisać coś innego na liście obecności — i rodzic nie miał o tym pojęcia.
+   */
+  widoczny: RozstrzygniecieFrekwencji | null;
 };
 
 /**
@@ -179,7 +191,7 @@ export const getRodzicPanel = cache(
     const { data: deklaracje, error: deklaracjeError } = idsWydarzen.length
       ? await supabase
           .from('deklaracje_obecnosci')
-          .select('id, zawodnik_id, trening_id, status, powod')
+          .select('id, zawodnik_id, trening_id, status, powod, updated_at')
           .in('trening_id', idsWydarzen)
           .in('zawodnik_id', zawodnikIds)
       : { data: [], error: null };
@@ -187,6 +199,11 @@ export const getRodzicPanel = cache(
     if (deklaracjeError) {
       throw new Error(`Nie udało się pobrać deklaracji obecności: ${deklaracjeError.message}`);
     }
+
+    // Wpisy trenera dla tych samych zajęć. Rodzic musi wiedzieć, kiedy na
+    // liście obecności widać już nowszy zapis trenera, a nie jego zgłoszenie —
+    // widoczny jest zawsze ostatni zapis, niezależnie od autora.
+    const wpisyTrenera = await getWpisyObecnosci(idsWydarzen);
 
     const wydarzenia: WydarzenieRodzica[] = (treningi ?? []).map((trening) => ({
       id: trening.id,
@@ -203,6 +220,17 @@ export const getRodzicPanel = cache(
           const deklaracja = (deklaracje ?? []).find(
             (wpis) => wpis.zawodnik_id === zawodnik.id && wpis.trening_id === trening.id,
           );
+          const wpisTrenera = wpisyTrenera.find(
+            (wpis) => wpis.zawodnik_id === zawodnik.id && wpis.trening_id === trening.id,
+          );
+          // Kolejność zapisu rozstrzyga, co widać: deklaracja rodzica albo
+          // nowszy wpis trenera. Ten sam zawodnik liczy się raz.
+          const widoczny = ostatniZapis({
+            trenera: wpisTrenera ?? null,
+            rodzica: deklaracja
+              ? { status: deklaracja.status, zapisano: deklaracja.updated_at }
+              : null,
+          });
           return {
             zawodnikId: zawodnik.id,
             imie: zawodnik.imie,
@@ -210,6 +238,7 @@ export const getRodzicPanel = cache(
             status:
               deklaracja && jestStatusemDeklaracji(deklaracja.status) ? deklaracja.status : null,
             powod: deklaracja?.powod ?? null,
+            widoczny,
           };
         }),
     }));
@@ -244,13 +273,25 @@ export type DeklaracjaDziecka = {
   status: StatusDeklaracji;
   powod: string | null;
   zgloszonoAt: string;
+  /** ISO ostatniego zapisu rodzica — rozstrzyga z wpisem trenera, kto jest nowszy. */
+  zapisanoAt: string;
+};
+
+/** Najbliższe zajęcia dziecka z widocznym statusem (ostatni zapis: trener lub rodzic). */
+export type NadchodzaceDziecka = NadchodzaceWydarzenie & {
+  /**
+   * Status z ostatniego zapisu. Trener mógł odhaczyć obecność po deklaracji
+   * rodzica — karta dziecka musi pokazać jego wpis, bo to on jest widoczny
+   * na liście obecności.
+   */
+  widoczny: RozstrzygniecieFrekwencji | null;
 };
 
 export type DzieckoSzczegoly = {
   dziecko: MojeDziecko;
   historia: WpisHistorii[];
   deklaracje: DeklaracjaDziecka[];
-  nadchodzace: NadchodzaceWydarzenie[];
+  nadchodzace: NadchodzaceDziecka[];
 };
 
 type TreningRow = {
@@ -303,7 +344,7 @@ export const getDzieckoSzczegoly = cache(
       supabase
         .from('deklaracje_obecnosci')
         .select(
-          'id, status, powod, created_at, treningi!inner(id, data, godzina, typ, przeciwnik)',
+          'id, status, powod, created_at, updated_at, treningi!inner(id, data, godzina, typ, przeciwnik)',
         )
         .eq('zawodnik_id', zawodnikId)
         .order('created_at', { ascending: false })
@@ -356,22 +397,43 @@ export const getDzieckoSzczegoly = cache(
       status: jestStatusemDeklaracji(wiersz.status) ? wiersz.status : 'obecny',
       powod: wiersz.powod,
       zgloszonoAt: wiersz.created_at,
+      zapisanoAt: wiersz.updated_at,
     }));
+
+    // Lista obecności trenera dla najbliższych zajęć — bez niej karta dziecka
+    // pokazywałaby starą deklarację rodzica także wtedy, gdy trener zapisał
+    // po nim inny status (na liście obowiązuje ostatni zapis).
+    const wpisyTrenera = await getWpisyObecnosci((nadchodzace ?? []).map((trening) => trening.id));
+    const trenerWgTreningu = new Map(
+      wpisyTrenera
+        .filter((wpis) => wpis.zawodnik_id === zawodnikId)
+        .map((wpis) => [wpis.trening_id, wpis]),
+    );
 
     return {
       dziecko,
       historia,
       deklaracje,
-      nadchodzace: (nadchodzace ?? []).map((trening) => ({
-        id: trening.id,
-        data: trening.data,
-        godzina: trening.godzina,
-        miejsce: trening.miejsce,
-        typ: trening.typ,
-        przeciwnik: trening.przeciwnik,
-        druzynaId: trening.druzyna_id,
-        druzynaNazwa: dziecko.druzynaNazwa,
-      })),
+      nadchodzace: (nadchodzace ?? []).map((trening) => {
+        const wpisTrenera = trenerWgTreningu.get(trening.id) ?? null;
+        const deklaracja = deklaracje.find((wpis) => wpis.treningId === trening.id) ?? null;
+        return {
+          id: trening.id,
+          data: trening.data,
+          godzina: trening.godzina,
+          miejsce: trening.miejsce,
+          typ: trening.typ,
+          przeciwnik: trening.przeciwnik,
+          druzynaId: trening.druzyna_id,
+          druzynaNazwa: dziecko.druzynaNazwa,
+          widoczny: ostatniZapis({
+            trenera: wpisTrenera,
+            rodzica: deklaracja
+              ? { status: deklaracja.status, zapisano: deklaracja.zapisanoAt }
+              : null,
+          }),
+        };
+      }),
     };
   },
 );
@@ -380,7 +442,18 @@ export const getDzieckoSzczegoly = cache(
 // F2b — kalendarz rodzica (/rodzic/kalendarz)
 // ═══════════════════════════════════════════════════════════════
 
-export type StatusDziecka = { zawodnikId: number; imie: string; status: string };
+export type StatusDziecka = {
+  zawodnikId: number;
+  imie: string;
+  status: string;
+  /**
+   * ISO czasu ostatniego zapisu (trener: `obecnosc.updated_at`,
+   * rodzic: `deklaracje_obecnosci.updated_at`). Dopiero zestawienie obu
+   * znaczników mówi, który status jest widoczny — wcześniej kalendarz
+   * pokazywał wpis trenera bezwarunkowo, nawet gdy rodzic zapisał później.
+   */
+  zapisano: string | null;
+};
 
 export type WydarzenieKalendarza = NadchodzaceWydarzenie & {
   /** Kolor drużyny — kropka w siatce miesiąca, ta sama paleta co u trenera. */
@@ -488,7 +561,7 @@ export const getRodzicKalendarz = cache(
     const { data: wierszeDeklaracji, error: deklaracjeError } = idsWydarzen.length
       ? await supabase
           .from('deklaracje_obecnosci')
-          .select('trening_id, zawodnik_id, status')
+          .select('trening_id, zawodnik_id, status, updated_at')
           .in('trening_id', idsWydarzen)
           .in('zawodnik_id', zawodnikIds)
       : { data: [], error: null };
@@ -497,24 +570,9 @@ export const getRodzicKalendarz = cache(
       throw new Error(`Nie udało się pobrać deklaracji obecności: ${deklaracjeError.message}`);
     }
 
-    const lista = treningi ?? [];
-    let statusy: { trening_id: number; zawodnik_id: number; status: string }[] = [];
-
-    if (lista.length > 0) {
-      const { data, error } = await supabase
-        .from('obecnosc')
-        .select('trening_id, zawodnik_id, status')
-        .in(
-          'trening_id',
-          lista.map((trening) => trening.id),
-        )
-        .in('zawodnik_id', zawodnikIds);
-
-      if (error) {
-        throw new Error(`Nie udało się pobrać frekwencji: ${error.message}`);
-      }
-      statusy = data ?? [];
-    }
+    // Lista obecności trenera — z czasem zapisu, żeby kafelki wydarzeń mogły
+    // pokazać nowszy wpis trenera zamiast starszej deklaracji rodzica.
+    const statusy = await getWpisyObecnosci(idsWydarzen);
 
     const dzieciMap = new Map(dzieci.map((dziecko) => [dziecko.id, dziecko]));
     const druzynyMap = new Map(dzieci.map((dziecko) => [dziecko.druzynaId, dziecko.druzynaNazwa]));
@@ -522,6 +580,7 @@ export const getRodzicKalendarz = cache(
     const dotyczyDruzyny = (zawodnikId: number, druzynaId: string) =>
       dzieciMap.get(zawodnikId)?.druzynaId === druzynaId;
 
+    const lista = treningi ?? [];
     const wydarzenia: WydarzenieKalendarza[] = lista.map((trening) => ({
       id: trening.id,
       data: trening.data,
@@ -541,6 +600,7 @@ export const getRodzicKalendarz = cache(
           zawodnikId: wpis.zawodnik_id,
           imie: dzieciMap.get(wpis.zawodnik_id)?.imie ?? '',
           status: wpis.status,
+          zapisano: wpis.zapisano,
         })),
       deklaracje: (wierszeDeklaracji ?? [])
         .filter(
@@ -552,6 +612,7 @@ export const getRodzicKalendarz = cache(
           zawodnikId: deklaracja.zawodnik_id,
           imie: dzieciMap.get(deklaracja.zawodnik_id)?.imie ?? '',
           status: jestStatusemDeklaracji(deklaracja.status) ? deklaracja.status : 'obecny',
+          zapisano: deklaracja.updated_at,
         })),
     }));
 

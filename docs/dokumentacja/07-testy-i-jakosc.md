@@ -9,7 +9,7 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-10: **34 pliki / 406 testów jednostkowych, wszystkie zielone**
+Stan na 2026-12-10: **34 pliki / 420 testów jednostkowych, wszystkie zielone**
 (`npm test`, ~1 s) oraz 17 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
@@ -30,7 +30,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `kalendarz-miesiac.test.ts` | 10 | siatka miesiąca, przesunięcie, domyślny dzień |
 | `kolizje-wydarzen.test.ts` | 9 | ten sam slot dnia i godziny, normalizacja `HH:MM:SS`, komunikat |
 | `theme-tokens.test.ts` | 9 | parytet tokenów w obu paletach, kontrast WCAG |
-| `deklaracje.test.ts` | 19 | statusy, powody, scalanie deklaracji z obecnościami (trener wygrywa), widoczność pigułki |
+| `deklaracje.test.ts` | 28 | statusy, powody, scalanie deklaracji z obecnościami (**ostatni zapis wygrywa**: rodzic po trenerze i trener po rodzicu, brak czasu lub remis → trener), widoczność pigułki |
 | `powiadomienia-wysylka.test.ts` | 13 | kto dostaje push, wykluczenie zgłaszającego, licznik zgłoszeń przy obecności, best effort |
 | `instalacja.test.ts` | 17 | platforma z `userAgent` (iPad udający Maca), przeglądarka wbudowana w WhatsAppa, kroki per platforma, treść wiadomości (oba systemy, brak „undefined”) |
 | `zaproszenia-mail.test.ts` | 10 | temat z nazwiskiem zawodnika, link w tekście i HTML, zdanie o przypisaniu do adresu, ważność linku, escaping danych z bazy (bez wstrzyknięcia `<script>`) |

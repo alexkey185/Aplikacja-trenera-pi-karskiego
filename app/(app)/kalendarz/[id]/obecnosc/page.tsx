@@ -3,7 +3,8 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
-import { jestStatusemDeklaracji } from '@/lib/deklaracje';
+import { jestStatusemDeklaracji, type ZapisZrodla } from '@/lib/deklaracje';
+import { getDeklaracjeWydarzenia, getWpisyObecnosciWydarzenia } from '@/lib/deklaracje-trener';
 import { formatDzienMiesiacPL } from '@/lib/dates';
 import { ObecnoscForm } from './ObecnoscForm';
 import type { DeklaracjaZawodnika } from './ZawodnikRow';
@@ -30,29 +31,41 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
 
   if (errT || !trening) notFound();
 
-  // Deklaracje rodziców wchodzą na listę jako status: rodzic kliknął „Obecny”
-  // albo „Nieobecny”, więc trener widzi odpowiedź od razu, bez odhaczania
-  // drugi raz tego samego zawodnika. Pierwszeństwo ma wpis trenera
-  // (`obecnosc`) — deklaracja wypełnia tylko te wiersze, których trener
-  // jeszcze nie ruszył, a plakietka „od rodzica” mówi, skąd wziął się status
-  // (rodzic może zmienić zdanie aż do rozpoczęcia zajęć).
+  // Na liście obecności widać ZAWSZE ostatni zapis — obojętnie, kto go zrobił.
+  // Deklaracja rodzica wchodzi więc jako status (rodzic kliknął „Obecny” albo
+  // „Nieobecny”, więc trener nie musi odhaczać drugi raz tego samego
+  // zawodnika), ale przegrywa, gdy trener zapisał później. I odwrotnie: gdy
+  // rodzic poprawi deklarację PO tapnięciu trenera (może to robić do godziny
+  // rozpoczęcia zajęć), na liście widać jego status z plakietką „od rodzica”.
+  // Kolejność ustala `ostatniZapis` z czasów `obecnosc.updated_at`
+  // i `deklaracje_obecnosci.updated_at`.
+  //
   // Drużyna wydarzenia bywa inna niż aktywna (trener prowadzi kilka roczników),
   // dlatego pokazujemy ją w nagłówku — bez tego nie wiadomo, kogo się odhacza.
-  const [{ data: zawodnicy }, { data: obecnosc }, { data: druzynaWydarzenia }, { data: deklaracje }] = await Promise.all([
-    supabase.from('zawodnicy').select('id, imie, nazwisko, numer, pozycja').eq('druzyna_id', trening.druzyna_id).order('nazwisko', { ascending: true }),
-    supabase.from('obecnosc').select('zawodnik_id, status').eq('trening_id', idNum),
-    supabase.from('druzyny').select('nazwa, rocznik').eq('id', trening.druzyna_id).maybeSingle(),
-    supabase.from('deklaracje_obecnosci').select('zawodnik_id, status, powod').eq('trening_id', idNum),
-  ]);
+  const [{ data: zawodnicy }, { data: druzynaWydarzenia }, wpisyObecnosci, wpisyDeklaracji] =
+    await Promise.all([
+      supabase.from('zawodnicy').select('id, imie, nazwisko, numer, pozycja').eq('druzyna_id', trening.druzyna_id).order('nazwisko', { ascending: true }),
+      supabase.from('druzyny').select('nazwa, rocznik').eq('id', trening.druzyna_id).maybeSingle(),
+      getWpisyObecnosciWydarzenia(idNum),
+      getDeklaracjeWydarzenia(idNum),
+    ]);
 
-  const initialStatus: Record<number, string> = {};
-  (obecnosc ?? []).forEach((o) => { initialStatus[o.zawodnik_id] = o.status; });
+  // Wpisy trenera trzymamy z czasem zapisu, a nie jako sam status — bez czasu
+  // nie da się stwierdzić, czy deklaracja rodzica jest nowsza.
+  const wpisyTrenera: Record<number, ZapisZrodla> = {};
+  wpisyObecnosci.forEach((w) => {
+    wpisyTrenera[w.zawodnik_id] = { status: w.status, zapisano: w.zapisano };
+  });
 
   const deklaracjeWgZawodnika: Record<number, DeklaracjaZawodnika> = {};
-  (deklaracje ?? []).forEach((d) => {
+  wpisyDeklaracji.forEach((d) => {
     // Stary cache albo ręczny wpis w bazie nie może wysadzić listy.
     if (!jestStatusemDeklaracji(d.status)) return;
-    deklaracjeWgZawodnika[d.zawodnik_id] = { status: d.status, powod: d.powod ?? null };
+    deklaracjeWgZawodnika[d.zawodnik_id] = {
+      status: d.status,
+      powod: d.powod,
+      zapisano: d.zapisano,
+    };
   });
 
   const IconTyp = trening.typ === 'mecz' ? Trophy : Activity;
@@ -130,7 +143,7 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
         <ObecnoscForm
           treningId={idNum}
           zawodnicy={zawodnicy}
-          initialStatus={initialStatus}
+          wpisyTrenera={wpisyTrenera}
           deklaracje={deklaracjeWgZawodnika}
         />
       )}

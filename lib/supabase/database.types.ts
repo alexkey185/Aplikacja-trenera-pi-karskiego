@@ -278,6 +278,7 @@ export type Database = {
           id: number
           status: string
           trening_id: number
+          updated_at: string
           zawodnik_id: number
         }
         ComputedFields: never
@@ -286,6 +287,7 @@ export type Database = {
           id?: never
           status?: string
           trening_id: number
+          updated_at?: string
           zawodnik_id: number
         }
         Update: {
@@ -293,6 +295,7 @@ export type Database = {
           id?: never
           status?: string
           trening_id?: number
+          updated_at?: string
           zawodnik_id?: number
         }
         Relationships: [

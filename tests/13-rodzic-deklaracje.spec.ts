@@ -19,8 +19,9 @@ import {
  *   3. lista obecności pokazuje deklarację **jako status z plakietką
  *      „od rodzica”** (rodzic już odpowiedział, trener tylko potwierdza)
  *      i nie ma przycisków Akceptuj/Odrzuć,
- *   3a. tapnięcie trenera w ten sam status zapisuje jego wpis i zdejmuje
- *      plakietkę (deklaracja nie jest już jedynym źródłem prawdy),
+ *   3a. tapnięcie trenera w ten sam status zapisuje jego wpis, zdejmuje
+ *      plakietkę „od rodzica” i zostawia „od trenera” (ostatni zapis wygrywa;
+ *      świeżo zapisany wpis nie ginie w cudzym zgłoszeniu),
  *   4. deklaracja rodzica zostaje bez zmian (nikt jej nie rozpatruje).
  */
 test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
@@ -106,7 +107,9 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     // ── 3a. Tapnięcie trenera zamienia deklarację w jego wpis ───────────
     // Tapnięcie w ten sam status nie może być „nic nie rób”: trener
     // potwierdza zgłoszenie, więc wpis musi trafić do `obecnosc`, a plakietka
-    // „od rodzica” zniknąć i nie wrócić po odświeżeniu.
+    // „od rodzica” zniknąć i nie wrócić po odświeżeniu. Zamiast niej staje
+    // plakietka „od trenera” — na liście obowiązuje ostatni zapis, a trener
+    // właśnie zapisał jako ostatni.
     await Promise.all([
       page.waitForResponse((odp) => odp.request().method() === 'POST', {
         timeout: 20000,
@@ -114,12 +117,16 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
       wiersz.getByRole('button', { name: 'Nieobecny', exact: true }).click(),
     ]);
     await expect(wiersz).not.toContainText('od rodzica');
+    await expect(wiersz).toContainText('od trenera');
 
     await page.reload();
     const wierszPoZapisie = page.locator('li').filter({ hasText: dane.nazwisko }).first();
     await expect(wierszPoZapisie).toBeVisible({ timeout: 20000 });
     await expect(wierszPoZapisie).toContainText('Nieobecny');
     await expect(wierszPoZapisie).not.toContainText('od rodzica');
+    // Po reloadzie decyduje `obecnosc.updated_at`: wpis trenera jest nowszy niż
+    // deklaracja rodzica, więc wiersz zostaje jego.
+    await expect(wierszPoZapisie).toContainText('od trenera');
 
     // ── 3b. Kadra oznacza zawodnika z podpiętym kontem rodzica ──────────
     // Bez tego trener musiał wchodzić w kartę każdego zawodnika, żeby
