@@ -46,6 +46,9 @@ test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
 
     // Na telefonie pigułki z nagłówka są schowane — nawigacja jest na dole.
     await expect(page.locator('header nav')).toBeHidden();
+    // Wylogowanie nie ma prawa stać w nagłówku `fixed` przy logo: na telefonie
+    // zbierało przypadkowe dotknięcia. Zostało tylko w Ustawieniach.
+    await expect(page.locator('header').getByRole('button', { name: 'Wyloguj się' })).toHaveCount(0);
 
     const dolna = page.getByRole('navigation', { name: 'Nawigacja rodzica (dolna)' });
     await expect(dolna).toBeVisible();
@@ -87,8 +90,8 @@ test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
     await expect(page.getByText('Kontakt do trenera')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Napisz' })).toHaveAttribute('href', /^mailto:/);
 
-    // Wylogowanie: pełny przycisk w treści strony (nagłówkowy to sama ikona
-    // z tym samym `aria-label`, dlatego szukamy w <main>).
+    // Wylogowanie: pełny przycisk w treści `/rodzic/ustawienia` — w nagłówku
+    // nie ma już ikony, więc `main` wystarcza za filtr.
     await page.goto('/rodzic/ustawienia');
     const wyloguj = page.getByRole('main').getByRole('button', { name: 'Wyloguj się' });
     await wyloguj.click();

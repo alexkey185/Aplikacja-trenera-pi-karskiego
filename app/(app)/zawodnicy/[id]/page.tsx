@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
 import { odmienPoLiczbie } from '@/lib/dashboard-prezentacja';
+import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { formatujNumer, numerRodzica } from '@/lib/whatsapp';
 import { DeleteButton } from './edytuj/DeleteButton';
 import { OpiekunowieManager } from './OpiekunowieManager';
@@ -150,10 +151,11 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
   };
 
   /**
-   * Awatar: numer na koszulce, a gdy go nie ma — inicjały jak na liście kadry.
-   * Sam myślnik czytał się jak brakująca ikona („błąd zamiast zawodnika”).
+   * Awatar: numer na koszulce, a gdy go nie ma — inicjały jak na liście kadry
+   * (`lib/inicjaly.ts`, ten sam zapas ma panel rodzica). Sam myślnik czytał się
+   * jak brakująca ikona („błąd zamiast zawodnika”).
    */
-  const inicjaly = `${zawodnik.imie.charAt(0)}${zawodnik.nazwisko.charAt(0)}`;
+  const inicjaly = inicjalyZawodnika(zawodnik.imie, zawodnik.nazwisko);
 
   /**
    * Ten sam numer, który trener widzi pod przyciskiem WhatsAppa: raz

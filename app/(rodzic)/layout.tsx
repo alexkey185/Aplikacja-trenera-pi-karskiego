@@ -7,7 +7,6 @@ import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { RodzicBottomNav } from '@/components/RodzicBottomNav';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
-import { WylogujButton } from '@/components/WylogujButton';
 import { getAuthUserId } from '@/lib/auth';
 import { getDruzyny } from '@/lib/druzyny';
 
@@ -40,13 +39,15 @@ export default async function RodzicLayout({
       <AppBackground />
 
       {/*
-        Logo | nawigacja rodzica (od `md`) | akcje konta.
+        Logo | nawigacja rodzica (od `md`) | skrót do panelu trenera.
 
         Na telefonie pigułki nawigacji znikają, bo ich miejsce zajmuje
-        `RodzicBottomNav` — trzy pozycje z celem dotyku 56 px zamiast linków
-        wielkości 28 px wpakowanych w nagłówek. W nagłówku zostaje logo,
-        opcjonalny skrót do panelu trenera (sama ikona, nazwę trzyma
-        `aria-label`) i wylogowanie.
+        `RodzicBottomNav` — trzy pozycje z celem dotyku 54 px zamiast linków
+        wielkości 28 px wpakowanych w nagłówek. W nagłówku zostaje logo
+        i opcjonalny skrót do panelu trenera (sama ikona, nazwę trzyma
+        `aria-label`). Wylogowanie mieszka w `/rodzic/ustawienia` — ikona
+        w prawym górnym rogu stała obok logo na wyciągnięcie palca i kończyła
+        sesję przy przypadkowym dotknięciu.
       */}
       <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 pt-5 md:px-6">
         <Link href="/rodzic" className="text-3xl font-black tracking-tighter text-fg">
@@ -78,7 +79,6 @@ export default async function RodzicLayout({
               <span className="hidden sm:inline">Panel trenera</span>
             </Link>
           )}
-          <WylogujButton kompakt />
         </div>
       </header>
 

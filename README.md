@@ -147,7 +147,9 @@ Rodzic widzi wyłącznie własne dzieci (RLS `players_select_parent`) i wydarzen
 | `/rodzic/kalendarz` | miesiąc z zajęciami drużyn dzieci, statusami obecności i deklaracjami |
 | `/rodzic/ustawienia` | motyw, push, profil, zmianę hasła, wylogowanie, usunięcie konta |
 
-- Na telefonie nawigacja jest **na dole** (`components/RodzicBottomNav.tsx`: Panel / Kalendarz / Ustawienia, każda pozycja min. 56 px), a pigułki w nagłówku pojawiają się dopiero od `md`. Dzięki temu nagłówek przy 360 px mieści się w jednej linii.
+- Na telefonie nawigacja jest **na dole** (`components/RodzicBottomNav.tsx`: Panel / Kalendarz / Ustawienia) w tym samym pływającym, zaokrąglonym pasku z cieniem i rozmyciem tła co u trenera — aktywna pozycja ma własną pigułkę w kolorze marki, a każda min. 54 px wysokości. Pigułki w nagłówku pojawiają się dopiero od `md`, więc nagłówek przy 360 px mieści się w jednej linii.
+- W nagłówku nie ma ikony wylogowania — wylogowanie jest w `/rodzic/ustawienia` (pełny przycisk z potwierdzeniem). Ikona w prawym górnym rogu stała obok logo na wyciągnięcie palca i kończyła sesję przy przypadkowym dotknięciu.
+- Awatar dziecka pokazuje numer z koszulki, a gdy go nie ma — inicjały (`lib/inicjaly.ts`, ten sam zapas co karta zawodnika u trenera i listy obecności). Frekwencja bez danych to neutralny szary myślnik, nie czerwony alarm, a daty piszą miesiąc z małej litery („12 grudnia”) — klasa `capitalize` robiła z nich „12 Grudnia”.
 - Imię z profilu wita rodzica na pulpicie, a wspólna akcja zapisu leży w `lib/profil-akcje.ts` — z niej korzysta też panel trenera.
 - Kontakt do trenera (`lib/trener-kontakt.ts`) czyta `druzyna_czlonkowie` kluczem `service_role`, bo polityka RLS wpuszcza rodzica tylko do własnego wiersza. Brak klucza, brak adresu albo błąd zapytania = sekcja po prostu się nie renderuje.
 - Etykiety „dziś / jutro / za N dni” liczy `lib/rodzic-czas.ts` w strefie `Europe/Warsaw` (serwer Vercela chodzi w UTC) i pokrywa je `lib/rodzic-czas.test.ts`.

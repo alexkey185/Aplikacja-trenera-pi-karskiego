@@ -58,6 +58,14 @@ describe('formatowanie dat', () => {
     expect(formatDataKrotka('2026-03-10')).toContain('10');
   });
 
+  it('formatDataKrotka pisze miesiąc z małej litery', () => {
+    // Klasa CSS `capitalize` robiła z tego „12 Grudnia” — po polsku miesiąc
+    // w dacie jest dopełniaczem z małej litery, więc wynik funkcji ma zostać
+    // małą literą, a ozdabianie go w komponencie to błąd.
+    expect(formatDataKrotka('2026-12-12')).toBe('12 grudnia');
+    expect(formatDataKrotka('2026-12-31')).toBe('31 grudnia');
+  });
+
   it('formatDzienMiesiacPL pisze dzień tygodnia z wielkiej, a miesiąc z małej litery', () => {
     // Po polsku miesiąc w dacie to dopełniacz z małej litery — „8 Grudnia”
     // wyglądało jak nagłówek, nie jak data.

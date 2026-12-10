@@ -3,6 +3,7 @@ import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-
 import { getAuthUser } from '@/lib/auth';
 import { getRodzicPanel } from '@/lib/rodzic';
 import { formatDataKrotka, isEventStartPassed } from '@/lib/dates';
+import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { ObecnoscSzybka } from './ObecnoscSzybka';
 import { DokonczZaproszenie } from './DokonczZaproszenie';
@@ -79,6 +80,7 @@ export default async function RodzicPage() {
               {dzieci.map((dziecko) => {
                 const gradient = KOLORY[dziecko.druzynaKolor] ?? KOLORY.green;
                 const frekwencja = dziecko.frekwencja;
+                const inicjaly = inicjalyZawodnika(dziecko.imie, dziecko.nazwisko);
                 return (
                   <Link
                     key={dziecko.id}
@@ -91,7 +93,13 @@ export default async function RodzicPage() {
                       <div className="relative flex-shrink-0">
                         <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${gradient} opacity-60 blur-lg`} />
                         <div className={`relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-xl font-bold text-fg shadow-2xl`}>
-                          {dziecko.numer ?? '—'}
+                          {/* Numer z koszulki, a gdy go nie ma — inicjały.
+                              Sam myślnik czytał się jak brakująca ikona. */}
+                          {dziecko.numer != null ? (
+                            <span className="tabular-nums">{dziecko.numer}</span>
+                          ) : (
+                            <span className="tracking-wide">{inicjaly}</span>
+                          )}
                         </div>
                       </div>
                       <div className="min-w-0 flex-1">
@@ -123,13 +131,17 @@ export default async function RodzicPage() {
                             : 'Brak danych'}
                         </div>
                       </div>
+                      {/* Brak danych to nie alarm: szary myślnik zamiast
+                          czerwonego, który czytał się jak „bardzo źle”. */}
                       <div
                         className={`text-2xl font-bold ${
-                          frekwencja.procent >= 80
-                            ? 'text-ok'
-                            : frekwencja.procent >= 60
-                              ? 'text-warn'
-                              : 'text-danger'
+                          frekwencja.total === 0
+                            ? 'text-fg-muted'
+                            : frekwencja.procent >= 80
+                              ? 'text-ok'
+                              : frekwencja.procent >= 60
+                                ? 'text-warn'
+                                : 'text-danger'
                         }`}
                       >
                         {frekwencja.total > 0 ? `${frekwencja.procent}%` : '—'}
@@ -187,7 +199,7 @@ export default async function RodzicPage() {
                           )}
                         </div>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
-                          <span className="capitalize">{formatDataKrotka(wydarzenie.data)}</span>
+                          <span>{formatDataKrotka(wydarzenie.data)}</span>
                           {znacznik && (
                             <span
                               className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest ${

@@ -6,20 +6,21 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { wyloguj } from '@/lib/auth-akcje';
 
 type Props = {
-  /** `true` = kwadratowa ikona do nagłówka (panel rodzica). */
-  kompakt?: boolean;
   className?: string;
 };
 
 /**
  * Wylogowanie z potwierdzeniem.
  *
- * Potwierdzenie nie jest ozdobnikiem: w panelu rodzica przycisk stoi w nagłówku
- * obok nawigacji, więc na telefonie łatwo w niego trafić przypadkiem.
- * Ten sam komponent obsługuje oba warianty wyglądu, żeby panel trenera i panel
- * rodzica nie miały dwóch różnych implementacji wylogowania.
+ * Potwierdzenie nie jest ozdobnikiem: przycisk stoi w karcie ustawień, ale
+ * jedno dotknięcie na telefonie nie powinno kończyć sesji.
+ *
+ * Komponent obsługuje oba panele (trenera i rodzica), żeby nie było dwóch
+ * implementacji wylogowania. W nagłówku panelu rodzica go nie ma — pełny
+ * przycisk w `/rodzic/ustawienia` wystarcza, a ikona obok logo zbierała
+ * przypadkowe dotknięcia.
  */
-export function WylogujButton({ kompakt = false, className = '' }: Props) {
+export function WylogujButton({ className = '' }: Props) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -32,26 +33,14 @@ export function WylogujButton({ kompakt = false, className = '' }: Props) {
 
   return (
     <>
-      {kompakt ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Wyloguj się"
-          title="Wyloguj się"
-          className={`flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface-1/70 text-fg-soft transition-colors hover:bg-surface-1 hover:text-fg ${className}`}
-        >
-          <LogOut className="h-4 w-4" />
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className={`w-full flex items-center justify-center gap-2 bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg font-semibold py-3.5 rounded-2xl text-sm transition-all ${className}`}
-        >
-          <LogOut className="w-4 h-4" />
-          Wyloguj się
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`w-full flex items-center justify-center gap-2 bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg font-semibold py-3.5 rounded-2xl text-sm transition-all ${className}`}
+      >
+        <LogOut className="w-4 h-4" />
+        Wyloguj się
+      </button>
 
       <ConfirmDialog
         open={open}

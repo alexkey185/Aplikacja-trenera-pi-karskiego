@@ -442,6 +442,6 @@ Konto demo nie może włączyć pusha ani usunąć konta.
 | Sidebar trenera (`BottomNav`, od `md`) | GŁÓWNE: Pulpit, Kadra · TRENING: Kalendarz, Sezon, Statystyki · KONTO: Drużyny, Ustawienia |
 | Dolna nawigacja trenera (`< md`) | Pulpit, Kadra, Kalendarz, Statystyki, Ustawienia (5 pozycji) w pływającym, zaokrąglonym pasku z cieniem; aktywna pozycja ma własne tło, `aria-label="Nawigacja (dolna)"` i `aria-current="page"` |
 | Nagłówek trenera (`PageHeader` + `TopBar`) | logo drużyny, tytuł ekranu, przełącznik drużyny, „Zarządzaj drużynami” |
-| Panel rodzica (od `md`) | pigułki Panel / Kalendarz / Ustawienia + opcjonalny „Panel trenera” |
-| Dolna nawigacja rodzica (`< md`) | Panel / Kalendarz / Ustawienia, każda min. 56 px |
+| Panel rodzica (od `md`) | pigułki Panel / Kalendarz / Ustawienia + opcjonalny „Panel trenera” (bez wylogowania — to jest w Ustawieniach) |
+| Dolna nawigacja rodzica (`< md`) | Panel / Kalendarz / Ustawienia, każda min. 54 px, w tym samym pływającym, zaokrąglonym pasku z cieniem co u trenera; aktywna pozycja ma własne tło i `aria-current="page"` |
 | FAB-y | `NewEventFAB` (desktop na pulpicie), `NewPlayerFAB` (kadra), `NewTeamFAB` (drużyny) |

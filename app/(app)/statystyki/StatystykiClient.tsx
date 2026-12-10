@@ -12,6 +12,7 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { formatMiesiac, formatDataKrotka } from '@/lib/dates';
+import { inicjalyZawodnika } from '@/lib/inicjaly';
 import type { StatystykiClientProps } from '@/lib/statystyki-types';
 import type { LucideIcon } from 'lucide-react';
 
@@ -176,7 +177,7 @@ export function StatystykiClient({
                 <div className="flex items-center gap-2 mb-3"><AlertTriangle className="w-4 h-4 text-danger" strokeWidth={2.5} /><h3 className="text-xs font-bold text-danger/90 uppercase tracking-widest">Wymaga uwagi</h3></div>
                 <ul className="space-y-2">
                   {doPoprawy.slice(0, 5).map((r) => {
-                    const inicjaly = `${r.imie.charAt(0)}${r.nazwisko.charAt(0)}`.toUpperCase();
+                    const inicjaly = inicjalyZawodnika(r.imie, r.nazwisko);
                     const colorClass = r.procent >= 60 ? 'text-warn' : 'text-danger';
                     return (
                       <li key={r.id} className="flex items-center gap-2.5 py-2 px-2.5 rounded-lg bg-red-500/5 border border-red-400/15">

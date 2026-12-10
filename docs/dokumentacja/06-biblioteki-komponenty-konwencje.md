@@ -58,6 +58,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/zaproszenia-mail.ts` | treść maila z zaproszeniem: `tematMailaZaproszenia()` (nazwisko zawodnika w temacie), `mailZaproszenia()` — wersja tekstowa z `trescWiadomosciDlaRodzica()` (własny `wstep` z nazwą drużyny) i HTML z przyciskiem oraz escapingiem danych z bazy |
 | `lib/email.ts` | `server-only` klient Resend (REST, bez dodatkowej zależności): `emailSkonfigurowany()`, `wyslijEmail()`, `wyslijZaproszenieMailowe()`; brak `RESEND_API_KEY` = pominięcie z logiem, błąd API = Sentry i `false`, nigdy wyjątek |
 | `lib/dashboard-prezentacja.ts` | kolory drużyn, odmiana liczby wydarzeń (`formatLiczbeWydarzen`, `odmienPoLiczbie`), `formatTypWydarzenia` („Mecz”), „nadchodzące”, frekwencja, dni listy mobilnej od dzisiaj (`dniOdDzisiaj`), 3-dniowa siatka (`wybierzDniMobile`) i licznik wydarzeń w podanych dniach (`policzWydarzeniaWDniach` — karta powitania liczy tylko dni widoczne w liście) |
+| `lib/inicjaly.ts` | `inicjalyZawodnika(imie, nazwisko)` — „Jan Nowak” → „JN” na awatar, gdy zawodnik nie ma numeru na koszulce (karta u trenera, panel i karta dziecka u rodzica, listy obecności, statystyki); podnosi litery do wielkich i trymuje spacje z formularza |
 | `lib/dashboard-types.ts` | typy pulpitu |
 | `lib/statystyki-types.ts` | typy statystyk |
 | `lib/use-mounted.ts` | hook `useMounted()` dla portali/SSR |
@@ -109,7 +110,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ThemeToggle` | klient | wybór Systemowy / Jasny / Ciemny (tylko Ustawienia) |
 | `BottomNav` | klient | sidebar trenera (≥ `md`) + dolna nawigacja mobilna: pływający, zaokrąglony pasek z 5 pozycjami, aktywna z własnym tłem (`aria-current`); podświetlenie liczy `lib/nawigacja.ts`, który mapuje `/zawodnicy/...` (karta, dodawanie, import) na pozycję Kadra — bez tego karta zawodnika gasiła cały pasek |
 | `WordmarkTalent` | RSC | wordmark `talent.` jako SVG w HTML — gruby Inter 900 wypalony w `d`-path (generator `scripts/generate-wordmark.mjs`), litery z `var(--color-fg)`, kropka z `var(--color-ok)`; bez pliku do pobrania i bez zależności od fontu (tylko `/start`) |
-| `RodzicBottomNav` | klient | dolna nawigacja rodzica (3 pozycje, min. 56 px) |
+| `RodzicBottomNav` | klient | dolna nawigacja rodzica (3 pozycje, min. 54 px) — ten sam pływający, zaokrąglony pasek z cieniem i rozmyciem co `BottomNav` trenera, aktywna pozycja z własnym tłem i `aria-current`; E2E (`tests/14-rodzic-ustawienia.spec.ts`) łapie pasek po `aria-label`, nie po klasach |
 | `TopBar` | klient | przełącznik drużyny (portal), skrót „Zarządzaj drużynami” |
 | `PageHeader` | RSC | tytuł ekranu, ikona, logo drużyny, slot akcji |
 | `PageHeaderLogo` | RSC | logo/awatar w nagłówku |
@@ -119,7 +120,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `Select` | klient | stylowany `<select>` |
 | `SubmitButton` | klient | przycisk z `useFormStatus` |
 | `ConfirmDialog` | klient | modal potwierdzenia akcji destrukcyjnej |
-| `WylogujButton` | klient | wylogowanie (wariant kompaktowy dla nagłówka) |
+| `WylogujButton` | klient | wylogowanie z potwierdzeniem (pełny przycisk; używany w Ustawieniach obu paneli) |
 | `ProfilForm` | klient | edycja imienia/nazwiska (obie wersje: trener i rodzic) |
 | `ClubLogoUpload` | klient | upload logo (2 MB, PNG/JPG/WEBP) |
 | `DeleteAccountButton` | klient | usunięcie konta z potwierdzeniem |

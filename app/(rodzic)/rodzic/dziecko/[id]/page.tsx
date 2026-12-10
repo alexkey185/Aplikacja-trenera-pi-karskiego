@@ -16,7 +16,8 @@ import {
 import { getDzieckoSzczegoly } from '@/lib/rodzic';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { getKontaktTrenera } from '@/lib/trener-kontakt';
-import { formatDataKrotka, formatPelnePL, isEventStartPassed } from '@/lib/dates';
+import { formatDataKrotka, formatDzienMiesiacPL, isEventStartPassed } from '@/lib/dates';
+import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
 import {
   POWOD_LABEL,
@@ -72,6 +73,9 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
   const { dziecko, historia, deklaracje, nadchodzace } = dane;
   const frekwencja = dziecko.frekwencja;
   const gradient = KOLORY[dziecko.druzynaKolor] ?? KOLORY.green;
+  // Awatar: numer z koszulki, a bez numeru — inicjały (wspólne z panelem
+  // rodzica i kartą u trenera). Sam myślnik czytał się jak brakująca ikona.
+  const inicjaly = inicjalyZawodnika(dziecko.imie, dziecko.nazwisko);
 
   // E-mail trenera nie jest widoczny przez RLS dla rodzica — patrz
   // komentarz w `lib/trener-kontakt.ts`. Brak kontaktu = brak sekcji.
@@ -109,7 +113,11 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
             <div
               className={`relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-2xl font-bold text-fg shadow-2xl`}
             >
-              {dziecko.numer ?? '—'}
+              {dziecko.numer != null ? (
+                <span className="tabular-nums">{dziecko.numer}</span>
+              ) : (
+                <span className="tracking-wide">{inicjaly}</span>
+              )}
             </div>
           </div>
           <div className="min-w-0 flex-1">
@@ -214,7 +222,10 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
-                        <span className="capitalize">{formatPelnePL(wydarzenie.data)}</span>
+                        {/* „Wtorek, 8 grudnia” — dzień tygodnia z wielkiej,
+                            miesiąc z małej litery. Wcześniej `capitalize`
+                            robiło z tego „Wtorek, 8 Grudnia”. */}
+                        <span>{formatDzienMiesiacPL(wydarzenie.data)}</span>
                         {znacznik && (
                           <span
                             className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest ${
@@ -298,7 +309,7 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold capitalize text-fg">
+                    <div className="text-sm font-semibold text-fg">
                       {TYP_LABEL[deklaracja.typ] ?? deklaracja.typ} ·{' '}
                       {formatDataKrotka(deklaracja.data)}, {deklaracja.godzina.slice(0, 5)}
                     </div>
@@ -355,7 +366,7 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                           <span className="font-normal text-fg-muted"> vs {wpis.przeciwnik}</span>
                         )}
                       </div>
-                      <div className="text-[11px] capitalize text-fg-muted">
+                      <div className="text-[11px] text-fg-muted">
                         {formatDataKrotka(wpis.data)} · {wpis.godzina.slice(0, 5)}
                       </div>
                     </div>

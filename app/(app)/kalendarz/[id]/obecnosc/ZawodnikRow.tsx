@@ -3,6 +3,7 @@
 import { memo } from 'react';
 import { Check, X } from 'lucide-react';
 import { POWOD_LABEL, type StatusDeklaracji } from '@/lib/deklaracje';
+import { inicjalyZawodnika } from '@/lib/inicjaly';
 
 export type Zawodnik = {
   id: number;
@@ -41,7 +42,7 @@ export const ZawodnikRow = memo(function ZawodnikRow({
   onChange: (id: number, status: MarkedStatusValue) => void;
   index: number;
 }) {
-  const inicjaly = `${zawodnik.imie.charAt(0)}${zawodnik.nazwisko.charAt(0)}`.toUpperCase();
+  const inicjaly = inicjalyZawodnika(zawodnik.imie, zawodnik.nazwisko);
   const opcjaAktywna = opcje.find((o) => o.value === status);
   const zgloszonaNieobecnosc = deklaracja?.status === 'nieobecny' ? deklaracja : null;
   const powodZgloszenia = zgloszonaNieobecnosc?.powod
