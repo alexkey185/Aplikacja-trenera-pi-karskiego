@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, BellOff, BellRing, Loader2, Send, Smartphone } from 'lucide-react';
+import { Bell, BellOff, Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   usunSubskrypcje,
@@ -10,7 +10,13 @@ import {
 } from '@/lib/powiadomienia-akcje';
 
 /**
- * Karta „Powiadomienia” — zgoda na web push dla bieżącego urządzenia.
+ * Status i przełącznik web push dla bieżącego urządzenia.
+ *
+ * Komponent wstawiamy do WNĘTRZA karty „Powiadomienia” w ustawieniach
+ * (`/ustawienia`, `/rodzic/ustawienia`). Nie ma własnej ramki, ikony ani
+ * nagłówka — te ma już karta. Wcześniej renderował drugą kartę z drugim
+ * tytułem „Powiadomienia” i niemal tym samym zdaniem, co na telefonie
+ * wyglądało jak karta w karcie i dublowało opis.
  *
  * Stan trzymamy lokalnie, bo subskrypcja jest właściwością urządzenia,
  * nie konta: telefon może mieć push włączony, a laptop nie.
@@ -49,9 +55,10 @@ export function PushToggle({
   className = '',
   blokada,
 }: {
+  /** Dodatkowe klasy (np. odstęp) — komponent nie ma własnej ramki. */
   className?: string;
   /**
-   * Gdy jest ustawiona, karta nie proponuje włączenia pusha — tylko tłumaczy,
+   * Gdy jest ustawiona, komponent nie proponuje włączenia pusha — tylko tłumaczy,
    * dlaczego powiadomienia są niedostępne (wspólne konto demo, rola bez
    * powiadomień). Sprawdzanie możliwości przeglądarki jest wtedy pomijane,
    * żeby komunikat był jednoznaczny i nie kończył się martwym przyciskiem.
@@ -173,6 +180,8 @@ export function PushToggle({
   }, []);
 
 
+  // Opis mówi WYŁĄCZNIE o stanie urządzenia — tło („co daje push”) jest
+  // w nagłówku karty, żeby to samo zdanie nie pojawiało się dwa razy.
   const opis: Record<Stan, string> = {
     ladowanie: 'Sprawdzam możliwości tego urządzenia…',
     niedostepne: blokada ?? '',
@@ -180,81 +189,64 @@ export function PushToggle({
     'wymaga-instalacji':
       'Na iPhone dodaj aplikację do ekranu początkowego (Udostępnij → Dodaj do ekranu początkowego) i wróć tutaj.',
     'brak-kluczy':
-      'Powiadomienia push nie są jeszcze skonfigurowane na serwerze — zgłoszenia i tak zobaczysz w pulpicie.',
+      'Powiadomienia push nie są jeszcze skonfigurowane na serwerze — deklaracje i tak zobaczysz w pulpicie.',
     zablokowane:
       'Powiadomienia są zablokowane w ustawieniach przeglądarki. Odblokuj je dla tej strony, żeby włączyć push.',
-    wylaczone:
-      'Włącz, żeby dostać alert o nowym zgłoszeniu nieobecności, także gdy aplikacja jest zamknięta.',
-    wlaczone: 'To urządzenie dostaje powiadomienia. Możesz wysłać test.',
+    wylaczone: 'Wyłączone na tym urządzeniu.',
+    wlaczone: 'Włączone na tym urządzeniu. Możesz wysłać test.',
   };
 
+  const pokazPrzyciski = stan === 'wylaczone' || stan === 'wlaczone';
+
   return (
-    <div
-      className={`rounded-3xl border border-line bg-surface-1/80 p-5 shadow-lg shadow-black/30 ${className}`}
-    >
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1">
-          {stan === 'wlaczone' ? (
-            <BellRing className="h-5 w-5 text-ok" />
-          ) : stan === 'zablokowane' || stan === 'niewspierane' || stan === 'niedostepne' ? (
-            <BellOff className="h-5 w-5 text-fg-muted" />
-          ) : stan === 'wymaga-instalacji' ? (
-            <Smartphone className="h-5 w-5 text-warn" />
+    <div className={className}>
+      <p
+        className={`text-xs leading-relaxed ${
+          stan === 'wlaczone' ? 'text-ok' : 'text-fg-muted'
+        }`}
+      >
+        {opis[stan]}
+      </p>
+
+      {pokazPrzyciski ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {stan === 'wylaczone' ? (
+            <button
+              type="button"
+              onClick={wlacz}
+              disabled={zajete}
+              className="inline-flex items-center gap-2 rounded-xl border border-green-400/40 bg-green-500/20 px-3 py-2 text-xs font-semibold text-ok-soft transition-colors hover:bg-green-500/30 disabled:opacity-60"
+            >
+              {zajete ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Bell className="h-3.5 w-3.5" />
+              )}
+              Włącz powiadomienia
+            </button>
           ) : (
-            <Bell className="h-5 w-5 text-fg-soft" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-bold text-fg">Powiadomienia</h3>
-          <p className="mt-1 text-xs leading-relaxed text-fg-muted">{opis[stan]}</p>
-
-          <div className="mt-3 flex flex-wrap gap-2">
-            {stan === 'ladowanie' ? (
-              <span className="inline-flex items-center gap-2 text-xs text-fg-faint">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Sprawdzam…
-              </span>
-            ) : null}
-
-            {stan === 'wylaczone' ? (
+            <>
               <button
                 type="button"
-                onClick={wlacz}
-                disabled={zajete}
-                className="inline-flex items-center gap-2 rounded-xl border border-green-400/40 bg-green-500/20 px-3 py-2 text-xs font-semibold text-ok-soft transition-colors hover:bg-green-500/30 disabled:opacity-60"
+                onClick={wyslijTest}
+                disabled={zajete || testWyslany}
+                className="inline-flex items-center gap-2 rounded-xl border border-line bg-overlay-1 px-3 py-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 disabled:opacity-60"
               >
-                {zajete ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Bell className="h-3.5 w-3.5" />
-                )}
-                Włącz powiadomienia
+                <Send className="h-3.5 w-3.5" />
+                {testWyslany ? 'Wysłano test' : 'Wyślij test'}
               </button>
-            ) : null}
-
-            {stan === 'wlaczone' ? (
-              <>
-                <button
-                  type="button"
-                  onClick={wyslijTest}
-                  disabled={zajete || testWyslany}
-                  className="inline-flex items-center gap-2 rounded-xl border border-line bg-overlay-1 px-3 py-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 disabled:opacity-60"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  {testWyslany ? 'Wysłano test' : 'Wyślij test'}
-                </button>
-                <button
-                  type="button"
-                  onClick={wylacz}
-                  disabled={zajete}
-                  className="inline-flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs font-semibold text-fg-muted transition-colors hover:text-fg disabled:opacity-60"
-                >
-                  <BellOff className="h-3.5 w-3.5" /> Wyłącz
-                </button>
-              </>
-            ) : null}
-          </div>
+              <button
+                type="button"
+                onClick={wylacz}
+                disabled={zajete}
+                className="inline-flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs font-semibold text-fg-muted transition-colors hover:text-fg disabled:opacity-60"
+              >
+                <BellOff className="h-3.5 w-3.5" /> Wyłącz
+              </button>
+            </>
+          )}
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

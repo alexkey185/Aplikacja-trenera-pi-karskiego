@@ -67,14 +67,16 @@ export default async function RodzicUstawieniaPage() {
             <div>
               <h2 className="text-sm font-bold text-fg">Powiadomienia</h2>
               <p className="text-xs text-fg-muted">
-                Zgłoszenia nieobecności trafiają pushem do kadry — rodzic widzi je w panelu.
+                Alerty o deklaracjach obecności dostaje kadra drużyny
               </p>
             </div>
           </div>
-          <PushToggle
-            className="bg-overlay-1/60 shadow-none"
-            blokada="Powiadomienia push o zgłoszeniach dostaje kadra drużyny. Rodzic widzi zgłoszenia w panelu, więc nie ma tu czego włączać."
-          />
+          {/*
+            Push jest tu zablokowany, ale komponent zostaje: pokazuje stan
+            urządzenia i wyjaśnienie jednym akapitem. Nie ma własnej ramki ani
+            drugiego tytułu — karta w karcie dublowała opis na telefonie.
+          */}
+          <PushToggle blokada="Twoje zgłoszenia i potwierdzenia widzisz w panelu, więc na koncie rodzica nie ma tu nic do włączania." />
         </section>
 
         <section className="animate-fadeIn rounded-3xl border border-line bg-surface-1/80 p-5 shadow-lg shadow-black/30">

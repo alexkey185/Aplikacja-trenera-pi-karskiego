@@ -11,6 +11,8 @@ import { posprzatajDaneRodzica, przygotujDaneRodzica, type DaneRodzica } from '.
  *   • każda pozycja paska ma min. 44 px wysokości (WCAG 2.5.5),
  *   • strona nie przewija się w poziomie na 390 px,
  *   • `/rodzic/ustawienia` ma motyw, push, profil, hasło i wylogowanie,
+ *   • karta powiadomień jest jedna (bez karty w karcie i bez powtórzonego opisu),
+ *   • e-mail i rola to wiersze informacyjne, a „Zapisz profil” ma pełną szerokość,
  *   • przełącznik motywu działa też w tym module,
  *   • wylogowanie nadal kończy sesję.
  */
@@ -66,9 +68,21 @@ test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
     await page.waitForURL(/\/rodzic\/ustawienia$/, { timeout: 20000 });
 
     await expect(page.getByRole('heading', { name: 'Wygląd' })).toBeVisible();
-    // `level: 2` — nagłówek karty, bo PushToggle ma własny <h3> „Powiadomienia”.
+    // Jedna karta „Powiadomienia” — `PushToggle` nie dorysowuje już własnego
+    // nagłówka, więc drugi taki tytuł na ekranie oznacza powrót karty w karcie.
+    await expect(page.getByRole('heading', { name: 'Powiadomienia' })).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Powiadomienia', level: 2 })).toBeVisible();
+    await expect(page.getByText(/Alerty o deklaracjach obecności/)).toBeVisible();
+
     await expect(page.locator('input[name="imie"]')).toHaveValue('Rodzic');
+    // E-mail jest tylko do odczytu i nie udaje pola formularza.
+    await expect(page.locator('main').locator('input[type="email"]')).toHaveCount(0);
+
+    // „Zapisz profil” na całą szerokość karty — na telefonie ma być pod kciuk.
+    const zapiszProfil = page.getByRole('button', { name: /zapisz profil/i });
+    const ramkaZapisu = await zapiszProfil.boundingBox();
+    expect(ramkaZapisu?.width ?? 0, 'szerokość przycisku zapisu profilu').toBeGreaterThan(250);
+
     await expect(page.getByRole('link', { name: /zmień hasło/i })).toHaveAttribute(
       'href',
       '/auth/update-password',

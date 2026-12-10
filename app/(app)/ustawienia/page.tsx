@@ -54,7 +54,7 @@ export default async function UstawieniaPage() {
             <div>
               <h2 className="text-lg font-bold text-fg">Wygląd</h2>
               <p className="text-xs text-fg-muted">
-                Jasny motyw jest czytelniejszy w pełnym słońcu, ciemny — wieczorem
+                Jasny motyw jest czytelniejszy w słońcu, ciemny — wieczorem
               </p>
             </div>
           </div>
@@ -62,7 +62,11 @@ export default async function UstawieniaPage() {
           <ThemeToggle />
         </div>
 
-        {/* Karta powiadomień push — dotyczy tego urządzenia */}
+        {/*
+          Karta powiadomień push — dotyczy tego urządzenia. `PushToggle` nie ma
+          własnej ramki ani nagłówka (dostawał je od siebie i karta w karcie
+          dublowała tytuł oraz opis), więc wchodzi tutaj jako treść karty.
+        */}
         <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 md:p-8 animate-fadeIn">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center border border-green-400/20">
@@ -71,13 +75,12 @@ export default async function UstawieniaPage() {
             <div>
               <h2 className="text-lg font-bold text-fg">Powiadomienia</h2>
               <p className="text-xs text-fg-muted">
-                Alert o nowym zgłoszeniu nieobecności, także gdy aplikacja jest zamknięta
+                Alerty o deklaracjach obecności rodziców, także gdy aplikacja jest zamknięta
               </p>
             </div>
           </div>
 
           <PushToggle
-            className="bg-overlay-1/60 shadow-none"
             blokada={
               isDemo
                 ? 'Konto demo jest wspólne — powiadomienia push włączysz na własnym koncie.'

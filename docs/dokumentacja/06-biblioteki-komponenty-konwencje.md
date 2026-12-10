@@ -107,7 +107,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `AppToaster` | klient | `<Toaster />` sonnera z motywem jasny/ciemny |
 | `ToastListener` | klient | czyta `?toast=` i `?imported/?skipped` z URL |
 | `ThemeProvider` | klient | `next-themes`, `attribute="class"`, `storageKey="talent-theme"` |
-| `ThemeToggle` | klient | wybór Systemowy / Jasny / Ciemny (tylko Ustawienia) |
+| `ThemeToggle` | klient | wybór Systemowy / Jasny / Ciemny (tylko Ustawienia); podpisy kafelków mówią „kiedy wygodniej” („Czytelniejszy w słońcu”, „Wygodniejszy wieczorem”), a nie „który jest domyślny” |
 | `BottomNav` | klient | sidebar trenera (≥ `md`) + dolna nawigacja mobilna: pływający, zaokrąglony pasek z 5 pozycjami, aktywna z własnym tłem (`aria-current`); podświetlenie liczy `lib/nawigacja.ts`, który mapuje `/zawodnicy/...` (karta, dodawanie, import) na pozycję Kadra — bez tego karta zawodnika gasiła cały pasek |
 | `WordmarkTalent` | RSC | wordmark `talent.` jako SVG w HTML — gruby Inter 900 wypalony w `d`-path (generator `scripts/generate-wordmark.mjs`), litery z `var(--color-fg)`, kropka z `var(--color-ok)`; bez pliku do pobrania i bez zależności od fontu (tylko `/start`) |
 | `RodzicBottomNav` | klient | dolna nawigacja rodzica (3 pozycje, min. 54 px) — ten sam pływający, zaokrąglony pasek z cieniem i rozmyciem co `BottomNav` trenera, aktywna pozycja z własnym tłem i `aria-current`; E2E (`tests/14-rodzic-ustawienia.spec.ts`) łapie pasek po `aria-label`, nie po klasach |
@@ -121,7 +121,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `SubmitButton` | klient | przycisk z `useFormStatus` |
 | `ConfirmDialog` | klient | modal potwierdzenia akcji destrukcyjnej |
 | `WylogujButton` | klient | wylogowanie z potwierdzeniem (pełny przycisk; używany w Ustawieniach obu paneli) |
-| `ProfilForm` | klient | edycja imienia/nazwiska (obie wersje: trener i rodzic) |
+| `ProfilForm` | klient | edycja imienia/nazwiska (obie wersje: trener i rodzic); e-mail to wiersz informacyjny, rola to plakietka (żadne nie udaje pola), „Zapisz profil” na pełną szerokość |
 | `ClubLogoUpload` | klient | upload logo (2 MB, PNG/JPG/WEBP) |
 | `DeleteAccountButton` | klient | usunięcie konta z potwierdzeniem |
 | `DatePicker`, `TimePicker` | klient | pola daty/godziny w formularzach wydarzeń |
@@ -133,7 +133,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `dashboard/ObecnoscDoSprawdzenia` | RSC | plakietka zajęć po starcie bez wpisów |
 | `dashboard/IkonaTypu` | RSC | ikona typu wydarzenia |
 | `MiesiacDropdown`, `OkresDropdown` | klient | wybór miesiąca / preset okresu w statystykach |
-| `PushToggle` | klient | włącz/wyłącz push, test, obsługa iOS i stanu „zablokowane” |
+| `PushToggle` | klient | status i włącz/wyłącz push, test, obsługa iOS i stanu „zablokowane”; **treść karty, nie karta** — nie ma własnej ramki, ikony ani nagłówka (dostaje je od karty „Powiadomienia” w Ustawieniach), żeby ten sam tytuł i opis nie pojawiały się dwa razy |
 | `PWAInstallPrompt` | klient | zachęta do instalacji PWA (wariant trener/rodzic; rodzica wita już przy 1. wejściu), natywny prompt na Androidzie, kroki iOS, link do `/instalacja`, „Nie teraz” na 30 dni |
 | `ServiceWorkerRegister` | klient | rejestracja SW + toast o nowej wersji |
 | `WebVitalsReporter` | klient | metryki „poor” → Sentry (SDK importowany dynamicznie) |

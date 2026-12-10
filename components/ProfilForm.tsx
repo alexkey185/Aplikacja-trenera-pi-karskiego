@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { toast } from 'sonner';
-import { Save } from 'lucide-react';
+import { Mail, Save, Shield } from 'lucide-react';
 import { aktualizujProfil } from '@/lib/profil-akcje';
 import type { DruzynaRola } from '@/lib/druzyny-types';
 
@@ -12,6 +12,11 @@ import type { DruzynaRola } from '@/lib/druzyny-types';
  * Różnica między trenerem a rodzicem to jedno pole: rola w aktywnej drużynie.
  * Trener przekazuje `rola` (także `null` — wtedy pokazujemy „Brak aktywnej
  * drużyny”), rodzic nie przekazuje nic i pola po prostu nie ma.
+ *
+ * E-mail i rola są tylko do odczytu, więc NIE udają pól formularza: e-mail to
+ * wiersz informacyjny, a rola plakietka. Wcześniej oba miały tło i ramkę
+ * identyczną jak edytowalne imię/nazwisko, co na telefonie myliło (użytkownik
+ * klikał w „pole”, które nic nie robi).
  */
 export function ProfilForm({
   initialImie,
@@ -71,27 +76,34 @@ export function ProfilForm({
         </div>
       </div>
 
+      {/* Adres e-mail: wiersz informacyjny, nie pole — nie da się go zmienić. */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+        <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
           Adres E-mail
-        </label>
-        <input
-          type="email"
-          value={email}
-          disabled
-          className="w-full cursor-not-allowed rounded-xl border border-surface-3/50 bg-surface-2/50 px-4 py-2.5 text-fg-muted outline-none"
-        />
+        </span>
+        <div className="flex items-center gap-2 rounded-xl border border-dashed border-line bg-overlay-1/40 px-4 py-2.5 text-sm text-fg-soft">
+          <Mail className="h-4 w-4 flex-shrink-0 text-fg-muted" aria-hidden />
+          <span className="min-w-0 break-all">{email}</span>
+        </div>
         <p className="mt-1 text-[10px] text-fg-muted">Adresu e-mail nie można zmienić.</p>
       </div>
 
       {rola !== undefined && (
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Rola w aktywnej drużynie
-          </label>
-          <div className="w-full rounded-xl border border-surface-3/50 bg-surface-2/50 px-4 py-2.5 text-fg">
+          </span>
+          {/* Plakietka, a nie pole: rola wynika z drużyny, nie z formularza. */}
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+              rola === null
+                ? 'border-line bg-overlay-1 text-fg-muted'
+                : 'border-green-400/30 bg-green-500/10 text-ok'
+            }`}
+          >
+            <Shield className="h-3.5 w-3.5" aria-hidden />
             {etykietaRoli}
-          </div>
+          </span>
         </div>
       )}
 
@@ -99,7 +111,7 @@ export function ProfilForm({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center gap-2 rounded-xl bg-green-500 px-5 py-2.5 text-sm font-bold text-fg transition-all hover:bg-green-400 disabled:cursor-wait disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-5 py-2.5 text-sm font-bold text-fg transition-all hover:bg-green-400 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
         >
           <Save className="w-4 h-4" />
           {isPending ? 'Zapisywanie...' : 'Zapisz profil'}

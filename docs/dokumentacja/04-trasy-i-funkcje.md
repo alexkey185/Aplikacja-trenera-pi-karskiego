@@ -238,7 +238,10 @@ wysyła tylko zaproszenie **dla rodzica** z karty zawodnika (§4.3, `lib/email.t
   zapasowa JSON (`/api/export/backup`), pomoc, wylogowanie, usunięcie konta.
 - `/profil/pomoc`: formularz feedbacku (`zgloszenieSchema`) → tabela `zgloszenia`.
 - `/ustawienia`: motyw, push (z blokadą dla demo), profil (imię/nazwisko),
-  wylogowanie, strefa niebezpieczna.
+  wylogowanie, strefa niebezpieczna. Karta „Powiadomienia” jest jedna:
+  `PushToggle` wchodzi do niej jako treść (bez własnej ramki i drugiego
+  tytułu), a jej opis mówi o deklaracjach obecności w obie strony — push leci
+  zarówno przy „nieobecny”, jak i przy „obecny”.
 - Duplikacja `/profil` i `/ustawienia` jest świadoma (profil = konto i dane,
   ustawienia = preferencje urządzenia), ale część pól się pokrywa — patrz
   [09](09-znane-rozbieznosci.md).
@@ -254,7 +257,7 @@ telefonie (Panel / Kalendarz / Ustawienia, min. 56 px), opcjonalny skrót
 | `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem |
 | `/rodzic/dziecko/[id]` | kartę dziecka, historię obecności, historię deklaracji (30), najbliższe zajęcia, kontakt do trenera (`mailto:`) |
 | `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera i deklaracjami |
-| `/rodzic/ustawienia` | motyw, informacja o push (rodzic nie włącza pusha), profil, zmiana hasła, wylogowanie, usunięcie konta |
+| `/rodzic/ustawienia` | motyw, informacja o push (rodzic nie włącza pusha), profil (imię i nazwisko edytowalne, e-mail i rola tylko do odczytu), zmiana hasła, wylogowanie, usunięcie konta |
 
 Zasady panelu rodzica:
 
@@ -266,8 +269,9 @@ Zasady panelu rodzica:
   znikają, a akcja i tak odrzuci zapis.
 - Etykiety „dziś / jutro / za N dni / trwa” liczy `lib/rodzic-czas.ts`
   w strefie `Europe/Warsaw` (serwer Vercela chodzi w UTC).
-- Push o nieobecności dostaje **kadra**, nie rodzic; dlatego w ustawieniach
-  rodzica jest tylko wyjaśnienie.
+- Push o deklaracjach obecności (nieobecność **i** potwierdzenie obecności)
+  dostaje **kadra**, nie rodzic; dlatego w ustawieniach rodzica jest tylko
+  wyjaśnienie w tej samej karcie, bez przycisku włączania.
 
 ## 4. Najważniejsze przepływy
 

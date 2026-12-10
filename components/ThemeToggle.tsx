@@ -7,7 +7,7 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 const OPCJE = [
   { value: 'system', label: 'Systemowy', opis: 'Jak w telefonie', icon: Monitor },
   { value: 'light', label: 'Jasny', opis: 'Czytelniejszy w słońcu', icon: Sun },
-  { value: 'dark', label: 'Ciemny', opis: 'Domyślny wygląd', icon: Moon },
+  { value: 'dark', label: 'Ciemny', opis: 'Wygodniejszy wieczorem', icon: Moon },
 ] as const;
 
 // next-themes trzyma wybór w localStorage, więc serwer nie zna motywu
