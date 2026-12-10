@@ -177,7 +177,8 @@ Zasady kalendarza:
 Zaproszenia do kadry: jednorazowy link ważny 7 dni, `token_hash` w bazie,
 wymagane zalogowanie na zaproszony e-mail. Właściciel zaprasza `admin`/`trener`;
 kierownik (`admin` w `druzyna_czlonkowie`) tylko `trener`. Link trzeba skopiować
-i wysłać własnym kanałem — aplikacja nie wysyła maili.
+i wysłać własnym kanałem — te zaproszenia nie mają kanału mailowego. Mail
+wysyła tylko zaproszenie **dla rodzica** z karty zawodnika (§4.3, `lib/email.ts`).
 
 ### 2.8 `/profil`, `/profil/pomoc`, `/ustawienia`
 
@@ -279,7 +280,14 @@ w WhatsAppie zamiast kopiuj–przełącz–wklej. Gdy linku jeszcze nie ma, ten 
 przycisk nazywa się **„Zaproś i wyślij na WhatsApp”** i robi obie rzeczy naraz:
 tworzy zaproszenie na numer z karty i przenosi trenera do czatu
 (`window.location.assign`, a nie `window.open` — przeglądarki blokują okna
-otwierane po `await`). Jeśli trener wpisał e-mail, zaproszenie dostaje oba
+otwierane po `await`). Przeniesienie dzieje się **tylko na telefonie**: na
+komputerze `wa.me` prowadzi do WhatsApp Web, które bez połączonego telefonu
+pokazuje ekran z kodem QR — trener traciłby widok zaproszenia, a wiadomość
+nigdzie by się nie przygotowała, więc tam zostaje sam link „Wyślij zaproszenie
+na WhatsApp”. Podpowiedź pod przyciskiem (`podpowiedzWhatsApp`) mówi zależnie
+od platformy, czy wiadomość przygotuje się w aplikacji, czy skończy na ekranie
+logowania WhatsApp Web, a po utworzeniu zaproszenia toast podpowiada, żeby
+kliknąć ten link. Jeśli trener wpisał e-mail, zaproszenie dostaje oba
 kontakty i wtedy `accept_team_invite` nadal wymaga logowania na ten adres.
 Numer bierze się wyłącznie
 z `zawodnicy.kontakt_rodzica` (pole „Kontakt do rodzica”, `type="tel"`);
@@ -290,6 +298,22 @@ zamiast przycisku pojawia się podpowiedź z linkiem do edycji zawodnika.
 WhatsApp w tym trybie **nie wysyła nic sam** — wypełnia pole i czeka na
 „Wyślij”; wysyłka automatyczna wymaga WhatsApp Business API (konto Meta,
 zweryfikowany numer, zatwierdzony szablon, zgoda odbiorcy, opłata za rozmowy).
+
+Czwarty kanał (i jedyny w pełni automatyczny) to **mail** (`lib/email.ts`):
+gdy trener podał e-mail, `createParentInvite` po zapisaniu zaproszenia
+kolejkuje w `after()` wysyłkę przez Resend — po odpowiedzi dla trenera, więc
+kliknięcie nie czeka na API poczty. Treść składa `mailZaproszenia()`
+(`lib/zaproszenia-mail.ts`): temat „Zaproszenie do Talent — <zawodnik>”, wersja
+tekstowa z tym samym blokiem co WhatsApp (własne pierwsze zdanie z nazwą
+drużyny) i HTML z przyciskiem do zaproszenia oraz escapowaniem danych z bazy.
+Link jest absolutny — bazę bierzemy z nagłówków żądania (`x-forwarded-host`),
+więc zaproszenie wysłane z preview prowadzi na preview, a nie na produkcję.
+
+Mail **nie zastępuje** adresu w zaproszeniu: nadal jest on warunkiem przyjęcia
+(`accept_team_invite`), tylko teraz jest też kanałem dostawy. Dlatego mail mówi
+wprost, że konto trzeba założyć na ten sam adres. Bez `RESEND_API_KEY` akcja
+zwraca `mail: 'brak-konfiguracji'`, a karta pokazuje notkę, że link trzeba
+wysłać samodzielnie (WhatsApp, schowek, własna skrzynka).
 
 ### 4.4 Deklaracja obecności i push
 

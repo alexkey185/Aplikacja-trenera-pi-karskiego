@@ -6,6 +6,7 @@ import {
   linkWhatsAppDlaRodzica,
   normalizujNumer,
   numerRodzica,
+  podpowiedzWhatsApp,
 } from './whatsapp';
 
 /**
@@ -134,5 +135,34 @@ describe('linkWhatsAppDlaRodzica', () => {
 
   it('bez numeru zwraca null, żeby UI pokazało podpowiedź', () => {
     expect(linkWhatsAppDlaRodzica({ numer: null, linkInstalacji })).toBeNull();
+  });
+});
+
+/**
+ * Podpowiedź pod przyciskiem. Trener musi wiedzieć, czy wiadomość przygotuje
+ * się w aplikacji na telefonie, czy skończy na ekranie logowania WhatsApp Web —
+ * to jedyne miejsce, w którym mówimy o tym wprost.
+ */
+describe('podpowiedzWhatsApp', () => {
+  it('na telefonie obiecuje gotową wiadomość i jedno tapnięcie', () => {
+    for (const platforma of ['ios', 'android'] as const) {
+      const tekst = podpowiedzWhatsApp(platforma);
+      expect(tekst).toContain('WhatsApp z gotową wiadomością');
+      expect(tekst).toContain('„Wyślij”');
+      expect(tekst).not.toContain('WhatsApp Web');
+    }
+  });
+
+  it('na komputerze ostrzega o WhatsApp Web i podaje drogę przez telefon', () => {
+    const tekst = podpowiedzWhatsApp('desktop');
+    expect(tekst).toContain('WhatsApp Web');
+    expect(tekst).toContain('telefonie');
+    expect(tekst).not.toContain('undefined');
+  });
+
+  it('przed hydratacją (null) nie kłamie o urządzeniu', () => {
+    const tekst = podpowiedzWhatsApp(null);
+    expect(tekst).toContain('„Wyślij”');
+    expect(tekst).not.toContain('WhatsApp Web');
   });
 });

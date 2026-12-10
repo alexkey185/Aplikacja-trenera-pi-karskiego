@@ -51,6 +51,8 @@ Wszystkie zmienne trzymamy w `.env.local` (lokalnie) i w Vercelu
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | dla push | tak | klucz publiczny VAPID; **wkompilowany w bundle** |
 | `VAPID_PRIVATE_KEY` | dla push | **nie** | klucz prywatny VAPID |
 | `VAPID_SUBJECT` | nie | nie | kontakt operatora push; fallback `mailto:kontakt@talentapp.pl` |
+| `RESEND_API_KEY` | dla maili z zaproszeniem | **nie** | klucz Resend; bez niego zaproszenie zostaje w karcie do skopiowania |
+| `EMAIL_FROM` | nie | **nie** | nadawca z domeny zweryfikowanej w Resendzie; fallback `Talent <no-reply@talentapp.pl>` |
 | `NEXT_PUBLIC_SENTRY_DSN` | nie | tak | bez niego SDK Sentry w ogóle nie startuje |
 | `SENTRY_ORG`, `SENTRY_PROJECT` | nie | nie | czytelne stack trace'y (upload source map) |
 | `SENTRY_AUTH_TOKEN` | nie | **nie** | token do uploadu source map (`project:releases`) |
@@ -66,6 +68,10 @@ Zasady:
    skonfigurowane”, a `lib/push.ts` loguje pominięcie.
 4. Brak `SUPABASE_SERVICE_ROLE_KEY` wyłącza demo, push i część panelu rodzica
    (kontakt do trenera) — reszta aplikacji działa.
+5. Brak `RESEND_API_KEY` niczego nie psuje: zaproszenie powstaje, a karta
+   zawodnika pokazuje notkę, że mail nie wyszedł. Domena nadawcy musi być
+   zweryfikowana w Resendzie (SPF + DKIM) — bez tego API przyjmie wyłącznie
+   adres własny (`onboarding@resend.dev`), więc do rodzica nic nie dotrze.
 
 ## 4. Skrypty npm
 

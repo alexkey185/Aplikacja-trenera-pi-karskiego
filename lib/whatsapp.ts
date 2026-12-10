@@ -20,7 +20,7 @@
  * Funkcje są czyste (żadnego `window`), więc testują się w Node.
  */
 
-import { trescWiadomosciDlaRodzica } from './instalacja';
+import { trescWiadomosciDlaRodzica, type PlatformaInstalacji } from './instalacja';
 
 /** Polski kierunkowy dopisywany do 9-cyfrowego numeru krajowego. */
 export const KIERUNKOWY_PL = '48';
@@ -103,6 +103,20 @@ export function numerRodzica(
     if (numer) return numer;
   }
   return null;
+}
+
+/**
+ * Co trener zobaczy po kliknięciu — i czego się spodziewać. `wa.me` zachowuje
+ * się inaczej zależnie od urządzenia: na telefonie otwiera aplikację z gotowym
+ * tekstem, na komputerze prowadzi do WhatsApp Web, które bez połączonego
+ * telefonu pokaże ekran z kodem QR (i wtedy żadna wiadomość się nie przygotuje).
+ * `null` (przed hydratacją) dostaje opis neutralny, prawdziwy w obu przypadkach.
+ */
+export function podpowiedzWhatsApp(platforma: PlatformaInstalacji | null): string {
+  if (platforma === 'desktop') {
+    return 'Na komputerze otworzy się WhatsApp Web i poprosi o zalogowanie. Jeśli masz WhatsApp tylko na telefonie — otwórz Talent na telefonie i wyślij stamtąd albo skopiuj wiadomość i wklej ją w aplikacji.';
+  }
+  return 'Otworzy się WhatsApp z gotową wiadomością — wystarczy nacisnąć „Wyślij”.';
 }
 
 /**

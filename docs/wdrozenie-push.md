@@ -243,7 +243,7 @@ limit 20;
 | ~~`pushsubscriptionchange` w `public/sw.js`~~ | **zrobione** (2026-12-08): handler + `GET /api/push/klucz` + `POST /api/push/subskrypcja` | nic — sprawdzić tylko, czy po wyczyszczeniu danych witryny wiersz wraca sam |
 | `panel_odczyty` (tabela + typy, zero użyć) | martwa od początku | drop osobną migracją **po** potwierdzeniu, że nie wróci funkcja „nowości w panelu”. Wymaga `SUPABASE_DB_URL` (hasła do bazy nie ma w repo), a dropu nie da się cofnąć — dlatego świadomie **nie** zrobione w tej rundzie |
 | ~~ikona `badge`~~ | **zrobione**: `public/icons/badge-72.png` (monochromatyczna sylwetka dzwonka 72 px) + generator `scripts/generate-badge-72.mjs` | podmienić grafikę = podmienić plik i `node scripts/generate-badge-72.mjs` |
-| ~~e-mail jako kanał zapasowy~~ | **zrobione**: `lib/email.ts` usunięty, `.env.example` bez Resend | gdyby mail miał wrócić, to jako nowy moduł z prawdziwym wywołaniem — nie martwy szkielet |
+| ~~e-mail jako kanał zapasowy~~ | **zrobione**: `lib/email.ts` usunięty 2026-12-08, `.env.example` bez Resend. **Zaktualizowane 2026-12-10**: mail wrócił jako moduł z prawdziwym wywołaniem (`createParentInvite` → `after()` → Resend), wyłącznie dla zaproszeń dla rodziców — push o deklaracjach nadal bez maila | gdyby mail miał objąć powiadomienia, to osobna decyzja produktowa (skrzynka trenera), nie dopisanie wywołania |
 | okno deduplikacji 2 min | `OKNO_DEDUPLIKACJI_MS` w `lib/powiadomienia-tresci.ts` | zwiększyć, jeśli w praktyce zdarzają się serie pushy; zmniejszyć do 0, jeśli ktoś zgłasza „nie dostałem powiadomienia” tuż po poprawce deklaracji |
 
 ## 8. Diagnostyka: logi Vercela i Sentry

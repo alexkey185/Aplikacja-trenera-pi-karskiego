@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import {
+  AlertTriangle,
   Check,
   Copy,
   Loader2,
@@ -13,8 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { adresInstalacji, trescWiadomosciDlaRodzica } from '@/lib/instalacja';
-import { formatujNumer, linkWhatsApp, numerRodzica } from '@/lib/whatsapp';
+import { adresInstalacji, trescWiadomosciDlaRodzica, wykryjPlatforme } from '@/lib/instalacja';
+import { formatujNumer, linkWhatsApp, numerRodzica, podpowiedzWhatsApp } from '@/lib/whatsapp';
 import { useMounted } from '@/lib/use-mounted';
 import {
   createParentInvite,
@@ -68,6 +69,11 @@ export function OpiekunowieManager({
   const [copied, setCopied] = useState(false);
   const [copiedMessage, setCopiedMessage] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /**
+   * Uwaga o mailu, gdy serwer nie ma klucza Resenda. Osobno od `error`, bo nic
+   * się nie zepsuło — zaproszenie jest ważne, tylko nikt go nie dostał.
+   */
+  const [mailNota, setMailNota] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const mounted = useMounted();
 
@@ -86,8 +92,10 @@ export function OpiekunowieManager({
   const utworzZaproszenie = (
     kontakt: { email?: string | null; telefon?: string | null },
     poUtworzeniu?: (url: string) => void,
+    komunikat?: string,
   ) => {
     setError(null);
+    setMailNota(null);
     setInviteUrl(null);
     setCopied(false);
     setCopiedMessage(false);
@@ -106,7 +114,21 @@ export function OpiekunowieManager({
         const pelenUrl = new URL(result.url, window.location.origin).toString();
         setInviteUrl(pelenUrl);
         setEmail('');
-        toast.success('Link zaproszenia dla rodzica został utworzony');
+
+        // Mail nie jest warunkiem utworzenia zaproszenia, więc jego brak nie
+        // może wyglądać jak błąd: link jest gotowy, tylko trzeba go dostarczyć
+        // samodzielnie. Dlatego nota, a nie `error`.
+        const adres = kontakt.email?.trim();
+        if (result.mail === 'brak-konfiguracji' && adres) {
+          setMailNota(
+            `Serwer nie ma skonfigurowanej wysyłki maili, więc nic nie wyszło na ${adres}. `
+              + 'Wyślij link samodzielnie — WhatsAppem albo wklej go do własnego maila.',
+          );
+        }
+
+        const czesci = [komunikat ?? 'Link zaproszenia dla rodzica został utworzony'];
+        if (result.mail === 'kolejka' && adres) czesci.push(`mail wychodzi na ${adres}`);
+        toast.success(czesci.join(' · '));
         poUtworzeniu?.(pelenUrl);
       } catch (caught) {
         setError(
@@ -123,24 +145,39 @@ export function OpiekunowieManager({
 
   /**
    * Jeden przycisk dla trenera, który ma tylko numer: tworzy zaproszenie
-   * „na numer” (uprawnia sam token) i od razu otwiera WhatsAppa z gotową
-   * wiadomością. `window.location.assign`, a nie `window.open`, bo przeglądarki
-   * blokują okna otwierane po `await`, a `wa.me` i tak przełącza na WhatsApp.
+   * „na numer” (uprawnia sam token) i na telefonie od razu otwiera WhatsAppa
+   * z gotową wiadomością. `window.location.assign`, a nie `window.open`, bo
+   * przeglądarki blokują okna otwierane po `await`, a `wa.me` i tak przełącza
+   * na WhatsApp.
+   *
+   * Na komputerze **nie nawigujemy**: `wa.me` prowadzi tam do WhatsApp Web,
+   * które bez połączonego telefonu pokazuje ekran z kodem QR — trener traci
+   * wtedy widok zaproszenia, a wiadomość nigdzie się nie przygotowuje.
+   * Po utworzeniu zaproszenia w tym miejscu pojawia się link „Wyślij
+   * zaproszenie na WhatsApp”, więc trener sam decyduje, czy klikać.
    */
   const zaprosIWyslij = () => {
     if (!numer) return;
-    utworzZaproszenie({ email: email.trim() || null, telefon: numer }, (url) => {
-      const wa = linkWhatsApp(numer, trescWiadomosciDlaRodzica({
-        linkInstalacji: adresInstalacji(window.location.origin),
-        linkZaproszenia: url,
-        zawodnik: zawodnikImie ?? null,
-      }));
-      if (!wa) {
-        setError('Nie udało się zbudować linku do WhatsAppa.');
-        return;
-      }
-      window.location.assign(wa);
-    });
+    // Platformę sprawdzamy przed akcją, bo od niej zależy i komunikat, i to,
+    // czy w ogóle nawigujemy.
+    const naKomputerze =
+      wykryjPlatforme(navigator.userAgent, navigator.maxTouchPoints) === 'desktop';
+    utworzZaproszenie(
+      { email: email.trim() || null, telefon: numer },
+      (url) => {
+        const wa = linkWhatsApp(numer, trescWiadomosciDlaRodzica({
+          linkInstalacji: adresInstalacji(window.location.origin),
+          linkZaproszenia: url,
+          zawodnik: zawodnikImie ?? null,
+        }));
+        if (!wa) {
+          setError('Nie udało się zbudować linku do WhatsAppa.');
+          return;
+        }
+        if (!naKomputerze) window.location.assign(wa);
+      },
+      naKomputerze ? 'Zaproszenie gotowe — kliknij „Wyślij zaproszenie na WhatsApp”' : undefined,
+    );
   };
 
   const copyInvite = async () => {
@@ -188,6 +225,15 @@ export function OpiekunowieManager({
    * liczymy pod `mounted`; na serwerze zostaje sam numer.
    */
   const linkWa = mounted && numer ? linkWhatsApp(numer, zbudujTresc()) : null;
+
+  /**
+   * Platforma dopiero po hydratacji — na serwerze nie ma `navigator`, a tekst
+   * pod przyciskiem musi mówić prawdę o tym urządzeniu, na którym trener
+   * faktycznie klika (`null` = neutralny opis wspólny dla obu).
+   */
+  const platforma = mounted
+    ? wykryjPlatforme(navigator.userAgent, navigator.maxTouchPoints)
+    : null;
 
   const odlaczOpiekuna = (opiekun: Opiekun) => {
     startTransition(async () => {
@@ -259,11 +305,20 @@ export function OpiekunowieManager({
       </form>
 
       <p className="mt-2 text-xs text-fg-muted">
-        Wystarczy jedno z dwóch: e-mail albo numer z karty zawodnika. Przy zaproszeniu na
-        numer uprawnia sam link (jak w magic linku), więc nie przesyłaj go dalej. Link jest
-        ważny 7 dni, a rodzic po zalogowaniu widzi tylko to dziecko — bez dostępu do kadry,
-        notatek i statystyk drużyny.
+        Wystarczy jedno z dwóch: e-mail albo numer z karty zawodnika. E-mail wysyła
+        zaproszenie od razu (o ile serwer ma skonfigurowaną wysyłkę) i przypisuje je do
+        tego adresu — rodzic musi założyć konto właśnie na niego. Przy zaproszeniu na
+        numer uprawnia sam link (jak w magic linku), więc nie przesyłaj go dalej. Link
+        jest ważny 7 dni, a rodzic po zalogowaniu widzi tylko to dziecko — bez dostępu do
+        kadry, notatek i statystyk drużyny.
       </p>
+
+      {mailNota && (
+        <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-warn">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+          <span>{mailNota}</span>
+        </p>
+      )}
 
       {inviteUrl && (
         <div className="mt-4 flex flex-col gap-2 rounded-xl border border-green-400/25 bg-green-500/10 p-3 sm:flex-row">
@@ -355,10 +410,8 @@ export function OpiekunowieManager({
 
       {numer && (
         <p className="mt-2 text-xs text-fg-muted">
-          {inviteUrl
-            ? `Otworzy się czat z ${numerDoPokazania} z gotową wiadomością — wystarczy nacisnąć „Wyślij”.`
-            : `Tworzy zaproszenie na numer ${numerDoPokazania} i od razu otwiera czat z gotową wiadomością.`}{' '}
-          Link otwiera się też na komputerze (WhatsApp Web).
+          {inviteUrl ? `Czat z ${numerDoPokazania}. ` : `Zaproszenie na numer ${numerDoPokazania}. `}
+          {podpowiedzWhatsApp(platforma)}
         </p>
       )}
 

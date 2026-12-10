@@ -146,7 +146,18 @@ export type WiadomoscDlaRodzica = {
   linkZaproszenia?: string | null;
   /** Imię i nazwisko zawodnika; wstawiane bez odmiany przez przypadki. */
   zawodnik?: string | null;
+  /**
+   * Pierwsze zdanie wiadomości. Domyślnie `WSTEP_WIADOMOSCI`, czyli opis
+   * „co to Talent”. Mail z zaproszenia (`lib/zaproszenia-mail.ts`) podaje
+   * własny, bo zna nazwę drużyny — reszta bloku (link, kroki instalacji,
+   * ostrzeżenie o okienku WhatsAppa) zostaje ta sama.
+   */
+  wstep?: string | null;
 };
+
+/** Domyślne pierwsze zdanie wiadomości dla rodzica. */
+export const WSTEP_WIADOMOSCI =
+  'Cześć! Talent to aplikacja drużyny — obecność na trening zgłaszasz w kilka sekund.';
 
 /**
  * Wiadomość do wklejenia w WhatsAppa. Jedna treść dla dwóch sytuacji:
@@ -160,10 +171,9 @@ export function trescWiadomosciDlaRodzica({
   linkInstalacji,
   linkZaproszenia,
   zawodnik,
+  wstep,
 }: WiadomoscDlaRodzica): string {
-  const linie: string[] = [
-    'Cześć! Talent to aplikacja drużyny — obecność na trening zgłaszasz w kilka sekund.',
-  ];
+  const linie: string[] = [wstep?.trim() || WSTEP_WIADOMOSCI];
 
   if (zawodnik) {
     linie.push('', `Zawodnik: ${zawodnik}`);

@@ -43,7 +43,7 @@ Błędy Supabase tłumaczy `getErrorMessage()` (`lib/errors.ts`).
 | `zawodnicy/import/actions.ts` | `importZawodnicy(formData)` | 5/h | parsowanie, deduplikacja, INSERT, redirect z `imported`/`skipped` |
 | `zawodnicy/[id]/edytuj/actions.ts` | `aktualizujZawodnika(id, state, formData)` | — | UPDATE, redirect na kartę |
 | j.w. | `usunZawodnika(formData)` | — | DELETE (kaskada obecności/deklaracji), redirect `/kadra` |
-| `zawodnicy/[id]/opiekun-actions.ts` | `createParentInvite(zawodnikId, { email?, telefon? })` | `admin`/`trener`; 20/h | zaproszenie roli `rodzic` wskazujące zawodnika; e-mail wymusza logowanie na ten adres, sam numer → uprawnia token |
+| `zawodnicy/[id]/opiekun-actions.ts` | `createParentInvite(zawodnikId, { email?, telefon? })` | `admin`/`trener`; 20/h | zaproszenie roli `rodzic` wskazujące zawodnika; e-mail wymusza logowanie na ten adres, sam numer → uprawnia token; przy e-mailu mail z linkiem idzie w `after()` (Resend), a wynik mówi, czy wysyłka jest skonfigurowana |
 | j.w. | `revokeParentInvite`, `removePlayerGuardian` | `admin`/`trener` | unieważnienie zaproszenia / odłączenie opiekuna |
 
 ### 2.3 Kalendarz i obecności

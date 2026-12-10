@@ -2,12 +2,16 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { requireTeamRole } from '@/lib/auth-utils';
 import { enforceRateLimit } from '@/lib/rate-limit';
+import { emailSkonfigurowany, wyslijZaproszenieMailowe } from '@/lib/email';
 import { getErrorMessage } from '@/lib/errors';
+import { adresInstalacji } from '@/lib/instalacja';
 import { zbudujKontaktZaproszenia } from '@/lib/zaproszenia';
 
 // ═══════════════════════════════════════════════════════════════
@@ -25,10 +29,65 @@ import { zbudujKontaktZaproszenia } from '@/lib/zaproszenia';
 const uuidSchema = z.string().uuid();
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** Ile dni link jest ważny — dla treści maila, żeby liczba nie żyła w dwóch miejscach. */
+const INVITE_TTL_DNI = Math.round(INVITE_TTL_MS / (24 * 60 * 60 * 1000));
+
+/**
+ * Co stało się z mailem z zaproszeniem. `brak-konfiguracji` mówi trenerowi
+ * wprost, że nie ma na co czekać — serwer nie ma klucza Resenda, więc link
+ * trzeba wysłać samodzielnie (WhatsApp, SMS, schowek).
+ */
+export type StatusMailaZaproszenia = 'kolejka' | 'brak-konfiguracji';
+
+export type WynikZaproszenia = {
+  url?: string;
+  mail?: StatusMailaZaproszenia;
+  error?: string;
+};
+
+/**
+ * Absolutny adres aplikacji do linków w mailu. Server action nie widzi
+ * `window.location.origin`, więc bierzemy host z nagłówków żądania — dzięki
+ * temu link z preview prowadzi na preview, a nie na produkcję.
+ *
+ * Fallback jest produkcyjny: lepszy działający link w skrzynce rodzica niż
+ * `localhost`, gdy nagłówki nie dotrą (np. wywołanie z testu).
+ */
+async function adresBazowy(): Promise<string> {
+  const h = await headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  if (!host) return 'https://www.talentapp.pl';
+
+  const lokalny = host.startsWith('localhost') || host.startsWith('127.0.0.1');
+  const protokol = h.get('x-forwarded-proto') ?? (lokalny ? 'http' : 'https');
+  return `${protokol}://${host}`;
+}
+
+/**
+ * Nazwa drużyny do treści maila. To dodatek do wiadomości, nie warunek
+ * wysyłki: przy błędzie mail poleci bez nazwy, a nie z wymyśloną.
+ */
+async function nazwaDruzyny(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  druzynaId: string,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('druzyny')
+    .select('nazwa')
+    .eq('id', druzynaId)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[zaproszenie] nie udało się odczytać nazwy drużyny:', error.message);
+    return null;
+  }
+  return data?.nazwa ?? null;
+}
+
 export async function createParentInvite(
   zawodnikId: number,
   kontaktWejsciowy: { email?: string | null; telefon?: string | null },
-): Promise<{ url?: string; error?: string }> {
+): Promise<WynikZaproszenia> {
   if (!Number.isInteger(zawodnikId) || zawodnikId <= 0) {
     return { error: 'Nieprawidłowy zawodnik.' };
   }
@@ -116,8 +175,38 @@ export async function createParentInvite(
     throw new Error(`Nie udało się utworzyć zaproszenia: ${error.message}`);
   }
 
+  // Mail jest uzupełnieniem linku z karty, nie jego zamiennikiem: ta sama treść,
+  // ten sam token. Wysyłamy go w `after()`, czyli PO odpowiedzi dla trenera —
+  // zaproszenie jest już w bazie, więc nie ma na co czekać.
+  //
+  // Adres jest jednocześnie uprawnieniem: `accept_team_invite` porównuje e-mail
+  // zaproszenia z kontem, więc mail ma sens tylko z prawdziwym adresem rodzica.
+  // Gdy serwer nie ma klucza Resenda, zwracamy `brak-konfiguracji` i UI mówi
+  // trenerowi wprost, że link musi wysłać sam.
+  const mail: StatusMailaZaproszenia | undefined = kontakt.email
+    ? emailSkonfigurowany()
+      ? 'kolejka'
+      : 'brak-konfiguracji'
+    : undefined;
+
+  if (mail === 'kolejka' && kontakt.email) {
+    const baza = await adresBazowy();
+    const daneMaila = {
+      email: kontakt.email,
+      zawodnik: `${zawodnik.imie} ${zawodnik.nazwisko}`.trim(),
+      druzyna: await nazwaDruzyny(supabase, druzynaId),
+      linkZaproszenia: `${baza}/zaproszenia/${token}`,
+      linkInstalacji: adresInstalacji(baza),
+      dniWaznosci: INVITE_TTL_DNI,
+    };
+
+    after(async () => {
+      await wyslijZaproszenieMailowe(daneMaila);
+    });
+  }
+
   revalidatePath(`/zawodnicy/${zawodnik.id}`);
-  return { url: `/zaproszenia/${token}` };
+  return { url: `/zaproszenia/${token}`, ...(mail ? { mail } : {}) };
 }
 
 export async function revokeParentInvite(

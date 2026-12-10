@@ -216,6 +216,7 @@ Nagłówki (`next.config.ts`):
 | `42P01` (brak tabeli) | kod wyprzedził bazę; `db push` |
 | Push nie wychodzi | `vercel env ls` (VAPID), logi `[push]`, `last_used_at` w bazie |
 | Push wychodzi, ale nie widać | stary SW (kliknij „Odśwież”), iOS bez instalacji PWA, zgoda zablokowana |
+| Mail z zaproszeniem nie wychodzi | `vercel env ls` (`RESEND_API_KEY`, `EMAIL_FROM`), logi `[email]`; `422` = domena niezweryfikowana w Resendzie (SPF/DKIM); brak wpisu w logach = klucza nie ma, a karta i tak pokazała notkę — wyślij link ręcznie |
 | Demo nie działa | brak `SUPABASE_SERVICE_ROLE_KEY` lub `CRON_SECRET`; sprawdź `demo_config` |
 | `types:check` czerwony | `npm run types:db` i commit |
 | E2E czerwone, unit zielone | najczęściej zmiana UI/tekstu lub brak fixture; uruchom spec lokalnie z `--debug` |
@@ -230,5 +231,7 @@ Nagłówki (`next.config.ts`):
 5. nowa zmienna? Vercel (Production + Preview) → redeploy → test
 6. push? wygeneruj/utrzymaj tę samą parę VAPID, przetestuj na desktopie,
    Androidzie i iPhone z ekranu początkowego
-7. merge do `main` → CI → auto-deploy → sprawdź `www.talentapp.pl`
-8. rollback plan: `vercel rollback` + `git revert` (bez „Redeploy” starego)
+7. mail? domena w Resendzie zweryfikowana (SPF + DKIM), `RESEND_API_KEY` +
+   `EMAIL_FROM` w Vercelu, test zaproszeniem na własną skrzynkę
+8. merge do `main` → CI → auto-deploy → sprawdź `www.talentapp.pl`
+9. rollback plan: `vercel rollback` + `git revert` (bez „Redeploy” starego)

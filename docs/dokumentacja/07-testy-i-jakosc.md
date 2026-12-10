@@ -9,7 +9,7 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-09: **28 plików / 346 testów jednostkowych, wszystkie zielone**
+Stan na 2026-12-10: **31 plików / 382 testy jednostkowe, wszystkie zielone**
 (`npm test`, ~1 s) oraz 15 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
@@ -32,8 +32,11 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `deklaracje.test.ts` | 19 | statusy, powody, scalanie deklaracji z obecnościami (trener wygrywa), widoczność pigułki |
 | `powiadomienia-wysylka.test.ts` | 13 | kto dostaje push, wykluczenie zgłaszającego, licznik zgłoszeń przy obecności, best effort |
 | `instalacja.test.ts` | 17 | platforma z `userAgent` (iPad udający Maca), przeglądarka wbudowana w WhatsAppa, kroki per platforma, treść wiadomości (oba systemy, brak „undefined”) |
+| `zaproszenia-mail.test.ts` | 10 | temat z nazwiskiem zawodnika, link w tekście i HTML, zdanie o przypisaniu do adresu, ważność linku, escaping danych z bazy (bez wstrzyknięcia `<script>`) |
+| `email.test.ts` | 8 | payload i nagłówki Resenda, `EMAIL_FROM`, brak klucza = pominięcie bez Sentry, 422 i wyjątek sieci = Sentry bez rzucania, treść zaproszenia z `lib/zaproszenia-mail.ts` |
+
 | `powiadomienia-pokrycie.test.ts` | 8 | liczenie opiekunów bez powtórzeń (rodzeństwo), subskrypcja spoza drużyny, `null` przy błędzie bazy, odmiana etykiety, procent |
-| `whatsapp.test.ts` | 20 | numer → `wa.me`: kierunkowy PL z 9 cyfr, `00…` i zero wiodące, numer obcy bez zmian, odrzucanie śmieci i numerów spoza E.164, `formatujNumer` do podglądu, kodowanie treści (`%20`, `%0A`, polskie znaki), pierwszeństwo numeru z karty nad zgodą, link dla rodzica (zaproszenie + instrukcja, brak „undefined”) |
+| `whatsapp.test.ts` | 23 | numer → `wa.me`: kierunkowy PL z 9 cyfr, `00…` i zero wiodące, numer obcy bez zmian, odrzucanie śmieci i numerów spoza E.164, `formatujNumer` do podglądu, kodowanie treści (`%20`, `%0A`, polskie znaki), pierwszeństwo numeru z karty nad zgodą, link dla rodzica (zaproszenie + instrukcja, brak „undefined”), podpowiedź pod przyciskiem per platforma (telefon vs WhatsApp Web) |
 | `okresy-wolne.test.ts` | 7 | zakresy, `okresDlaDnia`, sortowanie, opis |
 | `pulpit-liczniki.test.ts` | 14 | jedna pigułka frekwencji bez ikon (deklaracje + obecności), pomijanie zer, lista dni mobilnych od dzisiaj, rewalidacja po zapisie trenera i rodzica |
 | `rodzic-czas.test.ts` | 7 | „trwa / dziś / jutro / za N dni” w Warszawie |
