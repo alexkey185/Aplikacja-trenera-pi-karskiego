@@ -107,7 +107,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ToastListener` | klient | czyta `?toast=` i `?imported/?skipped` z URL |
 | `ThemeProvider` | klient | `next-themes`, `attribute="class"`, `storageKey="talent-theme"` |
 | `ThemeToggle` | klient | wybór Systemowy / Jasny / Ciemny (tylko Ustawienia) |
-| `BottomNav` | klient | sidebar trenera (≥ `md`) + dolna nawigacja mobilna: pływający, zaokrąglony pasek z 5 pozycjami, aktywna z własnym tłem (`aria-current`) |
+| `BottomNav` | klient | sidebar trenera (≥ `md`) + dolna nawigacja mobilna: pływający, zaokrąglony pasek z 5 pozycjami, aktywna z własnym tłem (`aria-current`); podświetlenie liczy `lib/nawigacja.ts`, który mapuje `/zawodnicy/...` (karta, dodawanie, import) na pozycję Kadra — bez tego karta zawodnika gasiła cały pasek |
 | `WordmarkTalent` | RSC | wordmark `talent.` jako SVG w HTML — gruby Inter 900 wypalony w `d`-path (generator `scripts/generate-wordmark.mjs`), litery z `var(--color-fg)`, kropka z `var(--color-ok)`; bez pliku do pobrania i bez zależności od fontu (tylko `/start`) |
 | `RodzicBottomNav` | klient | dolna nawigacja rodzica (3 pozycje, min. 56 px) |
 | `TopBar` | klient | przełącznik drużyny (portal), skrót „Zarządzaj drużynami” |

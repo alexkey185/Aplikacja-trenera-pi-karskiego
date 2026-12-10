@@ -144,6 +144,17 @@ Import: separator `\t`, `;` lub `,`; opcjonalny nagłówek; kolumny
 `imię, nazwisko, rocznik, numer, pozycja, kontakt`; max 200 wierszy i 100 KB
 tekstu; duplikaty rozpoznawane po parze `imię|nazwisko` (bez wielkości liter).
 
+Nagłówek karty (`/zawodnicy/[id]`) pokazuje numer na koszulce, a gdy go nie ma —
+inicjały jak na liście kadry (wcześniej stał tam myślnik, który czytał się jak
+brakująca ikona). Telefon rodzica przechodzi przez `numerRodzica()` +
+`formatujNumer()` z `lib/whatsapp.ts`, więc w nagłówku i pod przyciskiem
+WhatsAppa widać ten sam zapis (`+48 607 393 671`), a pod telefonem pojawia się
+e-mail podpiętego rodzica (`mailto:`) — oba kanały w jednym miejscu. Pigułka
+rocznika jest bez ikony pucharu (kojarzyła się z trofeum lub turniejem).
+Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
+`lib/dashboard-prezentacja.ts` — ta sama funkcja co na pulpicie, więc jest
+„3 wpisy · 3 miesiące” i „3 treningi”, a nie „3 wpisów / 3 treningów”.
+
 ### 2.4 `/kalendarz` — kalendarz i wydarzenia
 
 - Dane: wszystkie wydarzenia drużyn użytkownika z okna ±1 rok + okresy wolne.
@@ -323,6 +334,18 @@ zamiast przycisku pojawia się podpowiedź z linkiem do edycji zawodnika.
 WhatsApp w tym trybie **nie wysyła nic sam** — wypełnia pole i czeka na
 „Wyślij”; wysyłka automatyczna wymaga WhatsApp Business API (konto Meta,
 zweryfikowany numer, zatwierdzony szablon, zgoda odbiorcy, opłata za rozmowy).
+
+Kolejność akcji idzie za tym, co trener ma pod ręką: numer z karty jest już
+wpisany, więc **WhatsApp jest jedynym pełnym, zielonym przyciskiem** na górze
+sekcji, a e-mail stoi pod nim jako akcja drugorzędna (biały przycisk z ramką,
+nagłówek „Albo e-mail rodzica”). Wcześniej dwa równorzędne zielone przyciski
+kazały wybierać między tym samym, choć e-mail wymaga przepisania adresu.
+Wyjaśnienie pod formularzem to jedno zdanie („Link ważny 7 dni — rodzic
+zobaczy wyłącznie dane swojego dziecka.”) — szczegóły techniczne (Resend,
+magic link) zostały w notce, która pojawia się tylko wtedy, gdy są naprawdę
+potrzebne. Bez numeru w karcie to e-mail jest jedyną akcją i wtedy przycisk
+„Utwórz link” dostaje wariant zielony, a nad formularzem stoi podpowiedź
+z linkiem do edycji zawodnika.
 
 Czwarty kanał (i jedyny w pełni automatyczny) to **mail** (`lib/email.ts`):
 gdy trener podał e-mail, `createParentInvite` po zapisaniu zaproszenia

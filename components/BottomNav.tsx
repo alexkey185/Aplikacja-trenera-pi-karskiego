@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Calendar, Users, BarChart3, Settings, Trophy, Shield
 } from 'lucide-react';
+import { czyPozycjaAktywna } from '@/lib/nawigacja';
 
 const ITEMS = {
   dashboard: { href: '/dashboard', label: 'Pulpit', icon: LayoutDashboard },
@@ -43,7 +44,10 @@ const NAV_GROUPS = [
 
 export function BottomNav() {
   const pathname = usePathname();
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
+  // Podświetlenie liczy `lib/nawigacja` (aliasy sekcji: karta zawodnika
+  // i formularze `/zawodnicy/...` to nadal Kadra). Wcześniej porównanie
+  // `startsWith` gasiło cały pasek na karcie zawodnika.
+  const isActive = (href: string) => czyPozycjaAktywna(pathname, href);
 
   return (
     <>

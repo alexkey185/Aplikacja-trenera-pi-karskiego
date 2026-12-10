@@ -121,8 +121,8 @@ export function OpiekunowieManager({
         const adres = kontakt.email?.trim();
         if (result.mail === 'brak-konfiguracji' && adres) {
           setMailNota(
-            `Serwer nie ma skonfigurowanej wysyłki maili, więc nic nie wyszło na ${adres}. `
-              + 'Wyślij link samodzielnie — WhatsAppem albo wklej go do własnego maila.',
+            `Serwer nie wysyła maili — nic nie poszło na ${adres}. `
+              + 'Skopiuj link i wyślij go samodzielnie.',
           );
         }
 
@@ -284,34 +284,93 @@ export function OpiekunowieManager({
         <h3 className="text-xs font-bold uppercase tracking-widest text-fg-soft">Opiekunowie</h3>
       </div>
 
-      <form onSubmit={invite} className="flex flex-col gap-2 sm:flex-row">
-        <input
-          type="email"
-          maxLength={254}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="adres e-mail rodzica (opcjonalnie)"
-          aria-label="Adres e-mail rodzica (opcjonalnie)"
-          className="min-w-0 flex-1 rounded-xl border border-line bg-overlay-1 px-3 py-2.5 text-sm text-fg outline-none focus:border-green-400/60"
-        />
-        <button
-          type="submit"
-          disabled={isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-2.5 text-sm font-bold text-fg transition-colors hover:bg-green-400 disabled:opacity-50"
-        >
-          {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailPlus className="h-4 w-4" />}
-          Utwórz link
-        </button>
-      </form>
+      {/* Kolejność akcji odpowiada temu, co trener ma pod ręką: numer z karty
+          jest już wpisany, więc WhatsApp jest jedynym pełnym, zielonym
+          przyciskiem. E-mail zostaje niżej jako akcja drugorzędna (biała
+          z ramką) — dwa równorzędne zielone przyciski kazały wybierać
+          między tym samym, a e-mail wymaga przepisania adresu. */}
+      {numer ? (
+        <>
+          {inviteUrl ? (
+            <a
+              href={linkWa ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-3 text-sm font-bold text-fg transition-colors hover:bg-green-400"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Wyślij zaproszenie na WhatsApp
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={zaprosIWyslij}
+              disabled={isPending}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-3 text-sm font-bold text-fg transition-colors hover:bg-green-400 disabled:opacity-50"
+            >
+              {isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <MessageCircle className="h-4 w-4" />
+              )}
+              Zaproś i wyślij na WhatsApp
+            </button>
+          )}
+          <p className="mt-2 text-xs text-fg-muted">
+            {inviteUrl ? `Czat z ${numerDoPokazania}. ` : `Zaproszenie na numer ${numerDoPokazania}. `}
+            {podpowiedzWhatsApp(platforma)}
+          </p>
+        </>
+      ) : (
+        <p className="text-xs text-fg-muted">
+          {telefonRodzica
+            ? `Zapisany kontakt („${telefonRodzica}”) nie wygląda na numer telefonu — `
+            : 'Brak telefonu rodzica — '}
+          <Link
+            href={`/zawodnicy/${zawodnikId}/edytuj`}
+            className="font-semibold text-ok-strong hover:underline"
+          >
+            uzupełnij go w karcie zawodnika
+          </Link>
+          , a wyślemy wiadomość jednym kliknięciem.
+        </p>
+      )}
 
-      <p className="mt-2 text-xs text-fg-muted">
-        Wystarczy jedno z dwóch: e-mail albo numer z karty zawodnika. E-mail wysyła
-        zaproszenie od razu (o ile serwer ma skonfigurowaną wysyłkę) i przypisuje je do
-        tego adresu — rodzic musi założyć konto właśnie na niego. Przy zaproszeniu na
-        numer uprawnia sam link (jak w magic linku), więc nie przesyłaj go dalej. Link
-        jest ważny 7 dni, a rodzic po zalogowaniu widzi tylko to dziecko — bez dostępu do
-        kadry, notatek i statystyk drużyny.
-      </p>
+      <div className={numer ? 'mt-5 border-t border-line-soft pt-4' : 'mt-4'}>
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+          {numer ? 'Albo e-mail rodzica' : 'E-mail rodzica'}
+        </p>
+        <form onSubmit={invite} className="flex flex-col gap-2 sm:flex-row">
+          <input
+            type="email"
+            maxLength={254}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="adres e-mail rodzica (opcjonalnie)"
+            aria-label="Adres e-mail rodzica (opcjonalnie)"
+            className="min-w-0 flex-1 rounded-xl border border-line bg-overlay-1 px-3 py-2.5 text-sm text-fg outline-none focus:border-green-400/60"
+          />
+          <button
+            type="submit"
+            disabled={isPending}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm transition-colors disabled:opacity-50 ${
+              numer
+                ? 'border-line bg-overlay-1 font-semibold text-fg-soft hover:bg-overlay-2 hover:text-fg'
+                : 'border-green-400/50 bg-green-500 font-bold text-fg hover:bg-green-400'
+            }`}
+          >
+            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailPlus className="h-4 w-4" />}
+            Utwórz link
+          </button>
+        </form>
+
+        {/* Jedno zdanie zamiast akapitu: trener potrzebuje dwóch faktów
+            (ważność linku i zakres dostępu rodzica), reszta była notatką
+            techniczną dla programisty. */}
+        <p className="mt-2 text-xs text-fg-muted">
+          Link ważny 7 dni — rodzic zobaczy wyłącznie dane swojego dziecka.
+        </p>
+      </div>
 
       {mailNota && (
         <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-warn">
@@ -359,60 +418,9 @@ export function OpiekunowieManager({
             {copiedMessage ? 'Wiadomość w schowku' : 'Kopiuj wiadomość z instrukcją instalacji'}
           </button>
           <p className="mt-2 text-xs text-fg-muted">
-            Wiadomość zawiera link, kroki dodania ikony na iPhone i Androidzie oraz ostrzeżenie
-            o okienku WhatsAppa — wystarczy wkleić ją w grupę albo wysłać rodzicowi.
+            Link, kroki dodania ikony (iPhone i Android) i ostrzeżenie o WhatsAppie — wklej całość.
           </p>
         </>
-      )}
-
-      {/* Per rodzic: jeden czat, jedna treść. `wa.me` tylko wypełnia pole
-          wiadomości — wysyłkę zatwierdza trener, więc nie obchodzimy RODO. */}
-      {numer ? (
-        inviteUrl ? (
-          <a
-            href={linkWa ?? undefined}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-3 py-2.5 text-xs font-bold text-fg transition-colors hover:bg-green-400"
-          >
-            <MessageCircle className="h-3.5 w-3.5" />
-            Wyślij zaproszenie na WhatsApp
-          </a>
-        ) : (
-          <button
-            type="button"
-            onClick={zaprosIWyslij}
-            disabled={isPending}
-            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-3 py-2.5 text-xs font-bold text-fg transition-colors hover:bg-green-400 disabled:opacity-50"
-          >
-            {isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <MessageCircle className="h-3.5 w-3.5" />
-            )}
-            Zaproś i wyślij na WhatsApp
-          </button>
-        )
-      ) : (
-        <p className="mt-2 text-xs text-fg-muted">
-          {telefonRodzica
-            ? `Zapisany kontakt („${telefonRodzica}”) nie wygląda na numer telefonu — `
-            : 'Brak telefonu rodzica — '}
-          <Link
-            href={`/zawodnicy/${zawodnikId}/edytuj`}
-            className="font-semibold text-ok-strong hover:underline"
-          >
-            uzupełnij go w karcie zawodnika
-          </Link>
-          , a wyślemy wiadomość jednym kliknięciem.
-        </p>
-      )}
-
-      {numer && (
-        <p className="mt-2 text-xs text-fg-muted">
-          {inviteUrl ? `Czat z ${numerDoPokazania}. ` : `Zaproszenie na numer ${numerDoPokazania}. `}
-          {podpowiedzWhatsApp(platforma)}
-        </p>
       )}
 
       {error && (

@@ -4,10 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
+import { odmienPoLiczbie } from '@/lib/dashboard-prezentacja';
+import { formatujNumer, numerRodzica } from '@/lib/whatsapp';
 import { DeleteButton } from './edytuj/DeleteButton';
 import { OpiekunowieManager } from './OpiekunowieManager';
 import {
-  ArrowLeft, CheckCircle2, XCircle, FileText, Pencil, Phone, Calendar, Trophy, Target, TrendingUp, Activity, ChevronDown, UserRoundCheck,
+  ArrowLeft, CheckCircle2, XCircle, FileText, Pencil, Phone, Mail, Calendar, Trophy, Target, TrendingUp, Activity, ChevronDown, UserRoundCheck,
 } from 'lucide-react';
 
 type TreningRow = { id: number; data: string; godzina: string; typ: string; przeciwnik: string | null; };
@@ -147,6 +149,24 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
     return { bg: 'bg-red-500/15', border: 'border-red-400/40', text: 'text-danger' };
   };
 
+  /**
+   * Awatar: numer na koszulce, a gdy go nie ma — inicjały jak na liście kadry.
+   * Sam myślnik czytał się jak brakująca ikona („błąd zamiast zawodnika”).
+   */
+  const inicjaly = `${zawodnik.imie.charAt(0)}${zawodnik.nazwisko.charAt(0)}`;
+
+  /**
+   * Ten sam numer, który trener widzi pod przyciskiem WhatsAppa: raz
+   * znormalizowany do E.164, raz rozbity na trójki. Wcześniej nagłówek karty
+   * pokazywał surowy wpis z bazy („607393671”), więc jeden numer miał dwie
+   * postacie na jednym ekranie.
+   */
+  const numerRodzicaTel = numerRodzica(zawodnik.kontakt_rodzica);
+  const telefonRodzica = formatujNumer(numerRodzicaTel) ?? zawodnik.kontakt_rodzica;
+
+  /** E-mail podpiętego rodzica — obok telefonu, żeby oba kanały były w nagłówku. */
+  const emailRodzica = opiekunowie.find((opiekun) => opiekun.email)?.email ?? null;
+
   return (
     <div className="w-full max-w-screen-2xl">
       <header className="mb-6 flex items-center gap-3 animate-fadeIn">
@@ -161,8 +181,12 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
         <div className="relative flex items-start gap-4">
           <div className="relative flex-shrink-0">
             <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-700 rounded-2xl blur-lg opacity-60" />
-            <div className="relative w-20 h-20 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-green-400 via-green-500 to-green-700 flex items-center justify-center font-bold text-3xl shadow-2xl text-fg">
-              {zawodnik.numer ?? '—'}
+            <div className="relative w-20 h-20 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-green-400 via-green-500 to-green-700 flex items-center justify-center font-bold shadow-2xl text-fg">
+              {zawodnik.numer != null ? (
+                <span className="text-3xl tabular-nums">{zawodnik.numer}</span>
+              ) : (
+                <span className="text-2xl tracking-wide">{inicjaly}</span>
+              )}
             </div>
           </div>
           <div className="flex-1 min-w-0">
@@ -172,7 +196,7 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
                 <span className="inline-flex items-center gap-1 bg-green-500/20 border border-green-400/40 rounded-full px-2.5 py-1 text-xs font-medium text-ok-soft"><Target className="w-3 h-3" /> {zawodnik.pozycja}</span>
               )}
               {zawodnik.rocznik && (
-                <span className="inline-flex items-center gap-1 bg-yellow-500/20 border border-yellow-400/40 rounded-full px-2.5 py-1 text-xs font-medium text-warn-soft"><Trophy className="w-3 h-3" /> {zawodnik.rocznik}</span>
+                <span className="inline-flex items-center bg-yellow-500/20 border border-yellow-400/40 rounded-full px-2.5 py-1 text-xs font-medium text-warn-soft">{zawodnik.rocznik}</span>
               )}
               {/* Znacznik, że rodzic ma już podpięte konto — bez wchodzenia
                   w sekcję Opiekunowie trener widzi, kto jest „obdzielony”. */}
@@ -194,7 +218,26 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
         {zawodnik.kontakt_rodzica && (
           <div className="relative mt-4 flex items-center gap-2 text-sm text-fg/90 bg-overlay-1 border border-line rounded-xl px-3 py-2.5">
             <Phone className="w-4 h-4 text-ok flex-shrink-0" />
-            <span className="font-medium truncate">{zawodnik.kontakt_rodzica}</span>
+            {numerRodzicaTel ? (
+              <a href={`tel:+${numerRodzicaTel}`} className="font-medium truncate hover:underline">
+                {telefonRodzica}
+              </a>
+            ) : (
+              <span className="font-medium truncate">{telefonRodzica}</span>
+            )}
+            <span className="text-xs text-fg-muted ml-auto flex-shrink-0">Rodzic</span>
+          </div>
+        )}
+
+        {/* E-mail podpiętego rodzica tuż pod telefonem: trener ma oba kanały
+            w jednym miejscu i nie musi przewijać do sekcji Opiekunowie, żeby
+            sprawdzić, na jaki adres poszło zaproszenie. */}
+        {emailRodzica && (
+          <div className="relative mt-2 flex items-center gap-2 text-sm text-fg/90 bg-overlay-1 border border-line rounded-xl px-3 py-2.5">
+            <Mail className="w-4 h-4 text-ok flex-shrink-0" />
+            <a href={`mailto:${emailRodzica}`} className="font-medium truncate hover:underline">
+              {emailRodzica}
+            </a>
             <span className="text-xs text-fg-muted ml-auto flex-shrink-0">Rodzic</span>
           </div>
         )}
@@ -220,7 +263,7 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-4xl font-bold text-fg drop-shadow">{procent}%</div>
-              <div className="text-sm text-fg-soft mt-1">{stats.obecny} z {stats.total} treningów</div>
+              <div className="text-sm text-fg-soft mt-1">{stats.obecny} z {stats.total} {stats.total === 1 ? 'treningu' : 'treningów'}</div>
               <div className="text-xs text-fg-muted mt-1">{procent >= 80 ? 'Świetna frekwencja' : procent >= 60 ? 'Dobra frekwencja' : 'Warto poprawić'}</div>
             </div>
           </div>
@@ -234,7 +277,7 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
           <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-5 animate-fadeIn shadow-2xl shadow-black/60">
             <div className="flex items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-2"><TrendingUp className="w-3.5 h-3.5 text-ok" /><h3 className="text-xs font-bold text-fg-soft uppercase tracking-widest">Historia treningów</h3></div>
-              <span className="text-[10px] font-semibold text-fg-faint">{stats.total} {stats.total === 1 ? 'wpis' : 'wpisów'} · {grupy.length} {grupy.length === 1 ? 'miesiąc' : 'miesięcy'}</span>
+              <span className="text-[10px] font-semibold text-fg-faint">{stats.total} {odmienPoLiczbie(stats.total, ['wpis', 'wpisy', 'wpisów'])} · {grupy.length} {odmienPoLiczbie(grupy.length, ['miesiąc', 'miesiące', 'miesięcy'])}</span>
             </div>
             <div className="space-y-2">
               {grupy.map((g, idx) => {
@@ -245,7 +288,7 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
                     <summary className="flex items-center justify-between gap-3 p-3 cursor-pointer hover:bg-overlay-1 transition-colors list-none [&::-webkit-details-marker]:hidden">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className={`w-10 h-10 rounded-xl ${kol.bg} border ${kol.border} flex items-center justify-center flex-shrink-0`}><span className={`text-sm font-black ${kol.text}`}>{String(g.miesiac).padStart(2, '0')}</span></div>
-                        <div className="min-w-0"><div className="text-sm font-bold text-fg capitalize truncate">{g.label}</div><div className="text-[10px] text-fg-muted">{g.total} {g.total === 1 ? 'trening' : 'treningów'} · <span className={`font-semibold ${kol.text}`}>{proc}%</span> frekwencji</div></div>
+                        <div className="min-w-0"><div className="text-sm font-bold text-fg capitalize truncate">{g.label}</div><div className="text-[10px] text-fg-muted">{g.total} {odmienPoLiczbie(g.total, ['trening', 'treningi', 'treningów'])} · <span className={`font-semibold ${kol.text}`}>{proc}%</span> frekwencji</div></div>
                       </div>
                       <ChevronDown className="w-4 h-4 text-fg-faint flex-shrink-0 group-open:rotate-180 transition-transform" />
                     </summary>
