@@ -64,6 +64,42 @@ export function liczbaWydarzenWRoku<T>(mapa: MapaWydarzen<T>, rok: number): numb
 }
 
 /**
+ * Wydarzenia bez drużyn, które trener wyłączył pigułkami w legendzie.
+ *
+ * Filtr działa na tym samym zbiorze, który widzi siatka, podsumowanie miesiąca
+ * i panel dnia — inaczej licznik mówiłby „9 wydarzeń”, a w kratkach byłoby ich
+ * trzy. Pusta lista `ukryte` zwraca wejście bez kopiowania, bo to stan domyślny.
+ */
+export function filtrujPoDruzynach<T extends { druzyna_id: string }>(
+  wydarzenia: readonly T[],
+  ukryte: ReadonlySet<string>,
+): readonly T[] {
+  if (ukryte.size === 0) return wydarzenia;
+  return wydarzenia.filter((wydarzenie) => !ukryte.has(wydarzenie.druzyna_id));
+}
+
+/**
+ * To samo dla mapy `data → wydarzenia`, na której pracuje siatka miesiąca.
+ *
+ * Dni bez widocznych wydarzeń znikają z mapy (a nie zostają jako puste listy),
+ * bo i tak trafiają do gałęzi „brak wydarzeń” — a mniejsza mapa to mniej pracy
+ * przy każdym kliknięciu dnia.
+ */
+export function filtrujMapePoDruzynach<T extends { druzyna_id: string }>(
+  mapa: MapaWydarzen<T>,
+  ukryte: ReadonlySet<string>,
+): MapaWydarzen<T> {
+  if (ukryte.size === 0) return mapa;
+
+  const wynik: Record<string, readonly T[]> = {};
+  for (const [data, wydarzenia] of Object.entries(mapa)) {
+    const widoczne = filtrujPoDruzynach(wydarzenia, ukryte);
+    if (widoczne.length > 0) wynik[data] = widoczne;
+  }
+  return wynik;
+}
+
+/**
  * Dzień, który kalendarz zaznacza od razu po wejściu w miesiąc.
  *
  * Kolejność: dzisiaj (jeśli miesiąc jest bieżący) → pierwszy dzień z

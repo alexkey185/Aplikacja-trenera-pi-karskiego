@@ -45,7 +45,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `scalFrekwencje` (deklaracje + lista obecności per zawodnik), `maFrekwencje` |
 | `lib/statusy-obecnosci.ts` | sprowadzenie 4 statusów bazy do 2 stanów UI |
 | `lib/rodzic-czas.ts` | etykiety „trwa / dziś / jutro / za N dni” |
-| `lib/kalendarz-miesiac.ts` | siatka miesiąca, przesunięcie miesiąca, domyślny dzień |
+| `lib/kalendarz-miesiac.ts` | siatka miesiąca, przesunięcie miesiąca, domyślny dzień, filtr drużyn w kalendarzu (`filtrujPoDruzynach`, `filtrujMapePoDruzynach`) |
 | `lib/kolizje-wydarzen.ts` | `znajdzKolizje()`, `komunikatKolizji()` (czysta) |
 | `lib/kolizje-wydarzen-serwer.ts` | pobranie wydarzeń z bazy i wywołanie czystej funkcji |
 | `lib/okresy-wolne.ts` | `okresDlaDnia()`, `czyZakresPoprawny()`, `opisZakresu()` |

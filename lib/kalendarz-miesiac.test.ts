@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   dniMiesiaca,
   domyslnyDzienWMiesiacu,
+  filtrujMapePoDruzynach,
+  filtrujPoDruzynach,
   liczbaWydarzenWMiesiacu,
   liczbaWydarzenWRoku,
   miesiacKlucz,
@@ -65,6 +67,7 @@ describe('miesiacKlucz', () => {
     expect(miesiacKlucz(2026, 0)).toBe('2026-01');
     expect(miesiacKlucz(2026, 11)).toBe('2026-12');
   });
+});
 
 describe('domyslnyDzienWMiesiacu', () => {
   const mapa = {
@@ -85,4 +88,52 @@ describe('domyslnyDzienWMiesiacu', () => {
   });
 });
 
+describe('filtrujPoDruzynach', () => {
+  const wydarzenia = [
+    { id: 1, druzyna_id: 'a' },
+    { id: 2, druzyna_id: 'b' },
+    { id: 3, druzyna_id: 'a' },
+  ];
+
+  it('bez ukrytych drużyn zwraca tę samą tablicę', () => {
+    const wynik = filtrujPoDruzynach(wydarzenia, new Set());
+    expect(wynik).toBe(wydarzenia);
+  });
+
+  it('usuwa wydarzenia ukrytej drużyny i zostawia kolejność', () => {
+    expect(filtrujPoDruzynach(wydarzenia, new Set(['b'])).map((w) => w.id)).toEqual([1, 3]);
+    expect(filtrujPoDruzynach(wydarzenia, new Set(['a'])).map((w) => w.id)).toEqual([2]);
+  });
+
+  it('ukrycie wszystkich drużyn daje pustą listę', () => {
+    expect(filtrujPoDruzynach(wydarzenia, new Set(['a', 'b']))).toEqual([]);
+  });
 });
+
+describe('filtrujMapePoDruzynach', () => {
+  const mapa = {
+    '2026-12-01': [{ id: 1, druzyna_id: 'a' }],
+    '2026-12-02': [
+      { id: 2, druzyna_id: 'a' },
+      { id: 3, druzyna_id: 'b' },
+    ],
+    '2026-12-03': [{ id: 4, druzyna_id: 'b' }],
+  };
+
+  it('bez ukrytych drużyn zwraca tę samą mapę', () => {
+    const wynik = filtrujMapePoDruzynach(mapa, new Set());
+    expect(wynik).toBe(mapa);
+  });
+
+  it('zostawia tylko dni z widocznymi wydarzeniami', () => {
+    const wynik = filtrujMapePoDruzynach(mapa, new Set(['a']));
+    expect(Object.keys(wynik)).toEqual(['2026-12-02', '2026-12-03']);
+    expect(wynik['2026-12-02'].map((w) => w.id)).toEqual([3]);
+  });
+
+  it('dzień bez żadnej widocznej drużyny znika z mapy', () => {
+    const wynik = filtrujMapePoDruzynach(mapa, new Set(['a', 'b']));
+    expect(Object.keys(wynik)).toEqual([]);
+  });
+});
+

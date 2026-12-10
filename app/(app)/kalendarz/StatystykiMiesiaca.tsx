@@ -25,11 +25,20 @@ const POZYCJE = [
  *
  * Kropki typów zniknęły razem z kolorami typów w siatce — kolor w kalendarzu
  * znaczy teraz drużynę, a typ jest nazwany słowem przy liczbie.
+ *
+ * Kalendarz pokazuje wydarzenia wszystkich drużyn trenera, choć przełącznik
+ * w nagłówku pokazuje jedną — dlatego przy liczniku stoi drobny dopisek
+ * „wszystkie drużyny” (ta sama plakietka co „Nadchodzące” na pulpicie).
+ * Gdy trener zawęzi widok pigułkami w legendzie, dopisek znika — licznik
+ * dotyczy wtedy wybranych drużyn, a nie wszystkich.
  */
 export function StatystykiMiesiaca({
   wydarzenia,
+  wszystkieDruzyny = false,
 }: {
   wydarzenia: readonly WydarzenieKalendarza[];
+  /** Czy licznik obejmuje wszystkie drużyny trenera (czyli czy nie ma filtra). */
+  wszystkieDruzyny?: boolean;
 }) {
   const liczniki = POZYCJE.map(({ typ, formy }) => ({
     typ,
@@ -45,6 +54,12 @@ export function StatystykiMiesiaca({
       <span className="whitespace-nowrap font-bold uppercase tracking-wider text-fg-soft">
         {wydarzenia.length} {odmienPoLiczbie(wydarzenia.length, WYDARZENIA_FORMY)}
       </span>
+
+      {wszystkieDruzyny && (
+        <span className="flex-shrink-0 whitespace-nowrap rounded-md border border-line bg-overlay-1 px-1.5 py-0.5 text-[9px] font-semibold text-fg-faint">
+          wszystkie drużyny
+        </span>
+      )}
 
       <span className="h-3 w-px flex-shrink-0 bg-line" aria-hidden="true" />
 

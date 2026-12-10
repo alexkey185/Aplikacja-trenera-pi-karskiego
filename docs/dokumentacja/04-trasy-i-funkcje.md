@@ -162,6 +162,22 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 - Siatka miesiąca (`SiatkaMiesiaca`), panel dnia (`PanelDnia`), statystyki
   miesiąca (`StatystykiMiesiaca`), święta (`lib/swieta.ts`), okresy wolne
   (pomarańczowe), kolory drużyn.
+- Legenda pod siatką jest jednocześnie **filtrem drużyn**: każda drużyna to
+  pigułka (`aria-pressed`), a „Wszystkie” przywraca cały grafik. Filtr działa
+  przez `filtrujPoDruzynach()` / `filtrujMapePoDruzynach()` z
+  `lib/kalendarz-miesiac.ts` na jednym zbiorze, więc kropki w siatce, licznik
+  nad siatką, liczby w wyborze miesiąca i panel dnia zawsze się zgadzają.
+  Pigułki są liczone z pełnego miesiąca, inaczej wyłączona drużyna zniknęłaby
+  razem ze swoim włącznikiem. Gdy filtr jest wyłączony, a w miesiącu są
+  wydarzenia więcej niż jednej drużyny, przy liczniku stoi plakietka
+  „wszystkie drużyny” (ten sam wzorzec co „Nadchodzące” na pulpicie) — bo
+  przełącznik w nagłówku pokazuje jedną drużynę, a kalendarz rysuje wszystkie.
+- Pusty dzień w panelu to jedna linia z przerywaną ramką („Nic nie zaplanowano
+  na ten dzień.” + tekstowy link „+ Dodaj”), a nie trzyelementowy blok
+  z pełnym zielonym przyciskiem: głównym CTA jest FAB „+”, więc mocny zielony
+  przycisk obok niego dublował akcent i spychał kartę „Okresy wolne” pod
+  krawędź ekranu telefonu. Przycisk „Dodaj” w nagłówku karty (od `sm`) pokazuje
+  się tylko w dniach z wydarzeniami.
 - Akcje: `przeniesTrening` (przeciąganie wydarzenia na inny dzień; walidacja
   daty + `log_audit` w `try/catch`), usuwanie, edycja, wejście w obecność.
 - `?toast=` obsługuje `ToastListener`.

@@ -2,10 +2,10 @@
 
 import { DAYS_SHORT } from '@/lib/dates';
 import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
-import { dniMiesiaca } from '@/lib/kalendarz-miesiac';
+import { dniMiesiaca, type MapaWydarzen } from '@/lib/kalendarz-miesiac';
 import { okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
-import type { MapaDni } from './types';
+import type { WydarzenieKalendarza } from './types';
 
 const MAX_KROPEK = 3;
 
@@ -30,7 +30,8 @@ export function SiatkaMiesiaca({
 }: {
   rok: number;
   miesiacIdx: number;
-  dni: MapaDni;
+  /** Mapa `data ISO -> wydarzenia dnia` — już po filtrze drużyn z legendy. */
+  dni: MapaWydarzen<WydarzenieKalendarza>;
   /** Wybrany dzień (`YYYY-MM-DD`) albo `null`, gdy nic nie wybrano. */
   wybrany: string | null;
   dzis: string;

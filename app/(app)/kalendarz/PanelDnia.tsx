@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarPlus, ChevronRight, Info, Palmtree, PartyPopper } from 'lucide-react';
+import { CalendarPlus, ChevronRight, Info, Palmtree, PartyPopper, Plus } from 'lucide-react';
 import { DAYS_LONG, MONTHS_PL, MONTHS_PL_GENITIVE, parseISO } from '@/lib/dates';
 import {
   etykietaDruzyny,
@@ -25,6 +25,14 @@ import type { WydarzenieKalendarza } from './types';
  * w siatce tygodnia). Wcześniej wiersz prowadził wprost do listy obecności —
  * trener, który chciał tylko sprawdzić godzinę albo edytować wydarzenie, lądował
  * na ekranie obecności i musiał się cofać.
+ *
+ * Dodawanie wydarzenia jest tu akcją **drugorzędną**: pełny zielony przycisk
+ * „Dodaj wydarzenie” w pustym dniu stał obok zielonego FAB-a w tym samym
+ * rogu ekranu, czyli dwa równorzędne główne CTA naraz. Główne CTA to FAB;
+ * w karcie zostały tylko obrysowany „Dodaj” w nagłówku (desktop) i tekstowy
+ * link w stylu „+ Dodaj okres wolny”. Pusty stan to jedna linia zamiast
+ * trzech — dzięki temu karta „Okresy wolne” mieści się na pierwszym ekranie
+ * telefonu, zamiast zaczynać się pod jego krawędzią.
  */
 export function PanelDnia({
   iso,
@@ -72,12 +80,17 @@ export function PanelDnia({
           </p>
         </div>
 
-        <Link
-          href={`/kalendarz/nowy?data=${iso}`}
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-green-500 hover:bg-green-400 px-2.5 py-1.5 text-[11px] font-bold text-fg transition-colors"
-        >
-          <CalendarPlus className="w-3.5 h-3.5" /> Dodaj
-        </Link>
+        {/* Przycisk w nagłówku tylko dla dni z wydarzeniami — w pustym dniu
+            to samo działanie stoi już w linku „+ Dodaj” pod spodem, a dwa
+            przyciski „Dodaj” w jednej karcie to zbędny wybór. */}
+        {wydarzenia.length > 0 && (
+          <Link
+            href={`/kalendarz/nowy?data=${iso}`}
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-green-500/40 bg-green-500/10 px-2.5 py-1.5 text-[11px] font-bold text-ok transition-colors hover:bg-green-500/15"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" /> Dodaj
+          </Link>
+        )}
       </header>
 
       {swieto && (
@@ -115,14 +128,15 @@ function ListaWydarzen({
 }) {
   if (wydarzenia.length === 0) {
     return (
-      <div className="mt-3 flex flex-col items-center gap-2 rounded-xl border border-dashed border-line py-5 text-center">
-        <Info className="w-4 h-4 text-fg-faint" />
-        <p className="text-[11px] text-fg-muted max-w-[220px]">Nic nie zaplanowano na ten dzień.</p>
+      <div className="mt-2 flex items-center gap-2 rounded-xl border border-dashed border-line px-2.5 py-2">
+        <Info className="w-3.5 h-3.5 flex-shrink-0 text-fg-faint" aria-hidden="true" />
+        <p className="min-w-0 flex-1 text-[11px] text-fg-muted">Nic nie zaplanowano na ten dzień.</p>
         <Link
           href={`/kalendarz/nowy?data=${iso}`}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-green-500 hover:bg-green-400 px-3 py-1.5 text-[11px] font-bold text-fg transition-colors"
+          aria-label="Dodaj wydarzenie w wybranym dniu"
+          className="inline-flex flex-shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-ok transition-colors hover:text-green-400"
         >
-          <CalendarPlus className="w-3.5 h-3.5" /> Dodaj wydarzenie
+          <Plus className="w-3.5 h-3.5" /> Dodaj
         </Link>
       </div>
     );
