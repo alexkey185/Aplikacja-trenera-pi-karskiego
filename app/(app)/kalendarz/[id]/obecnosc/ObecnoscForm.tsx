@@ -22,13 +22,35 @@ export function ObecnoscForm({
   treningId: number;
   zawodnicy: Zawodnik[];
   initialStatus: Record<number, string>;
-  /** Zgłoszenia rodziców — tylko do plakietki przy nazwisku. */
+  /** Zgłoszenia rodziców — wchodzą na listę jako status i plakietka „od rodzica”. */
   deklaracje?: Record<number, DeklaracjaZawodnika>;
 }) {
+  /**
+   * Wiersze, które pokazują status z deklaracji rodzica (trener jeszcze go
+   * nie dotknął). Trzymamy to osobno od `statuses`, bo po tapnięciu trenera
+   * plakietka „od rodzica” musi zniknąć — od tego momentu na liście jest
+   * wpis trenera (`obecnosc`), a nie zgłoszenie.
+   */
+  const [odRodzica, setOdRodzica] = useState<Record<number, boolean>>(() => {
+    const init: Record<number, boolean> = {};
+    zawodnicy.forEach((z) => {
+      const zTrenera = naStatusObecnosci(initialStatus[z.id]);
+      init[z.id] = !zTrenera && Boolean(deklaracje?.[z.id]?.status);
+    });
+    return init;
+  });
+
   const [statuses, setStatuses] = useState<Record<number, StatusValue>>(() => {
     const init: Record<number, StatusValue> = {};
     zawodnicy.forEach((z) => {
-      init[z.id] = naStatusObecnosci(initialStatus[z.id]) ?? 'nieodnotowano';
+      // Deklaracja rodzica wchodzi na listę trenera od razu — rodzic już
+      // odpowiedział, więc trener nie musi odhaczać tego drugi raz.
+      // Kolejność jest istotna: wpis trenera (`obecnosc`) rozstrzyga,
+      // dopiero potem liczy się deklaracja, na końcu „nieodnotowano”.
+      init[z.id] =
+        naStatusObecnosci(initialStatus[z.id]) ??
+        deklaracje?.[z.id]?.status ??
+        'nieodnotowano';
     });
     return init;
   });
@@ -49,10 +71,18 @@ export function ObecnoscForm({
   const handleStatusChange = useCallback(
     async (id: number, status: MarkedStatusValue) => {
       const prev = statuses[id];
-      if (prev === status) return;
+      const prevOdRodzica = Boolean(odRodzica[id]);
 
-      // 1) Natychmiast w UI
+      // Ten sam status i brak zgłoszenia rodzica = nie ma czego zapisywać.
+      // Gdy plakietka „od rodzica” jest, tapnięcie w ten sam status MA sens:
+      // trener potwierdza zgłoszenie, więc musi ono trafić do tabeli
+      // `obecnosc` (inaczej plakietka wracałaby po odświeżeniu).
+      if (prev === status && !prevOdRodzica) return;
+
+      // 1) Natychmiast w UI (plus zdjęcie plakietki „od rodzica” — trener
+      //    właśnie potwierdził status, więc wpis jest już jego).
       setStatuses((s) => ({ ...s, [id]: status }));
+      setOdRodzica((s) => ({ ...s, [id]: false }));
 
       // 2) Zapis w tle (bez await w UI)
       try {
@@ -61,15 +91,20 @@ export function ObecnoscForm({
         // 3) Cofnij jeśli padło
         console.error('[handleStatusChange] error:', err);
         setStatuses((s) => ({ ...s, [id]: prev }));
+        setOdRodzica((s) => ({ ...s, [id]: prevOdRodzica }));
         toast.error('Nie udało się zapisać', {
           description: 'Sprawdź połączenie i spróbuj ponownie.',
         });
       }
     },
-    [statuses, treningId],
+    [statuses, odRodzica, treningId],
   );
 
   const total = zawodnicy.length;
+  const liczbaOdRodzica = useMemo(
+    () => Object.values(odRodzica).filter(Boolean).length,
+    [odRodzica],
+  );
 
   return (
     <div className="space-y-3">
@@ -86,6 +121,7 @@ export function ObecnoscForm({
             zawodnik={z}
             status={statuses[z.id]}
             deklaracja={deklaracje?.[z.id]}
+            odRodzica={Boolean(odRodzica[z.id])}
             onChange={handleStatusChange}
             index={i}
           />
@@ -95,6 +131,13 @@ export function ObecnoscForm({
       {/* Delikatna informacja na dole — bez buttona */}
       <p className="text-center text-xs text-fg-faint pt-2">
         Każde tapnięcie zapisuje się automatycznie.
+        {liczbaOdRodzica > 0 && (
+          <>
+            {' '}
+            Pozycje z plakietką „od rodzica” to zgłoszenia rodziców — tapnięcie zamienia je
+            w Twój wpis na liście.
+          </>
+        )}
       </p>
     </div>
   );

@@ -33,6 +33,15 @@ export type NowaNieobecnoscWejscie = {
   dataDo: string;
 };
 
+/**
+ * Treść pusha o zgłoszonej nieobecności.
+ *
+ * Imię i nazwisko stoi na POCZĄTKU treści, a nie w tytule: system obcina
+ * długie tytuły („Zgłoszona nieobecność: Jan Nowak” kończyło się na
+ * „Jan Now…”, czyli bez nazwiska), a treść zawija się do kilku linii
+ * i mieści całe nazwisko. Tytuł jest krótką etykietą, więc nie konkuruje
+ * z nazwą aplikacji, którą system dopisuje do powiadomienia sam.
+ */
 export function trescNowejNieobecnosci({
   zawodnik,
   powod,
@@ -40,8 +49,8 @@ export function trescNowejNieobecnosci({
   dataDo,
 }: NowaNieobecnoscWejscie): TrescPowiadomienia {
   return {
-    title: `Zgłoszona nieobecność: ${zawodnik}`,
-    body: `${opisZakresu(dataOd, dataDo)} · ${powod}. Kliknij, aby uzupełnić obecność.`,
+    title: 'Nieobecność zgłoszona',
+    body: `${zawodnik} · ${opisZakresu(dataOd, dataDo)} · ${powod}. Kliknij, aby uzupełnić obecność.`,
   };
 }
 
@@ -83,9 +92,12 @@ export type ZgloszenieObecnosciWejscie = {
  *
  * Sama obecność jest dla kadry informacją, nie alarmem, więc powiadomienie
  * mówi przede wszystkim **ilu zawodników już odpowiedziało** — trener jednym
- * spojrzeniem wie, czy warto otwierać listę obecności. Nazwisko zostaje
- * w tytule, bo to ono powiedziało „jestem”, ale bez licznika treść byłaby
- * serią identycznych alertów („Ala zgłosiła obecność” × 15).
+ * spojrzeniem wie, czy warto otwierać listę obecności. Bez licznika treść
+ * byłaby serią identycznych alertów („Ala zgłosiła obecność” × 15).
+ *
+ * Pełne imię i nazwisko otwiera treść (nie tytuł), tak samo jak przy
+ * nieobecności: tytuł bywa obcinany przez system, a nazwisko musi zostać
+ * widoczne.
  */
 export function trescZgloszonejObecnosci({
   zawodnik,
@@ -103,8 +115,8 @@ export function trescZgloszonejObecnosci({
 
   const stan = czesci.length > 0 ? ` · ${czesci.join(', ')}` : '';
   return {
-    title: `Zgłoszona obecność: ${zawodnik}`,
-    body: `${opisZakresu(dataOd, dataDo)}${stan}. Kliknij, aby zobaczyć listę.`,
+    title: 'Obecność zgłoszona',
+    body: `${zawodnik} · ${opisZakresu(dataOd, dataDo)}${stan}. Kliknij, aby zobaczyć listę.`,
   };
 }
 

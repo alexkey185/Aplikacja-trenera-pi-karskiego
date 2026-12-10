@@ -16,8 +16,11 @@ import {
  *   1. rodzic deklaruje nieobecność (choroba) jednym kliknięciem w panelu,
  *   2. na pulpicie trenera nie ma sekcji decyzji, a przy wydarzeniu widać
  *      „1 nieobecny”,
- *   3. lista obecności pokazuje deklarację z powodem i nie ma przycisków
- *      Akceptuj/Odrzuć,
+ *   3. lista obecności pokazuje deklarację **jako status z plakietką
+ *      „od rodzica”** (rodzic już odpowiedział, trener tylko potwierdza)
+ *      i nie ma przycisków Akceptuj/Odrzuć,
+ *   3a. tapnięcie trenera w ten sam status zapisuje jego wpis i zdejmuje
+ *      plakietkę (deklaracja nie jest już jedynym źródłem prawdy),
  *   4. deklaracja rodzica zostaje bez zmian (nikt jej nie rozpatruje).
  */
 test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
@@ -82,9 +85,10 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await expect(page.getByRole('button', { name: 'Akceptuj' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Odrzuć' })).toHaveCount(0);
 
-    // ── 3. Lista obecności: trener nie widzi deklaracji rodziców ────────
-    // Rodzic może ją zmienić aż do godziny rozpoczęcia zajęć, więc trener
-    // dostaje tylko własne odhaczanie — bez podglądu deklaracji.
+    // ── 3. Lista obecności: deklaracja jest już odhaczona ───────────────
+    // Rodzic kliknął „Nieobecny”, więc trener nie odhacza tego drugi raz:
+    // wiersz stoi jako „Nieobecny” z plakietką „od rodzica · Choroba”.
+    // Tapnięcie trenera zamienia plakietkę na jego własny wpis w `obecnosc`.
     await page.goto(`/kalendarz/${dane.treningId}/obecnosc`);
 
     const sekcjaDeklaracji = page.locator('section[aria-label="Deklaracje obecności rodziców"]');
@@ -92,7 +96,30 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
 
     const wiersz = page.locator('li').filter({ hasText: dane.nazwisko }).first();
     await expect(wiersz).toBeVisible({ timeout: 20000 });
-    await expect(wiersz).toContainText('Nieodnotowano');
+    await expect(wiersz).toContainText('Nieobecny');
+    await expect(wiersz).toContainText('od rodzica');
+    await expect(wiersz).toContainText('Choroba');
+    await expect(
+      wiersz.getByRole('button', { name: 'Nieobecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // ── 3a. Tapnięcie trenera zamienia deklarację w jego wpis ───────────
+    // Tapnięcie w ten sam status nie może być „nic nie rób”: trener
+    // potwierdza zgłoszenie, więc wpis musi trafić do `obecnosc`, a plakietka
+    // „od rodzica” zniknąć i nie wrócić po odświeżeniu.
+    await Promise.all([
+      page.waitForResponse((odp) => odp.request().method() === 'POST', {
+        timeout: 20000,
+      }),
+      wiersz.getByRole('button', { name: 'Nieobecny', exact: true }).click(),
+    ]);
+    await expect(wiersz).not.toContainText('od rodzica');
+
+    await page.reload();
+    const wierszPoZapisie = page.locator('li').filter({ hasText: dane.nazwisko }).first();
+    await expect(wierszPoZapisie).toBeVisible({ timeout: 20000 });
+    await expect(wierszPoZapisie).toContainText('Nieobecny');
+    await expect(wierszPoZapisie).not.toContainText('od rodzica');
 
     // ── 3b. Kadra oznacza zawodnika z podpiętym kontem rodzica ──────────
     // Bez tego trener musiał wchodzić w kartę każdego zawodnika, żeby

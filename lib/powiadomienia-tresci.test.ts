@@ -43,10 +43,37 @@ describe('trescNowejNieobecnosci', () => {
       dataOd: '2026-12-12',
       dataDo: '2026-12-12',
     });
-    expect(tresc.title).toBe('Zgłoszona nieobecność: Jan Barański');
+    expect(tresc.title).toBe('Nieobecność zgłoszona');
     expect(tresc.body).toBe(
-      '12.12.2026 · Choroba. Kliknij, aby uzupełnić obecność.',
+      'Jan Barański · 12.12.2026 · Choroba. Kliknij, aby uzupełnić obecność.',
     );
+  });
+
+  /*
+   * Nazwisko było dotąd w tytule („Zgłoszona nieobecność: Jan Nowak”),
+   * a system obcina długie tytuły — na telefonie zostawało „Jan Now…”.
+   * Pełne imię i nazwisko musi być w treści, która zawija się do kilku linii.
+   */
+  it('pełne imię i nazwisko otwiera treść, a tytuł jest krótką etykietą', () => {
+    const tresc = trescNowejNieobecnosci({
+      zawodnik: 'Jan Barański',
+      powod: 'Wyjazd',
+      dataOd: '2026-12-12',
+      dataDo: '2026-12-12',
+    });
+    expect(tresc.body.startsWith('Jan Barański')).toBe(true);
+    expect(tresc.title).not.toContain('Barański');
+    expect(tresc.title.length).toBeLessThan(30);
+  });
+
+  it('nie powtarza nazwy aplikacji — system dopisuje ją do powiadomienia sam', () => {
+    const tresc = trescNowejNieobecnosci({
+      zawodnik: 'Ala Nowak',
+      powod: 'Choroba',
+      dataOd: '2026-12-12',
+      dataDo: '2026-12-12',
+    });
+    expect(`${tresc.title} ${tresc.body}`).not.toMatch(/talent/i);
   });
 
   it('nie obiecuje już decyzji trenera', () => {
@@ -71,10 +98,20 @@ describe('trescZgloszonejObecnosci', () => {
       nieobecni: 1,
     });
 
-    expect(tresc.title).toBe('Zgłoszona obecność: Jan Barański');
+    expect(tresc.title).toBe('Obecność zgłoszona');
     expect(tresc.body).toBe(
-      '12.12.2026 · 8 obecnych, 1 nieobecny. Kliknij, aby zobaczyć listę.',
+      'Jan Barański · 12.12.2026 · 8 obecnych, 1 nieobecny. Kliknij, aby zobaczyć listę.',
     );
+  });
+
+  it('pełne imię i nazwisko otwiera treść, a tytuł jest krótką etykietą', () => {
+    const tresc = trescZgloszonejObecnosci({
+      zawodnik: 'Jan Barański',
+      dataOd: '2026-12-12',
+      obecni: 3,
+    });
+    expect(tresc.body.startsWith('Jan Barański')).toBe(true);
+    expect(tresc.title).not.toContain('Barański');
   });
 
   it('odmienia licznik po polsku (1 obecny, nie „1 obecnych”)', () => {
@@ -96,7 +133,7 @@ describe('trescZgloszonejObecnosci', () => {
       nieobecni: 0,
     });
 
-    expect(tresc.body).toBe('12.12.2026 · 3 obecnych. Kliknij, aby zobaczyć listę.');
+    expect(tresc.body).toBe('Ala Nowak · 12.12.2026 · 3 obecnych. Kliknij, aby zobaczyć listę.');
     expect(tresc.body).not.toContain('0 nieobecnych');
   });
 
@@ -106,7 +143,7 @@ describe('trescZgloszonejObecnosci', () => {
       dataOd: '2026-12-12',
     });
 
-    expect(tresc.body).toBe('12.12.2026. Kliknij, aby zobaczyć listę.');
+    expect(tresc.body).toBe('Ala Nowak · 12.12.2026. Kliknij, aby zobaczyć listę.');
   });
 
   it('dla wydarzenia wielodniowego pokazuje zakres', () => {

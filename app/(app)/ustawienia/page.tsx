@@ -45,6 +45,32 @@ export default async function UstawieniaPage() {
       </header>
 
       <div className="max-w-4xl space-y-6">
+        {/*
+          Profil stoi PIERWSZY: na ten ekran wchodzi się głównie po to, żeby
+          poprawić imię i nazwisko (wita nimi pulpit, a powiadomienia push
+          pokazują je kadrze). Motyw i push dotyczą urządzenia, nie konta,
+          więc schodzą niżej — wcześniej profil był trzecią kartą i na
+          telefonie trzeba było przewijać, żeby do niego dotrzeć.
+        */}
+        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 md:p-8 animate-fadeIn">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center border border-blue-400/20">
+              <User className="w-5 h-5 text-info" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-fg">Twój profil</h2>
+              <p className="text-xs text-fg-muted">Podstawowe informacje o koncie</p>
+            </div>
+          </div>
+
+          <ProfilForm
+            initialImie={imie}
+            initialNazwisko={nazwisko}
+            email={user?.email || 'Brak danych'}
+            rola={activeDruzyna && activeDruzyna.rola !== 'rodzic' ? activeDruzyna.rola : null}
+          />
+        </div>
+
         {/* Karta motywu — jasny/ciemny/systemowy */}
         <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 md:p-8 animate-fadeIn">
           <div className="flex items-center gap-3 mb-6">
@@ -86,27 +112,6 @@ export default async function UstawieniaPage() {
                 ? 'Konto demo jest wspólne — powiadomienia push włączysz na własnym koncie.'
                 : undefined
             }
-          />
-        </div>
-
-        {/* Karta Profilu z formularzem */}
-        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 md:p-8 animate-fadeIn">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center border border-blue-400/20">
-              <User className="w-5 h-5 text-info" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-fg">Twój profil</h2>
-              <p className="text-xs text-fg-muted">Podstawowe informacje o koncie</p>
-            </div>
-          </div>
-          
-          {/* Tutaj wyświetlamy formularz */}
-          <ProfilForm 
-            initialImie={imie} 
-            initialNazwisko={nazwisko} 
-            email={user?.email || 'Brak danych'} 
-            rola={activeDruzyna && activeDruzyna.rola !== 'rodzic' ? activeDruzyna.rola : null}
           />
         </div>
 

@@ -114,8 +114,8 @@ describe('wyslijPush', () => {
   it('wysyła na każde urządzenie i zwraca liczbę dostarczonych', async () => {
     stan.subskrypcje = [subskrypcja(1), subskrypcja(2)];
     const dostarczone = await wyslijPush(['user-1'], {
-      title: 'Zgłoszona nieobecność: Jan Barański',
-      body: '12.12.2026 · Choroba. Kliknij, aby uzupełnić obecność.',
+      title: 'Nieobecność zgłoszona',
+      body: 'Jan Barański · 12.12.2026 · Choroba. Kliknij, aby uzupełnić obecność.',
       url: '/kalendarz/42/obecnosc',
       tag: 'nieobecnosc-7-2026-12-12',
     });
@@ -127,16 +127,16 @@ describe('wyslijPush', () => {
   it('payload niesie cel kliknięcia, tag i ikony', async () => {
     stan.subskrypcje = [subskrypcja(1)];
     await wyslijPush(['user-1'], {
-      title: 'Zgłoszona nieobecność: Jan Barański',
-      body: '12.12.2026 · Choroba. Kliknij, aby uzupełnić obecność.',
+      title: 'Nieobecność zgłoszona',
+      body: 'Jan Barański · 12.12.2026 · Choroba. Kliknij, aby uzupełnić obecność.',
       url: '/kalendarz/42/obecnosc',
       tag: 'nieobecnosc-7-2026-12-12',
     });
 
     const [, payload] = push.sendNotification.mock.calls[0];
     expect(JSON.parse(String(payload))).toEqual({
-      title: 'Zgłoszona nieobecność: Jan Barański',
-      body: '12.12.2026 · Choroba. Kliknij, aby uzupełnić obecność.',
+      title: 'Nieobecność zgłoszona',
+      body: 'Jan Barański · 12.12.2026 · Choroba. Kliknij, aby uzupełnić obecność.',
       url: '/kalendarz/42/obecnosc',
       tag: 'nieobecnosc-7-2026-12-12',
       icon: '/icons/icon-192.png',

@@ -44,6 +44,31 @@ export default async function RodzicUstawieniaPage() {
       </header>
 
       <div className="space-y-4">
+        {/*
+          Profil pierwszy — tak jak u trenera. Rodzic wchodzi w Ustawienia
+          najczęściej po to, żeby poprawić imię i nazwisko (wita nim pulpit,
+          trafia też do treści powiadomień kadry). Motyw i push są ustawieniem
+          urządzenia, więc idą pod spód.
+        */}
+        <section className="animate-fadeIn rounded-3xl border border-line bg-surface-1/80 p-5 shadow-lg shadow-black/30">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-500/10">
+              <User className="h-5 w-5 text-info" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-fg">Twój profil</h2>
+              <p className="text-xs text-fg-muted">
+                Imię wita Cię na pulpicie — reszta to dane kontaktowe konta.
+              </p>
+            </div>
+          </div>
+          <ProfilForm
+            initialImie={imie}
+            initialNazwisko={nazwisko}
+            email={user?.email ?? 'Brak danych'}
+          />
+        </section>
+
         <section className="animate-fadeIn rounded-3xl border border-line bg-surface-1/80 p-5 shadow-lg shadow-black/30">
           <div className="mb-4 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-purple-400/20 bg-purple-500/10">
@@ -77,25 +102,6 @@ export default async function RodzicUstawieniaPage() {
             drugiego tytułu — karta w karcie dublowała opis na telefonie.
           */}
           <PushToggle blokada="Twoje zgłoszenia i potwierdzenia widzisz w panelu, więc na koncie rodzica nie ma tu nic do włączania." />
-        </section>
-
-        <section className="animate-fadeIn rounded-3xl border border-line bg-surface-1/80 p-5 shadow-lg shadow-black/30">
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-500/10">
-              <User className="h-5 w-5 text-info" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-fg">Twój profil</h2>
-              <p className="text-xs text-fg-muted">
-                Imię wita Cię na pulpicie — reszta to dane kontaktowe konta.
-              </p>
-            </div>
-          </div>
-          <ProfilForm
-            initialImie={imie}
-            initialNazwisko={nazwisko}
-            email={user?.email ?? 'Brak danych'}
-          />
         </section>
 
         <section className="animate-fadeIn rounded-3xl border border-line bg-surface-1/80 p-5 shadow-lg shadow-black/30">

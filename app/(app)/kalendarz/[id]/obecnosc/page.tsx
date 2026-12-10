@@ -30,12 +30,12 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
 
   if (errT || !trening) notFound();
 
-  // Deklaracje rodziców pokazujemy **tylko jako podpowiedź** przy nazwisku:
-  // push o zgłoszeniu już zdradza kadrze nazwisko dziecka, więc ukrywanie tej
-  // samej informacji na liście było niespójne, a trener i tak musiał pamiętać,
-  // kto dzwonił. Etykieta jest celowo miękka („zgłoszone”), bo rodzic może
-  // zmienić zdanie aż do godziny rozpoczęcia zajęć — faktyczny status obecności
-  // trener ustawia przyciskami, a te pozostają niezależne od deklaracji.
+  // Deklaracje rodziców wchodzą na listę jako status: rodzic kliknął „Obecny”
+  // albo „Nieobecny”, więc trener widzi odpowiedź od razu, bez odhaczania
+  // drugi raz tego samego zawodnika. Pierwszeństwo ma wpis trenera
+  // (`obecnosc`) — deklaracja wypełnia tylko te wiersze, których trener
+  // jeszcze nie ruszył, a plakietka „od rodzica” mówi, skąd wziął się status
+  // (rodzic może zmienić zdanie aż do rozpoczęcia zajęć).
   // Drużyna wydarzenia bywa inna niż aktywna (trener prowadzi kilka roczników),
   // dlatego pokazujemy ją w nagłówku — bez tego nie wiadomo, kogo się odhacza.
   const [{ data: zawodnicy }, { data: obecnosc }, { data: druzynaWydarzenia }, { data: deklaracje }] = await Promise.all([

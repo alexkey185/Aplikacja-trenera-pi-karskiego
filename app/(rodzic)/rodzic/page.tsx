@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react';
 import { getAuthUser } from '@/lib/auth';
 import { getRodzicPanel } from '@/lib/rodzic';
-import { formatDataKrotka, isEventStartPassed } from '@/lib/dates';
+import { formatDzienGodzinaPL, isEventStartPassed } from '@/lib/dates';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { znacznikDnia } from '@/lib/rodzic-czas';
+import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
 import { ObecnoscSzybka } from './ObecnoscSzybka';
 import { DokonczZaproszenie } from './DokonczZaproszenie';
 import { getNiedokonczoneZaproszenie } from './niedokonczone-zaproszenie';
@@ -25,6 +26,18 @@ const TYP_LABEL: Record<string, string> = {
   mecz: 'Mecz',
   sparing: 'Sparing',
   turniej: 'Turniej',
+};
+
+/**
+ * Kolor kafelka typu wydarzenia — ten sam podział, co na pulpicie trenera:
+ * trening na zielono, mecz na żółto, sparing na pomarańczowo, turniej na
+ * niebiesko. Ikona (a nie skrót „MEC”) niesie informację o typie.
+ */
+const STYL_TYPU: Record<string, { ramka: string; ikona: string }> = {
+  trening: { ramka: 'border-green-500/40 bg-green-500/10', ikona: 'text-ok' },
+  mecz: { ramka: 'border-yellow-500/40 bg-yellow-500/10', ikona: 'text-warn' },
+  sparing: { ramka: 'border-orange-500/40 bg-orange-500/10', ikona: 'text-fun' },
+  turniej: { ramka: 'border-blue-500/40 bg-blue-500/10', ikona: 'text-info' },
 };
 
 export default async function RodzicPage() {
@@ -182,24 +195,40 @@ export default async function RodzicPage() {
                         : 'border-line bg-surface-1/80'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
-                        <span className="text-[10px] font-bold uppercase text-ok">
-                          {(TYP_LABEL[wydarzenie.typ] ?? 'Wyd').slice(0, 3)}
-                        </span>
-                        <span className="text-[10px] text-fg-muted">
-                          {wydarzenie.godzina.slice(0, 5)}
-                        </span>
+                    <div className="flex items-start gap-3">
+                      {/* Kafelek z ikoną typu zamiast trójliterowego skrótu.
+                          „MEC 18:00” w kwadracie nic nie mówił rodzicowi,
+                          a godzinę i tak trzeba było zestawiać z datą z
+                          osobnego wiersza. Ikona mówi to samo bez skrótów,
+                          a zwolnione miejsce dostaje pełna data z godziną. */}
+                      <div
+                        aria-hidden="true"
+                        className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border ${
+                          (STYL_TYPU[wydarzenie.typ] ?? STYL_TYPU.trening).ramka
+                        }`}
+                      >
+                        <IkonaTypu
+                          typ={wydarzenie.typ}
+                          className={`h-5 w-5 ${(STYL_TYPU[wydarzenie.typ] ?? STYL_TYPU.trening).ikona}`}
+                        />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold text-fg">
+                        <div className="truncate text-[15px] font-semibold leading-snug text-fg">
                           {TYP_LABEL[wydarzenie.typ] ?? wydarzenie.typ}
                           {wydarzenie.przeciwnik && (
                             <span className="font-normal text-fg-muted"> vs {wydarzenie.przeciwnik}</span>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
-                          <span>{formatDataKrotka(wydarzenie.data)}</span>
+                        {/* Data i godzina stoją obok siebie — jedno spojrzenie
+                            wystarcza, żeby wiedzieć kiedy i o której. */}
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-soft">
+                            <CalendarDays
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5 flex-shrink-0 text-ok"
+                            />
+                            {formatDzienGodzinaPL(wydarzenie.data, wydarzenie.godzina)}
+                          </span>
                           {znacznik && (
                             <span
                               className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest ${
@@ -211,9 +240,11 @@ export default async function RodzicPage() {
                               {znacznik.etykieta}
                             </span>
                           )}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
                           {wydarzenie.miejsce && (
                             <span className="inline-flex min-w-0 items-center gap-1">
-                              <MapPin className="h-3 w-3 flex-shrink-0" />
+                              <MapPin aria-hidden="true" className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">{wydarzenie.miejsce}</span>
                             </span>
                           )}

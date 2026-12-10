@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, User, X } from 'lucide-react';
 import { POWOD_LABEL, type StatusDeklaracji } from '@/lib/deklaracje';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 
@@ -32,21 +32,29 @@ export const ZawodnikRow = memo(function ZawodnikRow({
   zawodnik,
   status,
   deklaracja,
+  odRodzica = false,
   onChange,
   index,
 }: {
   zawodnik: Zawodnik;
   status: StatusValue;
-  /** Zgłoszenie rodzica — pokazujemy tylko nieobecność, jako podpowiedź. */
+  /** Zgłoszenie rodzica — powód i podpowiedź, kto już odpowiedział. */
   deklaracja?: DeklaracjaZawodnika;
+  /**
+   * `true`, gdy pokazany status pochodzi z deklaracji rodzica (trener jeszcze
+   * go nie potwierdził). Wtedy pod nazwiskiem stoi plakietka „od rodzica”,
+   * żeby trener wiedział, kto już odpowiedział — i że tapnięcie zamienia
+   * to zgłoszenie na jego własny wpis.
+   */
+  odRodzica?: boolean;
   onChange: (id: number, status: MarkedStatusValue) => void;
   index: number;
 }) {
   const inicjaly = inicjalyZawodnika(zawodnik.imie, zawodnik.nazwisko);
   const opcjaAktywna = opcje.find((o) => o.value === status);
-  const zgloszonaNieobecnosc = deklaracja?.status === 'nieobecny' ? deklaracja : null;
-  const powodZgloszenia = zgloszonaNieobecnosc?.powod
-    ? (POWOD_LABEL[zgloszonaNieobecnosc.powod] ?? zgloszonaNieobecnosc.powod)
+  const statusZRodzica = odRodzica && deklaracja ? deklaracja.status : null;
+  const powodZgloszenia = deklaracja?.powod
+    ? (POWOD_LABEL[deklaracja.powod] ?? deklaracja.powod)
     : 'bez powodu';
 
   return (
@@ -70,12 +78,26 @@ export const ZawodnikRow = memo(function ZawodnikRow({
           <div className={`text-[11px] font-medium truncate leading-tight mt-0.5 ${opcjaAktywna?.color ?? 'text-fg-muted'}`}>
             {opcjaAktywna?.title ?? 'Nieodnotowano'}
           </div>
-          {zgloszonaNieobecnosc && (
+          {statusZRodzica && (
             <div
-              className="mt-1 inline-flex max-w-full items-center gap-1 rounded border border-red-400/40 bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-danger-soft"
-              title={`Rodzic zgłosił nieobecność: ${powodZgloszenia}. Deklarację można zmienić do rozpoczęcia zajęć.`}
+              className={`mt-1 inline-flex max-w-full items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold leading-tight ${
+                statusZRodzica === 'nieobecny'
+                  ? 'border-red-400/40 bg-red-500/15 text-danger-soft'
+                  : 'border-green-400/40 bg-green-500/15 text-ok-soft'
+              }`}
+              title={
+                statusZRodzica === 'nieobecny'
+                  ? `Rodzic zgłosił nieobecność: ${powodZgloszenia}. Tapnięcie zapisuje Twój wpis na liście.`
+                  : 'Rodzic zgłosił obecność. Tapnięcie zapisuje Twój wpis na liście.'
+              }
             >
-              <span className="truncate">zgłoszona{deklaracja?.powod ? ` · ${powodZgloszenia}` : ''}</span>
+              <User aria-hidden="true" className="h-3 w-3 flex-shrink-0" />
+              <span className="truncate">
+                od rodzica
+                {statusZRodzica === 'nieobecny' && deklaracja?.powod
+                  ? ` · ${powodZgloszenia}`
+                  : ''}
+              </span>
             </div>
           )}
         </div>
@@ -90,6 +112,7 @@ export const ZawodnikRow = memo(function ZawodnikRow({
                 type="button"
                 title={o.title}
                 aria-label={o.title}
+                aria-pressed={aktywny}
                 onClick={() => onChange(zawodnik.id, o.value)}
                 className={`relative w-11 h-11 md:w-10 md:h-10 rounded-xl border flex items-center justify-center transition-all ${
                   aktywny

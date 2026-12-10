@@ -187,7 +187,7 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 | --- | --- |
 | `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, miejsce, przeciwnik, notatki, gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
 | `/kalendarz/[id]/edytuj` | edycja pojedynczego wystąpienia lub całej serii (`scope` = `single` albo `all`), usunięcie |
-| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, pasek frekwencji, plakietka deklaracji rodzica |
+| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, pasek frekwencji, deklaracja rodzica wchodzi jako status z plakietką „od rodzica” |
 | `/kalendarz/okresy-wolne` | dodawanie/usuwanie okresów wolnych (max rok) |
 | `/kalendarz/eksport` | widok A4 do druku (bieżący tydzień, zawsze biała kartka) |
 
@@ -238,8 +238,10 @@ wysyła tylko zaproszenie **dla rodzica** z karty zawodnika (§4.3, `lib/email.t
 - `/profil`: karta konta, logo klubu (admin), dane konta, zgody RODO, kopia
   zapasowa JSON (`/api/export/backup`), pomoc, wylogowanie, usunięcie konta.
 - `/profil/pomoc`: formularz feedbacku (`zgloszenieSchema`) → tabela `zgloszenia`.
-- `/ustawienia`: motyw, push (z blokadą dla demo), profil (imię/nazwisko),
-  wylogowanie, strefa niebezpieczna. Karta „Powiadomienia” jest jedna:
+- `/ustawienia`: **profil na samej górze** (imię/nazwisko to jedyna rzecz,
+  po którą naprawdę się tu wchodzi — motyw i push dotyczą urządzenia), niżej
+  motyw, push (z blokadą dla demo), wylogowanie, strefa niebezpieczna.
+  Karta „Powiadomienia” jest jedna:
   `PushToggle` wchodzi do niej jako treść (bez własnej ramki i drugiego
   tytułu), a jej opis mówi o deklaracjach obecności w obie strony — push leci
   zarówno przy „nieobecny”, jak i przy „obecny”.
@@ -255,10 +257,10 @@ telefonie (Panel / Kalendarz / Ustawienia, min. 56 px), opcjonalny skrót
 
 | Trasa | Co pokazuje |
 | --- | --- |
-| `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem |
+| `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem (kafelek z ikoną typu + data z godziną razem — bez skrótów typu „MEC”) |
 | `/rodzic/dziecko/[id]` | kartę dziecka, historię obecności, historię deklaracji (30), najbliższe zajęcia, kontakt do trenera (`mailto:`) |
 | `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera, deklaracjami oraz okresami wolnymi i świętami |
-| `/rodzic/ustawienia` | motyw, informacja o push (rodzic nie włącza pusha), profil (imię i nazwisko edytowalne, e-mail i rola tylko do odczytu), zmiana hasła, wylogowanie, usunięcie konta |
+| `/rodzic/ustawienia` | **profil na samej górze**, potem motyw, informacja o push (rodzic nie włącza pusha), zmiana hasła, wylogowanie, usunięcie konta |
 
 Zasady panelu rodzica:
 
@@ -412,8 +414,15 @@ Push leci przy **każdej zmianie** deklaracji — nie tylko przy nieobecności:
 
 | Status | Tytuł | Tag | Pasek powiadomień |
 | --- | --- | --- | --- |
-| `nieobecny` | `Zgłoszona nieobecność: {zawodnik}` | `nieobecnosc-{zawodnikId}-{data}` | osobny alert na każde zgłoszenie |
-| `obecny` | `Zgłoszona obecność: {zawodnik}` | `obecnosc-{treningId}` | **jeden** alert na wydarzenie — kolejne potwierdzenia go zastępują |
+| `nieobecny` | `Nieobecność zgłoszona` | `nieobecnosc-{zawodnikId}-{data}` | osobny alert na każde zgłoszenie |
+| `obecny` | `Obecność zgłoszona` | `obecnosc-{treningId}` | **jeden** alert na wydarzenie — kolejne potwierdzenia go zastępują |
+
+Pełne imię i nazwisko stoi na **początku treści** (`Jan Nowak · 12.12.2026 ·
+Wyjazd. …`), a nie w tytule: system obcina długie tytuły i z „Zgłoszona
+nieobecność: Jan Nowak” zostawało „Jan Now…”. Treść nie powtarza nazwy
+aplikacji — etykietę „from Talent” dopisuje system (przeglądarka/PWA), nie
+payload, dlatego nie da się jej usunąć z kodu; można tylko nie dublować jej
+w treści.
 
 Treść pusha o obecności niesie licznik zgłoszeń („8 obecnych, 1 nieobecny”),
 więc trener jednym spojrzeniem wie, ilu zawodników już odpowiedziało. Obecność
@@ -431,6 +440,14 @@ Błąd licznika nie blokuje pusha: treść leci wtedy bez liczb.
 
 Batch `zapiszObecnosc(formData)` istnieje dla kompatybilności (np. import),
 w UI obecności nieużywany. Statusy UI: `obecny` / `nieobecny`.
+
+Deklaracja rodzica wchodzi na tę listę **jako status** — `ObecnoscForm` scala
+dwa źródła w jednym miejscu: najpierw wpis trenera (`obecnosc`), potem
+deklaracja (`deklaracje_obecnosci`), na końcu „nieodnotowano”. Wiersz
+z deklaracji dostaje plakietkę „od rodzica” (przy nieobecności z powodem),
+a tapnięcie trenera zamienia ją na jego własny wpis — plakietka znika.
+Do tabeli `obecnosc` nic nie trafia automatycznie: frekwencja liczy
+potwierdzenia trenera, nie odpowiedzi rodzica.
 
 ### 4.6 Dodanie serii treningów
 

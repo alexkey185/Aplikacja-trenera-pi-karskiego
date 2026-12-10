@@ -146,3 +146,25 @@ export function formatDzienMiesiacPL(iso: string): string {
   const d = parseISO(iso);
   return `${DAYS_LONG[d.getDay()]}, ${d.getDate()} ${MONTHS_PL_GENITIVE[d.getMonth()]}`;
 }
+
+/**
+ * „12 grudnia, 18:00” — data i godzina razem, w jednym kawałku tekstu.
+ *
+ * Lista najbliższych zajęć u rodzica trzymała je w dwóch miejscach: data
+ * w wierszu pod nazwą, godzina w kwadracie z trójliterowym skrótem typu
+ * („MEC 18:00”). Rodzic musiał zestawiać je wzrokiem, a „MEC” nic nie mówił.
+ * Godzina w bazie ma format `HH:MM:SS` — sekundy w planie zajęć nie istnieją,
+ * więc obcinamy je do `HH:MM`.
+ *
+ * Nazwy miesięcy bierzemy z tablicy w tym pliku (jak `formatDzienMiesiacPL`),
+ * żeby wynik nie zależał od wersji ICU w Node. Przy nieczytelnej dacie
+ * zwracamy wejście zamiast „NaN” — pusta karta jest lepsza niż błąd w UI.
+ */
+export function formatDzienGodzinaPL(iso: string, godzina: string): string {
+  const godzinaKrotka = godzina.slice(0, 5);
+  const d = parseISO(iso);
+  if (Number.isNaN(d.getTime())) {
+    return [iso, godzinaKrotka].filter(Boolean).join(', ');
+  }
+  return `${d.getDate()} ${MONTHS_PL_GENITIVE[d.getMonth()]}, ${godzinaKrotka}`;
+}

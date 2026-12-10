@@ -38,7 +38,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 
 | Plik | Rola |
 | --- | --- |
-| `lib/dates.ts` | strefa `Europe/Warsaw`, `getDzisISO`, `isEventStartPassed`, formaty PL (w tym `formatDzienMiesiacPL` — „Wtorek, 8 grudnia”), siatka tygodnia |
+| `lib/dates.ts` | strefa `Europe/Warsaw`, `getDzisISO`, `isEventStartPassed`, formaty PL (w tym `formatDzienMiesiacPL` — „Wtorek, 8 grudnia” i `formatDzienGodzinaPL` — „12 grudnia, 18:00” do kart wydarzeń u rodzica), siatka tygodnia |
 | `lib/schemas.ts` | wszystkie schematy Zod + `parseFormData` + `zodToFieldErrors` |
 | `lib/errors.ts` | mapowanie błędów Supabase i parametrów URL na polskie komunikaty |
 | `lib/action-result.ts` | typ `FormState`, `revalidateKalendarz()` |

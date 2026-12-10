@@ -77,7 +77,7 @@ describe('powiadomKadreOZgloszeniu', () => {
     await powiadomKadreOZgloszeniu(zgloszenie);
 
     expect(push.mock.calls[0][1]).toMatchObject({
-      title: 'Zgłoszona nieobecność: Jan Barański',
+      title: 'Nieobecność zgłoszona',
       url: '/kalendarz/42/obecnosc',
       tag: 'nieobecnosc-7-2026-12-12',
     });
@@ -150,8 +150,8 @@ describe('powiadomKadreOZgloszeniu — zadeklarowana obecność', () => {
     await powiadomKadreOZgloszeniu(obecnosc);
 
     expect(push.mock.calls[0][1]).toMatchObject({
-      title: 'Zgłoszona obecność: Jan Barański',
-      body: '12.12.2026 · 2 obecnych, 1 nieobecny. Kliknij, aby zobaczyć listę.',
+      title: 'Obecność zgłoszona',
+      body: 'Jan Barański · 12.12.2026 · 2 obecnych, 1 nieobecny. Kliknij, aby zobaczyć listę.',
       url: '/kalendarz/42/obecnosc',
       tag: 'obecnosc-42',
     });
@@ -179,8 +179,8 @@ describe('powiadomKadreOZgloszeniu — zadeklarowana obecność', () => {
 
     expect(push).toHaveBeenCalledTimes(1);
     expect(push.mock.calls[0][1]).toMatchObject({
-      title: 'Zgłoszona obecność: Jan Barański',
-      body: '12.12.2026. Kliknij, aby zobaczyć listę.',
+      title: 'Obecność zgłoszona',
+      body: 'Jan Barański · 12.12.2026. Kliknij, aby zobaczyć listę.',
     });
   });
 

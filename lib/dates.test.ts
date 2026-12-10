@@ -6,6 +6,7 @@ import {
   firstWeekdayMon,
   formatDataKrotka,
   formatDisplay,
+  formatDzienGodzinaPL,
   formatDzienMiesiacPL,
   formatMiesiac,
   formatShort,
@@ -56,6 +57,16 @@ describe('formatowanie dat', () => {
   it('formatDataKrotka zwraca dzień i miesiąc słownie', () => {
     expect(formatDataKrotka('2026-03-10')).toContain('marca');
     expect(formatDataKrotka('2026-03-10')).toContain('10');
+  });
+
+  it('formatDzienGodzinaPL łączy datę i godzinę w jednym napisie', () => {
+    expect(formatDzienGodzinaPL('2026-12-12', '18:00:00')).toBe('12 grudnia, 18:00');
+    expect(formatDzienGodzinaPL('2026-01-05', '09:30')).toBe('5 stycznia, 09:30');
+  });
+
+  it('formatDzienGodzinaPL nie wywraca się na nieczytelnej dacie', () => {
+    expect(formatDzienGodzinaPL('jutro', '18:00')).toBe('jutro, 18:00');
+    expect(formatDzienGodzinaPL('', '18:00')).toBe('18:00');
   });
 
   it('formatDataKrotka pisze miesiąc z małej litery', () => {
