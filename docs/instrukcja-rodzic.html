@@ -1,0 +1,249 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Instrukcja dla rodzica — dołączenie do drużyny — Talent</title>
+<style>
+  @page { size: A4; margin: 15mm 14mm 17mm; }
+
+  :root {
+    --ink: #10161c;
+    --ink-2: #3d4a56;
+    --muted: #6d7a87;
+    --line: #dde3e9;
+    --soft: #f4f7f9;
+    --ok: #15803d;
+    --ok-bg: #ecfdf3;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --brand: #16a34a;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: var(--ink);
+    font: 8.9pt/1.42 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  h1, h2, h3 { margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
+  h2 {
+    font-size: 12pt; margin: 9pt 0 4.5pt; padding-bottom: 3pt;
+    border-bottom: 1.5pt solid var(--ink); page-break-after: avoid;
+  }
+  p { margin: 0 0 5pt; }
+  ul, ol { margin: 0 0 5pt; padding-left: 14pt; }
+  li { margin: 0 0 2.5pt; }
+
+  /* etykieta przycisku albo pola z aplikacji */
+  .ui {
+    font-weight: 700; font-size: 8.8pt; background: #eef2f6; color: var(--ink);
+    border: .5pt solid #cfd8e0; border-radius: 2pt; padding: 0 3pt; white-space: nowrap;
+  }
+  code {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 8.4pt; background: var(--soft); border: .5pt solid var(--line);
+    border-radius: 2pt; padding: 0 2.5pt;
+  }
+
+  /* ── nagłówek ── */
+  .hero { border-top: 6pt solid var(--brand); padding-top: 11pt; page-break-inside: avoid; }
+  .kicker {
+    font-size: 7.5pt; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--brand); margin-bottom: 4pt;
+  }
+  .hero h1 { font-size: 21pt; letter-spacing: -0.03em; }
+  .hero .lead { font-size: 10.2pt; color: var(--ink-2); margin-top: 6pt; max-width: 158mm; }
+
+  .meta {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7pt;
+    margin-top: 11pt; border: .75pt solid var(--line); border-radius: 3pt;
+    background: var(--soft); padding: 8pt 10pt;
+  }
+  .meta div { font-size: 7.8pt; color: var(--muted); }
+  .meta strong { display: block; font-size: 9.2pt; color: var(--ink); margin-top: 1pt; }
+
+  /* ── kroki ── */
+  .step { display: flex; gap: 6.5pt; margin: 0 0 4.5pt; page-break-inside: avoid; }
+  .step-no {
+    flex: 0 0 auto; width: 14pt; height: 14pt; margin-top: 1pt;
+    border-radius: 999pt; background: var(--brand); color: #fff;
+    font-weight: 800; font-size: 8pt; text-align: center; line-height: 14pt;
+  }
+  .step-body { flex: 1 1 auto; font-size: 8.9pt; }
+  .step-body b { font-size: 9.1pt; }
+
+  /* ── notki i karty ── */
+  .note, .warn, .good, .bad {
+    border-left: 3pt solid var(--muted); border-radius: 0 3pt 3pt 0;
+    padding: 5.5pt 8pt; margin: 0 0 6pt; font-size: 9pt; page-break-inside: avoid;
+  }
+  .note { background: var(--soft); border-left-color: var(--ink-2); }
+  .warn { background: var(--warn-bg); border-left-color: var(--warn); }
+  .good { background: var(--ok-bg); border-left-color: var(--ok); }
+  .bad  { background: var(--danger-bg); border-left-color: var(--danger); }
+  .note p:last-child, .warn p:last-child, .good p:last-child, .bad p:last-child { margin-bottom: 0; }
+
+  .card {
+    border: .75pt solid var(--line); border-radius: 3pt;
+    padding: 7pt 9pt; margin: 0 0 6pt; page-break-inside: avoid;
+  }
+  .card > :last-child { margin-bottom: 0; }
+  .card h3 { font-size: 9.5pt; margin: 0 0 1.5pt; }
+  .card p { font-size: 8.8pt; margin: 0; }
+
+  /* „gdy coś nie działa” w dwóch kolumnach — mniej pustego miejsca */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 5pt; align-items: start; }
+  .cards > * { margin: 0; }
+
+  table { width: 100%; border-collapse: collapse; margin: 0 0 6pt; font-size: 8.8pt; }
+  thead th {
+    text-align: left; font-size: 7.2pt; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--muted); border-bottom: 1pt solid var(--ink); padding: 3pt 6pt 3pt 0;
+  }
+  tbody td { padding: 3.2pt 6pt 3.2pt 0; border-bottom: .5pt solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody td:first-child { width: 45mm; font-weight: 700; }
+
+  .stopka-info { margin-top: 10pt; font-size: 8.2pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="kicker">Talent · instrukcja dla rodzica</div>
+  <h1>Dołącz do drużyny swojego dziecka</h1>
+  <p class="lead">
+    Link od trenera jest ważny 7 dni. Po połączeniu zobaczysz plan zajęć i frekwencję
+    dziecka, a obecność zgłosisz w dwa kliknięcia.
+  </p>
+
+  <div class="meta">
+    <div>Potrzebujesz<strong>linku od trenera (WhatsApp lub SMS)</strong></div>
+    <div>Czas<strong>około 2 minuty</strong></div>
+    <div>Po połączeniu<strong>plan zajęć, frekwencja, obecność</strong></div>
+  </div>
+</header>
+
+<h2>Krok po kroku</h2>
+
+<div class="step">
+  <div class="step-no">1</div>
+  <div class="step-body">
+    <b>Otwórz link od trenera.</b> Jeśli wyskoczyło okienko WhatsAppa, kliknij
+    <span class="ui">menu ⋯</span> → <span class="ui">Otwórz w przeglądarce</span> — tam nie
+    da się dokończyć rejestracji ani dodać ikony.
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-no">2</div>
+  <div class="step-body">
+    <b>Kliknij <span class="ui">Utwórz konto</span>.</b> Masz już konto w Talencie? Wybierz
+    <span class="ui">Zaloguj się i dołącz</span>, żeby połączyć je z dzieckiem — nie
+    zakładaj drugiego konta.
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-no">3</div>
+  <div class="step-body">
+    <b>Wypełnij formularz „Utwórz konto rodzica”.</b> Podaj imię i nazwisko, e-mail, hasło,
+    zaznacz zgodę (Regulamin i Polityka prywatności) i kliknij
+    <span class="ui">Utwórz konto</span>. Jeśli zaproszenie przyszło na e-mail, użyj
+    <b>dokładnie tego adresu</b> — aplikacja łączy Cię z dzieckiem po adresie z zaproszenia.
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-no">4</div>
+  <div class="step-body">
+    <b>Potwierdź e-mail.</b> Otwórz wiadomość od Talenta i kliknij link (zajrzyj też do
+    SPAM). Jeśli strona zaproszenia poprosi o zgodę — zaznacz ją i kliknij
+    <span class="ui">Połącz z kontem dziecka</span>.
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-no">5</div>
+  <div class="step-body">
+    <b>Gotowe.</b> Zobaczysz „Cześć, <i>imię</i>!” i kartę <span class="ui">Twoje dziecko</span>.
+    Otwórz ją, żeby wejść w plan zajęć i frekwencję.
+  </div>
+</div>
+
+
+<h2>Co możesz zrobić w aplikacji</h2>
+
+<ul>
+  <li><b>Plan zajęć</b> — najbliższe treningi i mecze z godziną i miejscem.</li>
+  <li><b>Zgłaszanie obecności</b> — kliknij <span class="ui">Obecny</span> lub
+    <span class="ui">Nieobecny</span>; przy nieobecności wybierz powód (choroba, wyjazd, inne).</li>
+  <li><b>Frekwencja i historia obecności</b> oraz <b>kontakt do trenera</b> — w karcie dziecka.</li>
+</ul>
+
+<div class="warn">
+  <p><b>Zgłaszaj obecność do godziny rozpoczęcia zajęć.</b> Po starcie przyciski znikają —
+  wtedy obecność zapisuje trener.</p>
+</div>
+
+<h2>Dodaj ikonę na ekran główny</h2>
+
+<p>Po dodaniu do ekranu startowego aplikacja otwiera się jak zwykła apka — pełny ekran,
+własna ikona, bez paska adresu.</p>
+
+<table>
+  <thead>
+    <tr><th>Telefon</th><th>Jak dodać</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>iPhone (Safari)</td>
+      <td>Przycisk <b>Udostępnij</b> (kwadrat ze strzałką) → <b>Dodaj do ekranu początkowego</b>
+        → <b>Dodaj</b>. Musi to być Safari, nie Chrome.</td>
+    </tr>
+    <tr>
+      <td>Android (Chrome)</td>
+      <td>Menu <b>⋮</b> w prawym górnym rogu → <b>Zainstaluj aplikację</b> (lub
+        <b>Dodaj do ekranu głównego</b>) → <b>Zainstaluj</b>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Gdy coś nie działa</h2>
+
+<div class="cards">
+<div class="card">
+  <h3>Aplikacja prosi o e-mail, którego nie masz</h3>
+  <p>Poproś trenera o <b>nowe zaproszenie na numer telefonu</b>. Przy takim zaproszeniu
+  konto możesz założyć na dowolny adres e-mail — uprawnia sam link.</p>
+</div>
+
+<div class="card">
+  <h3>Zamknąłeś kartę przed końcem</h3>
+  <p>Wejdź na <code>talentapp.pl</code>, zaloguj się — zobaczysz banner „Masz niedokończone
+  zaproszenie” z przyciskiem <span class="ui">Dokończ łączenie</span>. Nowy link nie jest
+  potrzebny, dopóki nie minie 7 dni.</p>
+</div>
+
+<div class="card">
+  <h3>„Brak powiązanych dzieci”, a banneru nie ma</h3>
+  <p>Link wygasł albo został zastąpiony nowszym. Poproś trenera o nowe zaproszenie.</p>
+</div>
+
+<div class="card">
+  <h3>Nie pamiętasz hasła</h3>
+  <p>Na ekranie logowania kliknij <span class="ui">Nie pamiętam hasła</span> i ustaw nowe
+  przez link z wiadomości e-mail.</p>
+</div>
+</div>
+</body>
+</html>
+

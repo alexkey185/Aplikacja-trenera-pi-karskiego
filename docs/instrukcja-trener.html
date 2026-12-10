@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Instrukcja dla trenera — zaproszenie rodzica — Talent</title>
+<style>
+  @page { size: A4; margin: 15mm 14mm 17mm; }
+
+  :root {
+    --ink: #10161c;
+    --ink-2: #3d4a56;
+    --muted: #6d7a87;
+    --line: #dde3e9;
+    --soft: #f4f7f9;
+    --ok: #15803d;
+    --ok-bg: #ecfdf3;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --brand: #16a34a;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: var(--ink);
+    font: 8.9pt/1.42 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  h1, h2, h3 { margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
+  h2 {
+    font-size: 12pt; margin: 9pt 0 4.5pt; padding-bottom: 3pt;
+    border-bottom: 1.5pt solid var(--ink); page-break-after: avoid;
+  }
+  p { margin: 0 0 5pt; }
+  ul, ol { margin: 0 0 5pt; padding-left: 14pt; }
+  li { margin: 0 0 2.5pt; }
+
+  /* etykieta przycisku albo pola z aplikacji */
+  .ui {
+    font-weight: 700; font-size: 8.8pt; background: #eef2f6; color: var(--ink);
+    border: .5pt solid #cfd8e0; border-radius: 2pt; padding: 0 3pt; white-space: nowrap;
+  }
+  code {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 8.4pt; background: var(--soft); border: .5pt solid var(--line);
+    border-radius: 2pt; padding: 0 2.5pt;
+  }
+
+  /* ── nagłówek ── */
+  .hero { border-top: 6pt solid var(--brand); padding-top: 11pt; page-break-inside: avoid; }
+  .kicker {
+    font-size: 7.5pt; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--brand); margin-bottom: 4pt;
+  }
+  .hero h1 { font-size: 21pt; letter-spacing: -0.03em; }
+  .hero .lead { font-size: 10.2pt; color: var(--ink-2); margin-top: 6pt; max-width: 158mm; }
+
+  .meta {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7pt;
+    margin-top: 11pt; border: .75pt solid var(--line); border-radius: 3pt;
+    background: var(--soft); padding: 8pt 10pt;
+  }
+  .meta div { font-size: 7.8pt; color: var(--muted); }
+  .meta strong { display: block; font-size: 9.2pt; color: var(--ink); margin-top: 1pt; }
+
+  /* ── kroki ── */
+  .step { display: flex; gap: 6.5pt; margin: 0 0 4.5pt; page-break-inside: avoid; }
+  .step-no {
+    flex: 0 0 auto; width: 14pt; height: 14pt; margin-top: 1pt;
+    border-radius: 999pt; background: var(--brand); color: #fff;
+    font-weight: 800; font-size: 8pt; text-align: center; line-height: 14pt;
+  }
+  .step-body { flex: 1 1 auto; font-size: 8.9pt; }
+  .step-body b { font-size: 9.1pt; }
+
+  /* ── notki i karty ── */
+  .note, .warn, .good, .bad {
+    border-left: 3pt solid var(--muted); border-radius: 0 3pt 3pt 0;
+    padding: 5.5pt 8pt; margin: 0 0 6pt; font-size: 9pt; page-break-inside: avoid;
+  }
+  .note { background: var(--soft); border-left-color: var(--ink-2); }
+  .warn { background: var(--warn-bg); border-left-color: var(--warn); }
+  .good { background: var(--ok-bg); border-left-color: var(--ok); }
+  .bad  { background: var(--danger-bg); border-left-color: var(--danger); }
+  .note p:last-child, .warn p:last-child, .good p:last-child, .bad p:last-child { margin-bottom: 0; }
+
+  .card {
+    border: .75pt solid var(--line); border-radius: 3pt;
+    padding: 7pt 9pt; margin: 0 0 6pt; page-break-inside: avoid;
+  }
+  .card > :last-child { margin-bottom: 0; }
+  .card h3 { font-size: 9.5pt; margin: 0 0 1.5pt; }
+  .card p { font-size: 8.8pt; margin: 0; }
+
+  /* „gdy coś nie działa” w dwóch kolumnach — mniej pustego miejsca */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 5pt; align-items: start; }
+  .cards > * { margin: 0; }
+
+  table { width: 100%; border-collapse: collapse; margin: 0 0 5pt; font-size: 8.4pt; }
+  thead th {
+    text-align: left; font-size: 7pt; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--muted); border-bottom: 1pt solid var(--ink); padding: 2.5pt 6pt 2.5pt 0;
+  }
+  tbody td { padding: 2.8pt 6pt 2.8pt 0; border-bottom: .5pt solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody td:first-child { width: 52mm; font-weight: 700; }
+
+  .stopka-info { margin-top: 10pt; font-size: 8.2pt; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="kicker">Talent · instrukcja dla trenera</div>
+  <h1>Zaproszenie rodzica do aplikacji</h1>
+  <p class="lead">
+    Rodzic dostaje w Talencie wyłącznie kartę swojego dziecka: plan zajęć, frekwencję
+    i zgłaszanie nieobecności. Nie widzi kadry, notatek ani statystyk drużyny.
+  </p>
+
+  <div class="meta">
+    <div>Gdzie<strong>Kadra → karta zawodnika → Opiekunowie</strong></div>
+    <div>Ważność linku<strong>7 dni, jednorazowy</strong></div>
+    <div>Kanał<strong>WhatsApp, e-mail albo sam link</strong></div>
+  </div>
+</header>
+
+<h2>Krok po kroku</h2>
+
+<div class="step">
+  <div class="step-no">1</div>
+  <div class="step-body">
+    <b>Otwórz kartę zawodnika.</b> Wejdź na <code>talentapp.pl</code>, zaloguj się,
+    wybierz <span class="ui">Kadra</span>, a potem zawodnika. W karcie znajdziesz sekcję
+    <span class="ui">Opiekunowie</span>.
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-no">2</div>
+  <div class="step-body">
+    <b>Sprawdź numer rodzica w karcie.</b> Bez numeru zobaczysz „Brak telefonu rodzica —
+    <i>uzupełnij go w karcie zawodnika</i>”. Numer jest potrzebny tylko do wysłania
+    zaproszenia jednym kliknięciem.
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-no">3</div>
+  <div class="step-body">
+    <b>Kliknij <span class="ui">Zaproś i wyślij na WhatsApp</span>.</b> Otworzy się czat
+    z rodzicem, a w polu wiadomości będzie gotowa treść: link zaproszenia, imię zawodnika
+    i kroki dodania ikony na iPhone i Androidzie. Naciskasz tylko
+    <span class="ui">Wyślij</span> — na komputerze otworzy się WhatsApp Web.
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-no">4</div>
+  <div class="step-body">
+    <b>Wolisz e-mail albo SMS?</b> Wpisz adres w polu „adres e-mail rodzica (opcjonalnie)”
+    i kliknij <span class="ui">Utwórz link</span>. Dalej masz trzy przyciski:
+    <span class="ui">Wyślij zaproszenie na WhatsApp</span>, <span class="ui">Kopiuj wiadomość
+    z instrukcją instalacji</span> (cała treść do wklejenia w SMS lub Messenger) oraz
+    <span class="ui">Kopiuj</span> — sam link.
+  </div>
+</div>
+
+<h2>Co widzisz w sekcji „Opiekunowie”</h2>
+
+<table>
+  <thead>
+    <tr><th>Element</th><th>Znaczenie</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Oczekujące zaproszenia</td>
+      <td>Link utworzony, ale rodzic jeszcze go nie użył. Pod adresem lub numerem jest data
+        „Wygasa …”, a przycisk <b>X</b> cofa zaproszenie (stary link przestaje działać).</td>
+    </tr>
+    <tr>
+      <td>Powiązane konta</td>
+      <td>Rodzic dołączył. Pod nazwą widzisz „<b>Połączony od 10.12.2026</b>”, a ikona po
+        prawej odłącza konto od zawodnika.</td>
+    </tr>
+    <tr>
+      <td>„Brak telefonu rodzica”</td>
+      <td>Karta nie ma numeru. Uzupełnij go w karcie zawodnika, wróć i wyślij zaproszenie
+        jednym kliknięciem.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Zasady, o których warto pamiętać</h2>
+
+<div class="cards">
+<div class="warn">
+  <p><b>Link jest jednorazowy i ważny 7 dni.</b> Nie przesyłaj go dalej — kto go otworzy,
+  zostanie opiekunem tego zawodnika. Przy zaproszeniu „na numer” uprawnia sam link, nie
+  e-mail: rodzic może założyć konto na dowolnym adresie.</p>
+</div>
+
+<div class="note">
+  <p><b>Nowe zaproszenie unieważnia poprzednie</b> dla tej samej pary (dziecko + kontakt) —
+  jeśli rodzic zgubił link, wyślij nowy. Limit: 20 zaproszeń na godzinę z jednego konta.</p>
+</div>
+</div>
+
+<h2>Gdy coś nie działa</h2>
+
+<div class="cards">
+<div class="card">
+  <h3>Rodzic „nie ma konta na ten e-mail”</h3>
+  <p>Wyślij zaproszenie na numer telefonu — przy takim zaproszeniu konto można założyć na
+  dowolny adres.</p>
+</div>
+
+<div class="card">
+  <h3>Rodzic założył konto, ale nie widzi dziecka</h3>
+  <p>Po zalogowaniu zobaczy banner „Masz niedokończone zaproszenie” i przycisk
+  <span class="ui">Dokończ łączenie</span> — link działa 7 dni. Jeśli banneru nie ma, wyślij
+  nowe zaproszenie.</p>
+</div>
+
+<div class="card">
+  <h3>„Ten link jest nieprawidłowy, został cofnięty albo wygasł”</h3>
+  <p>Minęło 7 dni, zaproszenie cofnięto (X) albo zastąpiono nowszym. Wygeneruj nowy link
+  z karty zawodnika.</p>
+</div>
+
+<div class="card">
+  <h3>Rodzic chce zrezygnować albo pomylił dziecko</h3>
+  <p>W „Powiązane konta” kliknij ikonę odłączenia. Konto rodzica zostaje, ale traci dostęp
+  do karty zawodnika.</p>
+</div>
+</div>
+
+</body>
+</html>
