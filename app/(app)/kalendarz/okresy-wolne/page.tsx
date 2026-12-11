@@ -4,7 +4,7 @@ import { ArrowLeft, Palmtree } from 'lucide-react';
 
 import { getActiveDruzynaIdFast, getDruzyny } from '@/lib/druzyny';
 import { createClient } from '@/lib/supabase/server';
-import { grupujOkresy, type OkresWolny } from '@/lib/okresy-wolne';
+import type { OkresWolny } from '@/lib/okresy-wolne';
 import { OkresyWolnePanel } from '../OkresyWolnePanel';
 
 export const dynamic = 'force-dynamic';
@@ -84,7 +84,7 @@ export default async function OkresyWolnePage() {
         okresy={okresyWolne}
         druzyny={druzyny.map((druzyna) => ({ id: druzyna.id, nazwa: druzyna.nazwa }))}
         aktywnaDruzynaId={druzynaId}
-        domyslnieOtwarty={grupujOkresy(okresyWolne).length === 0}
+        domyslnieOtwarty
       />
     </div>
   );

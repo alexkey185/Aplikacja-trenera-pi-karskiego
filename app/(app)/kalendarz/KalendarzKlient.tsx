@@ -192,7 +192,10 @@ export function KalendarzKlient({
         className="rounded-2xl border border-line bg-surface-1/80 p-2 xl:col-start-1 xl:row-start-1"
         aria-label="Wybór miesiąca"
       >
-        <div className="flex items-center gap-2">
+        {/* `gap-1.5` na telefonie: po dodaniu przycisku okresów wolnych pełny
+            tytuł „Grudzień 2026” był ucinany o 4 px — jeden krok gęstszego
+            odstępu wystarcza, a od `sm` wraca `gap-2`. */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => przesun(-1)}
@@ -212,7 +215,7 @@ export function KalendarzKlient({
               }}
               aria-expanded={wyborOtwarty}
               aria-label={`Wybór miesiąca: ${MONTHS_PL[miesiacIdx]} ${rok}`}
-              className={`flex h-9 w-full max-w-[420px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-bold capitalize transition-colors ${
+              className={`flex h-9 w-full max-w-[420px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-1.5 text-sm font-bold capitalize transition-colors sm:px-2 ${
                 wyborOtwarty
                   ? 'border-green-500/50 bg-green-500/15 text-fg'
                   : 'border-line bg-surface-2/70 text-fg hover:bg-surface-2'
@@ -253,9 +256,11 @@ export function KalendarzKlient({
           {/* Wejście do okresów wolnych. Wcześniej stała tu karta z pełną listą
               i formularzem, ale prawa kolumna przez nią rosła w dół, a na
               telefonie wypadała pod siatką — czyli poza pierwszym ekranem.
-              Przycisk niesie liczbę przerw (grupy, nie wiersze), więc trener
-              widzi z kalendarza, że przerwy są wpisane, i jednym tapnięciem
-              wchodzi na ich listę. Na telefonie zostaje ikona z liczbą. */}
+              Na telefonie przycisk jest kwadratem 36 px (jak strzałki miesiąca
+              i drukarka), a liczbę przerw nosi plakietka w rogu: pełny podpis
+              zwężał tytuł miesiąca do „Grudzień…”. Od `sm` dochodzi podpis
+              z liczbą w nawiasie. Liczymy GRUPY przerw, nie wiersze — przerwa
+              „dla wszystkich drużyn” to w bazie po wierszu na drużynę. */}
           <Link
             href="/kalendarz/okresy-wolne"
             aria-label={
@@ -263,11 +268,23 @@ export function KalendarzKlient({
                 ? `Okresy wolne — ${liczbaPrzerw} ${liczbaPrzerw === 1 ? 'przerwa' : 'przerwy'}`
                 : 'Okresy wolne — brak wpisanych przerw'
             }
-            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-2/70 px-2 text-[11px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg"
+            className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg sm:w-auto sm:justify-start sm:gap-1.5 sm:px-2"
           >
             <Palmtree className="h-4 w-4 flex-shrink-0 text-warn" aria-hidden="true" />
-            <span className="hidden sm:inline">Okresy wolne</span>
-            {liczbaPrzerw > 0 && <span className="tabular-nums">({liczbaPrzerw})</span>}
+            <span className="hidden text-[11px] font-semibold sm:inline">Okresy wolne</span>
+            {liczbaPrzerw > 0 && (
+              <>
+                {/* Liczba jak złoty badge numeru w kadrze: bursztynowe tło
+                    z `text-slate-900` czyta się w obu motywach (ten sam wyjątek
+                    od tokenów w `lib/theme-literals.test.ts`). */}
+                <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold tabular-nums text-slate-900 sm:hidden">
+                  {liczbaPrzerw}
+                </span>
+                <span className="hidden text-[11px] font-semibold tabular-nums sm:inline">
+                  ({liczbaPrzerw})
+                </span>
+              </>
+            )}
           </Link>
 
           {/* Ekran `/kalendarz/eksport` istniał, ale nie prowadził do niego żaden
