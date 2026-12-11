@@ -95,4 +95,37 @@ describe('profil użytkownika — jedno źródło prawdy', () => {
       expect(zrodlo, `brak revalidatePath('${trasa}')`).toContain(`revalidatePath('${trasa}')`);
     }
   });
+
+  it('ekrany czytają imię i nazwisko przez daneProfilu(), nie wprost z metadanych', () => {
+    // Rejestracja zbiera JEDNO pole „Imię i nazwisko” i zapisuje `full_name`.
+    // Bezpośredni odczyt `user_metadata.imie` zostawiał więc puste pola
+    // w ustawieniach rodzica (i gołe „Cześć!” na jego pulpicie).
+    for (const ekran of EKRANY) {
+      const zrodlo = czytaj(...ekran);
+      const nazwa = ekran.join('/');
+
+      expect(zrodlo, `${nazwa}: brak importu daneProfilu`).toContain("from '@/lib/profil'");
+      expect(zrodlo, `${nazwa}: nie używa daneProfilu()`).toContain('daneProfilu(');
+      expect(zrodlo, `${nazwa}: czyta metadane po swojemu`).not.toMatch(
+        /\.user_metadata\??\.(imie|nazwisko)/,
+      );
+    }
+  });
+
+  it('rejestracja zapisuje rozbity podział obok pełnego imienia', () => {
+    // `full_name` zostaje dla ekranów, które pokazują pełne imię jednym ciągiem
+    // (m.in. lista rodziców w karcie zawodnika), a `imie`/`nazwisko` od razu
+    // trafiają do formularza profilu — bez czekania, aż ktoś je tam wpisze.
+    const rejestracja = czytaj('app', 'auth', 'sign-up', 'page.tsx');
+
+    expect(rejestracja).toContain("from '@/lib/profil'");
+    expect(rejestracja).toContain('rozbijPelneImie(fullName)');
+    expect(rejestracja).toMatch(/data: \{[\s\S]*imie,[\s\S]*nazwisko,/);
+  });
+
+  it('moduł z danymi profilu jest czysty — importuje go formularz w przeglądarce', () => {
+    // `'server-only'` w `lib/profil.ts` wywaliłby budowanie formularza
+    // rejestracji (`app/auth/sign-up/page.tsx` działa po stronie klienta).
+    expect(czytaj('lib', 'profil.ts')).not.toContain("'server-only'");
+  });
 });

@@ -7,6 +7,7 @@ import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { PushToggle } from '@/components/PushToggle';
 import { ProfilForm } from '@/components/ProfilForm';
+import { daneProfilu } from '@/lib/profil';
 import { wyloguj } from '@/lib/auth-akcje';
 
 export default async function UstawieniaPage() {
@@ -21,9 +22,11 @@ export default async function UstawieniaPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  // Pobieramy imię i nazwisko z metadanych użytkownika
-  const imie = user?.user_metadata?.imie || '';
-  const nazwisko = user?.user_metadata?.nazwisko || '';
+  // Imię i nazwisko bierzemy przez `daneProfilu()`: konto założone formularzem
+  // rejestracji ma w metadanych tylko `full_name`, więc wcześniej pola stały
+  // puste. Nowe konta zapisują już `imie` i `nazwisko` osobno — reszta dostaje
+  // je z podziału pełnego imienia.
+  const { imie, nazwisko } = daneProfilu(user?.user_metadata);
   const isDemo =
     user?.app_metadata?.is_demo === true ||
     user?.email?.toLowerCase() ===

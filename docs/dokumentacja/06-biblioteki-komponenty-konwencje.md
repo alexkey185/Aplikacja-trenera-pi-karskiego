@@ -59,6 +59,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/email.ts` | `server-only` klient Resend (REST, bez dodatkowej zależności): `emailSkonfigurowany()`, `wyslijEmail()`, `wyslijZaproszenieMailowe()`; brak `RESEND_API_KEY` = pominięcie z logiem, błąd API = Sentry i `false`, nigdy wyjątek |
 | `lib/dashboard-prezentacja.ts` | kolory drużyn, odmiana liczby wydarzeń (`formatLiczbeWydarzen`, `odmienPoLiczbie`), `formatTypWydarzenia` („Mecz”), „nadchodzące”, frekwencja, dni listy mobilnej od dzisiaj (`dniOdDzisiaj`), 3-dniowa siatka (`wybierzDniMobile`) i licznik wydarzeń w podanych dniach (`policzWydarzeniaWDniach` — karta powitania liczy tylko dni widoczne w liście) |
 | `lib/inicjaly.ts` | `inicjalyZawodnika(imie, nazwisko)` — „Jan Nowak” → „JN” na awatar, gdy zawodnik nie ma numeru na koszulce (karta u trenera, panel i karta dziecka u rodzica, listy obecności, statystyki); podnosi litery do wielkich i trymuje spacje z formularza |
+| `lib/profil.ts` | `daneProfilu(metadata)` — imię i nazwisko do pokazania na ekranach konta: najpierw `imie`/`nazwisko` z formularza profilu, a przy starszych kontach z podziału `full_name` (rejestracja) i `name` (Google); `rozbijPelneImie()` używa też formularz rejestracji, żeby od razu zapisać oba warianty. Bez `server-only` |
 | `lib/dashboard-types.ts` | typy pulpitu |
 | `lib/statystyki-types.ts` | typy statystyk |
 | `lib/use-mounted.ts` | hook `useMounted()` dla portali/SSR |

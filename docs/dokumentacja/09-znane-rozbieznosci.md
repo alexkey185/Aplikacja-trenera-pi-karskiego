@@ -240,6 +240,32 @@ Odstępstwo od pierwotnej rekomendacji: usuwanie konta trafiło do
 akcje współdzielone w `lib/*-akcje.ts` (`auth`, `profil`, `powiadomienia`),
 a `components/` nie powinien importować plików z wnętrza grupy tras.
 
+### 5.1 Imię i nazwisko z rejestracji — **naprawione 2026-12-11**
+
+**Waga: średnia** — widoczny brak danych na ekranie konta, nie tylko dług.
+
+Formularz rejestracji ma JEDNO pole „Imię i nazwisko” i zapisuje je jako
+`full_name`, a wszystkie ekrany czytały osobne `imie` i `nazwisko`. Konto
+założone przez rejestrację (każde konto rodzica z zaproszenia) miało więc
+w `/rodzic/ustawienia` puste pola profilu, a jego pulpit witał go gołym
+„Cześć!”. Test E2E tego nie łapał, bo fixture `tests/rodzic-dane.ts` tworzy
+konto kluczem service-role z gotowymi `imie`/`nazwisko`.
+
+Co zostało zrobione:
+
+| Zmiana | Plik |
+| --- | --- |
+| Jedno miejsce odczytu: `imie`/`nazwisko` → `full_name` → `name` (Google) | `lib/profil.ts` (`daneProfilu`, `rozbijPelneImie`) |
+| Rejestracja zapisuje `full_name` **oraz** rozbite `imie`/`nazwisko` | `app/auth/sign-up/page.tsx` |
+| Ekrany konta i powitania czytają przez `daneProfilu()` (trener + rodzic) | `app/(app)/ustawienia/page.tsx`, `app/(app)/profil/page.tsx`, `app/(app)/dashboard/page.tsx`, `app/(rodzic)/rodzic/page.tsx`, `app/(rodzic)/rodzic/ustawienia/page.tsx` |
+| Testy: podział pełnego imienia, fallback, śmieci w metadanych | `lib/profil.test.ts` |
+| Strażnik: ekrany nie wracają do `user_metadata.imie` wprost | `lib/profil-akcje.test.ts` |
+
+Samo `full_name` zostaje w metadanych — korzystają z niego ekrany pokazujące
+pełne imię jednym ciągiem (lista rodziców w karcie zawodnika, podpowiedź przy
+edycji drużyny), a formularz profilu przy zapisie nadpisuje tylko `imie`
+i `nazwisko`.
+
 ## 6. Drobniejsze obserwacje
 
 | Obserwacja | Dowód | Wpływ |

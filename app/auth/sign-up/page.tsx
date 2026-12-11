@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/auth/safe-redirect';
 import { tokenZaproszeniaZPath } from '@/lib/zaproszenia';
+import { rozbijPelneImie } from '@/lib/profil';
 import { PRIVACY_VERSION, TERMS_VERSION } from '@/lib/consents-version';
 
 function SignUpPageContent() {
@@ -43,13 +44,20 @@ function SignUpPageContent() {
     setIsLoading(true);
 
     const acceptedAt = new Date().toISOString();
+    // Formularz ma jedno pole „Imię i nazwisko”, ale profil (i powitania)
+    // czytają `imie`/`nazwisko`. Zapisujemy więc oba warianty: rozbite pola
+    // od razu po rejestracji, a `full_name` zostaje dla ekranów, które
+    // pokazują pełne imię i nazwisko jednym ciągiem.
+    const { imie, nazwisko } = rozbijPelneImie(fullName);
     const { data, error } = await supabase.auth.signUp({
       email: effectiveEmail,
       password,
       options: {
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
         data: {
-          full_name: fullName,
+          full_name: fullName.trim(),
+          imie,
+          nazwisko,
           accepted_terms: acceptedTerms,
           terms_version: TERMS_VERSION,
           privacy_version: PRIVACY_VERSION,

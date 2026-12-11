@@ -7,6 +7,7 @@ import { ClubLogoUpload } from '@/components/ClubLogoUpload';
 import { ProfilForm } from '@/components/ProfilForm';
 import { PageHeader } from '@/components/PageHeader';
 import { TopBar } from '@/components/TopBar';
+import { daneProfilu } from '@/lib/profil';
 import {
   User,
   Mail,
@@ -46,8 +47,7 @@ export default async function Profil() {
     email.toLowerCase() ===
       (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
   
-  const imie = user.user_metadata?.imie ?? '';
-  const nazwisko = user.user_metadata?.nazwisko ?? '';
+  const { imie, nazwisko } = daneProfilu(user.user_metadata);
   const inicjal = (imie?.charAt(0) || email.charAt(0)).toUpperCase();
 
   const dataUtworzenia = user.created_at

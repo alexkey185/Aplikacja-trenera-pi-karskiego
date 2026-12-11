@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { getDzisISO, getMonday, addDays, toISO, isEventStartPassed } from '@/lib/dates';
 import { getAuthUser } from '@/lib/auth';
+import { daneProfilu } from '@/lib/profil';
 import { DashboardClient } from './dashboardClient';
 import { DashboardMobile } from './DashboardMobile';
 import { PageHeader } from '@/components/PageHeader';
@@ -95,8 +96,7 @@ export default async function Dashboard({
     // lokalnie i jest cache'owane per request, więc nie dokłada round-tripu.
     getAuthUser(),
   ]);
-  const imieTrenera =
-    typeof authUser?.user_metadata?.imie === 'string' ? authUser.user_metadata.imie : null;
+  const imieTrenera = daneProfilu(authUser?.user_metadata).imie || null;
   const teamIds = druzyny.map((d) => d.id);
 
   const biezacyMiesiac = dzisStr.substring(0, 7);

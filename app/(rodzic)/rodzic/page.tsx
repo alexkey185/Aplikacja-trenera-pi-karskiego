@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react';
 import { getAuthUser } from '@/lib/auth';
 import { getRodzicPanel } from '@/lib/rodzic';
+import { daneProfilu } from '@/lib/profil';
 import { formatDzienGodzinaPL, isEventStartPassed } from '@/lib/dates';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { znacznikDnia } from '@/lib/rodzic-czas';
@@ -42,7 +43,9 @@ const STYL_TYPU: Record<string, { ramka: string; ikona: string }> = {
 
 export default async function RodzicPage() {
   const [user, panel] = await Promise.all([getAuthUser(), getRodzicPanel()]);
-  const imie = typeof user?.user_metadata.imie === 'string' ? user.user_metadata.imie.trim() : '';
+  // Rodzic po rejestracji ma w metadanych tylko `full_name` — bez tego powitanie
+  // zostawało gołym „Cześć!” mimo uzupełnionego imienia na koncie.
+  const { imie } = daneProfilu(user?.user_metadata);
   const { dzieci, wydarzenia } = panel;
 
   // Rodzic, który przerwał rejestrację przed ostatnim kliknięciem, trafiał tutaj

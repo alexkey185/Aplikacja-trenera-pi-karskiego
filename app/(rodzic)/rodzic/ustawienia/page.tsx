@@ -5,6 +5,7 @@ import { ProfilForm } from '@/components/ProfilForm';
 import { PushToggle } from '@/components/PushToggle';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { WylogujButton } from '@/components/WylogujButton';
+import { daneProfilu } from '@/lib/profil';
 import { createClient } from '@/lib/supabase/server';
 
 /**
@@ -17,6 +18,10 @@ import { createClient } from '@/lib/supabase/server';
  *
  * `getUser()` (a nie `getAuthUser()` z JWT) jest tu celowo: formularz pokazuje
  * imię z metadanych, które po zapisie potrafią być nieświeże w tokenie.
+ *
+ * Imię i nazwisko czytamy przez `daneProfilu()`, a nie wprost z
+ * `user_metadata.imie` — konto założone formularzem rejestracji ma w metadanych
+ * tylko `full_name`, więc wcześniej oba pola były tu puste.
  */
 export default async function RodzicUstawieniaPage() {
   const supabase = await createClient();
@@ -24,9 +29,7 @@ export default async function RodzicUstawieniaPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const imie = typeof user?.user_metadata?.imie === 'string' ? user.user_metadata.imie : '';
-  const nazwisko =
-    typeof user?.user_metadata?.nazwisko === 'string' ? user.user_metadata.nazwisko : '';
+  const { imie, nazwisko } = daneProfilu(user?.user_metadata);
   const isDemo =
     user?.app_metadata?.is_demo === true ||
     user?.email?.toLowerCase() ===
