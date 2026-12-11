@@ -44,6 +44,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/action-result.ts` | typ `FormState`, `revalidateKalendarz()` |
 | `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `ostatniZapis` (kto zapisał ostatni — trener czy rodzic — i jaki status jest widoczny), `scalFrekwencje` (deklaracje + lista obecności per zawodnik), `maFrekwencje` |
 | `lib/statusy-obecnosci.ts` | sprowadzenie 4 statusów bazy do 2 stanów UI |
+| `lib/obecnosc-powrot.ts` | `powrotZObecnosci()` (parametr `?powrot=` → `{ href, etykieta }`, domyślnie kalendarz, wartości spoza listy ignorowane) i `linkObecnosci()` — jedno miejsce, które buduje adres listy obecności z zaznaczonym miejscem powrotu (pulpit / kalendarz / statystyki) |
 | `lib/rodzic-czas.ts` | etykiety „trwa / dziś / jutro / za N dni” |
 | `lib/kalendarz-miesiac.ts` | siatka miesiąca, przesunięcie miesiąca, domyślny dzień, filtr drużyn w kalendarzu (`filtrujPoDruzynach`, `filtrujMapePoDruzynach`), `kropkiWydarzen()` — mapa wydarzeń sprowadzona do `{ id, kolor }` dla wspólnej siatki |
 | `lib/kolizje-wydarzen.ts` | `znajdzKolizje()`, `komunikatKolizji()` (czysta) |
@@ -189,6 +190,13 @@ Konwencje komponentów:
   `text-ok`/`danger`/`warn`/`info`), zero `text-white`/`bg-[#…]`.
 - Klasy pomocnicze: `animate-fadeIn`, `shadow-black/60`, gradienty akcentowe.
 - Każdy przycisk ikonowy ma `aria-label`; cele dotyku na telefonie ≥ 44–56 px.
+- **Przełączniki dwustanowe (✓/✗, „Obecny/Nieobecny”) są neutralne na obu
+  szerokościach**: jedna baza (`bg-overlay-1` + `border-line`), a wybór widać
+  po kolorze ikony, obramowania i tle 20 % (`bg-green-500/20`). Bez gradientu,
+  cienia i `scale` — taki kafelek wyglądał jak osobna, „ciężka” kontrolka obok
+  neutralnego sąsiada i na desktopie dochodziło do tego szare tło na hover.
+  Wzorzec: `ZawodnikRow` (`/kalendarz/[id]/obecnosc`) i `ObecnoscSzybka`
+  (pulpit rodzica), strażnik: `lib/obecnosc-ekran.test.ts`.
 - Plakietki liczbowe mają `role="img"` + pełne zdanie w `aria-label`.
 - Formularze: `label` powiązany z polem, błąd pod polem, `aria-invalid`.
 

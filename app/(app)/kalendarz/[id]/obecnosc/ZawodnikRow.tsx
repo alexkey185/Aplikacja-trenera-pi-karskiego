@@ -25,9 +25,36 @@ export type DeklaracjaZawodnika = {
 export type StatusValue = 'obecny' | 'nieobecny' | 'nieodnotowano';
 export type MarkedStatusValue = Exclude<StatusValue, 'nieodnotowano'>;
 
+/**
+ * Wygląd przycisków obecności: JEDNA neutralna baza dla obu wariantów
+ * (tło `overlay-1`, obramowanie `line`) i delikatne podświetlenie wybranego.
+ *
+ * Wcześniej zaznaczony przycisk dostawał pełny gradient z cieniem i `scale-105`,
+ * przez co wyglądał jak osobny, „ciężki" element obok neutralnego sąsiada —
+ * na desktopie dochodziło do tego szare tło na hover, które czytało się jak
+ * trzeci stan. Teraz oba przyciski mają tę samą formę (jak „Obecny/Nieobecny"
+ * u rodzica): wybór widać po kolorze ikony, obramowania i tle 20%.
+ */
+const PRZYCISK =
+  'relative w-11 h-11 md:w-10 md:h-10 rounded-xl border flex items-center justify-center transition-colors';
+
+const NEUTRALNY = 'border-line bg-overlay-1 hover:border-line-strong hover:bg-overlay-2';
+
 const opcje = [
-  { value: 'obecny', icon: Check, title: 'Obecny', color: 'text-ok', bgActive: 'bg-gradient-to-br from-green-500 to-green-700 border-green-400 shadow-lg shadow-green-900/50' },
-  { value: 'nieobecny', icon: X, title: 'Nieobecny', color: 'text-danger', bgActive: 'bg-gradient-to-br from-red-500 to-red-700 border-red-400 shadow-lg shadow-red-900/50' },
+  {
+    value: 'obecny',
+    icon: Check,
+    title: 'Obecny',
+    color: 'text-ok',
+    wybrany: 'border-green-500/60 bg-green-500/20 text-ok-strong',
+  },
+  {
+    value: 'nieobecny',
+    icon: X,
+    title: 'Nieobecny',
+    color: 'text-danger',
+    wybrany: 'border-red-500/60 bg-red-500/20 text-danger-soft',
+  },
 ] as const;
 
 export const ZawodnikRow = memo(function ZawodnikRow({
@@ -131,13 +158,9 @@ export const ZawodnikRow = memo(function ZawodnikRow({
                 aria-label={o.title}
                 aria-pressed={aktywny}
                 onClick={() => onChange(zawodnik.id, o.value)}
-                className={`relative w-11 h-11 md:w-10 md:h-10 rounded-xl border flex items-center justify-center transition-all ${
-                  aktywny
-                    ? `${o.bgActive} scale-105`
-                    : 'bg-overlay-1 border-line hover:border-line-strong hover:bg-overlay-2 hover:scale-105'
-                }`}
+                className={`${PRZYCISK} ${aktywny ? o.wybrany : NEUTRALNY}`}
               >
-                <Icon className={`w-5 h-5 ${aktywny ? 'text-fg' : o.color}`} strokeWidth={aktywny ? 3 : 2.5} />
+                <Icon className={`w-5 h-5 ${aktywny ? '' : o.color}`} strokeWidth={2.5} />
               </button>
             );
           })}

@@ -266,6 +266,26 @@ pełne imię jednym ciągiem (lista rodziców w karcie zawodnika, podpowiedź pr
 edycji drużyny), a formularz profilu przy zapisie nadpisuje tylko `imie`
 i `nazwisko`.
 
+### 5.2 Ekran obecności i pulpit rodzica — **poprawione 2026-12-11**
+
+**Waga: niska** — czytelność i spójność, nie utrata danych.
+
+Pięć uwag z przeglądu trenera, wszystkie widoczne na zrzutach:
+
+| Problem | Co było nie tak | Poprawka |
+| --- | --- | --- |
+| „nieneutralny przycisk” ✓/✗ na liście obecności | zaznaczony przycisk dostawał pełny gradient (`from-green-500 to-green-700`), cień i `scale-105`, więc obok neutralnego sąsiada wyglądał jak inna kontrolka; na desktopie dochodziło szare tło na hover (trzeci stan) | jedna baza `border-line bg-overlay-1` na obu szerokościach, wybór = `bg-green-500/20` / `bg-red-500/20` + kolor obramowania i ikony (`ZawodnikRow.tsx`) |
+| wybór drużyny na ekranie obecności | przełącznik `TopBar` dublował wybór z pulpitu i zabierał miejsce w nagłówku | `TopBar` usunięty z `/kalendarz/[id]/obecnosc` |
+| powrót z obecności zawsze do kalendarza | trener wchodzący z pulpitu (karta „do sprawdzenia”, „Nadchodzące”, stopka mobilna) po strzałce lądował w kalendarzu | parametr `?powrot=` (`pulpit` / `kalendarz` / `statystyki`) obsługiwany przez `lib/obecnosc-powrot.ts`; linki z pulpitu i statystyk buduje `linkObecnosci()`; brak parametru = kalendarz |
+| powitanie „Cześć, tata!” u rodzica | konta rodziców często mają w profilu „tata”/„mama” zamiast imienia | pulpit rodzica mówi samo „Cześć!” — bez imienia |
+| powody widoczne przy „Obecny” | panel powodów zostawał otwarty po przełączeniu na obecność (stan `powodyOtwarte` nie był związany ze statusem) | panel renderuje się tylko przy `powodyOtwarte && !obecny`; `aria-expanded` mówi to samo |
+
+Strażnicy: `lib/obecnosc-powrot.test.ts` (mapowanie i budowa linków),
+`lib/obecnosc-ekran.test.ts` (neutralne przyciski, brak `TopBar`, powrót),
+`lib/rodzic-pulpit.test.ts` (powitanie i panel powodów). Formularz profilu
+rodzica nadal pokazuje imię i nazwisko — z niego rodzic może poprawić „tata”
+na prawdziwe imię.
+
 ## 6. Drobniejsze obserwacje
 
 | Obserwacja | Dowód | Wpływ |
@@ -413,5 +433,41 @@ jako zastosowaną.
    `npx supabase migration repair --status applied <wersja> --db-url $env:SUPABASE_DB_URL`
    (pliki w tym repo są pisane idempotentnie, więc najwyżej `db push` powtórzy
    je bez skutku).
+
+## 11. Dane testowe w produkcji — fikcyjni zawodnicy (2026-12-11)
+
+Do drużyny **KS Wielopole 2014** (`1c32db4f-9439-4041-ad8c-e708e42ab427`)
+dopisano 10 fikcyjnych zawodników, żeby trener mógł zobaczyć listę obecności
+na realnej drużynie, a nie tylko na koncie demo. Skrypt:
+`scripts/dodaj-fikcyjnych-zawodnikow.mjs` (service-role z `.env.local`).
+
+| Zawodnik | Pozycja | Numer |
+| --- | --- | --- |
+| Adam Wiśniewski | Bramkarz | 1 |
+| Bartek Lewandowski | Obrońca | 4 |
+| Cezary Mazur | Obrońca | 5 |
+| Dawid Krawczyk | Obrońca | 6 |
+| Emil Sikora | Pomocnik | 7 |
+| Filip Dąbrowski | Pomocnik | 8 |
+| Hubert Zieliński | Napastnik | 9 |
+| Gracjan Piotrowski | Pomocnik | 10 |
+| Igor Kamiński | Napastnik | 11 |
+| Kacper Szymański | Pomocnik | 14 |
+
+Skrypt jest **idempotentny** (drugie uruchomienie nic nie doda), pomija
+zajęte numery (dodałby zawodnika bez numeru) i ma tryb `--dry-run`.
+Każdy wiersz ma `notatki = 'Zawodnik fikcyjny — dodany do testów'`, więc
+sprzątanie jest jednoznaczne:
+
+```sql
+delete from public.zawodnicy
+where druzyna_id = '1c32db4f-9439-4041-ad8c-e708e42ab427'
+  and notatki = 'Zawodnik fikcyjny — dodany do testów';
+```
+
+Uwaga: jeśli do tych zawodników zdąży ktoś zapisać obecność, wiersze
+w `obecnosc` / `deklaracje_obecnosci` znikną razem z nimi (klucze obce
+`on delete cascade`) — to dane testowe, nie historia klubu.
+
 
 

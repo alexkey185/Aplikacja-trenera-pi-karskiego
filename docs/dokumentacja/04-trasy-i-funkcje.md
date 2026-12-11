@@ -187,7 +187,7 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 | --- | --- |
 | `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, miejsce, przeciwnik, notatki, gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
 | `/kalendarz/[id]/edytuj` | edycja pojedynczego wystąpienia lub całej serii (`scope` = `single` albo `all`), usunięcie |
-| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, pasek frekwencji, deklaracja rodzica wchodzi jako status z plakietką „od rodzica” |
+| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, pasek frekwencji, deklaracja rodzica wchodzi jako status z plakietką „od rodzica”; bez przełącznika drużyny w nagłówku, a strzałka wstecz wraca tam, skąd przyszliśmy (`?powrot=pulpit|kalendarz|statystyki`, domyślnie kalendarz) |
 | `/kalendarz/okresy-wolne` | dodawanie/usuwanie okresów wolnych (max rok) |
 | `/kalendarz/eksport` | widok A4 do druku (bieżący tydzień, zawsze biała kartka) |
 

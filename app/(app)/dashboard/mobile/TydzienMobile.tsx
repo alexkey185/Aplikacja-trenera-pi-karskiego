@@ -14,6 +14,7 @@ import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
 import { PigulkaFrekwencji } from '@/components/dashboard/PigulkaFrekwencji';
 import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 import type { TreningZObecnoscia } from '@/lib/dashboard-types';
+import { linkObecnosci } from '@/lib/obecnosc-powrot';
 
 /**
  * Nawigacja tygodnia + lista dni w widoku mobilnym.
@@ -149,7 +150,7 @@ export function TydzienMobile({
                     return (
                       <Link
                         key={trening.id}
-                        href={`/kalendarz/${trening.id}/obecnosc`}
+                        href={linkObecnosci(trening.id, 'pulpit')}
                         className={`flex items-center gap-3 rounded-xl border-l-4 bg-surface-0/60 p-3 active:bg-surface-2 ${getKolorBorder(
                           trening.druzyna_kolor,
                         )}`}

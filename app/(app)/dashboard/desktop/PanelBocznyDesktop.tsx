@@ -13,6 +13,7 @@ import {
 } from '@/lib/dashboard-prezentacja';
 import { PigulkaFrekwencji } from '@/components/dashboard/PigulkaFrekwencji';
 import { isEventStartPassed } from '@/lib/dates';
+import { linkObecnosci } from '@/lib/obecnosc-powrot';
 import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
 import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 
@@ -84,7 +85,7 @@ export function PanelBocznyDesktop({
             {nadchodzace.map((trening) => (
               <Link
                 key={trening.id}
-                href={`/kalendarz/${trening.id}/obecnosc`}
+                href={linkObecnosci(trening.id, 'pulpit')}
                 className={`flex items-center gap-3 rounded-xl border-l-4 bg-overlay-1 p-3 transition-all hover:bg-overlay-2 ${getKolorBorder(
                   trening.druzyna_kolor,
                 )}`}

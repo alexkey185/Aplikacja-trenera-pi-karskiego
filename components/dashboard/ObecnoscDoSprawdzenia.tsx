@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, ClipboardCheck } from 'lucide-react';
 import type { AttendanceToCheck } from '@/lib/dashboard-types';
+import { linkObecnosci } from '@/lib/obecnosc-powrot';
 
 /**
  * Sekcja „Obecność do sprawdzenia” — identyczna w widoku mobilnym i desktopowym
@@ -40,7 +41,7 @@ export function ObecnoscDoSprawdzenia({
         {wydarzenia.map((wydarzenie) => (
           <Link
             key={wydarzenie.id}
-            href={`/kalendarz/${wydarzenie.id}/obecnosc`}
+            href={linkObecnosci(wydarzenie.id, 'pulpit')}
             className={`flex items-center justify-between gap-3 rounded-xl bg-surface-0/40 px-3 py-2.5 text-fg/90 ${
               mobile
                 ? 'gap-2 text-xs active:bg-surface-1'

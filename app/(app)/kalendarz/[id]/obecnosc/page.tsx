@@ -2,7 +2,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
-import { TopBar } from '@/components/TopBar';
+import { powrotZObecnosci } from '@/lib/obecnosc-powrot';
 import { jestStatusemDeklaracji, type ZapisZrodla } from '@/lib/deklaracje';
 import { getDeklaracjeWydarzenia, getWpisyObecnosciWydarzenia } from '@/lib/deklaracje-trener';
 import { formatDzienMiesiacPL } from '@/lib/dates';
@@ -10,10 +10,21 @@ import { ObecnoscForm } from './ObecnoscForm';
 import type { DeklaracjaZawodnika } from './ZawodnikRow';
 import { ArrowLeft, Users, Calendar as CalendarIcon, Clock, MapPin, Pencil, Trophy, Activity } from 'lucide-react';
 
-export default async function Obecnosc({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function Obecnosc({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ powrot?: string | string[] }>;
+}) {
+  const [{ id }, { powrot }] = await Promise.all([params, searchParams]);
   const idNum = parseInt(id, 10);
   if (isNaN(idNum)) notFound();
+
+  // Dokąd wraca strzałka: pulpit → pulpit, kalendarz → kalendarz (mapowanie
+  // i domyślna wartość siedzą w `lib/obecnosc-powrot.ts`). Wcześniej było
+  // tu na sztywno `/kalendarz`, więc trener wchodzący z pulpitu gubił miejsce.
+  const gdzieWrocic = powrotZObecnosci(powrot);
 
   const supabase = await createClient();
   const druzynaId = await getActiveDruzynaId();
@@ -73,7 +84,12 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
   return (
     <div className="max-w-2xl">
       <header className="mb-6 flex items-center gap-3 animate-fadeIn">
-        <Link href="/kalendarz" className="w-10 h-10 rounded-xl bg-surface-1/70 hover:bg-surface-1 border border-line flex items-center justify-center text-fg transition-colors flex-shrink-0">
+        <Link
+          href={gdzieWrocic.href}
+          aria-label={gdzieWrocic.etykieta}
+          title={gdzieWrocic.etykieta}
+          className="w-10 h-10 rounded-xl bg-surface-1/70 hover:bg-surface-1 border border-line flex items-center justify-center text-fg transition-colors flex-shrink-0"
+        >
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -92,7 +108,6 @@ export default async function Obecnosc({ params }: { params: Promise<{ id: strin
             </div>
           </div>
         </div>
-        <TopBar />
       </header>
 
       <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-2xl p-4 mb-5 animate-fadeIn shadow-xl shadow-black/40">

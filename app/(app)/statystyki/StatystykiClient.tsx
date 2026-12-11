@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { formatMiesiac, formatDataKrotka } from '@/lib/dates';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
+import { linkObecnosci } from '@/lib/obecnosc-powrot';
 import type { StatystykiClientProps } from '@/lib/statystyki-types';
 import type { LucideIcon } from 'lucide-react';
 
@@ -43,7 +44,7 @@ export function StatystykiClient({
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {treningiBezWpisow.slice(0, 3).map((t) => (
-                  <Link key={t.id} href={`/kalendarz/${t.id}/obecnosc`} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-warn-soft text-xs font-semibold transition-all">
+                  <Link key={t.id} href={linkObecnosci(t.id, 'statystyki')} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-warn-soft text-xs font-semibold transition-all">
                     <CalendarIcon className="w-3.5 h-3.5" />
                     {formatDataKrotka(t.data)}
                     <span className="text-warn font-bold">Uzupełnij →</span>

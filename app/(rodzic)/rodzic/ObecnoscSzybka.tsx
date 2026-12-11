@@ -23,6 +23,10 @@ import { ustawDeklaracje, usunDeklaracje, type DeklaracjaState } from './actions
  * Drugi klik w zaznaczony „Obecny” cofa odpowiedź (powrót do neutralnego).
  * Przy nieobecności służy do tego „Wyczyść” w panelu powodów.
  *
+ * Panel powodów pokazuje się WYŁĄCZNIE przy nieobecności: wystarczy kliknąć
+ * „Obecny”, żeby lista powodów zniknęła (wcześniej panel zostawał otwarty po
+ * przełączeniu na obecność i wyglądało to, jakby obecny musiał wybrać powód).
+ *
  * Formularze to zwykłe `submit`, więc działają też bez JS.
  */
 const PRZYCISK =
@@ -121,7 +125,7 @@ export function ObecnoscSzybka({
         <button
           type="button"
           aria-pressed={nieobecny}
-          aria-expanded={powodyOtwarte}
+          aria-expanded={powodyOtwarte && !obecny}
           title={`Zgłoś nieobecność (${imie})`}
           onClick={() => setPowodyOtwarte((otwarte) => !otwarte)}
           className={`${PRZYCISK} ${nieobecny ? WYBRANY_NIEOBECNY : NEUTRALNY}`}
@@ -149,7 +153,9 @@ export function ObecnoscSzybka({
         </p>
       )}
 
-      {powodyOtwarte && (
+      {/* Powody tylko przy nieobecności — po kliknięciu „Obecny” panel znika,
+          nawet jeśli wcześniej był otwarty (stan `powodyOtwarte` zostaje). */}
+      {powodyOtwarte && !obecny && (
         <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 p-2">
           <form action={ustawAkcja} className="flex flex-wrap items-center gap-1.5">
             {ukrytePola}

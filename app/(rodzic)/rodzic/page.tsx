@@ -1,8 +1,6 @@
 import Link from 'next/link';
 import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react';
-import { getAuthUser } from '@/lib/auth';
 import { getRodzicPanel } from '@/lib/rodzic';
-import { daneProfilu } from '@/lib/profil';
 import { formatDzienGodzinaPL, isEventStartPassed } from '@/lib/dates';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { znacznikDnia } from '@/lib/rodzic-czas';
@@ -42,10 +40,7 @@ const STYL_TYPU: Record<string, { ramka: string; ikona: string }> = {
 };
 
 export default async function RodzicPage() {
-  const [user, panel] = await Promise.all([getAuthUser(), getRodzicPanel()]);
-  // Rodzic po rejestracji ma w metadanych tylko `full_name` — bez tego powitanie
-  // zostawało gołym „Cześć!” mimo uzupełnionego imienia na koncie.
-  const { imie } = daneProfilu(user?.user_metadata);
+  const panel = await getRodzicPanel();
   const { dzieci, wydarzenia } = panel;
 
   // Rodzic, który przerwał rejestrację przed ostatnim kliknięciem, trafiał tutaj
@@ -57,8 +52,11 @@ export default async function RodzicPage() {
   return (
     <div className="w-full">
       <div className="mb-6 animate-fadeIn">
+        {/* Powitanie BEZ imienia — także dlatego, że konta rodziców często
+            zapisują w profilu „tata"/„mama” zamiast imienia i pulpit witał
+            wtedy „Cześć, tata!”. Samo „Cześć!” jest neutralne dla obu ról. */}
         <h1 className="text-2xl font-bold leading-tight text-fg drop-shadow-lg md:text-3xl">
-          Cześć{imie ? `, ${imie}` : ''}!
+          Cześć!
         </h1>
         <p className="mt-1 text-sm text-fg-muted">
           Tu zobaczysz swoje dzieci, ich frekwencję i najbliższe wydarzenia.
