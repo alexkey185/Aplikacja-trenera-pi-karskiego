@@ -1,12 +1,13 @@
 // app/auth/login/page.tsx
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import { safeNext } from '@/lib/auth/safe-redirect';
+import { zalogujHaslem } from '@/lib/auth/logowanie-haslem';
 
 function LoginPageContent() {
   const [isLoading, setIsLoading] = useState(false);
@@ -30,40 +31,69 @@ function LoginPageContent() {
     invitedEmail ? `?email=${encodeURIComponent(invitedEmail)}` : ''
   }`;
   
-  const supabase = createClient();
+  // Jeden klient na całe życie ekranu (jak w pozostałych formularzach auth).
+  // Tworzony w każdym renderze oznaczał nowy auth-js przy każdym znaku
+  // wpisanym w pole — kilka równoległych listenerów i wyścig o ciasteczko.
+  const supabase = useMemo(() => createClient(), []);
 
   const getNextPath = () =>
     safeNext(searchParams.get('next'), '/dashboard');
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading || isGoogleLoading) return;
+
     setIsLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({ email: effectiveEmail, password });
+    try {
+      // `zalogujHaslem()` sam robi twardą nawigację (`window.location.assign`)
+      // i nigdy nie rzuca. Wcześniej stało tu `router.push()` + `router.refresh()`
+      // bez `try/catch`: na iPhonie (PWA) odświeżenie anulowało nawigację,
+      // której App Router jeszcze nie wysłał, a wyjątek z zapisu ciasteczka
+      // kończył funkcję przed zdjęciem „Logowanie...”. Efekt: 200 z
+      // `/auth/v1/token` i martwy formularz do przeładowania aplikacji.
+      const wynik = await zalogujHaslem({
+        email: effectiveEmail,
+        haslo: password,
+        next: searchParams.get('next'),
+        signIn: (dane) => supabase.auth.signInWithPassword(dane),
+      });
 
-    if (error) {
-      toast.error('Błąd logowania', { description: 'Nieprawidłowy e-mail lub hasło.' });
+      if (!wynik.ok) {
+        toast.error('Błąd logowania', { description: wynik.komunikat });
+      }
+    } finally {
+      // Stan ładowania zdejmujemy ZAWSZE — także po sukcesie. Jeśli twarda
+      // nawigacja jeszcze się nie zaczęła (słabe LTE), przycisk wraca do
+      // „Zaloguj się”, zamiast wisieć na „Logowanie...” do końca życia karty.
       setIsLoading(false);
-      return;
     }
-
-    toast.success('Zalogowano pomyślnie');
-    router.push(getNextPath());
-    router.refresh();
   };
 
   const handleGoogleLogin = async () => {
-    setIsGoogleLoading(true);
-    
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
-      },
-    });
+    if (isGoogleLoading || isLoading) return;
 
-    if (error) {
-      toast.error('Błąd Google', { description: error.message });
+    setIsGoogleLoading(true);
+
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
+        },
+      });
+
+      if (error) {
+        toast.error('Błąd Google', { description: error.message });
+        setIsGoogleLoading(false);
+      }
+    } catch (blad) {
+      // Przy sukcesie przeglądarka wychodzi na Google, więc spinner zostaje.
+      // Wyjątek (sieć, zablokowane okno) musi jednak odblokować przycisk.
+      console.error('[auth/login] Google OAuth nie wystartował', blad);
+      toast.error('Błąd Google', {
+        description: 'Nie udało się połączyć z Google. Spróbuj ponownie.',
+      });
       setIsGoogleLoading(false);
     }
   };

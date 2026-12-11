@@ -13,6 +13,13 @@ test.describe('Logowanie', () => {
     await expect(page.getByText('Nieprawidłowy e-mail lub hasło.')).toBeVisible({
       timeout: 20000,
     });
+
+    // Regresja z iPhone PWA: po błędzie przycisk musi wrócić do „Zaloguj się”.
+    // Wcześniej wyjątek w obsłudze logowania kończył funkcję przed zdjęciem
+    // stanu ładowania i formularz wisiał na „Logowanie...” do przeładowania.
+    await expect(page.getByRole('button', { name: 'Zaloguj się' })).toBeEnabled({
+      timeout: 10000,
+    });
   });
 
   test('poprawne logowanie przenosi na dashboard', async ({ page }) => {

@@ -343,6 +343,18 @@ Zasady panelu rodzica:
 Google: `/auth/login` → provider → `/auth/callback?code=…` → sesja →
 `ensureConsentRecord()` → `safeNext(next, pendingTeamInvite ?? '/dashboard')`.
 
+Hasło: `/auth/login` → `signInWithPassword()` (ciasteczka sesji zapisane
+w przeglądarce) → **twarda nawigacja** `window.location.assign(celPoLogowaniu(next))`.
+Świadomie nie `router.push()`: na iPhonie w trybie PWA `router.refresh()` wołane
+w tej samej klatce co `push` anulowało nawigację, której App Router jeszcze nie
+wysłał — po `200 OK` z `/auth/v1/token` nie leciało już żadne żądanie (ani RSC do
+Vercela, ani `/rest/v1`), a przycisk wisiał na „Logowanie...”. Twarde
+przeładowanie wysyła świeże ciasteczka sesji i oddaje `307` (`/dashboard` →
+`/rodzic`, bo layout `(app)` przekierowuje opiekuna) przeglądarce, bez udziału
+App Routera. Cała obsługa siedzi w `lib/auth/logowanie-haslem.ts` (funkcja nigdy
+nie rzuca, więc formularz zawsze zdejmuje stan ładowania w `finally`) i jest
+pokryta `lib/auth/logowanie-haslem.test.ts` (11 testów).
+
 ### 4.2 Zaproszenie do drużyny
 
 ```
