@@ -27,18 +27,25 @@ export type MarkedStatusValue = Exclude<StatusValue, 'nieodnotowano'>;
 
 /**
  * Wygląd przycisków obecności: JEDNA neutralna baza dla obu wariantów
- * (tło `overlay-1`, obramowanie `line`) i delikatne podświetlenie wybranego.
+ * (tło `overlay-1`, obramowanie `line`, SZARA ikona) i delikatne podświetlenie
+ * wybranego.
  *
  * Wcześniej zaznaczony przycisk dostawał pełny gradient z cieniem i `scale-105`,
  * przez co wyglądał jak osobny, „ciężki" element obok neutralnego sąsiada —
  * na desktopie dochodziło do tego szare tło na hover, które czytało się jak
- * trzeci stan. Teraz oba przyciski mają tę samą formę (jak „Obecny/Nieobecny"
- * u rodzica): wybór widać po kolorze ikony, obramowania i tle 20%.
+ * trzeci stan. Potem kolor został jeszcze na ikonach NIEWYBRANYCH przycisków
+ * (`text-ok` / `text-danger`), więc lista i tak świeciła zielenią i czerwienią
+ * w 15 wierszach — „neutralny” był tylko kształt.
+ *
+ * Teraz stan spoczynkowy jest naprawdę neutralny (szary jak nieaktywne pozycje
+ * dolnej nawigacji), a kolor pojawia się dopiero po wyborze — na ikonie,
+ * obramowaniu i tle 20%, tak jak „Obecny/Nieobecny” u rodzica.
  */
 const PRZYCISK =
   'relative w-11 h-11 md:w-10 md:h-10 rounded-xl border flex items-center justify-center transition-colors';
 
-const NEUTRALNY = 'border-line bg-overlay-1 hover:border-line-strong hover:bg-overlay-2';
+const NEUTRALNY =
+  'border-line bg-overlay-1 text-fg-muted hover:border-line-strong hover:bg-overlay-2 hover:text-fg';
 
 const opcje = [
   {
@@ -160,7 +167,8 @@ export const ZawodnikRow = memo(function ZawodnikRow({
                 onClick={() => onChange(zawodnik.id, o.value)}
                 className={`${PRZYCISK} ${aktywny ? o.wybrany : NEUTRALNY}`}
               >
-                <Icon className={`w-5 h-5 ${aktywny ? '' : o.color}`} strokeWidth={2.5} />
+                {/* Ikona dziedziczy kolor przycisku: szary w spoczynku, kolorowy po wyborze. */}
+                <Icon className="w-5 h-5" strokeWidth={2.5} />
               </button>
             );
           })}

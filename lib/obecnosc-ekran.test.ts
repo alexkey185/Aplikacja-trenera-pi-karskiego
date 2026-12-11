@@ -36,11 +36,22 @@ const SKROTY_PULPITU = [
 describe('ekran „Obecność” — jeden wygląd na telefonie i desktopie', () => {
   it('przyciski obecności mają wspólną, neutralną bazę', () => {
     expect(wiersz).toMatch(/const PRZYCISK =\s*'[^']*w-11 h-11 md:w-10 md:h-10[^']*'/);
-    expect(wiersz).toMatch(/const NEUTRALNY = 'border-line bg-overlay-1/);
+    expect(wiersz).toMatch(/const NEUTRALNY =/);
+    expect(wiersz).toMatch(/border-line bg-overlay-1 text-fg-muted/);
     // Wybrany = ten sam kształt + delikatne tło 20 % i kolor obramowania.
     expect(wiersz).toMatch(/border-green-500\/60 bg-green-500\/20 text-ok-strong/);
     expect(wiersz).toMatch(/border-red-500\/60 bg-red-500\/20 text-danger-soft/);
     expect(wiersz).toMatch(/\$\{aktywny \? o\.wybrany : NEUTRALNY\}/);
+  });
+
+  it('kolor jest tylko na wybranym przycisku — spoczynek jest szary', () => {
+    // Ikona bierze kolor z klasy przycisku (`currentColor`). Wcześniej
+    // niewybrane przyciski dostawały `text-ok` / `text-danger`, więc 15 wierszy
+    // świeciło zielenią i czerwienią i „neutralny” był tylko kształt.
+    expect(wiersz).not.toMatch(/aktywny \? '' : o\.color/);
+    expect(wiersz).toMatch(/<Icon className="w-5 h-5" strokeWidth=\{2\.5\} \/>/);
+    // Kolor statusu pod imieniem zostaje — to informacja, nie przycisk.
+    expect(wiersz).toMatch(/opcjaAktywna\?\.color/);
   });
 
   it('nie wraca do ciężkiego, wypełnionego kafelka', () => {

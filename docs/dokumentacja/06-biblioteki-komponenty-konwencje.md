@@ -191,10 +191,15 @@ Konwencje komponentów:
 - Klasy pomocnicze: `animate-fadeIn`, `shadow-black/60`, gradienty akcentowe.
 - Każdy przycisk ikonowy ma `aria-label`; cele dotyku na telefonie ≥ 44–56 px.
 - **Przełączniki dwustanowe (✓/✗, „Obecny/Nieobecny”) są neutralne na obu
-  szerokościach**: jedna baza (`bg-overlay-1` + `border-line`), a wybór widać
-  po kolorze ikony, obramowania i tle 20 % (`bg-green-500/20`). Bez gradientu,
-  cienia i `scale` — taki kafelek wyglądał jak osobna, „ciężka” kontrolka obok
-  neutralnego sąsiada i na desktopie dochodziło do tego szare tło na hover.
+  szerokościach**: jedna baza (`bg-overlay-1` + `border-line` + **szara ikona
+  `text-fg-muted`**), a wybór widać po kolorze ikony, obramowania i tle 20 %
+  (`bg-green-500/20`). Bez gradientu, cienia i `scale` — taki kafelek wyglądał
+  jak osobna, „ciężka” kontrolka obok neutralnego sąsiada i na desktopie
+  dochodziło do tego szare tło na hover. Kolor **tylko** na wybranym przycisku:
+  gdy niewybrane dostawały `text-ok`/`text-danger`, 15 wierszy listy świeciło
+  zielenią i czerwienią i „neutralny” był wyłącznie kształt. Kolorowy zostaje
+  sam **podpis statusu** pod imieniem (`Obecny`/`Nieobecny`) — to informacja,
+  nie kontrolka.
   Wzorzec: `ZawodnikRow` (`/kalendarz/[id]/obecnosc`) i `ObecnoscSzybka`
   (pulpit rodzica), strażnik: `lib/obecnosc-ekran.test.ts`.
 - Plakietki liczbowe mają `role="img"` + pełne zdanie w `aria-label`.
