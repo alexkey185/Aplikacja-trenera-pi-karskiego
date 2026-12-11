@@ -278,6 +278,12 @@ a `/` ma `max-age=300, s-maxage=3600`.
 - **Nagłówki bezpieczeństwa** (`next.config.ts`): HSTS, `X-Frame-Options`,
   `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`
   (kamera/mikrofon/geolokalizacja wyłączone).
+- **CSP**: `Content-Security-Policy-Report-Only` z `lib/csp.ts` (źródła:
+  własny origin + host Supabase po `https`/`wss` + ingest Sentry, gdy jest
+  `NEXT_PUBLIC_SENTRY_DSN`; naruszenia lecą do Sentry przez `report-uri`).
+  Tryb raportujący, bo egzekwowanie wymaga nonce — a landing to statyczny
+  HTML bez renderowania po stronie serwera. Razem z nim `Cross-Origin-Opener-Policy:
+  same-origin` (logowanie Google idzie przekierowaniem, więc nie wymaga popupa).
 - **Obrazy**: `next/image` z `remotePatterns` tylko dla hosta Supabase
   (`/storage/v1/object/public/**`); logotypy poza `next/image` mają świadomy
   komentarz `eslint-disable`.

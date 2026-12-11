@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 import bundleAnalyzer from '@next/bundle-analyzer';
 import { withSentryConfig } from '@sentry/nextjs/config';
 
+import { budujCsp } from './lib/csp';
+
 // Automatycznie wyciągamy adres Supabase ze zmiennych środowiskowych
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
@@ -115,6 +117,24 @@ const nextConfig: NextConfig = {
             key: 'Strict-Transport-Security',
             value: 'max-age=63072000; includeSubDomains; preload',
           },
+          // CSP startuje jako **raportujący**: przeglądarka niczego nie blokuje,
+          // tylko zgłasza naruszenia (konsola + Sentry). Bez tego kroku nie da
+          // się bezpiecznie włączyć egzekwowania — landing to statyczny HTML
+          // z inline skryptami, któremu nonce nie da się wstrzyknąć.
+          // Naruszenia z produkcji wyłapią brakujące źródła; dopiero potem
+          // nagłówek zmienia się na egzekwujący (patrz komentarz w lib/csp.ts).
+          {
+            key: 'Content-Security-Policy-Report-Only',
+            value: budujCsp({
+              supabaseUrl,
+              sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+              isDev: process.env.NODE_ENV === 'development',
+            }),
+          },
+          // Odcina `window.opener` od obcych okien (clickjacking/„tabnabbing”).
+          // Logowanie Google idzie przekierowaniem, nie popupem, więc nic tu
+          // nie przestaje działać — sprawdzone w app/auth/login/page.tsx:58.
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           {

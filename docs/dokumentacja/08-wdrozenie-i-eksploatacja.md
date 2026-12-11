@@ -214,7 +214,10 @@ Nagłówki (`next.config.ts`):
 - `/sw.js` → `max-age=0, must-revalidate` + `Service-Worker-Allowed: /`
 - reszta → HSTS (2 lata, preload), `X-Frame-Options: SAMEORIGIN`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
-  `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+  `Permissions-Policy: camera=(), microphone=(), geolocation=()`,
+  `Cross-Origin-Opener-Policy: same-origin`,
+  `Content-Security-Policy-Report-Only` (treść z `lib/csp.ts`; tryb raportujący —
+  egzekwowanie wymaga nonce, a landing jest statycznym HTML-em)
 
 ## 10. Playbook awarii
 
