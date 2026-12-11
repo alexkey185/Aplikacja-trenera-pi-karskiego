@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { zapiszJednaObecnosc, usunObecnosc, usunDeklaracjeRodzica } from './actions';
+import { zapiszJednaObecnosc, usunObecnosc } from './actions';
 import {
   ostatniZapis,
   type RozstrzygniecieFrekwencji,
+  type StatusDeklaracji,
   type ZapisZrodla,
   type ZrodloFrekwencji,
 } from '@/lib/deklaracje';
@@ -13,11 +14,19 @@ import { AutoOdswiez, INTERWAL_ODSWIEZANIA_MS } from '@/components/AutoOdswiez';
 import { PasekFrekwencji } from './PasekFrekwencji';
 import {
   ZawodnikRow,
-  type DeklaracjaZawodnika,
   type MarkedStatusValue,
   type Zawodnik,
   type StatusValue,
 } from './ZawodnikRow';
+
+/** Zgłoszenie rodzica dla jednego zawodnika i jednego wydarzenia. */
+export type DeklaracjaZawodnika = {
+  status: StatusDeklaracji;
+  /** Wartość z `POWODY_NIEOBECNOSCI` (np. `choroba`); `null` przy „obecny”. */
+  powod: string | null;
+  /** ISO ostatniego zapisu rodzica — rozstrzyga z wpisem trenera, kto jest nowszy. */
+  zapisano?: string | null;
+};
 
 export function ObecnoscForm({
   treningId,
@@ -29,32 +38,9 @@ export function ObecnoscForm({
   zawodnicy: Zawodnik[];
   /** Wpisy trenera z czasem ostatniego zapisu (`obecnosc.updated_at`). */
   wpisyTrenera?: Record<number, ZapisZrodla>;
-  /** Zgłoszenia rodziców — widoczne tylko wtedy, gdy są nowsze niż wpis trenera. */
+  /** Zgłoszenia rodziców — wchodzą jako status, dopóki trener nie zapisze później. */
   deklaracje?: Record<number, DeklaracjaZawodnika>;
 }) {
-  /**
-   * Zgłoszenia zdjęte przez trenera w tej sesji — schowane od razu
-   * (optymistycznie), bo nowe propsy przyjdą dopiero z odświeżeniem trasy.
-   *
-   * Wartością jest czas zapisu USUNIĘTEJ deklaracji (`zapisano`), a nie samo
-   * „true”: tylko ten jeden wpis ma zniknąć. Gdy rodzic zgłosi obecność
-   * jeszcze raz (nowy `zapisano`), wiersz pokaże jego nowe zgłoszenie bez
-   * przeładowania strony — inaczej trener do końca sesji widziałby
-   * „Nieodnotowano” mimo świeżej deklaracji w bazie.
-   */
-  const [usunieteDeklaracje, setUsunieteDeklaracje] = useState<Record<number, string>>({});
-
-  const deklaracjaWiersza = useCallback(
-    (id: number) => {
-      const deklaracja = deklaracje?.[id];
-      if (!deklaracja) return undefined;
-      const usunieta = usunieteDeklaracje[id];
-      if (usunieta !== undefined && usunieta === (deklaracja.zapisano ?? '')) return undefined;
-      return deklaracja;
-    },
-    [deklaracje, usunieteDeklaracje],
-  );
-
   /**
    * Widoczny status wiersza wg danych z serwera — status z OSTATNIEGO zapisu,
    * obojętnie, czy zapisał go trener, czy rodzic (`ostatniZapis`).
@@ -69,11 +55,11 @@ export function ObecnoscForm({
     zawodnicy.forEach((z) => {
       wynik[z.id] = ostatniZapis({
         trenera: wpisyTrenera?.[z.id],
-        rodzica: deklaracjaWiersza(z.id),
+        rodzica: deklaracje?.[z.id],
       });
     });
     return wynik;
-  }, [zawodnicy, wpisyTrenera, deklaracjaWiersza]);
+  }, [zawodnicy, wpisyTrenera, deklaracje]);
 
   const [statuses, setStatuses] = useState<Record<number, StatusValue>>(() => {
     const init: Record<number, StatusValue> = {};
@@ -84,12 +70,13 @@ export function ObecnoscForm({
   });
 
   /**
-   * Kto zapisał widoczny status. Trzymamy to osobno od `statuses`, bo:
-   *  • plakietka „od rodzica” pokazuje się tylko wtedy, gdy deklaracja jest
-   *    NOWSZA niż wpis trenera (wcześniej wystarczyło, że trener nic nie
-   *    zapisał — a kolejność zapisu nie miała znaczenia),
-   *  • tapnięcie trenera od razu przestawia źródło na „trener”, więc
-   *    plakietka znika bez czekania na odświeżenie.
+   * Kto zapisał widoczny status (`'trener'` albo `'rodzic'`). Nie pokazujemy
+   * tego w wierszu — lista ma być prosta: nazwisko, status i dwa przyciski.
+   * Źródło jest jednak potrzebne w dwóch miejscach:
+   *  • tap w TEN SAM status, który zapisał trener, cofa jego wpis; tap w status,
+   *    który przyszedł od rodzica, zapisuje nowszy wpis trenera,
+   *  • trafia do `sygnatura` niżej, więc odświeżenie danych z serwera przelicza
+   *    wiersze także wtedy, gdy zmieniło się tylko to, kto ostatnio zapisał.
    */
   const [zrodlo, setZrodlo] = useState<Record<number, ZrodloFrekwencji | null>>(() => {
     const init: Record<number, ZrodloFrekwencji | null> = {};
@@ -175,7 +162,7 @@ export function ObecnoscForm({
     async (id: number) => {
       const prev = statuses[id];
       const prevZrodlo = zrodlo[id] ?? null;
-      const deklaracja = deklaracjaWiersza(id);
+      const deklaracja = deklaracje?.[id];
 
       wToku.current.add(id);
       setStatuses((s) => ({ ...s, [id]: deklaracja ? deklaracja.status : 'nieodnotowano' }));
@@ -194,7 +181,7 @@ export function ObecnoscForm({
         wToku.current.delete(id);
       }
     },
-    [statuses, zrodlo, deklaracjaWiersza, treningId],
+    [statuses, zrodlo, deklaracje, treningId],
   );
 
   /**
@@ -238,61 +225,7 @@ export function ObecnoscForm({
     [statuses, zrodlo, treningId, handleOdznacz],
   );
 
-  /**
-   * Zdjęcie zgłoszenia RODZICA (przycisk „usuń” przy plakietce).
-   *
-   * Tap w status NIE kasuje deklaracji — rodzic mógł odpowiedzieć w dobrej
-   * wierze, a jego zgłoszenie ma zostać w historii. Ale gdy jest pomyłką
-   * („na zapas”, nie ten trening), trener musi mieć czym je zdjąć: bez tego
-   * zgłoszenie wracało na wierzch po każdym cofnięciu własnego wpisu.
-   *
-   * Wpis trenera zostaje — kasujemy tylko deklarację. Wiersz pokazuje wtedy
-   * status trenera, a bez wpisu wraca do „Nieodnotowano”.
-   */
-  const handleUsunDeklaracje = useCallback(
-    async (id: number) => {
-      const deklaracja = deklaracjaWiersza(id);
-      if (!deklaracja) return;
-
-      const prev = statuses[id];
-      const prevZrodlo = zrodlo[id] ?? null;
-
-      wToku.current.add(id);
-      setUsunieteDeklaracje((s) => ({ ...s, [id]: deklaracja.zapisano ?? '' }));
-      if (prevZrodlo === 'rodzic') {
-        setStatuses((s) => ({ ...s, [id]: 'nieodnotowano' }));
-        setZrodlo((s) => ({ ...s, [id]: null }));
-      }
-
-      try {
-        await usunDeklaracjeRodzica(treningId, id);
-        toast.success('Zgłoszenie rodzica usunięte', {
-          description: 'Rodzic widzi teraz brak odpowiedzi i może zgłosić obecność jeszcze raz.',
-        });
-      } catch (err) {
-        console.error('[handleUsunDeklaracje] error:', err);
-        setUsunieteDeklaracje((s) => {
-          const nastepne = { ...s };
-          delete nastepne[id];
-          return nastepne;
-        });
-        setStatuses((s) => ({ ...s, [id]: prev }));
-        setZrodlo((s) => ({ ...s, [id]: prevZrodlo }));
-        toast.error('Nie udało się usunąć zgłoszenia rodzica', {
-          description: 'Sprawdź połączenie i spróbuj ponownie.',
-        });
-      } finally {
-        wToku.current.delete(id);
-      }
-    },
-    [statuses, zrodlo, deklaracjaWiersza, treningId],
-  );
-
   const total = zawodnicy.length;
-  const liczbaOdRodzica = useMemo(
-    () => Object.values(zrodlo).filter((wartosc) => wartosc === 'rodzic').length,
-    [zrodlo],
-  );
 
   return (
     <div className="space-y-3">
@@ -310,45 +243,23 @@ export function ObecnoscForm({
 
       {/* Lista — bez "Zapisz wszystko" na dole */}
       <ul className="space-y-1 md:space-y-1.5">
-        {zawodnicy.map((z, i) => {
-          const deklaracja = deklaracjaWiersza(z.id);
-          const zrodloWiersza = zrodlo[z.id] ?? null;
-          return (
-            <ZawodnikRow
-              key={z.id}
-              zawodnik={z}
-              status={statuses[z.id]}
-              deklaracja={deklaracja}
-              // Status widoczny pochodzi z deklaracji rodzica tylko wtedy, gdy
-              // to jego zapis jest ostatni. Gdy trener zapisał później, wiersz
-              // jest jego — plakietka mówi wtedy „od trenera”, żeby nie zginęła
-              // informacja, że rodzic w ogóle odpowiedział.
-              odRodzica={zrodloWiersza === 'rodzic'}
-              odTrenera={zrodloWiersza === 'trener' && Boolean(deklaracja)}
-              onUsunDeklaracje={handleUsunDeklaracje}
-              onChange={handleStatusChange}
-              index={i}
-            />
-          );
-        })}
+        {zawodnicy.map((z, i) => (
+          <ZawodnikRow
+            key={z.id}
+            zawodnik={z}
+            status={statuses[z.id]}
+            onChange={handleStatusChange}
+            index={i}
+          />
+        ))}
       </ul>
 
       {/* Delikatna informacja na dole — bez buttona */}
       <p className="text-center text-xs text-fg-faint pt-2">
-        Każde tapnięcie zapisuje się automatycznie. Na liście widać zawsze ostatni zapis — Twój
-        albo rodzica. Tapnięcie w zaznaczony przycisk cofa Twój wpis i wiersz wraca do
-        „Nieodnotowano”.
-        {liczbaOdRodzica > 0 && (
-          <>
-            {' '}
-            Pozycje z plakietką „od rodzica” to nowsze zgłoszenia rodziców — tapnięcie zamienia je
-            w Twój wpis na liście, a „usuń” przy plakietce kasuje samo zgłoszenie (Twój wpis
-            zostaje).
-          </>
-        )}
-        {' '}
-        Lista odświeża się sama co {INTERWAL_ODSWIEZANIA_MS / 1000} s — zmiany rodzica widać bez
-        przeładowania strony.
+        Każde tapnięcie zapisuje się automatycznie. Widać zawsze ostatni zapis — Twój albo
+        rodzica; tapnięcie w zaznaczony przycisk cofa Twój wpis i wiersz wraca do deklaracji
+        rodzica albo do „Nieodnotowano”. Lista odświeża się sama co {INTERWAL_ODSWIEZANIA_MS / 1000}{' '}
+        s — zmiany rodzica widać bez przeładowania strony.
       </p>
     </div>
   );

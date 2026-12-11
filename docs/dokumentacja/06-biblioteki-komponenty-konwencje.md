@@ -31,7 +31,6 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/rodzic.ts` | `getRodzicPanel()`, `getDzieckoSzczegoly()`, `getRodzicKalendarz()` (wydarzenia + okresy wolne drużyn dzieci), `zakresMiesiaca()` |
 | `lib/trener-kontakt.ts` | e-mail trenera dla rodzica (service role, best effort) |
 | `lib/deklaracje-trener.ts` | `getWpisyFrekwencji()` — wpisy deklaracji i listy obecności dla pigułek kadry (z czasem zapisu), `getWpisyObecnosci()` (wiele wydarzeń, panel rodzica), `getWpisyObecnosciWydarzenia()`, `getDeklaracjeWydarzenia()` |
-| `lib/deklaracje-kadra.ts` | `wyczyscDeklaracjeRodzica()` — zdjęcie zgłoszenia rodzica ręką kadry: uprawnienia sprawdza tymi samymi RPC co polityki (`is_player_team_coach`, `player_in_event_team`), kasuje JEDEN wiersz kluczem serwisowym (RLS `deklaracje_obecnosci` dopuszcza DELETE tylko rodzicowi), a przy braku klucza czy błędu zwraca `false` zamiast udawać sukces |
 | `lib/rate-limit.ts` | `checkRateLimit()`, `enforceRateLimit()` (RPC, fail-open) |
 | `lib/demo.ts` | konto demo, seed, `resetDemoDaily()` |
 

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -6,21 +6,18 @@ import { describe, expect, it } from 'vitest';
  * Strażnik SYNCHRONIZACJI obecności trener ↔ rodzic (zgłoszenie trenera,
  * grudzień 2026).
  *
- * Co było nie tak:
- *  1. rodzic zgłaszał nieobecność „na zapas” albo się mylił, a trener nie miał
- *     czym tego zdjąć — tapnięcie w zaznaczony status usuwało tylko JEGO wpis,
- *     więc deklaracja rodzica wracała na wierzch (ostatni zapis wygrywa),
- *  2. zmiana po jednej stronie była widoczna po drugiej dopiero po
- *     przeładowaniu strony; kto odłożył telefon, patrzył na stan sprzed decyzji
- *     drugiej osoby.
+ * Model jest jeden i prosty: rodzic zgłasza „obecny” albo „nieobecny”,
+ * a trener zawsze może to skorygować na liście obecności. Nie ma osobnej
+ * „deklaracji do rozpatrzenia”, nie ma plakietek „od rodzica”/„od trenera”
+ * i nie ma kasowania zgłoszeń — wiersz pokazuje ostatni zapis i dwa
+ * przyciski.
  *
- * Co ma być:
- *  • kadra może USUNĄĆ zgłoszenie rodzica (osobny przycisk „usuń”), a kasowanie
- *    idzie przez `lib/deklaracje-kadra.ts`, bo RLS pozwala DELETE tylko
- *    rodzicowi — helper sprawdza uprawnienia tymi samymi funkcjami co polityki
- *    i dopiero wtedy sięga po klucz serwisowy,
- *  • oba ekrany odświeżają się same (`AutoOdswiez`), a formularz trenera
- *    przelicza wiersze, gdy z serwera przyjdą nowsze dane.
+ * Co zostało po zgłoszeniu:
+ *  • lista jest naprawdę prosta (nazwisko, status, ✓/✗, bez dodatkowych
+ *    przycisków i etykiet),
+ *  • obie strony widzą zmiany bez przeładowania (`AutoOdswiez`: automat co
+ *    20 s plus przycisk „Odśwież”), a formularz trenera przelicza wiersze,
+ *    gdy z serwera przyjdą nowsze dane.
  *
  * Test czyta źródła — jak `lib/obecnosc-odhaczanie.test.ts` (vitest bez DOM).
  */
@@ -29,78 +26,31 @@ const katalogObecnosci = join('app', '(app)', 'kalendarz', '[id]', 'obecnosc');
 const form = readFileSync(join(katalogObecnosci, 'ObecnoscForm.tsx'), 'utf8');
 const akcje = readFileSync(join(katalogObecnosci, 'actions.ts'), 'utf8');
 const wiersz = readFileSync(join(katalogObecnosci, 'ZawodnikRow.tsx'), 'utf8');
-const helper = readFileSync(join('lib', 'deklaracje-kadra.ts'), 'utf8');
 const auto = readFileSync(join('components', 'AutoOdswiez.tsx'), 'utf8');
 
 const rodzic = join('app', '(rodzic)', 'rodzic');
 const pulpitRodzica = readFileSync(join(rodzic, 'page.tsx'), 'utf8');
 const kartaDziecka = readFileSync(join(rodzic, 'dziecko', '[id]', 'page.tsx'), 'utf8');
 
-describe('czyszczenie zgłoszenia rodzica przez kadrę', () => {
-  it('sprawdza uprawnienia tymi samymi funkcjami co polityki RLS', () => {
-    expect(helper).toContain("import 'server-only'");
-    // `is_player_team_coach` stoi w polityce SELECT tabeli deklaracji,
-    // `player_in_event_team` pilnuje pary (zawodnik, wydarzenie) — bez tego
-    // kadra drużyny A mogłaby czyścić wpisy przy wydarzeniu drużyny B.
-    expect(helper).toMatch(/rpc\('is_player_team_coach'/);
-    expect(helper).toMatch(/rpc\(\s*'player_in_event_team'/);
-    expect(helper).toMatch(/if \(czyKadra !== true\) return false;/);
-    expect(helper).toMatch(/if \(wDruzynieWydarzenia !== true\) return false;/);
+describe('lista obecności — bez plakietek i bez kasowania zgłoszeń', () => {
+  it('wiersz pokazuje sam status i dwa przyciski', () => {
+    // Ustalenie z trenerem: lista ma być prosta. Plakietka „od rodzica”
+    // z przyciskiem „usuń” zajmowała drugą linię wiersza i sugerowała
+    // decyzję do podjęcia, której nie ma — trener tylko koryguje status.
+    expect(wiersz).not.toContain('od rodzica');
+    expect(wiersz).not.toContain('od trenera');
+    expect(wiersz).not.toContain('Usuń zgłoszenie rodzica');
+    expect(wiersz).not.toContain('Trash2');
+    expect(wiersz).toContain('aria-pressed={aktywny}');
   });
 
-  it('kasuje JEDEN wiersz kluczem serwisowym, po (trening, zawodnik)', () => {
-    expect(helper).toMatch(/createAdminClient\(\)/);
-    expect(helper).toMatch(/\.from\('deklaracje_obecnosci'\)\s*\.delete\(\)/);
-    expect(helper).toContain(".eq('trening_id', treningId)");
-    expect(helper).toContain(".eq('zawodnik_id', zawodnikId)");
-  });
-
-  it('brak klucza serwisowego albo błąd bazy nie udaje sukcesu', () => {
-    // Cichy „sukces” przy braku klucza to najgorsze, co może się zdarzyć:
-    // trener zobaczy toast, a zgłoszenie zostanie w bazie.
-    expect(helper).toContain('SUPABASE_SERVICE_ROLE_KEY');
-    expect(helper).toMatch(/if \(!process\.env\.NEXT_PUBLIC_SUPABASE_URL/);
-    expect(helper).toMatch(/if \(error\) \{/);
-    expect(helper).toContain('return false;');
-  });
-});
-
-
-describe('akcja „usuń zgłoszenie rodzica” na liście obecności', () => {
-  it('istnieje i oddaje kasowanie helperowi — nie pisze do tabeli deklaracji', () => {
-    expect(akcje).toMatch(
-      /import \{ wyczyscDeklaracjeRodzica \} from '@\/lib\/deklaracje-kadra';/,
-    );
-    expect(akcje).toMatch(
-      /export async function usunDeklaracjeRodzica\(treningId: number, zawodnikId: number\)/,
-    );
-    expect(akcje).toContain('await wyczyscDeklaracjeRodzica(treningId, zawodnikId)');
-    // Pisanie do tabeli deklaracji z akcji byłoby obejściem RLS po cichu.
-    expect(akcje).not.toMatch(/\.from\('deklaracje_obecnosci'\)/);
-  });
-
-  it('ma własny rate limit i odświeża widoki obu stron', () => {
-    expect(akcje).toMatch(/enforceRateLimit\(`user:\$\{user\.id\}`, 'usunDeklaracje'/);
-    expect(akcje).toContain('odswiezWidoki(treningId, zawodnikId);');
-  });
-
-  it('nieudane kasowanie rzuca błąd, więc UI pokazuje toast', () => {
-    expect(akcje).toMatch(
-      /if \(!usunieto\) \{\s*throw new Error\('Nie udało się usunąć zgłoszenia rodzica\.'\)/,
-    );
-  });
-});
-
-describe('wiersz zawodnika — zdjęcie zgłoszenia rodzica', () => {
-  it('ma osobny przycisk z etykietą dla czytnika ekranu', () => {
-    expect(wiersz).toMatch(/onUsunDeklaracje\?: \(id: number\) => void;/);
-    expect(wiersz).toMatch(/Usuń zgłoszenie rodzica \(\$\{zawodnik\.imie\}/);
-    expect(wiersz).toContain('<Trash2');
-  });
-
-  it('pokazuje plakietkę tylko przy istniejącym zgłoszeniu', () => {
-    // Po skasowaniu deklaracji plakietka nie może wisieć nad pustym wierszem.
-    expect(wiersz).toMatch(/\{deklaracja && \(\s*<div className="mt-1 flex flex-wrap/);
+  it('nie ma już akcji ani helpera do kasowania zgłoszenia rodzica', () => {
+    // Kasowanie deklaracji kluczem serwisowym było obejściem modelu „rodzic
+    // zgłasza, trener koryguje tapnięciem”. Nie może wrócić po cichu.
+    expect(akcje).not.toContain('usunDeklaracjeRodzica');
+    expect(akcje).not.toContain('deklaracje-kadra');
+    expect(form).not.toContain('usunDeklaracjeRodzica');
+    expect(existsSync(join('lib', 'deklaracje-kadra.ts'))).toBe(false);
   });
 });
 
@@ -113,18 +63,10 @@ describe('formularz trenera — stan zgodny z serwerem', () => {
     expect(form).toMatch(/wToku\.current\.add\(id\);/);
   });
 
-  it('po usunięciu zgłoszenia chowa je od razu i cofa zmianę przy błędzie', () => {
-    expect(form).toContain('handleUsunDeklaracje');
-    expect(form).toMatch(/await usunDeklaracjeRodzica\(treningId, id\)/);
-    // Chowamy DOKŁADNIE tę deklarację, którą skasowaliśmy — kluczem jest czas
-    // jej zapisu. Po ponownym zgłoszeniu rodzica (`zapisano` się zmienia)
-    // wiersz musi pokazać nowy wpis, a nie zostać na „Nieodnotowano”.
-    expect(form).toMatch(/\[id\]: deklaracja\.zapisano \?\? ''/);
-    expect(form).toMatch(
-      /if \(usunieta !== undefined && usunieta === \(deklaracja\.zapisano \?\? ''\)\) return undefined;/,
-    );
-    expect(form).toContain("toast.error('Nie udało się usunąć zgłoszenia rodzica'");
-    expect(form).toContain("toast.success('Zgłoszenie rodzica usunięte'");
+  it('bierze pod uwagę oba źródła — zgłoszenie rodzica i wpis trenera', () => {
+    expect(form).toContain('ostatniZapis({');
+    expect(form).toMatch(/trenera: wpisyTrenera\?\.\[z\.id\]/);
+    expect(form).toMatch(/rodzica: deklaracje\?\.\[z\.id\]/);
   });
 
   it('ma własne odświeżanie — automat i przycisk', () => {
@@ -132,7 +74,6 @@ describe('formularz trenera — stan zgodny z serwerem', () => {
     expect(form).toContain('INTERWAL_ODSWIEZANIA_MS');
   });
 });
-
 
 describe('AutoOdswiez — wspólny mechanizm odświeżania', () => {
   it('odświeża dane serwerowe bez przeładowania i bez gubienia stanu', () => {
@@ -150,6 +91,11 @@ describe('AutoOdswiez — wspólny mechanizm odświeżania', () => {
 
   it('interwał jest jeden dla wszystkich ekranów', () => {
     expect(auto).toContain('export const INTERWAL_ODSWIEZANIA_MS');
+  });
+
+  it('przycisk ma etykietę dla czytnika ekranu', () => {
+    expect(auto).toContain('aria-label="Odśwież dane"');
+    expect(auto).toContain('RefreshCw');
   });
 });
 

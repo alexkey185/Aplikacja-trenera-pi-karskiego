@@ -6,8 +6,7 @@ import { powrotZObecnosci } from '@/lib/obecnosc-powrot';
 import { jestStatusemDeklaracji, type ZapisZrodla } from '@/lib/deklaracje';
 import { getDeklaracjeWydarzenia, getWpisyObecnosciWydarzenia } from '@/lib/deklaracje-trener';
 import { formatDzienMiesiacPL } from '@/lib/dates';
-import { ObecnoscForm } from './ObecnoscForm';
-import type { DeklaracjaZawodnika } from './ZawodnikRow';
+import { ObecnoscForm, type DeklaracjaZawodnika } from './ObecnoscForm';
 import { ArrowLeft, Users, Calendar as CalendarIcon, Clock, MapPin, Pencil, Trophy, Activity } from 'lucide-react';
 
 export default async function Obecnosc({
@@ -43,13 +42,14 @@ export default async function Obecnosc({
   if (errT || !trening) notFound();
 
   // Na liście obecności widać ZAWSZE ostatni zapis — obojętnie, kto go zrobił.
-  // Deklaracja rodzica wchodzi więc jako status (rodzic kliknął „Obecny” albo
-  // „Nieobecny”, więc trener nie musi odhaczać drugi raz tego samego
-  // zawodnika), ale przegrywa, gdy trener zapisał później. I odwrotnie: gdy
-  // rodzic poprawi deklarację PO tapnięciu trenera (może to robić do godziny
-  // rozpoczęcia zajęć), na liście widać jego status z plakietką „od rodzica”.
-  // Kolejność ustala `ostatniZapis` z czasów `obecnosc.updated_at`
-  // i `deklaracje_obecnosci.updated_at`.
+  // Rodzic zgłasza tylko „obecny” albo „nieobecny”, więc to zgłoszenie wchodzi
+  // jako status (trener nie musi odhaczać drugi raz tego samego zawodnika),
+  // ale przegrywa, gdy trener zapisał później. I odwrotnie: gdy rodzic poprawi
+  // zgłoszenie PO tapnięciu trenera (może to robić do godziny rozpoczęcia
+  // zajęć), na liście widać jego status. Kolejność ustala `ostatniZapis`
+  // z czasów `obecnosc.updated_at` i `deklaracje_obecnosci.updated_at`.
+  // Wiersz nie mówi, kto zapisał — trener i tak zawsze może to skorygować
+  // tapnięciem, a plakietki tylko zaśmiecały listę.
   //
   // Drużyna wydarzenia bywa inna niż aktywna (trener prowadzi kilka roczników),
   // dlatego pokazujemy ją w nagłówku — bez tego nie wiadomo, kogo się odhacza.

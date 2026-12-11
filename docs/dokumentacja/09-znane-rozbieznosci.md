@@ -288,18 +288,18 @@ na prawdziwe imię.
 
 ### 5.3 Deklaracja rodzica i wpis trenera — **poprawione 2026-12-11**
 
-**Waga: średnia** — bez tego pomyłkowe zgłoszenie blokowało wiersz na zawsze.
+**Waga: średnia** — bez tego rodzic patrzył na stan sprzed decyzji trenera.
 
 | Problem | Co było nie tak | Poprawka |
 | --- | --- | --- |
-| trener nie mógł zdjąć zgłoszenia rodzica | RLS `deklaracje_obecnosci` dopuszcza DELETE tylko rodzicowi (`is_parent_of`), a kadra ma sam odczyt. Tapnięcie zaznaczonego statusu kasowało wyłącznie wpis trenera, więc deklaracja rodzica wracała na wierzch („ostatni zapis wygrywa”) i wiersza nie dało się wyczyścić | osobny przycisk „usuń” przy plakietce → `usunDeklaracjeRodzica` → `wyczyscDeklaracjeRodzica` (`lib/deklaracje-kadra.ts`): uprawnienia sprawdzane tymi samymi RPC co polityki (`is_player_team_coach`, `player_in_event_team`), kasowanie jednego wiersza kluczem serwisowym. Bez migracji, więc wdrożenie aplikacji nie wymaga wcześniejszego `db push` — ale `SUPABASE_SERVICE_ROLE_KEY` musi być w środowisku, inaczej helper zwraca `false` i UI pokazuje błąd |
 | zmiana u jednej strony widoczna u drugiej dopiero po przeładowaniu | `revalidatePath` po zapisie unieważnia trasę tylko temu, kto kliknął; rodzic z odłożonym telefonem patrzył na stan sprzed decyzji trenera (i odwrotnie) | `components/AutoOdswiez.tsx` — automat co 20 s (pauza w ukrytej karcie, nadrabianie po `visibilitychange`/`focus`/`online`) plus przycisk „Odśwież”, na liście obecności i na obu ekranach rodzica; `ObecnoscForm` przelicza wiersze po sygnaturze z serwera, pomijając te w trakcie zapisu |
+| lista obecności obrastała w plakietki i dodatkowe akcje | wiersz pokazywał „od rodzica · Choroba” i przycisk „usuń” (kasowanie deklaracji kluczem serwisowym przez `lib/deklaracje-kadra.ts`), choć model jest prostszy: rodzic zgłasza obecność albo nieobecność, a trener koryguje to tapnięciem | plakietki i przycisk „usuń” usunięte razem z `usunDeklaracjeRodzica` i helperem na `service_role`; wiersz pokazuje nazwisko, status i dwa przyciski, a korekta trenera to jego nowszy wpis w `obecnosc` (ostatni zapis wygrywa). Bez migracji i bez dodatkowego klucza w środowisku |
 
-Strażnicy: `lib/obecnosc-synchronizacja.test.ts` (helper, akcja, przycisk
-„usuń”, `AutoOdswiez`, oba ekrany rodzica),
-`tests/13-rodzic-deklaracje.spec.ts` (krok 5: trener kasuje zgłoszenie,
-plakietka i powód znikają, po ponownym zalogowaniu rodzic widzi brak
-odpowiedzi).
+Strażnicy: `lib/obecnosc-synchronizacja.test.ts` (brak plakietek i kasowania,
+`AutoOdswiez`, oba ekrany rodzica), `tests/13-rodzic-deklaracje.spec.ts`
+(rodzic zgłasza nieobecność → trener widzi status, koryguje go tapnięciem
+i cofa własny wpis; zgłoszenie rodzica zostaje nietknięte, a rodzic ma
+przycisk „Odśwież”).
 
 ## 6. Drobniejsze obserwacje
 

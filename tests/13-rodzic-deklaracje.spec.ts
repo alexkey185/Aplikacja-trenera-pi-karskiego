@@ -11,24 +11,21 @@ import {
  * Ścieżka RODZICA — jedyna w aplikacji, w którą grają dwie role naraz.
  *
  * Po zmianie modelu nie ma już „zgłoszenie → akceptacja trenera”. Rodzic
- * deklaruje obecność albo nieobecność, a trener widzi wyłącznie licznik
- * i listę deklaracji. Ten test sprawdza całą tę ścieżkę:
+ * zgłasza obecność albo nieobecność, a trener widzi to jako status na liście
+ * obecności i zawsze może go skorygować tapnięciem. Ten test sprawdza całą
+ * tę ścieżkę:
  *   1. rodzic deklaruje nieobecność jednym kliknięciem (powód dobiera później
  *      albo wcale — jest opcjonalny; bez powodu trener widzi samo zgłoszenie),
  *   2. na pulpicie trenera nie ma sekcji decyzji, a przy wydarzeniu widać
  *      „1 nieobecny”,
- *   3. lista obecności pokazuje deklarację **jako status z plakietką
- *      „od rodzica”** (rodzic już odpowiedział, trener tylko potwierdza)
- *      i nie ma przycisków Akceptuj/Odrzuć,
- *   3a. tapnięcie trenera w ten sam status zapisuje jego wpis, zdejmuje
- *      plakietkę „od rodzica” i zostawia „od trenera” (ostatni zapis wygrywa;
- *      świeżo zapisany wpis nie ginie w cudzym zgłoszeniu),
+ *   3. lista obecności pokazuje zgłoszenie jako zwykły status (bez plakietek
+ *      „od rodzica” i bez przycisków Akceptuj/Odrzuć),
+ *   3a. tapnięcie trenera w drugi status zapisuje jego wpis — wiersz pokazuje
+ *      decyzję trenera i po przeładowaniu; ostatni zapis wygrywa,
  *   3a2. drugie tapnięcie w ten sam status cofa wpis trenera — wiersz wraca
- *      do deklaracji rodzica (pomyłka trenera jest odwracalna),
- *   3a3. trener może USUNĄĆ samo zgłoszenie rodzica (przycisk „usuń” przy
- *      plakietce) — pomyłka rodzica nie blokuje już wiersza na zawsze;
- *      wiersz wraca do „Nieodnotowano”, a rodzic widzi brak odpowiedzi,
- *   4. deklaracja rodzica zostaje bez zmian (nikt jej nie rozpatruje).
+ *      do zgłoszenia rodzica (pomyłka trenera jest odwracalna),
+ *   4. zgłoszenie rodzica zostaje bez zmian (nikt go nie rozpatruje),
+ *      a rodzic ma przycisk „Odśwież” na wypadek zmiany u trenera.
  */
 test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
   const miejsce = `Boisko deklaracji ${Date.now()}`;
@@ -92,10 +89,10 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await expect(page.getByRole('button', { name: 'Akceptuj' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Odrzuć' })).toHaveCount(0);
 
-    // ── 3. Lista obecności: deklaracja jest już odhaczona ───────────────
+    // ── 3. Lista obecności: zgłoszenie jest już odhaczone ───────────────
     // Rodzic kliknął „Nieobecny”, więc trener nie odhacza tego drugi raz:
-    // wiersz stoi jako „Nieobecny” z plakietką „od rodzica · Choroba”.
-    // Tapnięcie trenera zamienia plakietkę na jego własny wpis w `obecnosc`.
+    // wiersz stoi jako „Nieobecny”. Bez plakietek — lista pokazuje tylko
+    // ostatni zapis, a trener koryguje go tapnięciem.
     await page.goto(`/kalendarz/${dane.treningId}/obecnosc`);
 
     const sekcjaDeklaracji = page.locator('section[aria-label="Deklaracje obecności rodziców"]');
@@ -104,54 +101,59 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     const wiersz = page.locator('li').filter({ hasText: dane.nazwisko }).first();
     await expect(wiersz).toBeVisible({ timeout: 20000 });
     await expect(wiersz).toContainText('Nieobecny');
-    await expect(wiersz).toContainText('od rodzica');
-    await expect(wiersz).toContainText('Choroba');
+    await expect(wiersz).not.toContainText('od rodzica');
+    await expect(wiersz).not.toContainText('Choroba');
     await expect(
       wiersz.getByRole('button', { name: 'Nieobecny', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // ── 3a. Tapnięcie trenera zamienia deklarację w jego wpis ───────────
-    // Tapnięcie w ten sam status nie może być „nic nie rób”: trener
-    // potwierdza zgłoszenie, więc wpis musi trafić do `obecnosc`, a plakietka
-    // „od rodzica” zniknąć i nie wrócić po odświeżeniu. Zamiast niej staje
-    // plakietka „od trenera” — na liście obowiązuje ostatni zapis, a trener
-    // właśnie zapisał jako ostatni.
+    // ── 3a. Trener koryguje status na liście ────────────────────────────
+    // Tapnięcie zapisuje wpis trenera (`obecnosc`), który jest nowszy niż
+    // zgłoszenie rodzica, więc wiersz pokazuje decyzję trenera — także po
+    // przeładowaniu (ostatni zapis wygrywa).
     await Promise.all([
       page.waitForResponse((odp) => odp.request().method() === 'POST', {
         timeout: 20000,
       }),
-      wiersz.getByRole('button', { name: 'Nieobecny', exact: true }).click(),
+      wiersz.getByRole('button', { name: 'Obecny', exact: true }).click(),
     ]);
-    await expect(wiersz).not.toContainText('od rodzica');
-    await expect(wiersz).toContainText('od trenera');
+    await expect(wiersz).toContainText('Obecny');
+    await expect(
+      wiersz.getByRole('button', { name: 'Obecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
 
     await page.reload();
     const wierszPoZapisie = page.locator('li').filter({ hasText: dane.nazwisko }).first();
     await expect(wierszPoZapisie).toBeVisible({ timeout: 20000 });
-    await expect(wierszPoZapisie).toContainText('Nieobecny');
-    await expect(wierszPoZapisie).not.toContainText('od rodzica');
-    // Po reloadzie decyduje `obecnosc.updated_at`: wpis trenera jest nowszy niż
-    // deklaracja rodzica, więc wiersz zostaje jego.
-    await expect(wierszPoZapisie).toContainText('od trenera');
+    await expect(
+      wierszPoZapisie.getByRole('button', { name: 'Obecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      wierszPoZapisie.getByRole('button', { name: 'Nieobecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'false');
 
     // ── 3a2. Drugie tapnięcie w ten sam status cofa wpis trenera ─────────
     // Pomyłka musi być odwracalna: drugi tap w zaznaczony status kasuje wpis
-    // trenera (DELETE `obecnosc`), a wiersz wraca do deklaracji rodzica —
+    // trenera (DELETE `obecnosc`), a wiersz wraca do zgłoszenia rodzica —
     // nie do „Nieodnotowano”, bo zgłoszenie rodzica nadal istnieje.
     await Promise.all([
       page.waitForResponse((odp) => odp.request().method() === 'POST', {
         timeout: 20000,
       }),
-      wierszPoZapisie.getByRole('button', { name: 'Nieobecny', exact: true }).click(),
+      wierszPoZapisie.getByRole('button', { name: 'Obecny', exact: true }).click(),
     ]);
-    await expect(wierszPoZapisie).not.toContainText('od trenera');
-    await expect(wierszPoZapisie).toContainText('od rodzica');
+    await expect(
+      wierszPoZapisie.getByRole('button', { name: 'Nieobecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
 
     await page.reload();
     const wierszPoOdznaczeniu = page.locator('li').filter({ hasText: dane.nazwisko }).first();
     await expect(wierszPoOdznaczeniu).toBeVisible({ timeout: 20000 });
-    await expect(wierszPoOdznaczeniu).toContainText('od rodzica');
-    await expect(wierszPoOdznaczeniu).toContainText('Choroba');
+    await expect(wierszPoOdznaczeniu).toContainText('Nieobecny');
+    await expect(
+      wierszPoOdznaczeniu.getByRole('button', { name: 'Nieobecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(wierszPoOdznaczeniu).not.toContainText('od rodzica');
 
     // ── 3b. Kadra oznacza zawodnika z podpiętym kontem rodzica ──────────
     // Bez tego trener musiał wchodzić w kartę każdego zawodnika, żeby
@@ -161,7 +163,10 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await expect(wierszKadry).toBeVisible({ timeout: 20000 });
     await expect(wierszKadry.locator('[data-opiekun]')).toBeVisible();
 
-    // ── 4. Deklaracja rodzica zostaje bez zmian ─────────────────────────
+    // ── 4. Zgłoszenie rodzica zostaje bez zmian ─────────────────────────
+    // Trener ma własny wpis (albo go cofnął), ale deklaracji rodzica nikt nie
+    // rozpatruje ani nie kasuje — rodzic widzi swoje zgłoszenie i przycisk
+    // „Odśwież”, gdyby trener coś zmienił w trakcie zajęć.
     await zaloguj(page, dane.email, dane.haslo);
     await page.waitForURL(/rodzic/, { timeout: 20000 });
 
@@ -170,47 +175,6 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await expect(
       kartaPo.getByRole('button', { name: 'Nieobecny', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
-
-    // ── 5. Trener zdejmuje zgłoszenie rodzica (pomyłka) ─────────────────
-    // Wcześniej nie było czym tego zrobić: tap w status kasował tylko wpis
-    // trenera, więc po każdym cofnięciu zgłoszenie rodzica wracało na wierzch.
-    // Teraz przy plakietce stoi „usuń”, które kasuje SAMĄ deklarację.
-    await zaloguj(page, TEST_USER.email, TEST_USER.password);
-    await page.waitForURL(/dashboard/, { timeout: 20000 });
-    await page.goto(`/kalendarz/${dane.treningId}/obecnosc`);
-
-    const wierszDoUsuniecia = page.locator('li').filter({ hasText: dane.nazwisko }).first();
-    await expect(wierszDoUsuniecia).toBeVisible({ timeout: 20000 });
-    await expect(wierszDoUsuniecia).toContainText('od rodzica');
-
-    await Promise.all([
-      page.waitForResponse((odp) => odp.request().method() === 'POST', {
-        timeout: 20000,
-      }),
-      wierszDoUsuniecia
-        .getByRole('button', { name: `Usuń zgłoszenie rodzica (Ala ${dane.nazwisko})` })
-        .click(),
-    ]);
-    await expect(wierszDoUsuniecia).not.toContainText('od rodzica');
-    await expect(wierszDoUsuniecia).not.toContainText('Choroba');
-    await expect(
-      wierszDoUsuniecia.getByRole('button', { name: 'Nieobecny', exact: true }),
-    ).toHaveAttribute('aria-pressed', 'false');
-
-    await page.reload();
-    const wierszPoUsunieciu = page.locator('li').filter({ hasText: dane.nazwisko }).first();
-    await expect(wierszPoUsunieciu).toBeVisible({ timeout: 20000 });
-    await expect(wierszPoUsunieciu).not.toContainText('od rodzica');
-
-    // Rodzic widzi teraz brak odpowiedzi i może zgłosić obecność od nowa.
-    await zaloguj(page, dane.email, dane.haslo);
-    await page.waitForURL(/rodzic/, { timeout: 20000 });
-
-    const kartaPoUsunieciu = page.locator('li').filter({ hasText: miejsce }).first();
-    await expect(kartaPoUsunieciu).toBeVisible({ timeout: 20000 });
-    await expect(kartaPoUsunieciu.getByText('Nieobecność zgłoszona')).toHaveCount(0);
-    await expect(
-      kartaPoUsunieciu.getByRole('button', { name: 'Nieobecny', exact: true }),
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('button', { name: 'Odśwież dane' }).first()).toBeVisible();
   });
 });

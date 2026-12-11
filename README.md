@@ -258,19 +258,13 @@ odzyskaniu sieci — czyli wtedy, gdy dane są naprawdę stare) plus przycisk
 lista obecności nie traci zaznaczeń, a rodzic z odłożonym telefonem widzi
 decyzję trenera bez dotykania ekranu.
 
-Zgłoszenie rodzica da się **zdjąć** przyciskiem „usuń” przy plakietce
-„od rodzica” (tylko kadra, tylko gdy zgłoszenie istnieje). Sama deklaracja
-znika, wpis trenera zostaje, a wiersz bez wpisu wraca do „Nieodnotowano”.
-To celowo osobny przycisk: tapnięcie statusu nie może kasować odpowiedzi
-rodzica, bo ten mógł odpowiedzieć w dobrej wierze — ale pomyłki („na zapas”,
-nie ten trening) nie dało się wcześniej naprawić w żaden sposób, bo
-skasowanie własnego wpisu trenera odsłaniało deklarację rodzica (ostatni zapis
-wygrywa). Usuwanie idzie przez `wyczyscDeklaracjeRodzica`
-(`lib/deklaracje-kadra.ts`): RLS pozwala kasować deklaracje tylko rodzicowi,
-więc helper sprawdza uprawnienia tymi samymi funkcjami co polityki
-(`is_player_team_coach`, `player_in_event_team`) i dopiero wtedy sięga po
-klucz serwisowy — bez `SUPABASE_SERVICE_ROLE_KEY` zwraca `false`, a UI pokazuje
-błąd zamiast cichego „sukcesu”.
+Lista obecności jest celowo prosta: nazwisko, status i dwa przyciski. Rodzic
+zgłasza tylko „obecny” albo „nieobecny”, a trener zawsze może to skorygować
+tapnięciem — nie ma osobnych „deklaracji do rozpatrzenia”, plakietek
+„od rodzica”/„od trenera” ani przycisku kasowania zgłoszenia. Korekta trenera
+zapisuje się jako jego nowszy wpis w `obecnosc`, więc wygrywa z odpowiedzią
+rodzica (ostatni zapis wygrywa); cofnięcie własnego wpisu odsłania z powrotem
+zgłoszenie rodzica.
 
 Ten sam język ma nagłówek ekranu `/kalendarz/[id]/obecnosc`: pigułka
 „✓ 2 │ ✗ 5” (na tym ekranie ikony zostają — to nagłówek, nie wiersz listy),
