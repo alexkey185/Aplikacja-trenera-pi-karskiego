@@ -283,7 +283,14 @@ describe('czyPowiadomicKadre', () => {
     ).toBe(false);
   });
 
-  it('klikanie w kółko w ciągu dwóch minut nie zamula telefonów kadry', () => {
+  /*
+   * Nieobecność jest decyzją operacyjną, a nie szumem: rodzic, który pomylił
+   * przycisk i w kilka sekund poprawił się na „nieobecny”, MUSI dotrzeć do
+   * kadry. Alert ma tag per zawodnik i dzień, więc korekta zastępuje poprzedni
+   * komunikat — okno deduplikacji nie jest tu potrzebne (i gubiło informację,
+   * zostawiając kadrę z alertem o obecności).
+   */
+  it('poprawka „obecny” → „nieobecny” w kilka sekund dociera do kadry', () => {
     expect(
       czyPowiadomicKadre({
         nowyStatus: 'nieobecny',
@@ -291,14 +298,25 @@ describe('czyPowiadomicKadre', () => {
         poprzedniaZmiana: new Date(TERAZ - 5 * 1000).toISOString(),
         teraz: TERAZ,
       }),
+    ).toBe(true);
+  });
+
+  it('seria potwierdzeń obecności w oknie dwóch minut daje jeden push', () => {
+    expect(
+      czyPowiadomicKadre({
+        nowyStatus: 'obecny',
+        poprzedniStatus: 'nieobecny',
+        poprzedniaZmiana: new Date(TERAZ - 5 * 1000).toISOString(),
+        teraz: TERAZ,
+      }),
     ).toBe(false);
   });
 
-  it('po oknie deduplikacji znowu powiadamia', () => {
+  it('po oknie deduplikacji obecność znowu powiadamia', () => {
     expect(
       czyPowiadomicKadre({
-        nowyStatus: 'nieobecny',
-        poprzedniStatus: 'obecny',
+        nowyStatus: 'obecny',
+        poprzedniStatus: 'nieobecny',
         poprzedniaZmiana: new Date(TERAZ - 3 * 60 * 1000).toISOString(),
         teraz: TERAZ,
       }),
@@ -308,8 +326,8 @@ describe('czyPowiadomicKadre', () => {
   it('nieczytelny `updated_at` nie wycisza prawdziwego zgłoszenia', () => {
     expect(
       czyPowiadomicKadre({
-        nowyStatus: 'nieobecny',
-        poprzedniStatus: 'obecny',
+        nowyStatus: 'obecny',
+        poprzedniStatus: 'nieobecny',
         poprzedniaZmiana: 'wczoraj',
         teraz: TERAZ,
       }),

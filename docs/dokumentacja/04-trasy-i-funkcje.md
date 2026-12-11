@@ -412,7 +412,7 @@ wysłać samodzielnie (WhatsApp, schowek, własna skrzynka).
 rodzic klika „Nieobecny” + powód albo „Obecny”
   → ustawDeklaracje() (walidacja, limit 80/h)
   → INSERT/UPDATE deklaracje_obecnosci
-  → czyPowiadomicKadre()  (zmiana statusu? minęło 2 min?)
+  → czyPowiadomicKadre()  (zmiana statusu? przy obecności minęło 2 min?)
   → after(): powiadomKadreOZgloszeniu()
        → kadraDruzyny() (service_role)
        → policzDeklaracje() — licznik zgłoszeń wydarzenia (tylko obecność)
@@ -439,6 +439,14 @@ więc trener jednym spojrzeniem wie, ilu zawodników już odpowiedziało. Obecno
 to codzienność — alert per zawodnik zamieniłby pasek powiadomień w kilkanaście
 wpisów przed każdym treningiem, dlatego tag jest wspólny dla wydarzenia.
 Błąd licznika nie blokuje pusha: treść leci wtedy bez liczb.
+
+Okno deduplikacji (`OKNO_DEDUPLIKACJI_MS`, 2 min) obejmuje **wyłącznie
+potwierdzenia obecności**: rodzic, który kilka razy przełącza „obecny →
+nieobecny → obecny”, nie generuje serii alertów. Nieobecność okna nie słucha —
+to decyzja operacyjna, a jej tag (`nieobecnosc-{zawodnikId}-{data}`) i tak
+zastępuje poprzedni komunikat. Bez tego wyjątku poprawka „obecny” →
+„nieobecny” w kilka sekund po pierwszym kliknięciu ginęła w oknie: kadra
+zostawała z alertem o obecności i ciszą o tym, że dziecka nie będzie.
 
 ### 4.5 Obecność na treningu
 

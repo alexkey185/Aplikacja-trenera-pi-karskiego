@@ -140,14 +140,14 @@ export function tagObecnosci(treningId: number | string): string {
 // ═══════════════════════════════════════════════════════════════
 
 /**
- * Najkrótszy odstęp między dwoma pushami o tej samej deklaracji.
+ * Najkrótszy odstęp między dwoma pushami o **potwierdzonej obecności**.
  *
- * Rodzic, który kilka razy pod rząd przełącza „nieobecny → obecny →
- * nieobecny”, generował dotąd push przy każdym powrocie do nieobecności.
- * Dwie minuty wystarczą, żeby uciąć przypadkowe kilknięcia i nerwowe
- * poprawianie, a nie gubią uczciwej zmiany zdania (rodzic, który pomylił
- * przycisk, poprawia się zwykle od razu — licznik w pulpicie i tak pokaże
- * stan faktyczny, więc trener nie traci informacji bezpowrotnie).
+ * Obecność zgłasza prawie cała drużyna, więc seria kliknięć „obecny →
+ * nieobecny → obecny” w kilka sekund nie może zamienić telefonu kadry
+ * w strumień alertów. Dwie minuty wystarczą, żeby uciąć przypadkowe
+ * kilknięcia i nerwowe poprawianie.
+ *
+ * Nieobecności okno **nie dotyczy** — patrz `czyPowiadomicKadre()`.
  */
 export const OKNO_DEDUPLIKACJI_MS = 2 * 60 * 1000;
 
@@ -173,7 +173,14 @@ export type StanDeklaracjiDoPusha = {
  * Deklaracja obecności też powiadamia: trener chce wiedzieć, kto potwierdził
  * przyjście, bez otwierania listy obecności. Żeby nie zamienić tego w serię
  * alertów, push o obecności ma tag **na wydarzenie** (`tagObecnosci`) i niesie
- * licznik zgłoszeń — kolejne potwierdzenia zastępują poprzedni alert.
+ * licznik zgłoszeń — kolejne potwierdzenia zastępują poprzedni alert. Dlatego
+ * właśnie obecność jest wyciszana w oknie `OKNO_DEDUPLIKACJI_MS`.
+ *
+ * Nieobecność okna nie słucha. Alert o nieobecności ma tag per zawodnik i dzień
+ * (`tagNieobecnosci`), więc korekta i tak zastępuje poprzedni komunikat —
+ * a wyciszenie gubiło informację operacyjną: rodzic, który w kilka sekund
+ * poprawił „obecny” na „nieobecny”, zostawiał kadrę z alertem o obecności
+ * i ciszą o tym, że dziecka nie będzie.
  */
 export function czyPowiadomicKadre({
   nowyStatus,
@@ -184,6 +191,12 @@ export function czyPowiadomicKadre({
 }: StanDeklaracjiDoPusha): boolean {
   if (nowyStatus !== 'obecny' && nowyStatus !== 'nieobecny') return false;
   if (poprzedniStatus === nowyStatus) return false;
+
+  // Nieobecność to decyzja operacyjna, nie szum — dociera zawsze, także
+  // w sekundę po potwierdzeniu obecności.
+  if (nowyStatus === 'nieobecny') return true;
+
+  // Dalej tylko obecność: okno chroni przed serią potwierdzeń.
   if (!poprzedniaZmiana) return true;
 
   const czasZmiany = Date.parse(poprzedniaZmiana);

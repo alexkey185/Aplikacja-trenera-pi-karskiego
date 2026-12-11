@@ -98,7 +98,7 @@ Kolumna „Test” mówi, co konkretnie pilnuje, żeby luka nie wróciła.
 | --- | --- | --- |
 | TTL 1 h — trener bez telefonu w zasięgu tracił powiadomienie | `TTL_SEKUNDY = 12 * 60 * 60` w `lib/push.ts` | `lib/push.test.ts` → „trzyma wiadomość 12 godzin” |
 | Błędy push tylko w `console.error` (nikt nie czyta logów funkcji) | `Sentry.captureException` przy odczycie subskrypcji, przy błędzie wysyłki innym niż 404/410 i w `powiadomKadreOZgloszeniu` | „inny błąd … trafia do Sentry”, „błąd odczytu … nie po cichu” |
-| Rodzic mógł klikać w kółko i generować serię pushy | `czyPowiadomicKadre()` (`lib/powiadomienia-tresci.ts`) — okno 2 min liczbowane po `updated_at` deklaracji, bez nowej tabeli i migracji | 7 przypadków w `lib/powiadomienia-tresci.test.ts` |
+| Rodzic mógł klikać w kółko i generować serię pushy | `czyPowiadomicKadre()` (`lib/powiadomienia-tresci.ts`) — okno 2 min liczone po `updated_at` deklaracji, bez nowej tabeli i migracji; okno obejmuje tylko potwierdzenia **obecności** (nieobecność dociera zawsze) | przypadki w `lib/powiadomienia-tresci.test.ts` |
 | Zgłaszający dostawał push o własnym zgłoszeniu (rodzic-trener) | `zglaszajacyId` w `NieobecnoscDoPowiadomienia` + filtr w `powiadomKadreOZgloszeniu` | „nie powiadamia zgłaszającego…”, „gdy cała kadra to zgłaszający, nie wysyła nic” |
 | `badge` = kolorowa ikona 192 px (na Androidzie biała plama) | `public/icons/badge-72.png` + generator `scripts/generate-badge-72.mjs` (bez zależności) | payload w `lib/push.test.ts` sprawdza ścieżkę |
 | Brak `pushsubscriptionchange` — unieważniona subskrypcja wypadała z obiegu | handler w `public/sw.js` + `GET /api/push/klucz` + `POST /api/push/subskrypcja` (SW nie woła Server Action) | ręcznie: wyczyść dane witryny i sprawdź świeży wiersz w `push_subscriptions` |
@@ -118,7 +118,7 @@ przyjścia przez rodzica było widoczne wyłącznie w liczniku na pulpicie.
 
 | Element | Rozwiązanie | Test |
 | --- | --- | --- |
-| `czyPowiadomicKadre()` przepuszczał wyłącznie `nieobecny` | funkcja przyjmuje oba statusy; nadal pomija powtórzenie tego samego statusu (korekta powodu) i stosuje okno 2 min na klikanie w kółko | „pierwsza deklaracja obecności też powiadamia kadrę”, „powtórzone »obecny« … nie dubluje pusha”, „powrót z nieobecności na obecność powiadamia” |
+| `czyPowiadomicKadre()` przepuszczał wyłącznie `nieobecny` | funkcja przyjmuje oba statusy; nadal pomija powtórzenie tego samego statusu (korekta powodu) i stosuje okno 2 min wyłącznie do potwierdzeń **obecności** — nieobecność dociera zawsze | „pierwsza deklaracja obecności też powiadamia kadrę”, „powtórzone »obecny« … nie dubluje pusha”, „powrót z nieobecności na obecność powiadamia”, „poprawka »obecny« → »nieobecny« w kilka sekund dociera do kadry” |
 | Alert „per zawodnik” przy obecności = kilkanaście wpisów przed każdym treningiem | `tagObecnosci(treningId)` — **jeden** alert na wydarzenie; kolejne potwierdzenia go zastępują | „tag jest wspólny dla wydarzenia…”, „nie łączy pusha o obecności z alertem o nieobecności” |
 | Sama treść „X zgłosił obecność” nic nie wnosi | `trescZgloszonejObecnosci()` dokłada licznik z `policzDeklaracje()` (service_role): „8 obecnych, 1 nieobecny” | „też powiadamia kadrę i niesie licznik zgłoszeń wydarzenia” |
 | Odczyt licznika mógłby wywalić push | `policzDeklaracje()` zwraca `null` przy błędzie → treść bez liczb, `console.warn`, bez Sentry | „błąd licznika nie blokuje pusha — treść leci bez liczb” |
@@ -209,7 +209,7 @@ Zostało (szczegóły w sekcji 5):
 | trener (obecność) | rodzic klika „Obecny” → push „Zgłoszona obecność: … · N obecnych”; kolejne potwierdzenia **zastępują** ten sam alert (tag per wydarzenie) i podbijają licznik, zamiast mnożyć wpisy |
 | plakietka | po zgłoszeniu `/kalendarz/{id}/obecnosc` pokazuje przy nazwisku „zgłoszona · powód”; po zmianie zdania na „obecny” plakietka znika |
 | zasięg/TTL | wyłącz telefon na kilka godzin po zgłoszeniu, potem włącz: powiadomienie ma czekać (TTL 12 h) |
-| antyspam | dwa szybkie przełączenia „nieobecny → obecny → nieobecny” (w ciągu 2 min) dają **jeden** push |
+| antyspam | seria potwierdzeń **obecności** w ciągu 2 min daje **jeden** push (kolejny zastępuje poprzedni); poprawka „obecny” → „nieobecny” dociera **zawsze** |
 | zgłaszający | konto, które samo zgłosiło nieobecność (rodzic-trener), nie dostaje pusha o własnym zgłoszeniu |
 | odświeżenie subskrypcji | wyczyść dane witryny / odbierz zgodę i przywróć → `pushsubscriptions` ma nowy wiersz (handler `pushsubscriptionchange`) |
 | baza | po wysyłce `last_used_at` w `push_subscriptions` jest świeży |
@@ -244,7 +244,7 @@ limit 20;
 | `panel_odczyty` (tabela + typy, zero użyć) | martwa od początku | drop osobną migracją **po** potwierdzeniu, że nie wróci funkcja „nowości w panelu”. Wymaga `SUPABASE_DB_URL` (hasła do bazy nie ma w repo), a dropu nie da się cofnąć — dlatego świadomie **nie** zrobione w tej rundzie |
 | ~~ikona `badge`~~ | **zrobione**: `public/icons/badge-72.png` (monochromatyczna sylwetka dzwonka 72 px) + generator `scripts/generate-badge-72.mjs` | podmienić grafikę = podmienić plik i `node scripts/generate-badge-72.mjs` |
 | ~~e-mail jako kanał zapasowy~~ | **zrobione**: `lib/email.ts` usunięty 2026-12-08, `.env.example` bez Resend. **Zaktualizowane 2026-12-10**: mail wrócił jako moduł z prawdziwym wywołaniem (`createParentInvite` → `after()` → Resend), wyłącznie dla zaproszeń dla rodziców — push o deklaracjach nadal bez maila | gdyby mail miał objąć powiadomienia, to osobna decyzja produktowa (skrzynka trenera), nie dopisanie wywołania |
-| okno deduplikacji 2 min | `OKNO_DEDUPLIKACJI_MS` w `lib/powiadomienia-tresci.ts` | zwiększyć, jeśli w praktyce zdarzają się serie pushy; zmniejszyć do 0, jeśli ktoś zgłasza „nie dostałem powiadomienia” tuż po poprawce deklaracji |
+| okno deduplikacji 2 min | `OKNO_DEDUPLIKACJI_MS` w `lib/powiadomienia-tresci.ts`; dotyczy wyłącznie potwierdzeń **obecności** — nieobecność powiadamia zawsze | zwiększyć, jeśli w praktyce zdarzają się serie pushy o obecności; zmniejszyć do 0, jeśli ktoś zgłasza „nie dostałem powiadomienia o obecności” tuż po poprawce deklaracji |
 
 ## 8. Diagnostyka: logi Vercela i Sentry
 

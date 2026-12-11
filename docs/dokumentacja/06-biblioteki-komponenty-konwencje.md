@@ -72,7 +72,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | --- | --- |
 | `lib/push.ts` | `wyslijPush()`, `pushSkonfigurowany()`, VAPID, TTL 12 h, czyszczenie martwych subskrypcji, Sentry |
 | `lib/powiadomienia-akcje.ts` | akcje klienta: zapis/usunięcie subskrypcji, test; blokada demo |
-| `lib/powiadomienia-tresci.ts` | treść (nieobecność **i** obecność), tag, licznik zgłoszeń, okno deduplikacji 2 min |
+| `lib/powiadomienia-tresci.ts` | treść (nieobecność **i** obecność), tag, licznik zgłoszeń, okno deduplikacji 2 min — tylko dla potwierdzeń obecności |
 | `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, `policzDeklaracje()`, best effort |
 | `lib/konta-rodzicow.ts` | `etykietaKontRodzicow()`, `procentKontRodzicow()`, `czyPokazywacKafel()` (czyste) — kafel „Konta rodziców” w `/kadra`; liczy zawodników z podpiętym rodzicem, **nie** subskrypcje push (te dostaje wyłącznie kadra) |
 

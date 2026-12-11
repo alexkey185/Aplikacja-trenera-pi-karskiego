@@ -24,7 +24,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `dates.test.ts` | 26 | strefa Europe/Warsaw, `isEventStartPassed`, formaty (też `Wtorek, 8 grudnia` i miesiąc z małej litery w `formatDataKrotka`), tydzień |
 | `inicjaly.test.ts` | 4 | inicjały do awatara bez numeru („Jan Nowak” → „JN”), wielkie litery, polskie znaki, puste nazwisko i spacje z formularza |
 | `import-parser.test.ts` | 21 | separatory, nagłówki, błędy wierszy, normalizacja pozycji, CSV injection |
-| `powiadomienia-tresci.test.ts` | 31 | treść push (nieobecność i obecność), tag per zawodnik / per wydarzenie, licznik zgłoszeń, okno deduplikacji 2 min, adres obecności |
+| `powiadomienia-tresci.test.ts` | 35 | treść push (nieobecność i obecność), tag per zawodnik / per wydarzenie, licznik zgłoszeń, okno deduplikacji 2 min (tylko obecność), adres obecności |
 | `push.test.ts` | 13 | VAPID, TTL 12 h, 404/410, Sentry, `last_used_at`, brak kluczy |
 | `sezon-para.test.ts` | 13 | gospodarz/gość, wynik z naszej perspektywy, normalizacja wyniku |
 | `kalendarz-miesiac.test.ts` | 10 | siatka miesiąca, przesunięcie, domyślny dzień |
