@@ -167,7 +167,7 @@ Plik był dodatkowo **poza repo** — `.gitignore` ignorował `*.ps1`, więc na
 Sprawdzenie po uruchomieniu:
 
 ```powershell
-npx supabase migration list --workdir supabase/.local   # 12 pozycji: 11 z repo + bucket
+npx supabase migration list --workdir supabase/.local   # 15 pozycji: 14 z repo + bucket
 npm run dev:local -- -Reset
 ```
 
@@ -187,7 +187,7 @@ npm run dev:local -- -Reset
 | `docs/notatka-2026-12-06.md` | `tests/13-rodzic-nieobecnosc.spec.ts`, 120 testów jednostkowych | plik nie istnieje; jest 279 testów w 24 plikach |
 | `docs/notatka-2026-12-06.md` | e-mail przez Resend (`RESEND_API_KEY`, `lib/email.ts`) | moduł był usunięty 2026-12-08 (zero wywołań), a 2026-12-10 wrócił jako kanał **zaproszeń dla rodziców** (`createParentInvite` → `after()` → Resend); powiadomienia o deklaracjach nadal push-only |
 | `docs/notatka-2026-12-06.md` | plakietka „nowe decyzje” z `panel_odczyty` | flow usunięty, tabela nieużywana |
-| `README.md` | „7 plików migracji” w starszych akapitach | jest 12 plików |
+| `README.md` | „7 plików migracji” w starszych akapitach | jest 14 plików (`ls supabase/migrations/*.sql \| wc -l`; `npm run check:migrations` potwierdza) |
 
 Rekomendacja: notatkę traktować jako zapis historyczny (data w nazwie),
 a bieżące liczby brać z tego zestawu dokumentów i z `npm test`.
@@ -440,10 +440,24 @@ Sprawdzone zapytaniem do PostgREST i testem zapisu na tymczasowym wierszu
 | INSERT bez `updated_at` | `updated_at = created_at` (default `now()`) |
 | UPDATE statusu (trigger `obecnosc_znacznik_zapisu`) | `created_at` bez zmian, `updated_at` nowszy — trigger działa |
 
-Wpis w `supabase_migrations.schema_migrations` mógł nie powstać. To nieszkodliwe,
-dopóki nikt nie uruchomi `db push`: plik migracji jest idempotentny, więc
-ponowne wykonanie najwyżej odtworzy trigger i funkcję, a potem zapisze wersję
-jako zastosowaną.
+**Rozjazd domknięty 2026-12-11.** Schemat był w bazie, brakowało tylko wpisu
+w historii — czyli rozjazd był *wyłącznie* w `supabase_migrations`. Weryfikacja
+przed naprawą (Management API → `/database/query`, samo `SELECT`):
+
+| Co sprawdzono | Wynik |
+| --- | --- |
+| `information_schema.columns` dla `obecnosc.updated_at` | `timestamptz`, `NOT NULL`, default `now()` |
+| `pg_trigger` dla `public.obecnosc` | `obecnosc_znacznik_zapisu`, `BEFORE UPDATE … FOR EACH ROW` |
+| funkcja triggerowa | `obecnosc_znacznik_zapisu()`, `prosecdef = false`, `proconfig = search_path=""` |
+| `supabase migration list --linked` | `20261210120000` obecne lokalnie, puste zdalnie |
+
+Naprawa (2026-12-11): `npx supabase migration repair --status applied 20261210120000 --linked`.
+Po niej `npm run check:migrations:drift` → **14 plików w repo = 14 w bazie, exit 0**.
+
+Kolejność ma znaczenie: `repair` **nie** wykonuje SQL, tylko dopisuje wersję do
+historii — wolno go użyć dopiero po potwierdzeniu, że kolumna, funkcja i trigger
+naprawdę są w bazie. Gdyby ich nie było, poprawną akcją jest `db push`, nie
+`repair`.
 
 **Do zrobienia (poza kodem):**
 
@@ -452,10 +466,10 @@ jako zastosowaną.
    i `db-migrate.yml`,
 2. dodać `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
    `SUPABASE_SERVICE_ROLE_KEY` — ożywia E2E,
-3. jeśli migracja weszła „z SQL Editora”, wyrównać historię:
-   `npx supabase migration repair --status applied <wersja> --db-url $env:SUPABASE_DB_URL`
-   (pliki w tym repo są pisane idempotentnie, więc najwyżej `db push` powtórzy
-   je bez skutku).
+3. ~~jeśli migracja weszła „z SQL Editora”, wyrównać historię~~
+   — **zrobione 2026-12-11** dla `20261210120000` (patrz akapit wyżej);
+   dla kolejnych: najpierw potwierdź schemat w bazie, potem
+   `npx supabase migration repair --status applied <wersja> --linked`.
 
 ## 11. Dane testowe w produkcji — fikcyjni zawodnicy (2026-12-11)
 

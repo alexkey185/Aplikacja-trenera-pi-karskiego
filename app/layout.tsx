@@ -5,11 +5,48 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import { WebVitalsReporter } from '@/components/WebVitalsReporter';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'] });
+// `latin-ext` jest konieczny, bo bez niego polskie znaki diakrytyczne
+// (ł, ą, ę, ś, ż, ź, ć, ń) lecą z zapasowego kroju systemowego — w tabelach
+// i na przyciskach wyglądało to jak inna, cieńsza czcionka.
+const inter = Inter({ subsets: ['latin', 'latin-ext'] });
+
+/**
+ * Bazowy adres aplikacji. Bez `metadataBase` Next wypisuje przy buildzie
+ * „metadataBase property … not set, using http://localhost:3000”, a wszystkie
+ * względne adresy w metadanych (OG, canonical) trafiają do podglądu linku jako
+ * `http://localhost:3000/...`. Linki do `/demo` i `/zaproszenia/…` idą głównie
+ * przez WhatsApp, więc podgląd jest tam realnym kanałem akwizycji.
+ * Zmienna jest opcjonalna: produkcja i preview działają bez niej.
+ */
+const ADRES_SERWISU = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.talentapp.pl';
+const TYTUL = 'Talent - Aplikacja Trenera';
+const OPIS = 'Zarządzaj drużyną i obecnością';
 
 export const metadata: Metadata = {
-  title: 'Talent - Aplikacja Trenera',
-  description: 'Zarządzaj drużyną i obecnością',
+  metadataBase: new URL(ADRES_SERWISU),
+  title: TYTUL,
+  description: OPIS,
+  // Obraz pochodzi z konwencji plikowej (`app/opengraph-image.png`, 1200×600),
+  // ale podajemy go też jawnie, żeby miał absolutny adres i `alt` — pliki
+  // konwencji nie mają tekstu alternatywnego, a to on czyta się w podglądzie.
+  openGraph: {
+    type: 'website',
+    locale: 'pl_PL',
+    siteName: 'talent.',
+    // Bez `url`: w layoucie dotyczyłby KAŻDEJ trasy, więc podstrona
+    // `/regulamin` ogłaszałaby się jako strona główna. Next nie wyśle wtedy
+    // `og:url` wcale — a WhatsApp czy Facebook i tak biorą tytuł, opis i obraz.
+    title: TYTUL,
+    description: OPIS,
+    images: [
+      {
+        url: '/opengraph-image.png',
+        width: 1200,
+        height: 600,
+        alt: 'talent. — aplikacja trenera: kadra, kalendarz i frekwencja',
+      },
+    ],
+  },
   manifest: '/manifest.json',
   // iOS 15/16.0–16.3 nie czyta `display: standalone` z manifestu, więc bez
   // tych metadanych ikona z ekranu głównego otwierała się z paskiem Safari —

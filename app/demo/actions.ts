@@ -3,11 +3,29 @@
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { ensureDemoSeeded } from '@/lib/demo';
-import { cookies } from 'next/headers';
+import { enforceRateLimit } from '@/lib/rate-limit';
+import { cookies, headers } from 'next/headers';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 import { redirect } from 'next/navigation';
 
 export async function loginAsDemo(formData: FormData) {
+  // `/demo` jest trasą publiczną, a ta akcja tworzy magic-link na wspólnym
+  // koncie demo przez Admin API. Bez limitu pętla żądań z jednego adresu
+  // unieważniała linki innym odwiedzającym (każdy `generateLink` kasuje
+  // poprzedni). Limit siedzi na IP, bo użytkownik może jeszcze nie być
+  // zalogowany — a to właśnie niezalogowany może tu wejść.
+  const naglowki = await headers();
+  const ip = naglowki.get('x-forwarded-for')?.split(',')[0]?.trim() || 'nieznany';
+  try {
+    await enforceRateLimit(`ip:${ip}`, 'loginAsDemo', 10, 3600);
+  } catch (blad) {
+    redirect(
+      `/demo?error=${encodeURIComponent(
+        blad instanceof Error ? blad.message : 'Za dużo prób. Spróbuj ponownie później.',
+      )}`,
+    );
+  }
+
   const supabase = await createClient();
   const { data: { user: currentUser } } = await supabase.auth.getUser();
   const isDemoUser =

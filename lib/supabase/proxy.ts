@@ -79,6 +79,14 @@ export async function updateSession(request: NextRequest) {
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie);
     });
+    // Ten sam pomiar co na 200 — bez niego właśnie NAJGORSZY przypadek
+    // (wygasły token → 307 na login) nie pokazywałby w DevTools, ile z tego
+    // czasu zjadł round-trip do Supabase. Do pomiaru startu PWA to jedyna
+    // ścieżka, której wcześniej nie było widać.
+    redirectResponse.headers.set(
+      'Server-Timing',
+      `auth;desc="Supabase auth";dur=${authDuration}`,
+    );
     return redirectResponse;
   }
 

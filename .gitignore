@@ -83,3 +83,6 @@ supabase/.local/
 .tmp-*
 /screenshots/
 
+# Raporty audytu — artefakty jednorazowe, nie część aplikacji
+/raport-audytu-talent-*.pdf
+

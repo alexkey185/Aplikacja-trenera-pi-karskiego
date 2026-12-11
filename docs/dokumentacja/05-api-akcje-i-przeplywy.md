@@ -124,8 +124,12 @@ Wszystkie liczby pochodzą z wywołań `enforceRateLimit` / `checkRateLimit`
 | `uploadLogo` | 10 |
 | `pushSubskrypcja` | 20 |
 | `pushTest` | 5 |
+| `exportBackup` | 5 |
+| `loginAsDemo` | 10 |
 
-Identyfikator to `user:<uuid>`. Funkcja `check_rate_limit` jest `SECURITY
+Identyfikator to `user:<uuid>`. Wyjątkiem jest `loginAsDemo` (publiczna akcja
+z `/demo`, użytkownik może nie być zalogowany) — tam identyfikatorem jest
+`ip:<pierwszy adres z x-forwarded-for>`. Funkcja `check_rate_limit` jest `SECURITY
 DEFINER` i pracuje na `public.rate_limits`; błąd samego sprawdzenia jest
 **fail-open** (aplikacja nie blokuje użytkownika z powodu awarii licznika).
 

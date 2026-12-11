@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, Printer } from 'lucide-react';
 import { ModalDnia } from '@/components/ModalDnia';
 import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
 import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
@@ -241,6 +241,20 @@ export function KalendarzKlient({
           >
             <ChevronRight className="h-4 w-4" />
           </button>
+
+          {/* Ekran `/kalendarz/eksport` istniał, ale nie prowadził do niego żaden
+              link — trener musiał znać adres z pamięci, choć „eksport planu
+              tygodnia do PDF” obiecuje Regulamin i landing. Na telefonie
+              zostaje sama ikona (36 px, jak strzałki miesiąca), od `sm` dochodzi
+              podpis. */}
+          <Link
+            href="/kalendarz/eksport"
+            aria-label="Eksport planu tygodnia do PDF"
+            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-2/70 px-2 text-[11px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg"
+          >
+            <Printer className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">Eksport PDF</span>
+          </Link>
         </div>
 
         {wyborOtwarty && (

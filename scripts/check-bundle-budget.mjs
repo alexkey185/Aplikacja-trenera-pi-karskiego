@@ -5,9 +5,12 @@
 // klienckich). Skrypt czyta wynik builda i porównuje go z budżetem;
 // przekroczenie kończy się kodem 1, więc CI (i Vercel) dowie się pierwsze.
 //
-// Budżet jest celowo luźny (obecnie ~2,1 MB / max 424 KB):
-//   - pojedynczy chunk  ≤ 550 KB  (dziś 424 KB — największy to klient Supabase)
-//   - całość JS klienta ≤ 3,0 MB  (dziś ~2,1 MB)
+// Budżet jest celowo luźny (2026-12-11: 2855 KB / max 367 KB):
+//   - pojedynczy chunk  ≤ 550 KB  (dziś 367 KB — największy to klient Supabase)
+//   - całość JS klienta ≤ 3,0 MB  (dziś ~2,8 MB)
+// Liczby powyżej pochodzą z `npm run check:budget` po buildzie `ca1f9c6` —
+// przed podniesieniem limitu sprawdź, czy to naprawdę nowy kod, czy kolejny
+// duplikat zależności (najczęstsza przyczyna skoku).
 // Regresję widać dopiero, gdy ktoś naprawdę dowiezie dużo kodu — nie przy
 // każdym drobnym commicie.
 import { readdirSync, statSync } from 'node:fs';
