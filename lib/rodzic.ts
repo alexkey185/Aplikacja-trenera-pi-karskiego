@@ -93,32 +93,60 @@ export const getRodzicPanel = cache(
 
     const supabase = await createClient();
 
+    // ══ Runda 1: opieka + zawodnik + drużyna w JEDNYM zapytaniu ══
+    //
+    // Wcześniej to były dwa round-tripy: najpierw `zawodnik_opiekunowie`
+    // (same `zawodnik_id`), potem `zawodnicy` po tej liście, a osobno jeszcze
+    // `druzyny`. PostgREST umie to złożyć jednym JOIN-em, więc rodzic czeka
+    // na pierwsze dane o dwie rundy krócej.
+    //
+    // `!inner` jest tylko przy zawodniku (wiersz bez zawodnika nic nie wnosi).
+    // Drużyna wchodzi jako zwykłe zagnieżdżenie: gdyby RLS jej nie pokazał,
+    // dziecko ma zostać na liście z nazwą „Drużyna”, tak jak wcześniej.
     const { data: opieki, error: opiekiError } = await supabase
       .from('zawodnik_opiekunowie')
-      .select('zawodnik_id')
+      .select(
+        'zawodnik:zawodnicy!inner(id, imie, nazwisko, numer, pozycja, rocznik, druzyna_id, druzyna:druzyny(id, nazwa, kolor))',
+      )
       .eq('user_id', userId);
 
     if (opiekiError) {
       throw new Error(`Nie udało się pobrać powiązań z dziećmi: ${opiekiError.message}`);
     }
 
-    const zawodnikIds = Array.from(new Set((opieki ?? []).map((op) => op.zawodnik_id)));
-    if (zawodnikIds.length === 0) return { dzieci: [], wydarzenia: [] };
+    type ZawodnikZDruzyna = {
+      id: number;
+      imie: string;
+      nazwisko: string;
+      numer: number | null;
+      pozycja: string | null;
+      rocznik: number | null;
+      druzyna_id: string;
+      druzyna: { id: string; nazwa: string; kolor: string } | null;
+    };
 
-    const { data: zawodnicy, error: zawodnicyError } = await supabase
-      .from('zawodnicy')
-      .select('id, imie, nazwisko, numer, pozycja, rocznik, druzyna_id')
-      .in('id', zawodnikIds)
-      .order('nazwisko', { ascending: true });
-
-    if (zawodnicyError) {
-      throw new Error(`Nie udało się pobrać danych dzieci: ${zawodnicyError.message}`);
+    // Ten sam zawodnik nie może trafić na listę dwa razy (klucz tabeli to
+    // `(zawodnik_id, user_id)`, ale deduplikacja jest tańsza niż zaufanie).
+    const wedlugId = new Map<number, ZawodnikZDruzyna>();
+    for (const opieka of (opieki ?? []) as unknown as Array<{ zawodnik: ZawodnikZDruzyna | null }>) {
+      if (opieka.zawodnik) wedlugId.set(opieka.zawodnik.id, opieka.zawodnik);
     }
 
-    const lista = zawodnicy ?? [];
+    // Kolejność jak wcześniej (`order nazwisko`), tylko sortowana lokalnie —
+    // PostgREST nie sortuje po zagnieżdżonym zasobie.
+    const lista = [...wedlugId.values()].sort((a, b) =>
+      a.nazwisko.localeCompare(b.nazwisko, 'pl'),
+    );
     if (lista.length === 0) return { dzieci: [], wydarzenia: [] };
 
-    const druzynaIds = Array.from(new Set(lista.map((z) => z.druzyna_id)));
+    const zawodnikIds = lista.map((zawodnik) => zawodnik.id);
+    const druzynaIds = Array.from(new Set(lista.map((zawodnik) => zawodnik.druzyna_id)));
+
+    // Drużyny przyszły razem z zawodnikami — nie ma po co pytać o nie drugi raz.
+    const druzynyMap = new Map<string, { id: string; nazwa: string; kolor: string }>();
+    for (const zawodnik of lista) {
+      if (zawodnik.druzyna) druzynyMap.set(zawodnik.druzyna.id, zawodnik.druzyna);
+    }
 
     // „Najbliższe zajęcia” to zajęcia, które jeszcze się nie zaczęły.
     // Wcześniej filtr brał `.gte('data', dziś)`, więc po 18:00 nadal pojawiały
@@ -126,33 +154,21 @@ export const getRodzicPanel = cache(
     // wypychając z listy to, co rzeczywiście jest przed nami.
     const terazGodzina = new Date().toTimeString().slice(0, 5);
 
-    // Trzy niezależne odczyty (drużyny, frekwencja, wydarzenia) potrzebują
-    // wyłącznie `druzynaIds` z poprzedniego kroku, więc lecą jednym
-    // `Promise.all`. Wcześniej wydarzenia czekały na drużyny i frekwencję,
-    // dokładając do wejścia rodzica cały zbędny round-trip do bazy.
-    const [
-      { data: druzyny, error: druzynyError },
-      { data: wpisy, error: wpisyError },
-      { data: treningi, error: treningiError },
-    ] = await Promise.all([
-      supabase.from('druzyny').select('id, nazwa, kolor').in('id', druzynaIds),
-      supabase
-        .from('obecnosc')
-        .select('zawodnik_id, status')
-        .in('zawodnik_id', zawodnikIds),
-      supabase
-        .from('treningi')
-        .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
-        .in('druzyna_id', druzynaIds)
-        .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
-        .order('data', { ascending: true })
-        .order('godzina', { ascending: true })
-        .limit(5),
-    ]);
+    // Dwa niezależne odczyty (frekwencja, wydarzenia) potrzebują wyłącznie
+    // `zawodnikIds`/`druzynaIds` z rundy 1, więc lecą jednym `Promise.all`.
+    const [{ data: wpisy, error: wpisyError }, { data: treningi, error: treningiError }] =
+      await Promise.all([
+        supabase.from('obecnosc').select('zawodnik_id, status').in('zawodnik_id', zawodnikIds),
+        supabase
+          .from('treningi')
+          .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
+          .in('druzyna_id', druzynaIds)
+          .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
+          .order('data', { ascending: true })
+          .order('godzina', { ascending: true })
+          .limit(5),
+      ]);
 
-    if (druzynyError) {
-      throw new Error(`Nie udało się pobrać drużyn: ${druzynyError.message}`);
-    }
     if (wpisyError) {
       throw new Error(`Nie udało się pobrać frekwencji: ${wpisyError.message}`);
     }
@@ -160,7 +176,6 @@ export const getRodzicPanel = cache(
       throw new Error(`Nie udało się pobrać wydarzeń: ${treningiError.message}`);
     }
 
-    const druzynyMap = new Map((druzyny ?? []).map((druzyna) => [druzyna.id, druzyna]));
     const statystykiMap = new Map<number, Frekwencja>();
     (wpisy ?? []).forEach((wpis) => {
       const stat = statystykiMap.get(wpis.zawodnik_id) ?? { ...PUSTA_FREKWENCJA };

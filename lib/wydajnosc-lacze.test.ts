@@ -157,20 +157,38 @@ describe('szybkość na wolnym łączu', () => {
   it('panel rodzica nie chodzi do bazy kaskadą', () => {
     const kod = bezKomentarzy(panelRodzica());
 
-    // Wszystko, co potrzebuje wyłącznie `druzynaIds`, idzie jednym `Promise.all`
-    // (drużyny + frekwencja + najbliższe wydarzenia). Wcześniej wydarzenia
-    // czekały na dwie poprzednie rundy — na LTE to kilkaset ms na wejściu.
-    const pierwszaRunda = kod.slice(kod.indexOf('const druzynaIds'), kod.indexOf('const druzynyMap'));
-    expect(pierwszaRunda).toContain('Promise.all');
-    expect(pierwszaRunda).toMatch(/from\('druzyny'\)/);
-    expect(pierwszaRunda).toMatch(/from\('treningi'\)/);
+    // Runda 1 (N5): opieka + zawodnik + drużyna jednym JOIN-em PostgREST-a.
+    // Wcześniej były to trzy kolejne zapytania (`zawodnik_opiekunowie` →
+    // `zawodnicy` → `druzyny`), czyli dwie zbędne rundy przed pierwszym
+    // pikselem panelu.
+    const rundaOpieki = kod.slice(
+      kod.indexOf("from('zawodnik_opiekunowie')"),
+      kod.indexOf('const druzynyMap'),
+    );
+    expect(rundaOpieki).toContain('zawodnik:zawodnicy!inner(');
+    expect(rundaOpieki).toContain('druzyna:druzyny(');
+    expect(rundaOpieki).not.toContain(".from('zawodnicy')");
+    expect(rundaOpieki).not.toContain(".from('druzyny')");
+    // Sortowanie po nazwisku musi zostać, tylko przeniesione do JS — PostgREST
+    // nie sortuje po zagnieżdżonym zasobie.
+    expect(rundaOpieki).toContain("localeCompare(b.nazwisko, 'pl')");
 
-    // Deklaracje i wpisy trenera dotyczą tych samych wydarzeń — też równolegle.
-    const drugaRunda = kod.slice(kod.indexOf('const idsWydarzen'), kod.indexOf('const wydarzenia'));
+    // Runda 2: frekwencja i najbliższe wydarzenia potrzebują wyłącznie id
+    // z rundy 1, więc idą jednym `Promise.all` (wcześniej wydarzenia czekały
+    // na drużyny i frekwencję — na LTE kilkaset ms na wejściu).
+    const drugaRunda = kod.slice(kod.indexOf('const druzynyMap'), kod.indexOf('const idsWydarzen'));
     expect(drugaRunda).toContain('Promise.all');
-    expect(drugaRunda).toContain('getWpisyObecnosci');
-    expect(drugaRunda).not.toContain('await supabase');
+    expect(drugaRunda).toMatch(/from\('obecnosc'\)/);
+    expect(drugaRunda).toMatch(/from\('treningi'\)/);
+
+    // Runda 3: deklaracje i wpisy trenera dotyczą tych samych wydarzeń — też
+    // równolegle.
+    const trzeciaRunda = kod.slice(kod.indexOf('const idsWydarzen'), kod.indexOf('const wydarzenia'));
+    expect(trzeciaRunda).toContain('Promise.all');
+    expect(trzeciaRunda).toContain('getWpisyObecnosci');
+    expect(trzeciaRunda).not.toContain('await supabase');
   });
+
 
   it('nagłówek rodzica nie czeka na zapytanie o panel trenera', () => {
     const kod = bezKomentarzy(layoutRodzica());

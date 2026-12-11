@@ -269,9 +269,10 @@ a `/` ma `max-age=300, s-maxage=3600`.
   formularza logowania, FCP 352 ms, **3** dokumenty
   (`/start` → `307 /dashboard` → `/auth/login`) — to cena dwóch przeskoków
   splash → Pulpit → logowanie, widoczna wyłącznie u wylogowanych.
-- **Wejście rodzica** (`/rodzic`): dwie rundy do bazy zamiast czterech — jeden
-  `Promise.all` bierze drużyny, frekwencję i najbliższe wydarzenia, drugi
-  deklaracje i listę obecności trenera. Ikona „Panel trenera” (`getDruzyny()`)
+- **Wejście rodzica** (`/rodzic`): trzy rundy do bazy zamiast czterech — pierwsza
+  bierze opiekę, zawodnika i drużynę jednym JOIN-em PostgREST-a, druga (jeden
+  `Promise.all`) frekwencję i najbliższe wydarzenia, trzecia deklaracje i listę
+  obecności trenera. Ikona „Panel trenera” (`getDruzyny()`)
   dogrywa się w `<Suspense>` za nagłówkiem, więc nie blokuje treści panelu.
 - **Landing**: statyczny HTML, fonty `woff2` z `public/fonts`, pomiar
   `npm run perf:landing` (Slow 4G + 4× CPU; budżety LCP 2500 ms, CLS 0.1).
