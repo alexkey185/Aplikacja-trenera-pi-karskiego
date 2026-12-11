@@ -13,8 +13,8 @@ import { describe, expect, it } from 'vitest';
  * przyciski.
  *
  * Co zostało po zgłoszeniu:
- *  • lista jest naprawdę prosta (nazwisko, status, ✓/✗, bez dodatkowych
- *    przycisków i etykiet),
+ *  • lista jest naprawdę prosta (nazwisko, status z powodem zgłoszenia,
+ *    ✓/✗, bez plakietek „od rodzica” i bez dodatkowych przycisków),
  *  • obie strony widzą zmiany bez przeładowania (`AutoOdswiez`: automat co
  *    20 s plus przycisk „Odśwież”), a formularz trenera przelicza wiersze,
  *    gdy z serwera przyjdą nowsze dane.
@@ -23,6 +23,7 @@ import { describe, expect, it } from 'vitest';
  */
 
 const katalogObecnosci = join('app', '(app)', 'kalendarz', '[id]', 'obecnosc');
+const stronaObecnosci = readFileSync(join(katalogObecnosci, 'page.tsx'), 'utf8');
 const form = readFileSync(join(katalogObecnosci, 'ObecnoscForm.tsx'), 'utf8');
 const akcje = readFileSync(join(katalogObecnosci, 'actions.ts'), 'utf8');
 const wiersz = readFileSync(join(katalogObecnosci, 'ZawodnikRow.tsx'), 'utf8');
@@ -35,7 +36,7 @@ const szybkaRodzica = readFileSync(join(rodzic, 'ObecnoscSzybka.tsx'), 'utf8');
 const libRodzic = readFileSync(join('lib', 'rodzic.ts'), 'utf8');
 
 describe('lista obecności — bez plakietek i bez kasowania zgłoszeń', () => {
-  it('wiersz pokazuje sam status i dwa przyciski', () => {
+  it('wiersz pokazuje status z powodem i dwa przyciski', () => {
     // Ustalenie z trenerem: lista ma być prosta. Plakietka „od rodzica”
     // z przyciskiem „usuń” zajmowała drugą linię wiersza i sugerowała
     // decyzję do podjęcia, której nie ma — trener tylko koryguje status.
@@ -44,6 +45,19 @@ describe('lista obecności — bez plakietek i bez kasowania zgłoszeń', () => 
     expect(wiersz).not.toContain('Usuń zgłoszenie rodzica');
     expect(wiersz).not.toContain('Trash2');
     expect(wiersz).toContain('aria-pressed={aktywny}');
+  });
+
+  it('dopisuje powód zgłoszenia rodzica przy nieobecności', () => {
+    // Zgłoszenie trenera (grudzień 2026): „w przypadku gdy rodzic zgłosi
+    // nieobecność z wybranym powodem, u trenera ma się powód wyświetlić”.
+    // Wcześniej wiersz mówił samo „Nieobecny”, więc nie było wiadomo, czy
+    // dziecko jest chore, czy wyjechało.
+    expect(wiersz).toContain('etykietaPowoduNieobecnosci');
+    expect(wiersz).toMatch(/\{powodLabel && \(/);
+    expect(form).toMatch(/powod=\{deklaracje\?\.\[z\.id\]\?\.powod \?\? null\}/);
+    // Powód musi przyjść z zapytania razem ze zgłoszeniem, inaczej wiersz
+    // zostałby bez niego mimo poprawnego renderu.
+    expect(stronaObecnosci).toContain('powod: d.powod');
   });
 
   it('nie ma już akcji ani helpera do kasowania zgłoszenia rodzica', () => {

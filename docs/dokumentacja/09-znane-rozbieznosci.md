@@ -295,12 +295,15 @@ na prawdziwe imię.
 | zmiana u jednej strony widoczna u drugiej dopiero po przeładowaniu | `revalidatePath` po zapisie unieważnia trasę tylko temu, kto kliknął; rodzic z odłożonym telefonem patrzył na stan sprzed decyzji trenera (i odwrotnie) | `components/AutoOdswiez.tsx` — automat co 20 s (pauza w ukrytej karcie, nadrabianie po `visibilitychange`/`focus`/`online`) plus przycisk „Odśwież”, na liście obecności i na obu ekranach rodzica; `ObecnoscForm` przelicza wiersze po sygnaturze z serwera, pomijając te w trakcie zapisu |
 | lista obecności obrastała w plakietki i dodatkowe akcje | wiersz pokazywał „od rodzica · Choroba” i przycisk „usuń” (kasowanie deklaracji kluczem serwisowym przez `lib/deklaracje-kadra.ts`), choć model jest prostszy: rodzic zgłasza obecność albo nieobecność, a trener koryguje to tapnięciem | plakietki i przycisk „usuń” usunięte razem z `usunDeklaracjeRodzica` i helperem na `service_role`; wiersz pokazuje nazwisko, status i dwa przyciski, a korekta trenera to jego nowszy wpis w `obecnosc` (ostatni zapis wygrywa). Bez migracji i bez dodatkowego klucza w środowisku |
 | korekta trenera nie zmieniała statusu u rodzica | dane o wpisie trenera docierały do panelu rodzica (`widoczny`), ale był to tylko szary dopisek: podświetlony przycisk i plakietka w „Twoich deklaracjach obecności” liczyły się wyłącznie z deklaracji rodzica. Efekt zgłoszony przez trenera: u niego „Nieobecny”, u rodzica nadal zielone „Obecny” | status u rodzica = **ostatni zapis** (`ostatniZapis`), tak jak na liście obecności: `ObecnoscSzybka` podświetla `widoczny?.status ?? status` i dopisuje „Trener zapisał: … · Twoje zgłoszenie: …”, a karta dziecka dostała `widoczny` także dla starszych deklaracji (`getDzieckoSzczegoly` pyta o `obecnosc` dla wydarzeń z obu list). Powody i „Wyczyść” zostają przy własnej nieobecności rodzica |
+| powód nieobecności ginął u trenera | po usunięciu plakietki „od rodzica · Choroba” (punkt wyżej) wiersz listy mówił samo „Nieobecny”, więc trener nie wiedział, czy dziecko jest chore, czy wyjechało — powód widział wyłącznie rodzic. Zgłoszenie trenera: „w przypadku gdy rodzic zgłosi nieobecność z wybranym powodem, u trenera ma się powód wyświetlić” | powód wraca jako zwykły dopisek przy statusie („Nieobecny · Choroba”), bez plakietki i bez przycisku: `etykietaPowoduNieobecnosci` (`lib/deklaracje.ts`) zwraca etykietę tylko przy widocznej nieobecności, a `ObecnoscForm` podaje `powod` z deklaracji rodzica do `ZawodnikRow`. Gdy ostatni zapis mówi „obecny” (trener poprawił zgłoszenie), powód znika |
 
 Strażnicy: `lib/obecnosc-synchronizacja.test.ts` (brak plakietek i kasowania,
-`AutoOdswiez`, oba ekrany rodzica, status u rodzica z ostatniego zapisu),
-`tests/13-rodzic-deklaracje.spec.ts` (rodzic zgłasza nieobecność → trener
-widzi status, koryguje go tapnięciem → **rodzic widzi tę korektę** → trener
-cofa własny wpis; zgłoszenie rodzica zostaje nietknięte, a rodzic ma przycisk
+`AutoOdswiez`, oba ekrany rodzica, status u rodzica z ostatniego zapisu, powód
+zgłoszenia dopisany do wiersza), `lib/deklaracje.test.ts`
+(`etykietaPowoduNieobecnosci`), `tests/13-rodzic-deklaracje.spec.ts` (rodzic
+zgłasza nieobecność z powodem → trener widzi status **i powód**, koryguje go
+tapnięciem (powód znika) → **rodzic widzi tę korektę** → trener cofa własny
+wpis i powód wraca; zgłoszenie rodzica zostaje nietknięte, a rodzic ma przycisk
 „Odśwież”).
 
 ## 6. Drobniejsze obserwacje

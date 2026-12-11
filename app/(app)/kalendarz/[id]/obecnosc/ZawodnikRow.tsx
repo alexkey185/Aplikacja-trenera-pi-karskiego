@@ -2,6 +2,7 @@
 
 import { memo } from 'react';
 import { Check, X } from 'lucide-react';
+import { etykietaPowoduNieobecnosci } from '@/lib/deklaracje';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 
 export type Zawodnik = {
@@ -57,16 +58,24 @@ const opcje = [
 export const ZawodnikRow = memo(function ZawodnikRow({
   zawodnik,
   status,
+  powod,
   onChange,
   index,
 }: {
   zawodnik: Zawodnik;
   status: StatusValue;
+  /**
+   * Powód nieobecności z deklaracji rodzica (`deklaracje_obecnosci.powod`).
+   * Pokazujemy go tylko przy widocznej nieobecności — patrz
+   * `etykietaPowoduNieobecnosci` w `lib/deklaracje.ts`.
+   */
+  powod?: string | null;
   onChange: (id: number, status: MarkedStatusValue) => void;
   index: number;
 }) {
   const inicjaly = inicjalyZawodnika(zawodnik.imie, zawodnik.nazwisko);
   const opcjaAktywna = opcje.find((o) => o.value === status);
+  const powodLabel = etykietaPowoduNieobecnosci(status, powod);
 
   return (
     <li className={`bg-surface-1/95 md:bg-surface-1/80 md:backdrop-blur-md border border-line rounded-lg md:rounded-xl px-2.5 md:px-3 py-1.5 md:py-2 animate-fadeIn stagger-${Math.min(index + 1, 8)}`}>
@@ -86,8 +95,21 @@ export const ZawodnikRow = memo(function ZawodnikRow({
           <div className="font-semibold text-sm truncate text-fg leading-tight">
             {zawodnik.imie} {zawodnik.nazwisko}
           </div>
-          <div className={`text-[11px] font-medium truncate leading-tight mt-0.5 ${opcjaAktywna?.color ?? 'text-fg-muted'}`}>
-            {opcjaAktywna?.title ?? 'Nieodnotowano'}
+          {/* Status i powód zgłoszenia w jednej linii: `Nieobecny · Choroba`.
+              Powód przychodzi z deklaracji rodzica, więc dokładamy go tylko
+              przy nieobecności (patrz `etykietaPowoduNieobecnosci`). */}
+          <div className="text-[11px] font-medium leading-tight mt-0.5 flex items-baseline gap-1 min-w-0">
+            <span className={`flex-shrink-0 ${opcjaAktywna?.color ?? 'text-fg-muted'}`}>
+              {opcjaAktywna?.title ?? 'Nieodnotowano'}
+            </span>
+            {powodLabel && (
+              <>
+                <span aria-hidden="true" className="text-fg-faint">
+                  ·
+                </span>
+                <span className="truncate text-fg-muted">{powodLabel}</span>
+              </>
+            )}
           </div>
         </div>
 

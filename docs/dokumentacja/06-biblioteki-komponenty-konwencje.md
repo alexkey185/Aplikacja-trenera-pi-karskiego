@@ -42,7 +42,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/schemas.ts` | wszystkie schematy Zod + `parseFormData` + `zodToFieldErrors` |
 | `lib/errors.ts` | mapowanie błędów Supabase i parametrów URL na polskie komunikaty |
 | `lib/action-result.ts` | typ `FormState`, `revalidateKalendarz()` |
-| `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `powodNieobecnosci()` (powód z formularza — **opcjonalny**, śmieci → `null`, bo jeden klik ma przełączać status), `ostatniZapis` (kto zapisał ostatni — trener czy rodzic — i jaki status jest widoczny), `scalFrekwencje` (deklaracje + lista obecności per zawodnik), `maFrekwencje` |
+| `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `powodNieobecnosci()` (powód z formularza — **opcjonalny**, śmieci → `null`, bo jeden klik ma przełączać status), `etykietaPowoduNieobecnosci()` (powód do dopisku przy statusie na liście trenera: `Nieobecny · Choroba`; przy „obecny”, bez powodu i poza listą → `null`), `ostatniZapis` (kto zapisał ostatni — trener czy rodzic — i jaki status jest widoczny), `scalFrekwencje` (deklaracje + lista obecności per zawodnik), `maFrekwencje` |
 | `lib/statusy-obecnosci.ts` | sprowadzenie 4 statusów bazy do 2 stanów UI |
 | `lib/obecnosc-powrot.ts` | `powrotZObecnosci()` (parametr `?powrot=` → `{ href, etykieta }`, domyślnie kalendarz, wartości spoza listy ignorowane) i `linkObecnosci()` — jedno miejsce, które buduje adres listy obecności z zaznaczonym miejscem powrotu (pulpit / kalendarz / statystyki) |
 | `lib/rodzic-czas.ts` | etykiety „trwa / dziś / jutro / za N dni” |
@@ -200,7 +200,10 @@ Konwencje komponentów:
   gdy niewybrane dostawały `text-ok`/`text-danger`, 15 wierszy listy świeciło
   zielenią i czerwienią i „neutralny” był wyłącznie kształt. Kolorowy zostaje
   sam **podpis statusu** pod imieniem (`Obecny`/`Nieobecny`) — to informacja,
-  nie kontrolka.
+  nie kontrolka. Podpis niesie też powód zgłoszenia rodzica
+  (`Nieobecny · Choroba`) — dokleja go `etykietaPowoduNieobecnosci`, więc
+  powód jest tylko przy nieobecności i nigdy nie renderuje „Inne” zamiast
+  braku powodu.
   Wzorzec: `ZawodnikRow` (`/kalendarz/[id]/obecnosc`) i `ObecnoscSzybka`
   (pulpit rodzica), strażnik: `lib/obecnosc-ekran.test.ts`.
   `ObecnoscSzybka` podświetla status **widoczny** (`widoczny?.status ??

@@ -195,7 +195,7 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 | --- | --- |
 | `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, miejsce, przeciwnik, notatki, gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
 | `/kalendarz/[id]/edytuj` | edycja pojedynczego wystąpienia lub całej serii (`scope` = `single` albo `all`), usunięcie |
-| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, a tapnięcie w ZAZNACZONY status cofa wpis trenera (`usunObecnosc` → wiersz wraca do „Nieodnotowano” albo do zgłoszenia rodzica), pasek frekwencji, zgłoszenie rodzica wchodzi jako zwykły status (bez plakietek i bez kasowania — trener koryguje je tapnięciem); lista odświeża się sama co 20 s i przyciskiem (`AutoOdswiez`), bo zgłoszenie wpada z drugiego telefonu; bez przełącznika drużyny w nagłówku, a strzałka wstecz wraca tam, skąd przyszliśmy (`?powrot=pulpit|kalendarz|statystyki`, domyślnie kalendarz) |
+| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, a tapnięcie w ZAZNACZONY status cofa wpis trenera (`usunObecnosc` → wiersz wraca do „Nieodnotowano” albo do zgłoszenia rodzica), pasek frekwencji, zgłoszenie rodzica wchodzi jako zwykły status (bez plakietek i bez kasowania — trener koryguje je tapnięciem) razem z powodem zgłoszonym przez rodzica („Nieobecny · Choroba”); lista odświeża się sama co 20 s i przyciskiem (`AutoOdswiez`), bo zgłoszenie wpada z drugiego telefonu; bez przełącznika drużyny w nagłówku, a strzałka wstecz wraca tam, skąd przyszliśmy (`?powrot=pulpit|kalendarz|statystyki`, domyślnie kalendarz) |
 | `/kalendarz/okresy-wolne` | dodawanie/usuwanie okresów wolnych (max rok) |
 | `/kalendarz/eksport` | widok A4 do druku (bieżący tydzień, zawsze biała kartka) |
 
@@ -484,6 +484,14 @@ naprawia się tapnięciem: trener zapisuje własny, nowszy wpis (ostatni zapis
 wygrywa), a cofnięcie jego wpisu odsłania z powrotem zgłoszenie rodzica.
 Plakietka „od rodzica” z przyciskiem „usuń” została z listy usunięta —
 zajmowała drugą linię wiersza i sugerowała wybór, którego nie ma.
+
+Sam **powód** zostaje: gdy rodzic zgłosi nieobecność z powodem, wiersz pokazuje
+„Nieobecny · Choroba” (`etykietaPowoduNieobecnosci` w `lib/deklaracje.ts`).
+Powód jest informacją, nie decyzją — dlatego nie wraca plakietka „od rodzica”,
+a powód znika, gdy ostatni zapis mówi „obecny” (dziecko przyszło, trener
+poprawił zgłoszenie). Wcześniej drugą linię wiersza zajmowała plakietka
+„od rodzica · Choroba”; po jej usunięciu trener widział samo „Nieobecny”
+i nie wiedział, czy dziecko jest chore, czy wyjechało.
 
 **Synchronizacja w obie strony bez przeładowania:** obie strony mają
 `AutoOdswiez` — automat co 20 s (w ukrytej karcie stoi, nadrabia po powrocie,

@@ -117,15 +117,18 @@ rodzica i liczników trenera.
 | `zawodnik_id` | bigint | NOT NULL, FK → `zawodnicy` CASCADE | dziecko |
 | `zglaszajacy_id` | uuid | NOT NULL, FK → `auth.users` CASCADE | rodzic, który odpowiedział |
 | `status` | text | NOT NULL, CHECK `('obecny','nieobecny')` | deklaracja |
-| `powod` | text | CHECK `NULL` lub `('choroba','wyjazd','sprawy_rodzinne','inne')` | opcjonalny; sens ma tylko przy nieobecności (walidacja w akcji `powodNieobecnosci`) |
+| `powod` | text | CHECK `NULL` lub `('choroba','wyjazd','sprawy_rodzinne','inne')` | opcjonalny; sens ma tylko przy nieobecności (walidacja w akcji `powodNieobecnosci`), a przy nieobecności trafia do wiersza listy obecności trenera („Nieobecny · Choroba” — `etykietaPowoduNieobecnosci`) |
 | `created_at`, `updated_at` | timestamptz | NOT NULL, default `now()` | `updated_at` służy do okna deduplikacji powiadomień push i rozstrzyga z `obecnosc.updated_at`, kto zapisał ostatni (widoczny status) |
 | — | — | UNIQUE `(trening_id, zawodnik_id)` | zmiana zdania = UPDATE |
 
 Semantyka: „obecny” drugi raz = DELETE (powrót do stanu neutralnego);
 „nieobecny” ma osobne „Wyczyść”. Powód nie jest wymagany — rodzic przełącza
 „Obecny” ↔ „Nieobecny” jednym kliknięciem, a powód dobiera później (albo nigdy;
-trener widzi wtedy nieobecność bez powodu). Zmiana deklaracji jest możliwa tylko
-**przed**
+trener widzi wtedy nieobecność bez powodu). Powód idzie jednak dalej: przy
+widocznej nieobecności stoi w wierszu listy obecności trenera
+(„Nieobecny · Choroba”), bez plakietki „od rodzica” — trener ma wiedzieć,
+dlaczego dziecka nie ma, ale nie ma z tego robić decyzji. Zmiana deklaracji jest
+możliwa tylko **przed**
 godziną rozpoczęcia zajęć.
 
 ### `okresy_wolne`

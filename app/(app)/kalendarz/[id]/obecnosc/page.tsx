@@ -49,7 +49,9 @@ export default async function Obecnosc({
   // zajęć), na liście widać jego status. Kolejność ustala `ostatniZapis`
   // z czasów `obecnosc.updated_at` i `deklaracje_obecnosci.updated_at`.
   // Wiersz nie mówi, kto zapisał — trener i tak zawsze może to skorygować
-  // tapnięciem, a plakietki tylko zaśmiecały listę.
+  // tapnięciem, a plakietki tylko zaśmiecały listę. Zostaje natomiast POWÓD
+  // zgłoszenia rodzica (`Nieobecny · Choroba`): bez niego trener nie wiedział,
+  // czy dziecko jest chore, czy wyjechało.
   //
   // Drużyna wydarzenia bywa inna niż aktywna (trener prowadzi kilka roczników),
   // dlatego pokazujemy ją w nagłówku — bez tego nie wiadomo, kogo się odhacza.
@@ -74,6 +76,8 @@ export default async function Obecnosc({
     if (!jestStatusemDeklaracji(d.status)) return;
     deklaracjeWgZawodnika[d.zawodnik_id] = {
       status: d.status,
+      // Powód jedzie razem ze zgłoszeniem: przy nieobecności wiersz pokazuje
+      // `Nieobecny · Choroba`, żeby trener wiedział, dlaczego dziecka nie ma.
       powod: d.powod,
       zapisano: d.zapisano,
     };

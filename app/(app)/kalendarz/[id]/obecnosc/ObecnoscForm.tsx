@@ -38,7 +38,12 @@ export function ObecnoscForm({
   zawodnicy: Zawodnik[];
   /** Wpisy trenera z czasem ostatniego zapisu (`obecnosc.updated_at`). */
   wpisyTrenera?: Record<number, ZapisZrodla>;
-  /** Zgłoszenia rodziców — wchodzą jako status, dopóki trener nie zapisze później. */
+  /**
+   * Zgłoszenia rodziców — wchodzą jako status, dopóki trener nie zapisze
+   * później. `powod` z deklaracji trafia do wiersza jako dopisek przy
+   * nieobecności (`Nieobecny · Choroba`), bo trener musi wiedzieć, dlaczego
+   * dziecka nie ma.
+   */
   deklaracje?: Record<number, DeklaracjaZawodnika>;
 }) {
   /**
@@ -248,6 +253,9 @@ export function ObecnoscForm({
             key={z.id}
             zawodnik={z}
             status={statuses[z.id]}
+            // Powód bierzemy wprost z deklaracji rodzica (nie ze stanu wiersza):
+            // to informacja, a nie status, więc nie bierze udziału w zapisie.
+            powod={deklaracje?.[z.id]?.powod ?? null}
             onChange={handleStatusChange}
             index={i}
           />

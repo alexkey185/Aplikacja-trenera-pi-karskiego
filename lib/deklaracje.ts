@@ -65,6 +65,29 @@ export function powodNieobecnosci(wybrany: string | null | undefined): PowodNieo
 }
 
 /**
+ * Powód nieobecności do pokazania **przy statusie na liście obecności trenera**.
+ *
+ * Ustalenie z trenerem (grudzień 2026): „w przypadku gdy rodzic zgłosi
+ * nieobecność z wybranym powodem, u trenera ma się powód wyświetlić”.
+ * Wiersz listy mówił samo „Nieobecny”, więc trener nie wiedział, czy dziecko
+ * jest chore, czy wyjechało — powód widział wyłącznie rodzic. Powód wraca
+ * jako zwykły dopisek (`Nieobecny · Choroba`), bez plakietki „od rodzica”,
+ * która została usunięta razem z przyciskiem „usuń”.
+ *
+ * Powód ma sens WYŁĄCZNIE przy widocznej nieobecności: gdy ostatni zapis mówi
+ * „obecny” (dziecko przyszło, trener poprawił zgłoszenie), stary powód tylko
+ * myliłby. Brak powodu i wartość spoza `POWODY_NIEOBECNOSCI` → `null`, bo
+ * nieobecność bez powodu jest dozwolona i nie może renderować „Inne”.
+ */
+export function etykietaPowoduNieobecnosci(
+  status: string | null | undefined,
+  powod: string | null | undefined,
+): string | null {
+  if (status !== 'nieobecny' || !powod) return null;
+  return POWOD_LABEL[powod] ?? null;
+}
+
+/**
  * Licznik pigułki jednego wydarzenia: „✓ 7 │ ✗ 1 │ 🕐 7”.
  *
  * `bezOdpowiedzi` to trzeci, szary stan: ilu zawodników drużyny nie ma ani

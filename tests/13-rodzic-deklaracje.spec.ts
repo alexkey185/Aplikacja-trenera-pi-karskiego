@@ -19,9 +19,12 @@ import {
  *   2. na pulpicie trenera nie ma sekcji decyzji, a przy wydarzeniu widać
  *      „1 nieobecny”,
  *   3. lista obecności pokazuje zgłoszenie jako zwykły status (bez plakietek
- *      „od rodzica” i bez przycisków Akceptuj/Odrzuć),
+ *      „od rodzica” i bez przycisków Akceptuj/Odrzuć), a wybrany powód stoi
+ *      przy statusie („Nieobecny · Choroba”) — trener wie, dlaczego dziecka
+ *      nie ma,
  *   3a. tapnięcie trenera w drugi status zapisuje jego wpis — wiersz pokazuje
- *      decyzję trenera i po przeładowaniu; ostatni zapis wygrywa,
+ *      decyzję trenera i po przeładowaniu; ostatni zapis wygrywa (powód znika,
+ *      bo „obecny” nie ma powodu),
  *   3a1. rodzic widzi tę korektę u siebie (podświetlony status + „Trener
  *      zapisał: …”) — wcześniej zostawało mu własne zgłoszenie,
  *   3a2. drugie tapnięcie w ten sam status cofa wpis trenera — wiersz wraca
@@ -104,7 +107,9 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await expect(wiersz).toBeVisible({ timeout: 20000 });
     await expect(wiersz).toContainText('Nieobecny');
     await expect(wiersz).not.toContainText('od rodzica');
-    await expect(wiersz).not.toContainText('Choroba');
+    // Powód zgłoszony przez rodzica (grudzień 2026): trener musi wiedzieć,
+    // dlaczego dziecka nie ma — wcześniej wiersz mówił samo „Nieobecny”.
+    await expect(wiersz).toContainText('Choroba');
     await expect(
       wiersz.getByRole('button', { name: 'Nieobecny', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
@@ -123,10 +128,15 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await expect(
       wiersz.getByRole('button', { name: 'Obecny', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
+    // Powód należy do zgłoszenia nieobecności — przy „obecny” nie ma czego
+    // pokazywać (dziecko przyszło, trener poprawił zgłoszenie rodzica).
+    await expect(wiersz).not.toContainText('Choroba');
 
     await page.reload();
     const wierszPoZapisie = page.locator('li').filter({ hasText: dane.nazwisko }).first();
     await expect(wierszPoZapisie).toBeVisible({ timeout: 20000 });
+    // Serwerowy render po przeładowaniu też nie dokleja powodu do „obecny”.
+    await expect(wierszPoZapisie).not.toContainText('Choroba');
     await expect(
       wierszPoZapisie.getByRole('button', { name: 'Obecny', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
@@ -192,6 +202,9 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     const wierszPoOdznaczeniu = page.locator('li').filter({ hasText: dane.nazwisko }).first();
     await expect(wierszPoOdznaczeniu).toBeVisible({ timeout: 20000 });
     await expect(wierszPoOdznaczeniu).toContainText('Nieobecny');
+    // Wpis trenera cofnięty, więc wiersz wraca do zgłoszenia rodzica — razem
+    // z powodem, który trener widział przed korektą.
+    await expect(wierszPoOdznaczeniu).toContainText('Choroba');
     await expect(
       wierszPoOdznaczeniu.getByRole('button', { name: 'Nieobecny', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');

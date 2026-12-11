@@ -6,6 +6,7 @@ import {
   STATUS_DEKLARACJI_KLASA,
   STATUS_DEKLARACJI_LABEL,
   etykietaLicznika,
+  etykietaPowoduNieobecnosci,
   jestStatusemDeklaracji,
   maFrekwencje,
   ostatniZapis,
@@ -328,5 +329,40 @@ describe('maFrekwencje', () => {
 
   it('liczniki ujemne (po usunięciu zawodnika z kadry) nie tworzą pigułki', () => {
     expect(maFrekwencje({ obecni: -1, nieobecni: 0 })).toBe(false);
+  });
+});
+
+/**
+ * Zgłoszenie trenera (grudzień 2026): „w przypadku gdy rodzic zgłosi
+ * nieobecność z wybranym powodem, u trenera ma się powód wyświetlić”.
+ * Wiersz listy mówił samo „Nieobecny”, więc trener nie wiedział, czy dziecko
+ * jest chore, czy wyjechało — powód był widoczny tylko u rodzica.
+ */
+describe('etykietaPowoduNieobecnosci', () => {
+  it('pokazuje powód przy widocznej nieobecności', () => {
+    expect(etykietaPowoduNieobecnosci('nieobecny', 'choroba')).toBe('Choroba');
+    expect(etykietaPowoduNieobecnosci('nieobecny', 'wyjazd')).toBe('Wyjazd');
+    expect(etykietaPowoduNieobecnosci('nieobecny', 'sprawy_rodzinne')).toBe(
+      'Sprawy rodzinne',
+    );
+    expect(etykietaPowoduNieobecnosci('nieobecny', 'inne')).toBe('Inne');
+  });
+
+  it('milczy przy obecności — powód po korekcie trenera już nie obowiązuje', () => {
+    expect(etykietaPowoduNieobecnosci('obecny', 'choroba')).toBeNull();
+  });
+
+  it('milczy bez powodu i bez statusu', () => {
+    // Nieobecność bez powodu jest dozwolona — nie może renderować „Inne”.
+    expect(etykietaPowoduNieobecnosci('nieobecny', null)).toBeNull();
+    expect(etykietaPowoduNieobecnosci('nieobecny', undefined)).toBeNull();
+    expect(etykietaPowoduNieobecnosci('nieobecny', '')).toBeNull();
+    expect(etykietaPowoduNieobecnosci('nieodnotowano', 'choroba')).toBeNull();
+    expect(etykietaPowoduNieobecnosci(null, 'choroba')).toBeNull();
+  });
+
+  it('nie przepuszcza wartości spoza listy powodów', () => {
+    // Stary cache albo ręczny wpis w bazie nie może wyświetlić śmiecia.
+    expect(etykietaPowoduNieobecnosci('nieobecny', 'grypa')).toBeNull();
   });
 });
