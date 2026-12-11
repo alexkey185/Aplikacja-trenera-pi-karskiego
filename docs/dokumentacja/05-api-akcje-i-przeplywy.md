@@ -56,6 +56,7 @@ Błędy Supabase tłumaczy `getErrorMessage()` (`lib/errors.ts`).
 | `kalendarz/actions.ts` | `przeniesTrening(id, newDate)` | 100/h | UPDATE `data`, `log_audit` (best effort) |
 | `kalendarz/[id]/obecnosc/actions.ts` | `zapiszJednaObecnosc(treningId, zawodnikId, status)` | 200/h | RPC `zapisz_obecnosc`, natychmiastowy zapis |
 | j.w. | `usunObecnosc(treningId, zawodnikId)` | 200/h | DELETE wpisu trenera — tap w zaznaczony status cofa go do „Nieodnotowano” (deklaracji rodzica nie rusza) |
+| j.w. | `usunDeklaracjeRodzica(treningId, zawodnikId)` | `admin`/`trener` drużyny zawodnika; 100/h | zdjęcie zgłoszenia RODZICA przyciskiem „usuń” przy plakietce — `wyczyscDeklaracjeRodzica` (`lib/deklaracje-kadra.ts`) sprawdza `is_player_team_coach` + `player_in_event_team`, kasuje jeden wiersz kluczem serwisowym (RLS dopuszcza DELETE tylko rodzicowi) i rewaliduje widoki obu stron |
 | j.w. | `zapiszObecnosc(treningId, formData)` | 200/h | wariant batch (kompatybilność) |
 | `kalendarz/okresy-wolne/actions.ts` | `dodajOkresWolny` | 40/h | INSERT jednego wiersza (`zakres=wybrane`) lub po wierszu na drużynę (`zakres=wszystkie`), max 366 dni |
 | j.w. | `usunOkresWolny(formData)` | — | DELETE po wszystkich `id` grupy (kilka wierszy = przerwa dla kilku drużyn) |

@@ -25,6 +25,9 @@ import {
  *      świeżo zapisany wpis nie ginie w cudzym zgłoszeniu),
  *   3a2. drugie tapnięcie w ten sam status cofa wpis trenera — wiersz wraca
  *      do deklaracji rodzica (pomyłka trenera jest odwracalna),
+ *   3a3. trener może USUNĄĆ samo zgłoszenie rodzica (przycisk „usuń” przy
+ *      plakietce) — pomyłka rodzica nie blokuje już wiersza na zawsze;
+ *      wiersz wraca do „Nieodnotowano”, a rodzic widzi brak odpowiedzi,
  *   4. deklaracja rodzica zostaje bez zmian (nikt jej nie rozpatruje).
  */
 test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
@@ -167,5 +170,47 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await expect(
       kartaPo.getByRole('button', { name: 'Nieobecny', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
+
+    // ── 5. Trener zdejmuje zgłoszenie rodzica (pomyłka) ─────────────────
+    // Wcześniej nie było czym tego zrobić: tap w status kasował tylko wpis
+    // trenera, więc po każdym cofnięciu zgłoszenie rodzica wracało na wierzch.
+    // Teraz przy plakietce stoi „usuń”, które kasuje SAMĄ deklarację.
+    await zaloguj(page, TEST_USER.email, TEST_USER.password);
+    await page.waitForURL(/dashboard/, { timeout: 20000 });
+    await page.goto(`/kalendarz/${dane.treningId}/obecnosc`);
+
+    const wierszDoUsuniecia = page.locator('li').filter({ hasText: dane.nazwisko }).first();
+    await expect(wierszDoUsuniecia).toBeVisible({ timeout: 20000 });
+    await expect(wierszDoUsuniecia).toContainText('od rodzica');
+
+    await Promise.all([
+      page.waitForResponse((odp) => odp.request().method() === 'POST', {
+        timeout: 20000,
+      }),
+      wierszDoUsuniecia
+        .getByRole('button', { name: `Usuń zgłoszenie rodzica (Ala ${dane.nazwisko})` })
+        .click(),
+    ]);
+    await expect(wierszDoUsuniecia).not.toContainText('od rodzica');
+    await expect(wierszDoUsuniecia).not.toContainText('Choroba');
+    await expect(
+      wierszDoUsuniecia.getByRole('button', { name: 'Nieobecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'false');
+
+    await page.reload();
+    const wierszPoUsunieciu = page.locator('li').filter({ hasText: dane.nazwisko }).first();
+    await expect(wierszPoUsunieciu).toBeVisible({ timeout: 20000 });
+    await expect(wierszPoUsunieciu).not.toContainText('od rodzica');
+
+    // Rodzic widzi teraz brak odpowiedzi i może zgłosić obecność od nowa.
+    await zaloguj(page, dane.email, dane.haslo);
+    await page.waitForURL(/rodzic/, { timeout: 20000 });
+
+    const kartaPoUsunieciu = page.locator('li').filter({ hasText: miejsce }).first();
+    await expect(kartaPoUsunieciu).toBeVisible({ timeout: 20000 });
+    await expect(kartaPoUsunieciu.getByText('Nieobecność zgłoszona')).toHaveCount(0);
+    await expect(
+      kartaPoUsunieciu.getByRole('button', { name: 'Nieobecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'false');
   });
 });

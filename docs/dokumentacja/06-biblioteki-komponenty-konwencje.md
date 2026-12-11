@@ -31,6 +31,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/rodzic.ts` | `getRodzicPanel()`, `getDzieckoSzczegoly()`, `getRodzicKalendarz()` (wydarzenia + okresy wolne drużyn dzieci), `zakresMiesiaca()` |
 | `lib/trener-kontakt.ts` | e-mail trenera dla rodzica (service role, best effort) |
 | `lib/deklaracje-trener.ts` | `getWpisyFrekwencji()` — wpisy deklaracji i listy obecności dla pigułek kadry (z czasem zapisu), `getWpisyObecnosci()` (wiele wydarzeń, panel rodzica), `getWpisyObecnosciWydarzenia()`, `getDeklaracjeWydarzenia()` |
+| `lib/deklaracje-kadra.ts` | `wyczyscDeklaracjeRodzica()` — zdjęcie zgłoszenia rodzica ręką kadry: uprawnienia sprawdza tymi samymi RPC co polityki (`is_player_team_coach`, `player_in_event_team`), kasuje JEDEN wiersz kluczem serwisowym (RLS `deklaracje_obecnosci` dopuszcza DELETE tylko rodzicowi), a przy braku klucza czy błędu zwraca `false` zamiast udawać sukces |
 | `lib/rate-limit.ts` | `checkRateLimit()`, `enforceRateLimit()` (RPC, fail-open) |
 | `lib/demo.ts` | konto demo, seed, `resetDemoDaily()` |
 
@@ -141,6 +142,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `PWAInstallPrompt` | klient | zachęta do instalacji PWA (wariant trener/rodzic; rodzica wita już przy 1. wejściu), natywny prompt na Androidzie, kroki iOS, link do `/instalacja`, „Nie teraz” na 30 dni |
 | `ServiceWorkerRegister` | klient | rejestracja SW + toast o nowej wersji |
 | `WebVitalsReporter` | klient | metryki „poor” → Sentry (SDK importowany dynamicznie) |
+| `AutoOdswiez` | klient | odświeżanie ekranu obecności: automat co `INTERWAL_ODSWIEZANIA_MS` (20 s) **plus** przycisk „Odśwież” (`wariant="pelny"`) albo sama ikona (`wariant="kompaktowy"`). `router.refresh()` wymienia dane RSC, więc lista i statusy zostają na miejscu; w ukrytej karcie automat stoi i nadrabia po `visibilitychange`/`focus`/`online`. Ten sam interwał zasila podpis „Lista odświeża się sama co 20 s”, więc tekst nie rozjeżdża się z pracą automatu (trener: lista obecności, rodzic: `/rodzic` i `/rodzic/dziecko/[id]`) |
 | `forgot-password-form`, `update-password-form` | klient | formularze Supabase Auth |
 
 Konwencje komponentów:

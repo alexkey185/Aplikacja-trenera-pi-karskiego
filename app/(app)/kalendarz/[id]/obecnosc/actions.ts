@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
+import { wyczyscDeklaracjeRodzica } from '@/lib/deklaracje-kadra';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { revalidatePath } from 'next/cache';
 
@@ -101,8 +102,9 @@ export async function zapiszJednaObecnosc(
  * zdążył coś zgłosić, znowu widać jego deklarację (ostatni zapis wygrywa).
  *
  * Usuwamy wyłącznie `obecnosc` (wpis trenera). Zgłoszenie rodzica (osobna
- * tabela deklaracji) zostaje nietknięte — trener nie może odpowiadać
- * za rodzica.
+ * tabela deklaracji) zostaje nietknięte — trener nie może odpowiadać za
+ * rodzica. Świadome zdjęcie zgłoszenia rodzica to osobna akcja
+ * `usunDeklaracjeRodzica` (przycisk „usuń” przy plakietce w wierszu).
  */
 export async function usunObecnosc(treningId: number, zawodnikId: number) {
   if (!Number.isInteger(treningId) || treningId <= 0) {
@@ -128,6 +130,48 @@ export async function usunObecnosc(treningId: number, zawodnikId: number) {
   if (error) {
     console.error('[usunObecnosc] delete error:', error);
     throw new Error('Nie udało się cofnąć wpisu.');
+  }
+
+  odswiezWidoki(treningId, zawodnikId);
+}
+
+/**
+ * Zdjęcie zgłoszenia RODZICA — przycisk „usuń” przy plakietce w wierszu.
+ *
+ * Zgłoszenie trenera (grudzień 2026): deklaracja rodzica bywa pomyłką
+ * („na zapas”, nie ten trening), a trener nie miał czym jej zdjąć. Tapnięcie
+ * w zaznaczony status kasowało wyłącznie JEGO wpis, więc zgłoszenie rodzica
+ * wracało na wierzch (ostatni zapis wygrywa) i wiersz zostawał zajęty.
+ *
+ * Teraz kadra może usunąć samo zgłoszenie. Wpis trenera — jeśli istnieje —
+ * zostaje, bo to osobna tabela; po skasowaniu deklaracji wiersz pokazuje
+ * jego status, a bez wpisu wraca do „Nieodnotowano”.
+ *
+ * Kasowanie nie idzie bezpośrednio z tego pliku: polityki RLS pozwalają
+ * DELETE wyłącznie rodzicowi dziecka, więc `wyczyscDeklaracjeRodzica`
+ * (w `lib/deklaracje-kadra.ts`) sprawdza uprawnienia kadry i dopiero wtedy
+ * sięga po klucz serwisowy. Dzięki temu zapis obecności (`zapiszJednaObecnosc`,
+ * `zapiszObecnosc`) nadal nie dotyka deklaracji rodzica — źródła zostają
+ * rozdzielone, a kasowanie jest osobną, świadomą akcją.
+ */
+export async function usunDeklaracjeRodzica(treningId: number, zawodnikId: number) {
+  if (!Number.isInteger(treningId) || treningId <= 0) {
+    throw new Error('Nieprawidłowe ID treningu.');
+  }
+  if (!Number.isInteger(zawodnikId) || zawodnikId <= 0) {
+    throw new Error('Nieprawidłowe ID zawodnika.');
+  }
+
+  const supabase = await createClient();
+  const druzynaId = await getActiveDruzynaId();
+  if (!druzynaId) throw new Error('Brak aktywnej drużyny.');
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) await enforceRateLimit(`user:${user.id}`, 'usunDeklaracje', 100, 3600);
+
+  const usunieto = await wyczyscDeklaracjeRodzica(treningId, zawodnikId);
+  if (!usunieto) {
+    throw new Error('Nie udało się usunąć zgłoszenia rodzica.');
   }
 
   odswiezWidoki(treningId, zawodnikId);

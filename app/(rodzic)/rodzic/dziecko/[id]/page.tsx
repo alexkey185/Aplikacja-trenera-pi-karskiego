@@ -24,6 +24,7 @@ import {
   STATUS_DEKLARACJI_KLASA,
   STATUS_DEKLARACJI_LABEL,
 } from '@/lib/deklaracje';
+import { AutoOdswiez } from '@/components/AutoOdswiez';
 import { ObecnoscSzybka } from '../../ObecnoscSzybka';
 
 const KOLORY: Record<string, string> = {
@@ -95,12 +96,15 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
         >
           <ArrowLeft className="h-5 w-5" />
         </Link>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-bold leading-tight text-fg drop-shadow-lg">
             {dziecko.imie} {dziecko.nazwisko}
           </h1>
           <p className="truncate text-xs text-fg-muted">{dziecko.druzynaNazwa}</p>
         </div>
+        {/* Trener zmienia obecność w trakcie zajęć — karta dziecka odświeża
+            się sama, żeby rodzic widział jego wpis bez przeładowania. */}
+        <AutoOdswiez wariant="kompaktowy" className="flex-shrink-0" />
       </header>
 
       <section className="relative mb-5 overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-5 shadow-2xl shadow-black/60 animate-fadeIn">

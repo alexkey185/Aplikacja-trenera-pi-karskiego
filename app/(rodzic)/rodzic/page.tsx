@@ -5,6 +5,7 @@ import { formatDzienGodzinaPL, isEventStartPassed } from '@/lib/dates';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
+import { AutoOdswiez } from '@/components/AutoOdswiez';
 import { ObecnoscSzybka } from './ObecnoscSzybka';
 import { DokonczZaproszenie } from './DokonczZaproszenie';
 import { getNiedokonczoneZaproszenie } from './niedokonczone-zaproszenie';
@@ -51,16 +52,22 @@ export default async function RodzicPage() {
 
   return (
     <div className="w-full">
-      <div className="mb-6 animate-fadeIn">
-        {/* Powitanie BEZ imienia — także dlatego, że konta rodziców często
-            zapisują w profilu „tata"/„mama” zamiast imienia i pulpit witał
-            wtedy „Cześć, tata!”. Samo „Cześć!” jest neutralne dla obu ról. */}
-        <h1 className="text-2xl font-bold leading-tight text-fg drop-shadow-lg md:text-3xl">
-          Cześć!
-        </h1>
-        <p className="mt-1 text-sm text-fg-muted">
-          Tu zobaczysz swoje dzieci, ich frekwencję i najbliższe wydarzenia.
-        </p>
+      <div className="mb-6 flex items-start justify-between gap-3 animate-fadeIn">
+        <div className="min-w-0">
+          {/* Powitanie BEZ imienia — także dlatego, że konta rodziców często
+              zapisują w profilu „tata"/„mama” zamiast imienia i pulpit witał
+              wtedy „Cześć, tata!”. Samo „Cześć!” jest neutralne dla obu ról. */}
+          <h1 className="text-2xl font-bold leading-tight text-fg drop-shadow-lg md:text-3xl">
+            Cześć!
+          </h1>
+          <p className="mt-1 text-sm text-fg-muted">
+            Tu zobaczysz swoje dzieci, ich frekwencję i najbliższe wydarzenia.
+          </p>
+        </div>
+        {/* Trener odhacza obecność w tym samym czasie, gdy rodzic siedzi na
+            tym ekranie — bez odświeżania rodzic patrzył na stan sprzed decyzji
+            trenera. Automat co 20 s + przycisk „Odśwież”. */}
+        <AutoOdswiez className="flex-shrink-0" />
       </div>
 
       {dzieci.length === 0 ? (

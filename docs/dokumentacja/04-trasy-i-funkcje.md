@@ -195,7 +195,7 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 | --- | --- |
 | `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, miejsce, przeciwnik, notatki, gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
 | `/kalendarz/[id]/edytuj` | edycja pojedynczego wystąpienia lub całej serii (`scope` = `single` albo `all`), usunięcie |
-| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, a tapnięcie w ZAZNACZONY status cofa wpis trenera (`usunObecnosc` → wiersz wraca do „Nieodnotowano” lub do deklaracji rodzica), pasek frekwencji, deklaracja rodzica wchodzi jako status z plakietką „od rodzica”; bez przełącznika drużyny w nagłówku, a strzałka wstecz wraca tam, skąd przyszliśmy (`?powrot=pulpit|kalendarz|statystyki`, domyślnie kalendarz) |
+| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, a tapnięcie w ZAZNACZONY status cofa wpis trenera (`usunObecnosc` → wiersz wraca do „Nieodnotowano” lub do deklaracji rodzica), pasek frekwencji, deklaracja rodzica wchodzi jako status z plakietką „od rodzica” i przyciskiem „usuń” (`usunDeklaracjeRodzica` zdejmuje samo zgłoszenie, wpis trenera zostaje); lista odświeża się sama co 20 s i przyciskiem (`AutoOdswiez`), bo deklaracja wpada z drugiego telefonu; bez przełącznika drużyny w nagłówku, a strzałka wstecz wraca tam, skąd przyszliśmy (`?powrot=pulpit|kalendarz|statystyki`, domyślnie kalendarz) |
 | `/kalendarz/okresy-wolne` | dodawanie/usuwanie okresów wolnych (max rok) |
 | `/kalendarz/eksport` | widok A4 do druku (bieżący tydzień, zawsze biała kartka) |
 
@@ -280,6 +280,10 @@ Zasady panelu rodzica:
   opcjonalny — lista powodów pokazuje się tylko przy zaznaczonej nieobecności
   i można ją uzupełnić później. Po rozpoczęciu zajęć przyciski znikają, a akcja
   i tak odrzuci zapis.
+- Panel (`/rodzic`) i karta dziecka odświeżają się same co 20 s i przyciskiem
+  (`AutoOdswiez`): trener zmienia status w trakcie zajęć albo zdejmuje pomyłkowe
+  zgłoszenie, a rodzic widzi to bez przeładowania strony. Wcześniej trzeba było
+  ręcznie odświeżać, żeby zobaczyć, czy trener usunął deklarację.
 - Etykiety „dziś / jutro / za N dni / trwa” liczy `lib/rodzic-czas.ts`
   w strefie `Europe/Warsaw` (serwer Vercela chodzi w UTC).
 - Push o deklaracjach obecności (nieobecność **i** potwierdzenie obecności)
@@ -466,6 +470,25 @@ z deklaracji dostaje plakietkę „od rodzica” (przy nieobecności z powodem),
 a tapnięcie trenera zamienia ją na jego własny wpis — plakietka znika.
 Do tabeli `obecnosc` nic nie trafia automatycznie: frekwencja liczy
 potwierdzenia trenera, nie odpowiedzi rodzica.
+
+Zdjęcie zgłoszenia rodzica to osobny przycisk „usuń” przy plakietce
+(`usunDeklaracjeRodzica`). Tapnięcie statusu tego nie robi — rodzic mógł
+odpowiedzieć w dobrej wierze, więc jego wpis zostaje, dopóki kadra go nie
+skasuje. Wcześniej pomyłki nie dało się naprawić: skasowanie własnego wpisu
+trenera odsłaniało deklarację rodzica (ostatni zapis wygrywa), więc wiersz
+zostawał zajęty na zawsze. Po skasowaniu wiersz pokazuje wpis trenera, a bez
+wpisu wraca do „Nieodnotowano”; gdy rodzic zgłosi się ponownie, jego nowe
+zgłoszenie pojawia się normalnie (`zapisano` jest inne niż usuniętego wpisu).
+
+**Synchronizacja w obie strony bez przeładowania:** obie strony mają
+`AutoOdswiez` — automat co 20 s (w ukrytej karcie stoi, nadrabia po powrocie,
+`focus` i `online`) oraz przycisk „Odśwież”. `router.refresh()` wymienia dane
+RSC, a `ObecnoscForm` porównuje sygnaturę wierszy (`id:status:zródło:czas`)
+i podmienia stan tylko tam, gdzie nic nie jest w trakcie zapisu (`wToku`) —
+dzięki temu odpowiedź na tapnięcie nie mruga z powrotem do starej wartości,
+a deklaracja rodzica (albo odhaczenie drugiego trenera) pojawia się sama.
+`revalidatePath` po zapisie nadal jest potrzebny, ale działa tylko u tego,
+kto kliknął — dlatego automat jest po obu stronach.
 
 ### 4.6 Dodanie serii treningów
 
