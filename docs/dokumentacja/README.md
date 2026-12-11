@@ -43,7 +43,7 @@ pierwszego tygodnia; źródło HTML leży obok (`docs/samouczek-trenera.html`), 
 | Powiadomienia | Web Push (`web-push`, VAPID) + service worker `public/sw.js` |
 | Monitoring | Sentry (opcjonalny, startuje z `NEXT_PUBLIC_SENTRY_DSN`) |
 | Hosting | Vercel, region `fra1`, crony `0 4 * * *` (demo) i `30 4 * * *` (retencja zaproszeń) |
-| Testy | Vitest — 40 plików / 486 testów; Playwright — 17 specyfikacji |
+| Testy | Vitest — 40 plików / 487 testów; Playwright — 17 specyfikacji |
 | Node | 24.x |
 
 ## Szybki start

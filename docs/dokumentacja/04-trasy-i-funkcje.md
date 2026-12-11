@@ -277,9 +277,9 @@ Zasady panelu rodzica:
 - „Najbliższe zajęcia” = zajęcia, które **jeszcze się nie zaczęły** (filtr
   `data > dziś OR (data = dziś AND godzina >= teraz)`), limit 5.
 - Deklaracja jednym kliknięciem: `obecny` / `nieobecny` (w OBIE strony), powód
-  opcjonalny — lista powodów pokazuje się tylko przy zaznaczonej nieobecności
-  i można ją uzupełnić później. Po rozpoczęciu zajęć przyciski znikają, a akcja
-  i tak odrzuci zapis.
+  opcjonalny — lista powodów pokazuje się tylko przy widocznej nieobecności
+  (własne zgłoszenie **i** ostatni zapis = „nieobecny”) i można ją uzupełnić
+  później. Po rozpoczęciu zajęć przyciski znikają, a akcja i tak odrzuci zapis.
 - Status na obu ekranach rodzica to **ostatni zapis**, obojętnie kto go zrobił
   (`ostatniZapis`): podświetlony przycisk, plakietka w „Twoich deklaracjach
   obecności” i kalendarz liczą się z `deklaracje_obecnosci.updated_at` kontra
@@ -287,7 +287,10 @@ Zasady panelu rodzica:
   widzi jego decyzję i dopisek „Trener zapisał: … · Twoje zgłoszenie: …” —
   wcześniej zostawało mu własne, nieaktualne już zgłoszenie (u trenera
   „Nieobecny”, u rodzica zielone „Obecny”). Powody i „Wyczyść” należą tylko
-  do własnej deklaracji rodzica.
+  do własnej deklaracji rodzica i tylko dopóki jej nieobecność jest widoczna —
+  gdy trener zapisze „obecny” (dziecko przyszło), panel znika razem z powodem
+  („etykietaPowoduNieobecnosci” daje `null`), a powód wraca po cofnięciu wpisu
+  trenera.
 - Panel (`/rodzic`) i karta dziecka odświeżają się same co 20 s i przyciskiem
   (`AutoOdswiez`): trener zmienia status w trakcie zajęć, a rodzic widzi to bez
   przeładowania strony. Wcześniej trzeba było ręcznie odświeżać, żeby zobaczyć

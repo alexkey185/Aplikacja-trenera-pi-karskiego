@@ -26,7 +26,8 @@ import {
  *      decyzję trenera i po przeładowaniu; ostatni zapis wygrywa (powód znika,
  *      bo „obecny” nie ma powodu),
  *   3a1. rodzic widzi tę korektę u siebie (podświetlony status + „Trener
- *      zapisał: …”) — wcześniej zostawało mu własne zgłoszenie,
+ *      zapisał: …”) — wcześniej zostawało mu własne zgłoszenie; razem ze
+ *      statusem znika powód (panel powodów chowa się przy „obecny”),
  *   3a2. drugie tapnięcie w ten sam status cofa wpis trenera — wiersz wraca
  *      do zgłoszenia rodzica (pomyłka trenera jest odwracalna),
  *   4. zgłoszenie rodzica zostaje bez zmian (nikt go nie rozpatruje),
@@ -165,6 +166,13 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     await expect(grupaPoKorekcie.getByText('Trener zapisał: Obecny')).toBeVisible();
     // Własne zgłoszenie nie znika — rodzic musi wiedzieć, że jest starsze.
     await expect(grupaPoKorekcie.getByText('Twoje zgłoszenie: Nieobecny')).toBeVisible();
+    // …ale powód znika razem z nieobecnością (zgłoszenie trenera, grudzień
+    // 2026: „dziecko przyszło, trener zmienia na obecny, a u rodzica nadal
+    // widać powód”). Wcześniej panel powodów zostawał z podświetlonym
+    // „Choroba” obok zielonego „Obecny”.
+    await expect(grupaPoKorekcie.getByText('Choroba')).toHaveCount(0);
+    await expect(grupaPoKorekcie.getByText('Powód', { exact: true })).toHaveCount(0);
+    await expect(grupaPoKorekcie.getByRole('button', { name: 'Wyczyść' })).toHaveCount(0);
 
     // Ta sama reguła w sekcji „Twoje deklaracje obecności” karty dziecka.
     await page.goto(`/rodzic/dziecko/${dane.zawodnikId}`);
@@ -227,6 +235,13 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
 
     const kartaPo = page.locator('li').filter({ hasText: miejsce }).first();
     await expect(kartaPo.getByText('Nieobecność zgłoszona')).toBeVisible({ timeout: 20000 });
+    // Cofnięty wpis trenera odsłania z powrotem zgłoszenie rodzica — powód
+    // wraca razem z nim (wcześniej był widoczny nawet przy „Obecny” trenera).
+    await expect(kartaPo.getByRole('button', { name: 'Choroba' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(kartaPo.getByText('Nieobecność zgłoszona · Choroba')).toBeVisible();
     await expect(
       kartaPo.getByRole('button', { name: 'Nieobecny', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');

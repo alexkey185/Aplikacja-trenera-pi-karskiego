@@ -104,7 +104,7 @@ Kolumna „Test” mówi, co konkretnie pilnuje, żeby luka nie wróciła.
 | Brak `pushsubscriptionchange` — unieważniona subskrypcja wypadała z obiegu | handler w `public/sw.js` + `GET /api/push/klucz` + `POST /api/push/subskrypcja` (SW nie woła Server Action) | ręcznie: wyczyść dane witryny i sprawdź świeży wiersz w `push_subscriptions` |
 | Zero testów `wyslijPush` i `kadraDruzyny` | `lib/push.test.ts` (13 testów, mocki bazy/web-push/Sentry) i `lib/powiadomienia-wysylka.test.ts` (8) | `npm test` |
 | `git push` nie budował — deploy tylko ręczny | `.github/workflows/deploy.yml`: `workflow_run` na zielone `CI` → `vercel deploy --prod`; bez sekretów kończy się `notice` | pierwszy push po dodaniu sekretów |
-| Lista obecności nie mówiła, kto zgłosił nieobecność | plakietka „zgłoszona · powód” w `ZawodnikRow` (dane z `deklaracje_obecnosci`) | ręcznie na `/kalendarz/{id}/obecnosc` |
+| Lista obecności nie mówiła, kto zgłosił nieobecność | dopisek „Nieobecny · Choroba” przy statusie w `ZawodnikRow` (dane z `deklaracje_obecnosci`, etykieta z `etykietaPowoduNieobecnosci`) | ręcznie na `/kalendarz/{id}/obecnosc` |
 
 Dodatkowo: martwy `lib/email.ts` (Resend, zero wywołań) **usunięty**,
 `.env.example` nie obiecuje już maili, a `NEXT_PUBLIC_SENTRY_DSN` ma w nim
@@ -207,7 +207,7 @@ Zostało (szczegóły w sekcji 5):
 | kafel „Konta rodziców” | `/kadra` pokazuje „Brak podpiętych rodziców” albo „N z M zawodników ma konto rodzica”; po podpięciu rodzica z karty zawodnika liczba rośnie po odświeżeniu, a przy komplecie kafel znika (subskrypcji push nie liczy — push dostaje wyłącznie kadra) |
 | trener (całość) | rodzic zgłasza nieobecność → push „Zgłoszona nieobecność: …”; drugie zgłoszenie **innego** dziecka nie kasuje pierwszego |
 | trener (obecność) | rodzic klika „Obecny” → push „Zgłoszona obecność: … · N obecnych”; kolejne potwierdzenia **zastępują** ten sam alert (tag per wydarzenie) i podbijają licznik, zamiast mnożyć wpisy |
-| plakietka | po zgłoszeniu `/kalendarz/{id}/obecnosc` pokazuje przy nazwisku „zgłoszona · powód”; po zmianie zdania na „obecny” plakietka znika |
+| powód przy statusie | po zgłoszeniu `/kalendarz/{id}/obecnosc` pokazuje przy statusie „Nieobecny · Choroba”; po zmianie zdania na „obecny” (u trenera albo u rodzica) powód znika po obu stronach |
 | zasięg/TTL | wyłącz telefon na kilka godzin po zgłoszeniu, potem włącz: powiadomienie ma czekać (TTL 12 h) |
 | antyspam | seria potwierdzeń **obecności** w ciągu 2 min daje **jeden** push (kolejny zastępuje poprzedni); poprawka „obecny” → „nieobecny” dociera **zawsze** |
 | zgłaszający | konto, które samo zgłosiło nieobecność (rodzic-trener), nie dostaje pusha o własnym zgłoszeniu |

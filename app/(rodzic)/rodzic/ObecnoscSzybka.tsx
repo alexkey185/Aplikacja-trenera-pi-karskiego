@@ -4,8 +4,8 @@ import { useActionState } from 'react';
 import { Check, CircleX, Loader2, X } from 'lucide-react';
 import {
   POWODY_NIEOBECNOSCI,
-  POWOD_LABEL,
   STATUS_DEKLARACJI_LABEL,
+  etykietaPowoduNieobecnosci,
   type RozstrzygniecieFrekwencji,
   type StatusDeklaracji,
 } from '@/lib/deklaracje';
@@ -26,8 +26,9 @@ import { ustawDeklaracje, usunDeklaracje, type DeklaracjaState } from './actions
  * tylko rozwijał powody, a zapis wymagał wybrania jednego z nich — rodzic
  * musiał klikać dwa razy i nie widział, że status się w ogóle zmienił.
  *
- * Panel powodów pokazuje się WYŁĄCZNIE przy nieobecności (i znika po kliknięciu
- * „Obecny”), więc nie wygląda, jakby obecny musiał wybrać powód.
+ * Panel powodów pokazuje się WYŁĄCZNIE przy nieobecności, która jest jeszcze
+ * widoczna (znika po kliknięciu „Obecny” oraz po korekcie trenera na „Obecny”),
+ * więc nie wygląda, jakby obecny musiał wybrać powód.
  *
  * Drugi klik w zaznaczony „Obecny” cofa odpowiedź (powrót do neutralnego).
  * Przy nieobecności służy do tego „Wyczyść” w panelu powodów.
@@ -39,6 +40,11 @@ import { ustawDeklaracje, usunDeklaracje, type DeklaracjaState } from './actions
  * musi widzieć jego decyzję bez zgadywania (`ostatniZapis`). Własne zgłoszenie
  * zostaje podane obok („Twoje zgłoszenie: …”), a każde kliknięcie zapisuje
  * nowszą deklarację i znowu wygrywa.
+ *
+ * Powód idzie za statusem, a nie za wierszem w bazie: gdy trener poprawi
+ * zgłoszenie na „obecny”, panel powodów i dopisek „Nieobecność zgłoszona ·
+ * Choroba” znikają. Zgłoszenie trenera (grudzień 2026): „dziecko przyszło,
+ * trener zmienia na obecny, a u rodzica nadal widać powód (usunąć powód)”.
  */
 const PRZYCISK =
   'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors disabled:opacity-60';
@@ -98,6 +104,20 @@ export function ObecnoscSzybka({
    */
   const zgloszonaNieobecnosc = status === 'nieobecny';
   /**
+   * …i tylko wtedy, gdy ta nieobecność jest jeszcze WIDOCZNA. Gdy trener
+   * zapisał „obecny” (dziecko przyszło, poprawił zgłoszenie), powód jest już
+   * historią — rodzic widział zielone „Obecny” i podświetlone „Sprawy
+   * rodzinne” jednocześnie (zgłoszenie trenera, grudzień 2026). Ta sama reguła
+   * co na liście obecności (`etykietaPowoduNieobecnosci`).
+   */
+  const widocznaNieobecnosc = zgloszonaNieobecnosc && biezacy === 'nieobecny';
+  /**
+   * Etykietę powodu liczy ten sam helper co lista obecności trenera — `null`,
+   * gdy widoczny status nie jest nieobecnością, więc „obecny” nigdy nie
+   * dociąga starego powodu.
+   */
+  const etykietaPowodu = etykietaPowoduNieobecnosci(biezacy, powod);
+  /**
    * Klik w podświetlony status cofa własną deklarację (akcja robi DELETE),
    * ale tylko wtedy, gdy to naprawdę ona jest widoczna. Gdy status pochodzi
    * od trenera, pierwszy klik zapisuje deklarację rodzica od nowa.
@@ -121,7 +141,7 @@ export function ObecnoscSzybka({
       : status === 'obecny'
         ? 'Zgłoszono obecność'
         : status === 'nieobecny'
-          ? `Zgłoszono nieobecność${powod ? ` (${POWOD_LABEL[powod] ?? 'Inne'})` : ''}`
+          ? `Zgłoszono nieobecność${etykietaPowodu ? ` (${etykietaPowodu})` : ''}`
           : null;
 
     return (
@@ -184,11 +204,11 @@ export function ObecnoscSzybka({
       {/* Czerwony dopisek opisuje WŁASNE zgłoszenie, więc znika, gdy widoczny
           status pochodzi od trenera — inaczej ekran mówił jednocześnie
           „Obecny” (podświetlony przycisk) i „Nieobecność zgłoszona”. */}
-      {zgloszonaNieobecnosc && widoczny?.zrodlo !== 'trener' && (
+      {widocznaNieobecnosc && widoczny?.zrodlo !== 'trener' && (
         <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-danger-soft">
           <CircleX className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
           Nieobecność zgłoszona
-          {powod ? ` · ${POWOD_LABEL[powod] ?? 'Inne'}` : ''}
+          {etykietaPowodu ? ` · ${etykietaPowodu}` : ''}
         </p>
       )}
 
@@ -206,9 +226,10 @@ export function ObecnoscSzybka({
         </p>
       )}
 
-      {/* Powody tylko przy własnej nieobecności — po kliknięciu „Obecny” panel
-          znika razem ze statusem, więc obecny nigdy nie dostaje listy powodów. */}
-      {zgloszonaNieobecnosc && (
+      {/* Powody tylko przy widocznej nieobecności — po kliknięciu „Obecny”
+          (przez rodzica albo przez trenera na liście obecności) panel znika
+          razem ze statusem, więc obecny nigdy nie dostaje listy powodów. */}
+      {widocznaNieobecnosc && (
         <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 p-2">
           <form action={ustawAkcja} className="flex flex-wrap items-center gap-1.5">
             {ukrytePola}
@@ -254,7 +275,7 @@ export function ObecnoscSzybka({
 
       {/* Powód nie jest obowiązkowy — inaczej przełączenie na „Nieobecny”
           znowu wymagałoby dwóch kliknięć. */}
-      {zgloszonaNieobecnosc && !powod && (
+      {widocznaNieobecnosc && !powod && (
         <p className="text-[11px] font-medium text-fg-muted">
           Powód jest opcjonalny — możesz go wybrać teraz albo później.
         </p>

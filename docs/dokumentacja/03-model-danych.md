@@ -126,8 +126,11 @@ Semantyka: „obecny” drugi raz = DELETE (powrót do stanu neutralnego);
 „Obecny” ↔ „Nieobecny” jednym kliknięciem, a powód dobiera później (albo nigdy;
 trener widzi wtedy nieobecność bez powodu). Powód idzie jednak dalej: przy
 widocznej nieobecności stoi w wierszu listy obecności trenera
-(„Nieobecny · Choroba”), bez plakietki „od rodzica” — trener ma wiedzieć,
-dlaczego dziecka nie ma, ale nie ma z tego robić decyzji. Zmiana deklaracji jest
+(„Nieobecny · Choroba”) i w panelu rodzica („Nieobecność zgłoszona · Choroba”),
+bez plakietki „od rodzica” — trener ma wiedzieć, dlaczego dziecka nie ma, ale
+nie ma z tego robić decyzji. Gdy trener poprawi zgłoszenie na „obecny” (dziecko
+przyszło), powód znika u obu stron — wiersz w bazie zostaje, więc po cofnięciu
+wpisu trenera wraca razem ze zgłoszeniem. Zmiana deklaracji jest
 możliwa tylko **przed**
 godziną rozpoczęcia zajęć.
 

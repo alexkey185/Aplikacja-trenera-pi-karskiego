@@ -20,9 +20,9 @@ import { formatDataKrotka, formatDzienMiesiacPL, isEventStartPassed } from '@/li
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
 import {
-  POWOD_LABEL,
   STATUS_DEKLARACJI_KLASA,
   STATUS_DEKLARACJI_LABEL,
+  etykietaPowoduNieobecnosci,
 } from '@/lib/deklaracje';
 import { AutoOdswiez } from '@/components/AutoOdswiez';
 import { ObecnoscSzybka } from '../../ObecnoscSzybka';
@@ -315,11 +315,13 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
               const widoczny = deklaracja.widoczny;
               const status = widoczny?.status ?? deklaracja.status;
               const poTrenerze = widoczny?.zrodlo === 'trener';
+              // Powód liczy ten sam helper co lista obecności trenera: `null`,
+              // gdy widoczny status nie jest nieobecnością. Trener poprawia
+              // zgłoszenie na „obecny” → powód znika także tutaj.
+              const powodWidoczny = etykietaPowoduNieobecnosci(status, deklaracja.powod);
               const opisDeklaracji =
                 status === 'nieobecny'
-                  ? deklaracja.powod
-                    ? (POWOD_LABEL[deklaracja.powod] ?? 'Inne')
-                    : 'Zgłoszona nieobecność'
+                  ? (powodWidoczny ?? 'Zgłoszona nieobecność')
                   : 'Zgłoszona obecność';
               const opis = poTrenerze
                 ? `Trener zapisał: ${STATUS_DEKLARACJI_LABEL[status]}${

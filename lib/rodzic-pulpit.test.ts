@@ -7,8 +7,9 @@ import { describe, expect, it } from 'vitest';
  *
  *  1. powitanie BEZ imienia: konta rodziców często mają w profilu „tata” czy
  *     „mama” i pulpit witał „Cześć, tata!”, co brzmiało jak pomyłka,
- *  2. powody nieobecności są widoczne tylko przy „Nieobecny” — po kliknięciu
- *     „Obecny” panel powodów musi zniknąć,
+ *  2. powody nieobecności są widoczne tylko przy widocznej nieobecności — po
+ *     kliknięciu „Obecny” (przez rodzica albo przez trenera) panel powodów
+ *     musi zniknąć razem z powodem,
  *  3. przełączenie „Obecny” ↔ „Nieobecny” to JEDNO kliknięcie: „Nieobecny”
  *     zapisuje status od razu, a powód jest opcjonalny (wcześniej przycisk
  *     tylko rozwijał listę powodów i bez wyboru nic się nie zapisywało).
@@ -30,13 +31,22 @@ describe('pulpit rodzica', () => {
     expect(pulpit).not.toContain('daneProfilu');
   });
 
-  it('powody widoczne tylko przy zaznaczonej nieobecności', () => {
+  it('powody widoczne tylko przy widocznej nieobecności', () => {
     // Panel powodów jest przywiązany do WŁASNEJ nieobecności rodzica
-    // (`zgloszonaNieobecnosc`), a nie do osobnego stanu „otwarte” ani do
-    // statusu widocznego — dzięki temu znika po kliknięciu „Obecny” i nie
-    // pojawia się, gdy nieobecność zapisał trener.
-    expect(szybka).toMatch(/\{zgloszonaNieobecnosc && \(\s*<div/);
+    // (`zgloszonaNieobecnosc`) ORAZ do widocznego statusu
+    // (`widocznaNieobecnosc`), a nie do osobnego stanu „otwarte”. Gdy trener
+    // poprawi zgłoszenie na „obecny” (dziecko przyszło), panel i „Wyczyść”
+    // znikają razem z powodem — wcześniej zostawał podświetlony powód
+    // „Sprawy rodzinne” mimo zielonego „Obecny”.
+    expect(szybka).toMatch(/\{widocznaNieobecnosc && \(\s*<div/);
     expect(szybka).toContain("const zgloszonaNieobecnosc = status === 'nieobecny';");
+    expect(szybka).toContain(
+      "const widocznaNieobecnosc = zgloszonaNieobecnosc && biezacy === 'nieobecny';",
+    );
+    // Etykieta powodu z jednego helpera — bez fallbacku „Inne” na nieznaną
+    // wartość, bo taki powód nie istnieje (CHECK w bazie).
+    expect(szybka).toContain('etykietaPowoduNieobecnosci(biezacy, powod)');
+    expect(szybka).not.toContain("POWOD_LABEL[powod]");
     expect(szybka).not.toContain('powodyOtwarte');
   });
 

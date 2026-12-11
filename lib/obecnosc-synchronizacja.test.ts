@@ -152,11 +152,31 @@ describe('status u rodzica = ostatni zapis, nie sama deklaracja', () => {
     expect(szybkaRodzica).toContain('Twoje kliknięcie będzie nowsze.');
   });
 
-  it('powody i „Wyczyść” zostają przy WŁASNEJ nieobecności', () => {
+  it('powody i „Wyczyść” tylko przy widocznej nieobecności rodzica', () => {
     // Powód wybiera rodzic, a „Wyczyść” kasuje jego deklarację — panel nie
-    // może się pokazać tylko dlatego, że trener zapisał nieobecność.
+    // może się pokazać tylko dlatego, że trener zapisał nieobecność, ale też
+    // nie może zostać, gdy trener zapisał „obecny”.
     expect(szybkaRodzica).toContain("const zgloszonaNieobecnosc = status === 'nieobecny';");
+    expect(szybkaRodzica).toContain(
+      "const widocznaNieobecnosc = zgloszonaNieobecnosc && biezacy === 'nieobecny';",
+    );
     expect(szybkaRodzica).toMatch(/const cofniecie = status !== null && status === biezacy;/);
+  });
+
+  it('chowa powód, gdy trener poprawił zgłoszenie na „obecny”', () => {
+    // Zgłoszenie trenera (grudzień 2026): „rodzic zgłosił nieobecność z powodem
+    // (sprawy rodzinne), ale dziecko przyszło — trener zmienia u siebie na
+    // obecny. Po synchronizacji u rodzica jest »Obecność«, ale nadal widać
+    // powód (usunąć powód)”. Panel powodów, „Wyczyść” i czerwony dopisek
+    // z powodem liczą się teraz z widocznego statusu, nie z wiersza w bazie.
+    expect(szybkaRodzica).toMatch(/\{widocznaNieobecnosc && \(\s*<div/);
+    expect(szybkaRodzica).toMatch(/\{widocznaNieobecnosc && !powod && \(/);
+    // Jedna etykieta powodu dla listy trenera i panelu rodzica — bez „Inne”.
+    expect(szybkaRodzica).toContain('etykietaPowoduNieobecnosci(biezacy, powod)');
+    expect(szybkaRodzica).not.toContain("POWOD_LABEL[powod]");
+    // Ten sam helper na karcie dziecka („Twoje deklaracje obecności”).
+    expect(kartaDziecka).toContain('etykietaPowoduNieobecnosci(status, deklaracja.powod)');
+    expect(kartaDziecka).not.toContain("POWOD_LABEL[deklaracja.powod]");
   });
 
   it('karta dziecka pokazuje status z ostatniego zapisu', () => {

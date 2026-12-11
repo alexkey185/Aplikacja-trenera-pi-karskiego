@@ -210,7 +210,10 @@ Konwencje komponentów:
   status`, czyli ostatni zapis), a nie samo zgłoszenie rodzica — trener
   poprawia listę tapnięciem, więc rodzic musi zobaczyć jego decyzję; własna
   deklaracja zostaje w dopisku „Twoje zgłoszenie: …”. Powody i „Wyczyść”
-  dotyczą wyłącznie deklaracji rodzica.
+  dotyczą wyłącznie deklaracji rodzica **i tylko widocznej nieobecności**
+  (`widocznaNieobecnosc = zgloszonaNieobecnosc && biezacy === 'nieobecny'`):
+  gdy trener poprawi zgłoszenie na „obecny”, panel znika razem z powodem —
+  ten sam `etykietaPowoduNieobecnosci`, który daje `null` dla „obecny”.
 - Plakietki liczbowe mają `role="img"` + pełne zdanie w `aria-label`.
 - Formularze: `label` powiązany z polem, błąd pod polem, `aria-invalid`.
 
