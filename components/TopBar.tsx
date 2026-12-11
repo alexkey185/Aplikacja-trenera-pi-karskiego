@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation'; // <-- DODANY IMPORT
 import { Users, ChevronDown, Check, Settings } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { useMounted } from '@/lib/use-mounted';
 import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
@@ -54,8 +55,12 @@ export function TopBar({
     setIsOpen(false);
     
     startTransition(async () => {
-      // 1. Zapisujemy nowe ciasteczko
-      await zmienAktywnaDruzyne(id);
+      // 1. Zapisujemy nowe ciasteczko (serwer sprawdza dostęp do drużyny)
+      const wynik = await zmienAktywnaDruzyne(id);
+      if (wynik?.error) {
+        toast.error('Nie udało się zmienić drużyny', { description: wynik.error });
+        return;
+      }
       // 2. Wymuszamy twarde odświeżenie całej strony (wyczyszczenie cache)
       router.refresh(); 
     });

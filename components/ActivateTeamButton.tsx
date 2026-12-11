@@ -14,7 +14,11 @@ export function ActivateTeamButton({ teamId }: { teamId: string }) {
   const activate = () => {
     startTransition(async () => {
       try {
-        await zmienAktywnaDruzyne(teamId);
+        const wynik = await zmienAktywnaDruzyne(teamId);
+        if (wynik?.error) {
+          toast.error('Nie udało się zmienić drużyny', { description: wynik.error });
+          return;
+        }
         toast.success('Zmieniono aktywną drużynę');
         router.refresh();
       } catch (error) {

@@ -5,6 +5,7 @@ import { getAuthUserId } from '@/lib/auth';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 import type { Druzyna } from './druzyny-types';
 import { resolveDruzynaRola } from './druzyny-role';
+import { czyUuid } from './ids';
 
 export type { Druzyna };
 
@@ -13,7 +14,9 @@ export type { Druzyna };
 export const getActiveDruzynaIdFast = cache(async (): Promise<string | null> => {
   const cookieStore = await cookies();
   const fromCookie = cookieStore.get(ACTIVE_DRUZYNA_COOKIE)?.value ?? null;
-  if (fromCookie) return fromCookie;
+  // Ciasteczko jest w rękach przeglądarki: kształt sprawdzamy u siebie, żeby
+  // śmieć (`aktywna_druzyna=abc`) nie leciał do bazy i nie kończył się 500.
+  if (czyUuid(fromCookie)) return fromCookie;
   return getActiveDruzynaId();
 });
 
@@ -28,7 +31,8 @@ export const getActiveDruzynaId = cache(async (): Promise<string | null> => {
   const cookieId = cookieStore.get(ACTIVE_DRUZYNA_COOKIE)?.value ?? null;
 
   // RLS decides whether the current user can access the team.
-  if (cookieId) {
+  if (czyUuid(cookieId)) {
+
     const { data: cookieDruzyna, error } = await supabase
       .from('druzyny')
       .select('id')
