@@ -31,7 +31,11 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      bodySizeLimit: '5mb',
+      // Logo drużyny ma limit 2 MB (`app/(app)/profil/logo-actions.ts`), ale
+      // przez Server Action leci w FormData razem z resztą pól, a przeglądarka
+      // dokłada granice części i nagłówki. 3 MB daje zapas na ten narzut, a
+      // nadal ucina żądania, których i tak nie chcielibyśmy przyjmować.
+      bodySizeLimit: '3mb',
     },
     optimizePackageImports: ['lucide-react'],
     // Cache routera po stronie przeglądarki (pamięć, nie dysk).

@@ -288,6 +288,7 @@ a `/` ma `max-age=300, s-maxage=3600`.
 - **Obrazy**: `next/image` z `remotePatterns` tylko dla hosta Supabase
   (`/storage/v1/object/public/**`); logotypy poza `next/image` mają świadomy
   komentarz `eslint-disable`.
-- **Limity**: `bodySizeLimit` Server Actions 5 MB, upload logo 2 MB
+- **Limity**: `bodySizeLimit` Server Actions 3 MB (logo ma 2 MB, reszta to
+  narzut FormData), upload logo 2 MB
   (PNG/JPG/WEBP), import CSV 200 wierszy / 100 KB tekstu, seria treningów max 52.
 
