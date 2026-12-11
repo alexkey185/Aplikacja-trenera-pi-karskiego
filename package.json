@@ -13,6 +13,7 @@
         "test:e2e:ui": "playwright test --ui",
         "test:e2e:report": "playwright show-report",
         "perf:landing": "node scripts/measure-landing-perf.mjs",
+        "perf:start": "node scripts/measure-app-start.mjs",
         "analyze": "node scripts/analyze.mjs",
         "check:migrations": "node scripts/check-migrations.mjs",
         "check:rpc": "node scripts/check-rpc-coverage.mjs",

@@ -120,20 +120,44 @@ export const getRodzicPanel = cache(
 
     const druzynaIds = Array.from(new Set(lista.map((z) => z.druzyna_id)));
 
-    const [{ data: druzyny, error: druzynyError }, { data: wpisy, error: wpisyError }] =
-      await Promise.all([
-        supabase.from('druzyny').select('id, nazwa, kolor').in('id', druzynaIds),
-        supabase
-          .from('obecnosc')
-          .select('zawodnik_id, status')
-          .in('zawodnik_id', zawodnikIds),
-      ]);
+    // „Najbliższe zajęcia” to zajęcia, które jeszcze się nie zaczęły.
+    // Wcześniej filtr brał `.gte('data', dziś)`, więc po 18:00 nadal pojawiały
+    // się dzisiejsze treningi z 18:00 — i zajmowały miejsca w limicie 5,
+    // wypychając z listy to, co rzeczywiście jest przed nami.
+    const terazGodzina = new Date().toTimeString().slice(0, 5);
+
+    // Trzy niezależne odczyty (drużyny, frekwencja, wydarzenia) potrzebują
+    // wyłącznie `druzynaIds` z poprzedniego kroku, więc lecą jednym
+    // `Promise.all`. Wcześniej wydarzenia czekały na drużyny i frekwencję,
+    // dokładając do wejścia rodzica cały zbędny round-trip do bazy.
+    const [
+      { data: druzyny, error: druzynyError },
+      { data: wpisy, error: wpisyError },
+      { data: treningi, error: treningiError },
+    ] = await Promise.all([
+      supabase.from('druzyny').select('id, nazwa, kolor').in('id', druzynaIds),
+      supabase
+        .from('obecnosc')
+        .select('zawodnik_id, status')
+        .in('zawodnik_id', zawodnikIds),
+      supabase
+        .from('treningi')
+        .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
+        .in('druzyna_id', druzynaIds)
+        .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
+        .order('data', { ascending: true })
+        .order('godzina', { ascending: true })
+        .limit(5),
+    ]);
 
     if (druzynyError) {
       throw new Error(`Nie udało się pobrać drużyn: ${druzynyError.message}`);
     }
     if (wpisyError) {
       throw new Error(`Nie udało się pobrać frekwencji: ${wpisyError.message}`);
+    }
+    if (treningiError) {
+      throw new Error(`Nie udało się pobrać wydarzeń: ${treningiError.message}`);
     }
 
     const druzynyMap = new Map((druzyny ?? []).map((druzyna) => [druzyna.id, druzyna]));
@@ -166,44 +190,30 @@ export const getRodzicPanel = cache(
       };
     });
 
-    // „Najbliższe zajęcia” to zajęcia, które jeszcze się nie zaczęły.
-    // Wcześniej filtr brał `.gte('data', dziś)`, więc po 18:00 nadal pojawiały
-    // się dzisiejsze treningi z 18:00 — i zajmowały miejsca w limicie 5,
-    // wypychając z listy to, co rzeczywiście jest przed nami.
-    const terazGodzina = new Date().toTimeString().slice(0, 5);
-
-    const { data: treningi, error: treningiError } = await supabase
-      .from('treningi')
-      .select('id, data, godzina, miejsce, typ, przeciwnik, druzyna_id')
-      .in('druzyna_id', druzynaIds)
-      .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
-      .order('data', { ascending: true })
-      .order('godzina', { ascending: true })
-      .limit(5);
-
-    if (treningiError) {
-      throw new Error(`Nie udało się pobrać wydarzeń: ${treningiError.message}`);
-    }
-
     // Deklaracje dotyczą wyłącznie wydarzeń z listy — bez tego panel nie wie,
     // że rodzic już odpowiedział, i pokazywałby neutralne przyciski drugi raz.
+    //
+    // Wpisy trenera dla tych samych zajęć są potrzebne równie natychmiast:
+    // rodzic musi wiedzieć, kiedy na liście obecności widać już nowszy zapis
+    // trenera, a nie jego zgłoszenie (widoczny jest zawsze ostatni zapis,
+    // niezależnie od autora). Oba odczyty są niezależne, więc idą równolegle —
+    // wcześniej drugi czekał na pierwszy i dokładał kolejny round-trip.
     const idsWydarzen = (treningi ?? []).map((trening) => trening.id);
-    const { data: deklaracje, error: deklaracjeError } = idsWydarzen.length
-      ? await supabase
-          .from('deklaracje_obecnosci')
-          .select('id, zawodnik_id, trening_id, status, powod, updated_at')
-          .in('trening_id', idsWydarzen)
-          .in('zawodnik_id', zawodnikIds)
-      : { data: [], error: null };
+
+    const [{ data: deklaracje, error: deklaracjeError }, wpisyTrenera] = await Promise.all([
+      idsWydarzen.length
+        ? supabase
+            .from('deklaracje_obecnosci')
+            .select('id, zawodnik_id, trening_id, status, powod, updated_at')
+            .in('trening_id', idsWydarzen)
+            .in('zawodnik_id', zawodnikIds)
+        : Promise.resolve({ data: [], error: null }),
+      getWpisyObecnosci(idsWydarzen),
+    ]);
 
     if (deklaracjeError) {
       throw new Error(`Nie udało się pobrać deklaracji obecności: ${deklaracjeError.message}`);
     }
-
-    // Wpisy trenera dla tych samych zajęć. Rodzic musi wiedzieć, kiedy na
-    // liście obecności widać już nowszy zapis trenera, a nie jego zgłoszenie —
-    // widoczny jest zawsze ostatni zapis, niezależnie od autora.
-    const wpisyTrenera = await getWpisyObecnosci(idsWydarzen);
 
     const wydarzenia: WydarzenieRodzica[] = (treningi ?? []).map((trening) => ({
       id: trening.id,

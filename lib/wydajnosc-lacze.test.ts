@@ -14,7 +14,12 @@ import { describe, expect, it } from 'vitest';
  *  2. Sentry w przeglądarce (~133 kB gzip) NIE leci w krytycznej ścieżce —
  *     wczytuje się leniwie, po pierwszym malowaniu,
  *  3. dolna nawigacja korzysta z `<Link>` (prefetch w produkcji), a nie
- *     z pełnego przeładowania dokumentu.
+ *     z pełnego przeładowania dokumentu,
+ *  4. service worker odbiera Navigation Preload (dokument leci równolegle
+ *     z wybudzaniem uśpionego workera), ale przekierowania oddaje przeglądarce
+ *     — inaczej `/dashboard` rodzica renderowałby treść `/rodzic`,
+ *  5. panel rodzica nie chodzi do bazy kaskadą (wydarzenia i ikona „Panel
+ *     trenera” nie czekają na wcześniejsze rundy).
  */
 
 const KORZEN = process.cwd();
@@ -25,10 +30,19 @@ const instrumentacja = () => czytaj('instrumentation-client.ts');
 const webVitals = () => czytaj('components', 'WebVitalsReporter.tsx');
 const nawigacja = () => czytaj('components', 'BottomNav.tsx');
 const splash = () => czytaj('app', 'start', 'page.tsx');
+const serviceWorker = () => czytaj('public', 'sw.js');
+const panelRodzica = () => czytaj('lib', 'rodzic.ts');
+const layoutRodzica = () => czytaj('app', '(rodzic)', 'layout.tsx');
 
-/** Źródło bez komentarzy — komentarze tłumaczą, czego w pliku NIE ma. */
+/**
+ * Źródło bez komentarzy — komentarze tłumaczą, czego w pliku NIE ma.
+ *
+ * Najpierw linie `//`, potem bloki: kolejność ma znaczenie, bo `/*` bywa
+ * w środku komentarza liniowego (np. glob `/_next/static/*`) i wtedy naiwne
+ * wycinanie bloków zabiera ze sobą cały fragment kodu aż do następnego `*​/`.
+ */
 function bezKomentarzy(zrodlo: string): string {
-  return zrodlo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  return zrodlo.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
 describe('szybkość na wolnym łączu', () => {
@@ -107,5 +121,76 @@ describe('szybkość na wolnym łączu', () => {
 
     // Sam komponent przekierowania nie może wrócić jako martwy plik.
     expect(existsSync(join(KORZEN, 'app', 'start', 'StartRedirect.tsx'))).toBe(false);
+  });
+
+  it('service worker odbiera Navigation Preload, a przekierowania oddaje przeglądarce', () => {
+    const zrodlo = serviceWorker();
+    const kod = bezKomentarzy(zrodlo);
+
+    // Preload: dokument leci do serwera RÓWNOLEGLE z wybudzaniem uśpionego
+    // workera. Bez niego telefon po dłuższej przerwie najpierw wskrzesza SW,
+    // a dopiero potem prosi o dokument — na LTE to setki ms patrzenia w splash.
+    expect(kod).toContain('navigationPreload.enable()');
+    // Feature-detect: Safari < 16.4 nie ma tego API i musi dostać starą ścieżkę.
+    expect(kod).toContain('self.registration.navigationPreload');
+    expect(kod).toContain('event.preloadResponse');
+
+    // Nawigacja używa gotowej odpowiedzi preloadu, a nie drugiego `fetch`.
+    expect(kod).toMatch(/request\.mode === 'navigate'/);
+    expect(kod).toContain('pobierzDokument');
+
+    // Przekierowania (/dashboard → /rodzic, → /auth/login) nie mogą wrócić jako
+    // `opaqueredirect`: `respondWith` by je odrzucił, a treść innej trasy pod
+    // starym adresem rozjechałaby router i historię.
+    expect(kod).toContain("redirect: 'manual'");
+    expect(kod).toContain('Response.redirect');
+
+    // Nowa wersja workera czeka na klik „Odśwież” — świadomie bez
+    // `skipWaiting()` w `install`, żeby nie przeładować aplikacji w środku pracy.
+    const instalacja = kod.slice(
+      kod.indexOf("addEventListener('install'"),
+      kod.indexOf("addEventListener('message'"),
+    );
+    expect(instalacja).not.toContain('skipWaiting');
+  });
+
+  it('panel rodzica nie chodzi do bazy kaskadą', () => {
+    const kod = bezKomentarzy(panelRodzica());
+
+    // Wszystko, co potrzebuje wyłącznie `druzynaIds`, idzie jednym `Promise.all`
+    // (drużyny + frekwencja + najbliższe wydarzenia). Wcześniej wydarzenia
+    // czekały na dwie poprzednie rundy — na LTE to kilkaset ms na wejściu.
+    const pierwszaRunda = kod.slice(kod.indexOf('const druzynaIds'), kod.indexOf('const druzynyMap'));
+    expect(pierwszaRunda).toContain('Promise.all');
+    expect(pierwszaRunda).toMatch(/from\('druzyny'\)/);
+    expect(pierwszaRunda).toMatch(/from\('treningi'\)/);
+
+    // Deklaracje i wpisy trenera dotyczą tych samych wydarzeń — też równolegle.
+    const drugaRunda = kod.slice(kod.indexOf('const idsWydarzen'), kod.indexOf('const wydarzenia'));
+    expect(drugaRunda).toContain('Promise.all');
+    expect(drugaRunda).toContain('getWpisyObecnosci');
+    expect(drugaRunda).not.toContain('await supabase');
+  });
+
+  it('nagłówek rodzica nie czeka na zapytanie o panel trenera', () => {
+    const kod = bezKomentarzy(layoutRodzica());
+
+    // `getDruzyny()` (runda do bazy) służy tylko decyzji o ikonie tarczy —
+    // musi siedzieć w komponencie za `<Suspense>`, nie w layoucie.
+    expect(kod).not.toContain('getDruzyny');
+    expect(kod).toMatch(/<Suspense fallback=\{null\}>\s*<PanelTreneraLink \/>/);
+
+    const link = bezKomentarzy(czytaj('components', 'PanelTreneraLink.tsx'));
+    expect(link).toContain('await getDruzyny()');
+    expect(link).toContain('href="/dashboard"');
+    // Opiekun bez roli trenera nie dostaje martwego linku do panelu kadry.
+    expect(link).toContain("rola !== 'rodzic'");
+  });
+
+  it('start aplikacji ma własny pomiar na wolnym łączu', () => {
+    // Pomiar landingu nic nie mówi o PWA: inna trasa, inny koszt (splash +
+    // dokument Pulpitu + service worker). `perf:start` mierzy właśnie to.
+    expect(existsSync(join(KORZEN, 'scripts', 'measure-app-start.mjs'))).toBe(true);
+    expect(czytaj('package.json')).toContain('"perf:start"');
   });
 });

@@ -1,14 +1,13 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Shield } from 'lucide-react';
 import { AppBackground } from '@/components/AppBackground';
+import { PanelTreneraLink } from '@/components/PanelTreneraLink';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { RodzicBottomNav } from '@/components/RodzicBottomNav';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
 import { getAuthUserId } from '@/lib/auth';
-import { getDruzyny } from '@/lib/druzyny';
 
 const LINKI_NAWIGACJI = [
   { href: '/rodzic', label: 'Panel' },
@@ -30,9 +29,6 @@ export default async function RodzicLayout({
 }) {
   const userId = await getAuthUserId();
   if (!userId) redirect('/auth/login');
-
-  const druzyny = await getDruzyny();
-  const maPanelTrenera = druzyny.some((druzyna) => druzyna.rola !== 'rodzic');
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-surface-0">
@@ -68,17 +64,14 @@ export default async function RodzicLayout({
               </Link>
             ))}
           </nav>
-          {maPanelTrenera && (
-            <Link
-              href="/dashboard"
-              aria-label="Panel trenera"
-              title="Panel trenera"
-              className="flex h-10 items-center gap-2 rounded-xl border border-line bg-surface-1/70 px-2.5 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-1 hover:text-fg"
-            >
-              <Shield className="h-4 w-4" />
-              <span className="hidden sm:inline">Panel trenera</span>
-            </Link>
-          )}
+          {/*
+            Skrót do panelu trenera dogrywa się po nagłówku: `getDruzyny()`
+            potrzebuje rundy do bazy, a nagłówek i treść panelu nie muszą na
+            nią czekać (szczegóły w `PanelTreneraLink`).
+          */}
+          <Suspense fallback={null}>
+            <PanelTreneraLink />
+          </Suspense>
         </div>
       </header>
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'talent-static-v13';
+const CACHE_NAME = 'talent-static-v14';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
@@ -17,12 +17,16 @@ const PRECACHE_ASSETS = [
 ];
 
 // Cache'ujemy WYŁĄCZNIE niezmienne pliki statyczne:
-// - /_next/static/* ma hash w nazwie, więc może być cache-first na zawsze,
+// - pliki z /_next/static/ mają hash w nazwie, więc mogą być cache-first na zawsze,
 // - obrazki/fonty/ikony zmieniają się rzadko.
-// Świadomie NIE dotykamy: nawigacji (HTML), payloadów RSC (Accept: text/x-component),
-// /api/* ani żądań do Supabase — inaczej użytkownik zobaczyłby nieświeże dane.
+// Świadomie NIE cache'ujemy: nawigacji (HTML), payloadów RSC
+// (Accept: text/x-component), ścieżek /api/ ani żądań do Supabase — inaczej
+// użytkownik zobaczyłby nieświeże dane. Nawigacje przechodzą przez workera,
+// ale wyłącznie po to, żeby odebrać Navigation Preload (patrz `fetch`).
 const STATIC_PATH_PREFIXES = ['/_next/static/', '/icons/'];
 const STATIC_EXTENSIONS = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf|css|js|mjs)$/i;
+/** Statusy, które wolno oddać przeglądarce z `Response.redirect`. */
+const PRZEKIEROWANIA = new Set([301, 302, 303, 307, 308]);
 
 function isStaticAsset(url) {
   if (STATIC_PATH_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return true;
@@ -48,15 +52,71 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Aktywacja: czyszczenie starych wersji
+// Aktywacja: włączenie Navigation Preload + czyszczenie starych wersji.
+//
+// Preload sprawia, że dokument leci do serwera RÓWNOLEGLE z wybudzaniem tego
+// workera. Bez niego telefon po dłuższym uśpieniu najpierw wskrzesza SW,
+// a dopiero potem wysyła żądanie nawigacji — na boisku, przy jednej kresce
+// zasięgu, to setki milisekund patrzenia w splash.
+//
+// Wszystko jest w jednym `waitUntil`: gdyby aktywacja skończyła się przed
+// `enable()`, przeglądarka mogła ubić workera w połowie włączania i preload
+// nigdy by nie ruszył.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(
-      keys.map(key => { if (key !== CACHE_NAME) return caches.delete(key); })
-    ))
+    (async () => {
+      // Safari < 16.4 nie ma tego API — wtedy nie ma czego włączać,
+      // a `fetch` niżej działa dokładnie tak, jak przed zmianą.
+      if (self.registration.navigationPreload) {
+        try {
+          await self.registration.navigationPreload.enable();
+        } catch {
+          // Wyłączone przez przeglądarkę albo politykę — nie blokujemy
+          // aktywacji, bo stracilibyśmy też czyszczenie cache.
+        }
+      }
+
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => (key !== CACHE_NAME ? caches.delete(key) : undefined)));
+      await self.clients.claim();
+    })()
   );
-  self.clients.claim();
 });
+
+/**
+ * Dokument pobrany przez workera — wtedy, gdy preload nie dowiózł odpowiedzi
+ * (reject albo pusta odpowiedź: brak sieci, starsza implementacja API).
+ *
+ * Nawigacja ma `redirect: 'manual'`, a `opaqueredirect` nie wolno oddać
+ * z `respondWith` (przeglądarka pokazałaby błąd sieci). W aplikacji
+ * przekierowania to normalna ścieżka: `/dashboard` → `/rodzic` dla opiekuna
+ * i → `/auth/login` bez sesji. Dlatego pytamy o `manual`, żeby odczytać
+ * `Location`, i oddajemy przeglądarce prawdziwe 3xx — ona zrobi nawigację
+ * na właściwy adres (bez tego pod `/dashboard` wyrenderowałaby się treść
+ * `/rodzic`, czyli zły URL, zły stan routera i historii).
+ */
+async function pobierzDokument(request) {
+  const bezPodazania = await fetch(new Request(request, { redirect: 'manual' }));
+
+  // Tylko prawdziwe przekierowania: `Response.redirect` rzuca dla każdego
+  // innego 3xx (np. 304 po odświeżeniu strony), a wyjątek w `respondWith`
+  // kończy się błędem sieci zamiast strony.
+  if (PRZEKIEROWANIA.has(bezPodazania.status)) {
+    const cel = bezPodazania.headers.get('location');
+    if (cel) return Response.redirect(new URL(cel, request.url).href, bezPodazania.status);
+  }
+
+  // Starsze implementacje chowają nagłówki 3xx za odpowiedzią opaque.
+  // Wtedy nie da się odczytać `Location`, więc pobieramy z `follow`
+  // i przekierowanie (jeśli było) oddajemy przeglądarce jawnie.
+  if (bezPodazania.type !== 'opaqueredirect') return bezPodazania;
+
+  const poPodazaniu = await fetch(new Request(request, { redirect: 'follow' }));
+  if (poPodazaniu.redirected && poPodazaniu.url !== request.url) {
+    return Response.redirect(poPodazaniu.url, 307);
+  }
+  return poPodazaniu;
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -78,16 +138,21 @@ self.addEventListener('fetch', (event) => {
   // pliki JS, których na serwerze już nie ma (404 → splash nie rusza) — a
   // przekierowanie na Pulpit jest teraz inline skryptem w tym HTML-u.
   if (url.pathname === '/start') {
+    // Świeża kopia do odświeżenia cache w tle. Gdy przeglądarka wystartowała
+    // Navigation Preload, dokument JUŻ leci do serwera — bierzemy tamtą
+    // odpowiedź, żeby nie wysyłać drugiego, identycznego żądania.
+    const zSieci = Promise.resolve(event.preloadResponse)
+      .then((preload) => preload || fetch(request))
+      .then((response) => {
+        if (response.status === 200) {
+          const responseClone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('/start', responseClone));
+        }
+        return response;
+      });
+
     event.respondWith(
       caches.match('/start', { ignoreVary: true }).then((cached) => {
-        const zSieci = fetch(request).then((response) => {
-          if (response.status === 200) {
-            const responseClone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('/start', responseClone));
-          }
-          return response;
-        });
-
         if (!cached) return zSieci;
 
         // Odświeżenie w tle nie może wywrócić odpowiedzi dla użytkownika
@@ -101,7 +166,25 @@ self.addEventListener('fetch', (event) => {
 
   // Nawigacje (HTML), payloady RSC (Accept: text/x-component) i /api/* — ZAWSZE z sieci,
   // żeby użytkownik nigdy nie zobaczył nieświeżych danych ani strony.
-  if (request.mode === 'navigate') return;
+  //
+  // Nawigacje przechodzimy tylko po to, żeby wykorzystać Navigation Preload:
+  // dokument jest już w drodze, więc oddajemy go bez dodatkowego żądania.
+  // Gdy preload nie dowiózł odpowiedzi, pobieramy dokument sami, z poprawną
+  // obsługą 3xx (`pobierzDokument`) — inaczej `/dashboard` rodzica oddałby
+  // pod swoim adresem treść `/rodzic`.
+  if (request.mode === 'navigate') {
+    const preload = event.preloadResponse;
+    // Przeglądarka bez Navigation Preload: nie ma czego optymalizować,
+    // nawigację obsługuje sama, dokładnie jak przed tą zmianą.
+    if (!preload) return;
+
+    event.respondWith(
+      preload
+        .then((response) => response || pobierzDokument(request))
+        .catch(() => pobierzDokument(request))
+    );
+    return;
+  }
   if (request.headers.get('accept')?.includes('text/html')) return;
   if (url.pathname.startsWith('/api/')) return;
   if (!isStaticAsset(url)) return;

@@ -95,6 +95,7 @@ Zasady:
 | `npm run check:budget` | budżet JS klienta (czyta `.next/`) | **po** `npm run build` |
 | `npm run analyze` | build z bundle-analyzerem (`ANALYZE=true`) | szukanie przyczyny rozmiaru |
 | `npm run perf:landing` | pomiar FCP/LCP/CLS landingu | zmiany w landingu/fontach |
+| `npm run perf:start` | start PWA: `/start` → nagłówek, dokumenty, preload (opcjonalnie `APP_EMAIL`/`APP_HASLO`, `BEZ_SW=1`) | zmiany w `sw.js`, `/start`, pulpicie |
 | `npm run db:local:reset` | reset lokalnej bazy (migracje + seed) | po zmianie migracji |
 
 ## 5. Konfiguracja Supabase (chmura)

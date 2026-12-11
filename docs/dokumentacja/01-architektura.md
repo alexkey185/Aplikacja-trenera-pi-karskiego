@@ -212,7 +212,7 @@ Reguły egzekwowane w kodzie **i** w RLS:
 | Manifest | `public/manifest.json` | nazwa, ikony, `start_url: /start`, kolory motywu |
 | Splash | `app/start/page.tsx` | statyczny HTML, potem **inline skrypt** przechodzi na `/dashboard` (bez czekania na hydratację: na LTE ~330 ms szybciej) |
 | Rejestracja SW | `components/ServiceWorkerRegister.tsx` | tylko produkcja; w dev rejestracje są wyrejestrowywane |
-| Service worker | `public/sw.js` | cache statyków (`talent-static-v13`), `/start` w trybie stale-while-revalidate, obsługa `push`, `notificationclick`, `pushsubscriptionchange` |
+| Service worker | `public/sw.js` | cache statyków (`talent-static-v14`), `/start` w trybie stale-while-revalidate, `Navigation Preload` dla nawigacji (`preloadResponse`; pochodne 3xx wracają do przeglądarki jako prawdziwe przekierowanie), obsługa `push`, `notificationclick`, `pushsubscriptionchange` |
 | Aktualizacja | toast „Dostępna nowa wersja” | `SKIP_WAITING` dopiero po kliknięciu „Odśwież” — aplikacja nie przeładowuje się w środku pracy |
 | Instalacja | `components/PWAInstallPrompt.tsx` | zachęta na Androidzie i instrukcja na iOS (push wymaga instalacji od iOS 16.4) |
 
@@ -248,6 +248,26 @@ a `/` ma `max-age=300, s-maxage=3600`.
   JS na starcie: 258 kB → 184 kB (Sentry ~133 kB gzip zszedł ze ścieżki startu),
   a `/start` nie pobiera już chunków potrzebnych tylko do hydratacji shellu.
   Kliknięcia w dolną nawigację: ~60–70 ms (prefetch `<Link>` + router cache).
+- **Wybudzanie PWA** (`npm run perf:start` — ten sam profil telefonu, mierzy
+  `/start` → widoczny nagłówek, FCP/LCP, liczbę DOCUMENTÓW i stan workera):
+
+  | Co mierzymy | Wynik |
+  | --- | --- |
+  | Dokumenty po drodze | 2 — `/start` (cache SW) → `/dashboard` |
+  | Navigation Preload | włączony (`navigationPreload.enable()` w `activate`) |
+  | FCP / LCP (build lokalny, trener) | 164–204 ms / 164–212 ms |
+  | Czas do nagłówka (build lokalny) | 549–618 ms |
+
+  Worker odbiera `preloadResponse`, więc dokument Pulpitu nie leci dwa razy,
+  a pochodne 3xx (`/dashboard` → `/rodzic` dla opiekuna i → `/auth/login` bez
+  sesji) wracają do przeglądarki jako prawdziwe przekierowanie — zmierzone
+  licznikiem proxy: dokładnie **1** żądanie `/dashboard` (307) + **1**
+  `/auth/login`. Bez tego pod adresem `/dashboard` wyrenderowałaby się treść
+  `/rodzic` (zły URL, zły stan routera i historii).
+- **Wejście rodzica** (`/rodzic`): dwie rundy do bazy zamiast czterech — jeden
+  `Promise.all` bierze drużyny, frekwencję i najbliższe wydarzenia, drugi
+  deklaracje i listę obecności trenera. Ikona „Panel trenera” (`getDruzyny()`)
+  dogrywa się w `<Suspense>` za nagłówkiem, więc nie blokuje treści panelu.
 - **Landing**: statyczny HTML, fonty `woff2` z `public/fonts`, pomiar
   `npm run perf:landing` (Slow 4G + 4× CPU; budżety LCP 2500 ms, CLS 0.1).
 - **Nagłówki bezpieczeństwa** (`next.config.ts`): HSTS, `X-Frame-Options`,
