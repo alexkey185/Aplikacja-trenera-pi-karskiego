@@ -93,7 +93,6 @@ export default async function KalendarzPage() {
       <KalendarzKlient
         wydarzenia={wydarzenia}
         okresyWolne={okresyWolne}
-        druzyny={druzyny.map((druzyna) => ({ id: druzyna.id, nazwa: druzyna.nazwa }))}
         aktywnaDruzynaId={druzynaId}
         dzis={dzis}
         rokBiezacy={rokBiezacy}

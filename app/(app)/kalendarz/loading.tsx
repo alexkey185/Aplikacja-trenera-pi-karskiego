@@ -9,11 +9,14 @@ export default function KalendarzLoading() {
   return (
     <div className="w-full pb-24 xl:pb-8" aria-busy="true" aria-label="Ładowanie kalendarza">
       {/* Wybór miesiąca: tytuł rozwija siatkę 12 miesięcy, więc szkielet ma
-          tylko jeden wiersz — inaczej treść przeskakuje po wczytaniu. */}
+          tylko jeden wiersz — inaczej treść przeskakuje po wczytaniu. Z prawej
+          dwie ikony (okresy wolne, eksport PDF) i strzałka „następny miesiąc”. */}
       <div className="mb-3 rounded-2xl border border-line bg-surface-1/80 p-2">
         <div className="flex items-center gap-2">
           <div className="h-9 w-9 flex-shrink-0 rounded-xl bg-surface-2/70 animate-pulse" />
           <div className="h-9 flex-1 rounded-xl bg-surface-2/60 animate-pulse" />
+          <div className="h-9 w-9 flex-shrink-0 rounded-xl bg-surface-2/70 animate-pulse" />
+          <div className="h-9 w-9 flex-shrink-0 rounded-xl bg-surface-2/70 animate-pulse" />
           <div className="h-9 w-9 flex-shrink-0 rounded-xl bg-surface-2/70 animate-pulse" />
         </div>
       </div>
@@ -51,9 +54,9 @@ export default function KalendarzLoading() {
           </div>
         </div>
 
-        {/* Panel dnia i okresy wolne — statystyki miesiąca są teraz w karcie
-            kalendarza, nad siatką */}
-        <div className="space-y-3">
+        {/* Panel wybranego dnia — jedyna karta prawej kolumny; okresy wolne
+            mają własną trasę, statystyki miesiąca siedzą nad siatką */}
+        <div>
           <div className="rounded-2xl border border-line bg-surface-1/80 p-3">
             <div className="h-4 w-32 rounded bg-surface-2/70 animate-pulse" />
             <div className="mt-2 space-y-2">
@@ -62,7 +65,6 @@ export default function KalendarzLoading() {
               ))}
             </div>
           </div>
-          <div className="h-16 rounded-2xl border border-line bg-surface-1/80 animate-pulse" />
         </div>
       </div>
     </div>

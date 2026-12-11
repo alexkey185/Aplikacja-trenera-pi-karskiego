@@ -30,9 +30,10 @@ import type { WydarzenieKalendarza } from './types';
  * „Dodaj wydarzenie” w pustym dniu stał obok zielonego FAB-a w tym samym
  * rogu ekranu, czyli dwa równorzędne główne CTA naraz. Główne CTA to FAB;
  * w karcie zostały tylko obrysowany „Dodaj” w nagłówku (desktop) i tekstowy
- * link w stylu „+ Dodaj okres wolny”. Pusty stan to jedna linia zamiast
- * trzech — dzięki temu karta „Okresy wolne” mieści się na pierwszym ekranie
- * telefonu, zamiast zaczynać się pod jego krawędzią.
+ * link w stylu „+ Dodaj”. Pusty stan to jedna linia zamiast trzech, a prawa
+ * kolumna ma tylko tę kartę — karta „Okresy wolne” przeniosła się na własną
+ * trasę (`/kalendarz/okresy-wolne`), więc nic nie wypycha panelu poza pierwszy
+ * ekran, gdy w dniu są 2–3 wydarzenia.
  */
 export function PanelDnia({
   iso,

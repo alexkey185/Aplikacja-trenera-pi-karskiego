@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, Printer } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Palmtree, Plus, Printer } from 'lucide-react';
 import { ModalDnia } from '@/components/ModalDnia';
 import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
 import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
@@ -16,10 +16,9 @@ import {
   liczbaWydarzenWRoku,
   miesiacKlucz,
 } from '@/lib/kalendarz-miesiac';
-import { okresDlaDnia, type DruzynaSkrot, type OkresWolny } from '@/lib/okresy-wolne';
+import { grupujOkresy, okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
 import { MIESIACE_SKROT } from './constants';
-import { OkresyWolnePanel } from './OkresyWolnePanel';
 import { PanelDnia } from './PanelDnia';
 import type { WydarzenieKalendarza } from './types';
 import { grupujPoDniach } from './utils';
@@ -47,27 +46,29 @@ import { grupujPoDniach } from './utils';
  * liczniku stoi dopisek „wszystkie drużyny”, a w legendzie pod siatką każda
  * drużyna jest pigułką-włącznikiem: dotknięcie zawęża siatkę, licznik i panel
  * dnia do wybranych drużyn. Filtr nie potrzebuje osobnego paska wysokości.
+ *
+ * Okresy wolne mają własną trasę (`/kalendarz/okresy-wolne`) i przycisk w pasku
+ * miesiąca. Wcześniej karta z listą i formularzem stała pod panelem dnia: prawa
+ * kolumna rosła w dół (a na telefonie lista przerw lądowała pod siatką, czyli
+ * poza pierwszym ekranem), żółty baner przerwy pojawiał się w dwóch miejscach
+ * naraz, a przy dwóch–trzech wydarzeniach w dniu panel dnia wypychał kartę
+ * okresów jeszcze niżej. Teraz baner jest wyłącznie w panelu klikniętego dnia.
  */
 export function KalendarzKlient({
   wydarzenia,
   okresyWolne,
-  druzyny,
   aktywnaDruzynaId,
   dzis,
   rokBiezacy,
 }: {
   wydarzenia: readonly WydarzenieKalendarza[];
   /**
-   * Przerwy WSZYSTKICH drużyn trenera — kalendarz maluje tylko aktywne,
-   * a panel pod siatką pokazuje wszystkie razem z informacją, kogo dotyczą.
+   * Przerwy WSZYSTKICH drużyn trenera — kalendarz maluje tylko aktywne
+   * (z przełącznika w nagłówku), a przycisk „Okresy wolne” pokazuje, ile przerw
+   * jest wpisanych w ogóle, i prowadzi do ich listy.
    */
   okresyWolne: readonly OkresWolny[];
-  /**
-   * Wszystkie drużyny trenera — panel „Okresy wolne” pokazuje z nich wybór,
-   * kogo przerwa dotyczy (wszystkie / jedna lub kilka).
-   */
-  druzyny: readonly DruzynaSkrot[];
-  /** Drużyna z przełącznika w nagłówku — domyślnie zaznaczona w wyborze. */
+  /** Drużyna z przełącznika w nagłówku — jej przerwy maluje siatka i panel dnia. */
   aktywnaDruzynaId: string;
   /** Dzisiejsza data `YYYY-MM-DD` (liczona na serwerze, w strefie Warszawy). */
   dzis: string;
@@ -111,14 +112,21 @@ export function KalendarzKlient({
   );
 
   /**
-   * Przerwy do MALOWANIA kalendarza — tylko aktywnej drużyny. Panel „Okresy
-   * wolne” dostaje pełną listę, bo pokazuje, kogo przerwa dotyczy, a siatka
-   * i panel dnia muszą odpowiadać drużynie z przełącznika w nagłówku.
+   * Przerwy do MALOWANIA kalendarza — tylko aktywnej drużyny: siatka i panel
+   * dnia muszą odpowiadać drużynie z przełącznika w nagłówku.
    */
   const okresyAktywne = useMemo(
     () => okresyWolne.filter((okres) => okres.druzyna_id === aktywnaDruzynaId),
     [okresyWolne, aktywnaDruzynaId],
   );
+
+  /**
+   * Liczba na przycisku w pasku miesiąca. Liczymy GRUPY, nie wiersze: przerwa
+   * „dla wszystkich drużyn” to w bazie po wierszu na drużynę, a trener myśli
+   * o niej jak o jednej przerwie — inaczej przycisk pokazywałby „(3)” dla
+   * jednych ferii w trzyzespołowym klubie.
+   */
+  const liczbaPrzerw = useMemo(() => grupujOkresy(okresyWolne).length, [okresyWolne]);
 
   const licznikiMiesiecy = useMemo(
     () => liczbaWydarzenWRoku(mapaWidoczne, rok),
@@ -242,6 +250,26 @@ export function KalendarzKlient({
             <ChevronRight className="h-4 w-4" />
           </button>
 
+          {/* Wejście do okresów wolnych. Wcześniej stała tu karta z pełną listą
+              i formularzem, ale prawa kolumna przez nią rosła w dół, a na
+              telefonie wypadała pod siatką — czyli poza pierwszym ekranem.
+              Przycisk niesie liczbę przerw (grupy, nie wiersze), więc trener
+              widzi z kalendarza, że przerwy są wpisane, i jednym tapnięciem
+              wchodzi na ich listę. Na telefonie zostaje ikona z liczbą. */}
+          <Link
+            href="/kalendarz/okresy-wolne"
+            aria-label={
+              liczbaPrzerw > 0
+                ? `Okresy wolne — ${liczbaPrzerw} ${liczbaPrzerw === 1 ? 'przerwa' : 'przerwy'}`
+                : 'Okresy wolne — brak wpisanych przerw'
+            }
+            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-2/70 px-2 text-[11px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg"
+          >
+            <Palmtree className="h-4 w-4 flex-shrink-0 text-warn" aria-hidden="true" />
+            <span className="hidden sm:inline">Okresy wolne</span>
+            {liczbaPrzerw > 0 && <span className="tabular-nums">({liczbaPrzerw})</span>}
+          </Link>
+
           {/* Ekran `/kalendarz/eksport` istniał, ale nie prowadził do niego żaden
               link — trener musiał znać adres z pamięci, choć „eksport planu
               tygodnia do PDF” obiecuje Regulamin i landing. Na telefonie
@@ -318,7 +346,10 @@ export function KalendarzKlient({
         />
       </section>
 
-      <div className="space-y-3 xl:col-start-2 xl:row-start-2">
+      {/* Prawa kolumna ma tylko panel dnia: karta „Okresy wolne” przeniosła się
+          na własną trasę, więc kolumna nie rośnie w dół, gdy w dniu są 2–3
+          wydarzenia, a na telefonie nic nie ląduje pod siatką. */}
+      <div className="xl:col-start-2 xl:row-start-2">
         <PanelDnia
           iso={wybrany}
           wydarzenia={wydarzeniaDnia}
@@ -326,12 +357,6 @@ export function KalendarzKlient({
           swieto={swieto}
           okresWolny={okresWolnyDnia}
           onOtworzWydarzenie={setModalWydarzenie}
-        />
-
-        <OkresyWolnePanel
-          okresy={okresyWolne}
-          druzyny={druzyny}
-          aktywnaDruzynaId={aktywnaDruzynaId}
         />
       </div>
 

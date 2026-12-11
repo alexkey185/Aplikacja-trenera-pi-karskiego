@@ -16,30 +16,36 @@ import {
 import { dodajOkresWolny, usunOkresWolny, type OkresWolnyState } from './okresy-wolne/actions';
 
 /**
- * Panel „Okresy wolne” pod kalendarzem.
+ * Panel „Okresy wolne”: lista przerw + formularz nowej.
  *
  * Trener wpisuje zakres (np. wakacje, ferie), a kalendarz maluje te dni na
- * pomarańczowo i pokazuje przerwę także w szczegółach dnia. Formularz jest
- * zwinięty do jednego linku, bo to funkcja używana kilka razy w roku i nie
- * powinna zabierać miejsca na co dzień.
+ * pomarańczowo i pokazuje przerwę także w szczegółach dnia.
  *
- * Od grudnia 2026 formularz pyta WPROST, kogo przerwa dotyczy: „Wszystkie
- * drużyny” (domyślnie) albo wybrane drużyny z listy checkboxów. Wcześniej
- * przerwa leciała po cichu tylko do drużyny aktywnej w nagłówku — trener
- * wpisywał ferie, a w kalendarzu drugiej drużyny nie było nic i nie wiedział
- * dlaczego. Kalendarz pokazuje przerwy tej drużyny, którą wybrał w
- * przełączniku.
+ * Od grudnia 2026 panel stoi na własnej trasie (`/kalendarz/okresy-wolne`),
+ * a nie kartą w prawej kolumnie kalendarza: karta rozpychała kolumnę w dół
+ * (przy 2–3 wydarzeniach w dniu i na telefonie, gdzie lądowała pod siatką)
+ * i dublowała żółty baner przerwy z panelu dnia. Na stronie formularz jest
+ * rozwinięty od razu (`domyslnieOtwarty`), bo tam to główna czynność.
+ *
+ * Formularz pyta WPROST, kogo przerwa dotyczy: „Wszystkie drużyny” (domyślnie)
+ * albo wybrane drużyny z listy checkboxów. Wcześniej przerwa leciała po cichu
+ * tylko do drużyny aktywnej w nagłówku — trener wpisywał ferie, a w kalendarzu
+ * drugiej drużyny nie było nic i nie wiedział dlaczego. Kalendarz pokazuje
+ * przerwy tej drużyny, którą wybrał w przełączniku.
  */
 export function OkresyWolnePanel({
   okresy,
   druzyny,
   aktywnaDruzynaId,
+  domyslnieOtwarty = false,
 }: {
   okresy: readonly OkresWolny[];
   /** Wszystkie drużyny trenera — z nich wybiera zakres przerwy. */
   druzyny: readonly DruzynaSkrot[];
   /** Drużyna z nagłówka: domyślnie zaznaczona przy trybie „wybrane”. */
   aktywnaDruzynaId: string;
+  /** Czy formularz ma być rozwinięty po wejściu (dedykowana strona: tak). */
+  domyslnieOtwarty?: boolean;
 }) {
   // Lista pokazuje JEDEN wpis na przerwę, choć w bazie stoi po wierszu na
   // drużynę — dlatego grupujemy po nazwie i zakresie.
@@ -53,6 +59,12 @@ export function OkresyWolnePanel({
   // Zmiana `key` czyści pola po udanym zapisie — `useActionState` nie resetuje
   // formularza sam, a bez tego trener wpisywałby kolejny okres na starych datach.
   const [kluczFormularza, setKluczFormularza] = useState(0);
+  /**
+   * Rozwinięcie formularza trzymamy w stanie, a nie w atrybucie `open` bez
+   * wartości: przy re-renderze (np. po odpowiedzi serwera) React nie może
+   * zamknąć panelu, który trener właśnie otworzył.
+   */
+  const [formularzOtwarty, setFormularzOtwarty] = useState(domyslnieOtwarty);
 
   /**
    * Reset robimy w akcji, a nie w `useEffect`: efekt na zmianę `stan` wywoływał
@@ -141,7 +153,11 @@ export function OkresyWolnePanel({
         </ul>
       )}
 
-      <details className="mt-2 group">
+      <details
+        className="mt-2 group"
+        open={formularzOtwarty}
+        onToggle={(zdarzenie) => setFormularzOtwarty(zdarzenie.currentTarget.open)}
+      >
         <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-[11px] font-semibold text-ok hover:text-green-400 transition-colors">
           <Plus className="w-3.5 h-3.5" />
           Dodaj okres wolny
@@ -223,7 +239,7 @@ export function OkresyWolnePanel({
 
             <p className="mt-1.5 text-[10px] leading-relaxed text-fg-muted">
               Kalendarz maluje przerwy drużyny wybranej w przełączniku u góry — wybierz ją, żeby
-              zobaczyć ten wpis. Lista pod siatką pokazuje zawsze wszystkie przerwy.
+              zobaczyć ten wpis. Ta lista pokazuje zawsze przerwy wszystkich Twoich drużyn.
             </p>
           </fieldset>
 
