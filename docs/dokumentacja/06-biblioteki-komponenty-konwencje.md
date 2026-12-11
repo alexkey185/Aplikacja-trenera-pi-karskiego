@@ -42,14 +42,14 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/schemas.ts` | wszystkie schematy Zod + `parseFormData` + `zodToFieldErrors` |
 | `lib/errors.ts` | mapowanie błędów Supabase i parametrów URL na polskie komunikaty |
 | `lib/action-result.ts` | typ `FormState`, `revalidateKalendarz()` |
-| `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `ostatniZapis` (kto zapisał ostatni — trener czy rodzic — i jaki status jest widoczny), `scalFrekwencje` (deklaracje + lista obecności per zawodnik), `maFrekwencje` |
+| `lib/deklaracje.ts` | statusy `obecny`/`nieobecny`, powody, etykiety, `powodNieobecnosci()` (powód z formularza — **opcjonalny**, śmieci → `null`, bo jeden klik ma przełączać status), `ostatniZapis` (kto zapisał ostatni — trener czy rodzic — i jaki status jest widoczny), `scalFrekwencje` (deklaracje + lista obecności per zawodnik), `maFrekwencje` |
 | `lib/statusy-obecnosci.ts` | sprowadzenie 4 statusów bazy do 2 stanów UI |
 | `lib/obecnosc-powrot.ts` | `powrotZObecnosci()` (parametr `?powrot=` → `{ href, etykieta }`, domyślnie kalendarz, wartości spoza listy ignorowane) i `linkObecnosci()` — jedno miejsce, które buduje adres listy obecności z zaznaczonym miejscem powrotu (pulpit / kalendarz / statystyki) |
 | `lib/rodzic-czas.ts` | etykiety „trwa / dziś / jutro / za N dni” |
 | `lib/kalendarz-miesiac.ts` | siatka miesiąca, przesunięcie miesiąca, domyślny dzień, filtr drużyn w kalendarzu (`filtrujPoDruzynach`, `filtrujMapePoDruzynach`), `kropkiWydarzen()` — mapa wydarzeń sprowadzona do `{ id, kolor }` dla wspólnej siatki |
 | `lib/kolizje-wydarzen.ts` | `znajdzKolizje()`, `komunikatKolizji()` (czysta) |
 | `lib/kolizje-wydarzen-serwer.ts` | pobranie wydarzeń z bazy i wywołanie czystej funkcji |
-| `lib/okresy-wolne.ts` | `okresDlaDnia()`, `czyZakresPoprawny()`, `opisZakresu()` |
+| `lib/okresy-wolne.ts` | `okresDlaDnia()`, `czyZakresPoprawny()`, `opisZakresu()`, `grupujOkresy()` (wiersze „po jednym na drużynę” → jedna przerwa na liście, klucz = nazwa + zakres), `etykietaDruzyn()` („Wszystkie drużyny” / nazwy / `+N`) |
 | `lib/swieta.ts` | polskie święta, Wielkanoc algorytmem Meeusa, cache per rok |
 | `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |

@@ -8,7 +8,7 @@ import { enforceRateLimit } from '@/lib/rate-limit';
 import { isEventStartPassed } from '@/lib/dates';
 import {
   jestStatusemDeklaracji,
-  POWODY_VALUES,
+  powodNieobecnosci,
   POWOD_LABEL,
   type PowodNieobecnosci,
 } from '@/lib/deklaracje';
@@ -21,7 +21,7 @@ import { czyPowiadomicKadre } from '@/lib/powiadomienia-tresci';
 // Reguły (lustrzane do RLS z 20261207120000_deklaracje_obecnosci.sql):
 //  • deklaruje wyłącznie opiekun zawodnika (RLS + jawna weryfikacja),
 //  • jedno wydarzenie = jeden wiersz; zmiana zdania to UPDATE,
-//  • powód jest wymagany tylko przy nieobecności,
+//  • powód jest opcjonalny (tylko przy nieobecności i tylko wtedy widoczny),
 //  • termin: najpóźniej do godziny rozpoczęcia zajęć,
 //  • ten sam przycisk drugi raz = wycofanie odpowiedzi.
 //
@@ -113,14 +113,12 @@ export async function ustawDeklaracje(
     return { error: 'Wybierz obecność albo nieobecność.' };
   }
 
-  let powod: PowodNieobecnosci | null = null;
-  if (status === 'nieobecny') {
-    const wybrany = tekstWartosci(formData, 'powod') as PowodNieobecnosci;
-    if (!POWODY_VALUES.includes(wybrany)) {
-      return { error: 'Wybierz powód nieobecności.' };
-    }
-    powod = wybrany;
-  }
+  // Powód jest OPCJONALNY: „Nieobecny” zapisuje się jednym kliknięciem, bez
+  // wymuszania wyboru powodu. Lista powodów stoi pod przyciskami tylko przy
+  // nieobecności, więc rodzic może ją uzupełnić w tym samym miejscu (każde
+  // kliknięcie powodu to UPDATE tej samej deklaracji).
+  const powod: PowodNieobecnosci | null =
+    status === 'nieobecny' ? powodNieobecnosci(tekstWartosci(formData, 'powod')) : null;
 
   const { data: trening, error: treningError } = await supabase
     .from('treningi')
@@ -220,9 +218,11 @@ export async function ustawDeklaracje(
       zawodnikId,
       zawodnik: `${zawodnik.imie} ${zawodnik.nazwisko}`.trim(),
       status,
-      // Powód ma sens tylko przy nieobecności — przy obecności zostaje `null`,
-      // żeby treść pusha nie mówiła „Choroba” o dziecku, które przyszło.
-      powod: status === 'nieobecny' ? (POWOD_LABEL[powod ?? 'inne'] ?? 'Inne') : null,
+      // Powód ma sens tylko przy nieobecności i tylko gdy rodzic go wybrał —
+      // przy obecności zostaje `null`, żeby treść pusha nie mówiła „Choroba”
+      // o dziecku, które przyszło. Brak powodu nie blokuje zgłoszenia.
+      powod:
+        status === 'nieobecny' && powod ? (POWOD_LABEL[powod] ?? 'Inne') : null,
       dataOd: trening.data,
       dataDo: trening.data,
       // Zgłaszający nie dostaje pusha o własnym zgłoszeniu.

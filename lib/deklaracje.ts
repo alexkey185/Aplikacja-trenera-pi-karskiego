@@ -45,6 +45,26 @@ export function jestStatusemDeklaracji(value: unknown): value is StatusDeklaracj
 }
 
 /**
+ * Powód nieobecności z formularza — **opcjonalny**.
+ *
+ * Ustalenie z trenerem (grudzień 2026): rodzic musi móc przełączyć „Obecny”
+ * na „Nieobecny” (i odwrotnie) JEDNYM kliknięciem. Wcześniej przycisk
+ * „Nieobecny” tylko rozwijał listę powodów, a zapis wymagał wybrania powodu —
+ * przełączenie zajmowało więc dwa kliknięcia i wyglądało jak brak reakcji.
+ *
+ * Puste pole = nieobecność bez powodu (trener widzi wtedy „bez powodu”),
+ * a lista powodów zostaje pod przyciskami, żeby rodzic mógł ją uzupełnić
+ * później. Wartość spoza listy traktujemy jak brak powodu — CHECK w bazie
+ * dopuszcza wyłącznie cztery znane powody, więc nie przepuszczamy śmieci.
+ */
+export function powodNieobecnosci(wybrany: string | null | undefined): PowodNieobecnosci | null {
+  if (!wybrany) return null;
+  return POWODY_VALUES.includes(wybrany as PowodNieobecnosci)
+    ? (wybrany as PowodNieobecnosci)
+    : null;
+}
+
+/**
  * Licznik pigułki jednego wydarzenia: „✓ 7 │ ✗ 1 │ 🕐 7”.
  *
  * `bezOdpowiedzi` to trzeci, szary stan: ilu zawodników drużyny nie ma ani

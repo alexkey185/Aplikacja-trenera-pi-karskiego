@@ -3,13 +3,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Strażnik pulpitu rodzica — dwie uwagi z testów z trenerem:
+ * Strażnik pulpitu rodzica — uwagi z testów z trenerem:
  *
  *  1. powitanie BEZ imienia: konta rodziców często mają w profilu „tata” czy
  *     „mama” i pulpit witał „Cześć, tata!”, co brzmiało jak pomyłka,
  *  2. powody nieobecności są widoczne tylko przy „Nieobecny” — po kliknięciu
- *     „Obecny” panel powodów musi zniknąć (wcześniej zostawał otwarty, bo stan
- *     `powodyOtwarte` nie był powiązany z wybranym statusem).
+ *     „Obecny” panel powodów musi zniknąć,
+ *  3. przełączenie „Obecny” ↔ „Nieobecny” to JEDNO kliknięcie: „Nieobecny”
+ *     zapisuje status od razu, a powód jest opcjonalny (wcześniej przycisk
+ *     tylko rozwijał listę powodów i bez wyboru nic się nie zapisywało).
  *
  * Statyczne czytanie źródeł, bo vitest chodzi bez DOM — jak w
  * `lib/obecnosc-naglowek.test.ts`.
@@ -18,6 +20,7 @@ import { describe, expect, it } from 'vitest';
 const rodzic = join('app', '(rodzic)', 'rodzic');
 const pulpit = readFileSync(join(rodzic, 'page.tsx'), 'utf8');
 const szybka = readFileSync(join(rodzic, 'ObecnoscSzybka.tsx'), 'utf8');
+const akcjeRodzica = readFileSync(join(rodzic, 'actions.ts'), 'utf8');
 
 describe('pulpit rodzica', () => {
   it('wita samym „Cześć!”, bez imienia z profilu', () => {
@@ -27,14 +30,27 @@ describe('pulpit rodzica', () => {
     expect(pulpit).not.toContain('daneProfilu');
   });
 
-  it('panel powodów znika po wybraniu obecności', () => {
-    expect(szybka).toMatch(/\{powodyOtwarte && !obecny && \(/);
-    expect(szybka).toMatch(/aria-expanded=\{powodyOtwarte && !obecny\}/);
+  it('powody widoczne tylko przy zaznaczonej nieobecności', () => {
+    // Panel powodów jest przywiązany do STATUSU (`nieobecny`), a nie do
+    // osobnego stanu „otwarte” — dzięki temu znika po kliknięciu „Obecny”.
+    expect(szybka).toMatch(/\{nieobecny && \(\s*<div/);
+    expect(szybka).not.toContain('powodyOtwarte');
   });
 
-  it('powód nadal jest wymagany przy nieobecności', () => {
-    // Zawężenie panelu nie może zabrać samego wyboru powodu.
+  it('przełączenie w obie strony to jedno kliknięcie', () => {
+    // „Nieobecny” musi być przyciskiem `submit` z ukrytym statusem — gdy był
+    // `type="button"` z rozwijaniem powodów, rodzic musiał klikać dwa razy
+    // i wybrać powód, żeby zmienić zdanie z „Obecny” na „Nieobecny”.
+    expect(szybka).toMatch(/name="status" value="nieobecny"/);
+    expect(szybka).not.toMatch(/type="button"[\s\S]{0,200}setPowodyOtwarte/);
+    // Powód zostaje jako OPCJA przy nieobecności.
     expect(szybka).toContain('POWODY_NIEOBECNOSCI.map');
     expect(szybka).toMatch(/name="powod"/);
+  });
+
+  it('powód nie jest wymagany przy nieobecności', () => {
+    // Wymuszony powód blokował jedno-kliknięciowe przełączenie.
+    expect(akcjeRodzica).toContain('powodNieobecnosci(');
+    expect(akcjeRodzica).not.toContain("'Wybierz powód nieobecności.'");
   });
 });

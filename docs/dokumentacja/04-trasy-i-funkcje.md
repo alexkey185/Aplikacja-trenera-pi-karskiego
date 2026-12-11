@@ -157,7 +157,9 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 
 ### 2.4 `/kalendarz` — kalendarz i wydarzenia
 
-- Dane: wszystkie wydarzenia drużyn użytkownika z okna ±1 rok + okresy wolne.
+- Dane: wszystkie wydarzenia drużyn użytkownika z okna ±1 rok + okresy wolne
+  (wszystkich drużyn — klient maluje tylko przerwy drużyny z przełącznika,
+  a panel pod siatką pokazuje je wszystkie z podpisem, kogo dotyczą).
   Jedno zapytanie na rok → przełączanie miesięcy bez kolejnych requestów.
 - Siatka miesiąca (`SiatkaMiesiaca` z `components/`), panel dnia (`PanelDnia`),
   statystyki miesiąca (`StatystykiMiesiaca`), święta (`lib/swieta.ts`), okresy
@@ -179,6 +181,12 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
   przycisk obok niego dublował akcent i spychał kartę „Okresy wolne” pod
   krawędź ekranu telefonu. Przycisk „Dodaj” w nagłówku karty (od `sm`) pokazuje
   się tylko w dniach z wydarzeniami.
+- Panel „Okresy wolne” (pod siatką) pyta wprost, kogo przerwa dotyczy:
+  „Wszystkie drużyny” (domyślnie) albo wybrane drużyny z checkboxów. Zapis
+  „dla wszystkich” tworzy po wierszu na drużynę, a lista pokazuje jedną pozycję
+  z podpisem „Wszystkie drużyny” / nazwami (`grupujOkresy`, `etykietaDruzyn`).
+  Usunięcie kasuje całą grupę. Wcześniej przerwa trafiała tylko do drużyny
+  aktywnej w nagłówku i w kalendarzu drugiej drużyny „nie było wakacji”.
 - Akcje: `przeniesTrening` (przeciąganie wydarzenia na inny dzień; walidacja
   daty + `log_audit` w `try/catch`), usuwanie, edycja, wejście w obecność.
 - `?toast=` obsługuje `ToastListener`.
@@ -187,7 +195,7 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 | --- | --- |
 | `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, miejsce, przeciwnik, notatki, gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
 | `/kalendarz/[id]/edytuj` | edycja pojedynczego wystąpienia lub całej serii (`scope` = `single` albo `all`), usunięcie |
-| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, pasek frekwencji, deklaracja rodzica wchodzi jako status z plakietką „od rodzica”; bez przełącznika drużyny w nagłówku, a strzałka wstecz wraca tam, skąd przyszliśmy (`?powrot=pulpit|kalendarz|statystyki`, domyślnie kalendarz) |
+| `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, a tapnięcie w ZAZNACZONY status cofa wpis trenera (`usunObecnosc` → wiersz wraca do „Nieodnotowano” lub do deklaracji rodzica), pasek frekwencji, deklaracja rodzica wchodzi jako status z plakietką „od rodzica”; bez przełącznika drużyny w nagłówku, a strzałka wstecz wraca tam, skąd przyszliśmy (`?powrot=pulpit|kalendarz|statystyki`, domyślnie kalendarz) |
 | `/kalendarz/okresy-wolne` | dodawanie/usuwanie okresów wolnych (max rok) |
 | `/kalendarz/eksport` | widok A4 do druku (bieżący tydzień, zawsze biała kartka) |
 
@@ -268,8 +276,10 @@ Zasady panelu rodzica:
   `rodzic` (`is_parent_of`, `parent_has_team`).
 - „Najbliższe zajęcia” = zajęcia, które **jeszcze się nie zaczęły** (filtr
   `data > dziś OR (data = dziś AND godzina >= teraz)`), limit 5.
-- Deklaracja: `obecny` / `nieobecny` + powód; po rozpoczęciu zajęć przyciski
-  znikają, a akcja i tak odrzuci zapis.
+- Deklaracja jednym kliknięciem: `obecny` / `nieobecny` (w OBIE strony), powód
+  opcjonalny — lista powodów pokazuje się tylko przy zaznaczonej nieobecności
+  i można ją uzupełnić później. Po rozpoczęciu zajęć przyciski znikają, a akcja
+  i tak odrzuci zapis.
 - Etykiety „dziś / jutro / za N dni / trwa” liczy `lib/rodzic-czas.ts`
   w strefie `Europe/Warsaw` (serwer Vercela chodzi w UTC).
 - Push o deklaracjach obecności (nieobecność **i** potwierdzenie obecności)

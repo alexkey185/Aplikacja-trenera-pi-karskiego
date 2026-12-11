@@ -9,6 +9,7 @@ import {
   jestStatusemDeklaracji,
   maFrekwencje,
   ostatniZapis,
+  powodNieobecnosci,
   scalFrekwencje,
 } from './deklaracje';
 
@@ -46,6 +47,29 @@ describe('jestStatusemDeklaracji', () => {
       expect(STATUS_DEKLARACJI_LABEL[status]).toBe('Nieobecny');
       expect(STATUS_DEKLARACJI_KLASA[status]).toContain('text-danger-soft');
     }
+  });
+});
+
+describe('powodNieobecnosci', () => {
+  it('przepuszcza powody z CHECK w bazie', () => {
+    for (const powod of POWODY_VALUES) {
+      expect(powodNieobecnosci(powod)).toBe(powod);
+    }
+  });
+
+  it('brak powodu nie blokuje zgłoszenia — to nie błąd', () => {
+    // Rodzic przełącza „Obecny” → „Nieobecny” jednym kliknięciem; powód
+    // uzupełnia później (albo nigdy), więc puste pole musi być dozwolone.
+    expect(powodNieobecnosci(null)).toBeNull();
+    expect(powodNieobecnosci(undefined)).toBeNull();
+    expect(powodNieobecnosci('')).toBeNull();
+  });
+
+  it('śmieci z formularza sprowadza do braku powodu', () => {
+    // Nie przepuszczamy wartości spoza listy — CHECK w bazie i tak by je odbił,
+    // a użytkownik dostałby techniczny błąd zamiast zapisanej nieobecności.
+    expect(powodNieobecnosci('grypa')).toBeNull();
+    expect(powodNieobecnosci('choroba; drop table')).toBeNull();
   });
 });
 

@@ -91,6 +91,49 @@ export async function zapiszJednaObecnosc(
 }
 
 /**
+ * Cofnięcie wpisu trenera — odhaczenie statusu z powrotem do „Nieodnotowano”.
+ *
+ * Zgłoszenie trenera z pulpitów (grudzień 2026): raz postawiony status nie dało
+ * się zdjąć. Tapnięcie w zaznaczony przycisk nic nie robiło, a w bazie zostawał
+ * wiersz `obecnosc`, więc pomyłka (nie ten zawodnik, nie ten trening) wymagała
+ * wejścia do Supabase i ręcznego kasowania. Teraz tap w aktywny przycisk
+ * usuwa wiersz trenera — wiersz wraca do stanu „Nieodnotowano”, a jeśli rodzic
+ * zdążył coś zgłosić, znowu widać jego deklarację (ostatni zapis wygrywa).
+ *
+ * Usuwamy wyłącznie `obecnosc` (wpis trenera). Zgłoszenie rodzica (osobna
+ * tabela deklaracji) zostaje nietknięte — trener nie może odpowiadać
+ * za rodzica.
+ */
+export async function usunObecnosc(treningId: number, zawodnikId: number) {
+  if (!Number.isInteger(treningId) || treningId <= 0) {
+    throw new Error('Nieprawidłowe ID treningu.');
+  }
+  if (!Number.isInteger(zawodnikId) || zawodnikId <= 0) {
+    throw new Error('Nieprawidłowe ID zawodnika.');
+  }
+
+  const supabase = await createClient();
+  const druzynaId = await getActiveDruzynaId();
+  if (!druzynaId) throw new Error('Brak aktywnej drużyny.');
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) await enforceRateLimit(`user:${user.id}`, 'usunObecnosc', 200, 3600);
+
+  const { error } = await supabase
+    .from('obecnosc')
+    .delete()
+    .eq('trening_id', treningId)
+    .eq('zawodnik_id', zawodnikId);
+
+  if (error) {
+    console.error('[usunObecnosc] delete error:', error);
+    throw new Error('Nie udało się cofnąć wpisu.');
+  }
+
+  odswiezWidoki(treningId, zawodnikId);
+}
+
+/**
  * Batch — zachowane dla kompatybilności (np. import CSV).
  * W UI obecności nie używane.
  */

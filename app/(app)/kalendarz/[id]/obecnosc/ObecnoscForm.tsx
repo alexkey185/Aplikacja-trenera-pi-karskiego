@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import { toast } from 'sonner';
-import { zapiszJednaObecnosc } from './actions';
+import { zapiszJednaObecnosc, usunObecnosc } from './actions';
 import {
   ostatniZapis,
   type RozstrzygniecieFrekwencji,
@@ -79,6 +79,38 @@ export function ObecnoscForm({
   }, [statuses]);
 
   /**
+   * Cofnięcie wpisu trenera = tap w ZAZNACZONY przycisk.
+   *
+   * Wcześniej drugie tapnięcie nic nie robiło (wcześnie wychodziliśmy z
+   * `handleStatusChange`), więc pomyłki nie dało się naprawić bez kasowania
+   * wiersza w bazie. Teraz wracamy do stanu, który pokazałby ekran po
+   * odświeżeniu: jeśli rodzic ma nowszą deklarację, wiersz pokazuje jego
+   * zgłoszenie, a bez zgłoszenia — „Nieodnotowano”.
+   */
+  const handleOdznacz = useCallback(
+    async (id: number) => {
+      const prev = statuses[id];
+      const prevZrodlo = zrodlo[id] ?? null;
+      const deklaracja = deklaracje?.[id];
+
+      setStatuses((s) => ({ ...s, [id]: deklaracja ? deklaracja.status : 'nieodnotowano' }));
+      setZrodlo((s) => ({ ...s, [id]: deklaracja ? 'rodzic' : null }));
+
+      try {
+        await usunObecnosc(treningId, id);
+      } catch (err) {
+        console.error('[handleOdznacz] error:', err);
+        setStatuses((s) => ({ ...s, [id]: prev }));
+        setZrodlo((s) => ({ ...s, [id]: prevZrodlo }));
+        toast.error('Nie udało się cofnąć wpisu', {
+          description: 'Sprawdź połączenie i spróbuj ponownie.',
+        });
+      }
+    },
+    [statuses, zrodlo, deklaracje, treningId],
+  );
+
+  /**
    * Tap = natychmiastowa zmiana w UI + zapis w tle.
    * Jeśli zapis padnie — cofamy zmianę i pokazujemy toast.
    */
@@ -87,11 +119,14 @@ export function ObecnoscForm({
       const prev = statuses[id];
       const prevZrodlo = zrodlo[id] ?? null;
 
-      // Ten sam status zapisany wcześniej przez trenera = nie ma czego zapisywać.
+      // Ten sam status zapisany wcześniej przez trenera = odhaczenie wpisu.
       // Gdy widoczny status pochodzi z deklaracji rodzica, tapnięcie w ten sam
       // status MA sens: trener potwierdza zgłoszenie, więc musi ono trafić do
       // tabeli `obecnosc` jako jego własny, nowszy zapis.
-      if (prev === status && prevZrodlo === 'trener') return;
+      if (prev === status && prevZrodlo === 'trener') {
+        await handleOdznacz(id);
+        return;
+      }
 
       // 1) Natychmiast w UI (plus przejęcie wiersza na własny wpis).
       setStatuses((s) => ({ ...s, [id]: status }));
@@ -110,7 +145,7 @@ export function ObecnoscForm({
         });
       }
     },
-    [statuses, zrodlo, treningId],
+    [statuses, zrodlo, treningId, handleOdznacz],
   );
 
   const total = zawodnicy.length;
@@ -153,7 +188,8 @@ export function ObecnoscForm({
       {/* Delikatna informacja na dole — bez buttona */}
       <p className="text-center text-xs text-fg-faint pt-2">
         Każde tapnięcie zapisuje się automatycznie. Na liście widać zawsze ostatni zapis — Twój
-        albo rodzica.
+        albo rodzica. Tapnięcie w zaznaczony przycisk cofa Twój wpis i wiersz wraca do
+        „Nieodnotowano”.
         {liczbaOdRodzica > 0 && (
           <>
             {' '}

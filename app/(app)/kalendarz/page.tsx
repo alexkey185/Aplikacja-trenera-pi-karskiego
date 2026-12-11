@@ -38,6 +38,9 @@ export default async function KalendarzPage() {
         .lte('data', doRoku)
         .order('data')
         .order('godzina'),
+      // Wszystkie przerwy drużyn trenera: kalendarz maluje tylko te z aktywnej
+      // drużyny (filtruje klient), a panel „Okresy wolne” potrzebuje całej
+      // listy, żeby pokazać, że przerwa dotyczy też innych drużyn.
       supabase
         .from('okresy_wolne')
         .select('id, druzyna_id, nazwa, od, do_dnia')
@@ -90,6 +93,8 @@ export default async function KalendarzPage() {
       <KalendarzKlient
         wydarzenia={wydarzenia}
         okresyWolne={okresyWolne}
+        druzyny={druzyny.map((druzyna) => ({ id: druzyna.id, nazwa: druzyna.nazwa }))}
+        aktywnaDruzynaId={druzynaId}
         dzis={dzis}
         rokBiezacy={rokBiezacy}
       />

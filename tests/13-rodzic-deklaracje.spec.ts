@@ -13,7 +13,8 @@ import {
  * Po zmianie modelu nie ma już „zgłoszenie → akceptacja trenera”. Rodzic
  * deklaruje obecność albo nieobecność, a trener widzi wyłącznie licznik
  * i listę deklaracji. Ten test sprawdza całą tę ścieżkę:
- *   1. rodzic deklaruje nieobecność (choroba) jednym kliknięciem w panelu,
+ *   1. rodzic deklaruje nieobecność jednym kliknięciem (powód dobiera później
+ *      albo wcale — jest opcjonalny; bez powodu trener widzi samo zgłoszenie),
  *   2. na pulpicie trenera nie ma sekcji decyzji, a przy wydarzeniu widać
  *      „1 nieobecny”,
  *   3. lista obecności pokazuje deklarację **jako status z plakietką
@@ -22,6 +23,8 @@ import {
  *   3a. tapnięcie trenera w ten sam status zapisuje jego wpis, zdejmuje
  *      plakietkę „od rodzica” i zostawia „od trenera” (ostatni zapis wygrywa;
  *      świeżo zapisany wpis nie ginie w cudzym zgłoszeniu),
+ *   3a2. drugie tapnięcie w ten sam status cofa wpis trenera — wiersz wraca
+ *      do deklaracji rodzica (pomyłka trenera jest odwracalna),
  *   4. deklaracja rodzica zostaje bez zmian (nikt jej nie rozpatruje).
  */
 test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
@@ -127,6 +130,25 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     // Po reloadzie decyduje `obecnosc.updated_at`: wpis trenera jest nowszy niż
     // deklaracja rodzica, więc wiersz zostaje jego.
     await expect(wierszPoZapisie).toContainText('od trenera');
+
+    // ── 3a2. Drugie tapnięcie w ten sam status cofa wpis trenera ─────────
+    // Pomyłka musi być odwracalna: drugi tap w zaznaczony status kasuje wpis
+    // trenera (DELETE `obecnosc`), a wiersz wraca do deklaracji rodzica —
+    // nie do „Nieodnotowano”, bo zgłoszenie rodzica nadal istnieje.
+    await Promise.all([
+      page.waitForResponse((odp) => odp.request().method() === 'POST', {
+        timeout: 20000,
+      }),
+      wierszPoZapisie.getByRole('button', { name: 'Nieobecny', exact: true }).click(),
+    ]);
+    await expect(wierszPoZapisie).not.toContainText('od trenera');
+    await expect(wierszPoZapisie).toContainText('od rodzica');
+
+    await page.reload();
+    const wierszPoOdznaczeniu = page.locator('li').filter({ hasText: dane.nazwisko }).first();
+    await expect(wierszPoOdznaczeniu).toBeVisible({ timeout: 20000 });
+    await expect(wierszPoOdznaczeniu).toContainText('od rodzica');
+    await expect(wierszPoOdznaczeniu).toContainText('Choroba');
 
     // ── 3b. Kadra oznacza zawodnika z podpiętym kontem rodzica ──────────
     // Bez tego trener musiał wchodzić w kartę każdego zawodnika, żeby

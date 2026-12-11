@@ -1,12 +1,18 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { CalendarDays, Loader2, Palmtree, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, Loader2, Palmtree, Plus, Trash2, Users } from 'lucide-react';
 import { DatePicker } from '@/components/DatePicker';
 import { FormField } from '@/components/FormField';
 import { getDzisISO } from '@/lib/dates';
-import { opisZakresu, sortujOkresy, type OkresWolny } from '@/lib/okresy-wolne';
+import {
+  etykietaDruzyn,
+  grupujOkresy,
+  opisZakresu,
+  type DruzynaSkrot,
+  type OkresWolny,
+} from '@/lib/okresy-wolne';
 import { dodajOkresWolny, usunOkresWolny, type OkresWolnyState } from './okresy-wolne/actions';
 
 /**
@@ -16,13 +22,34 @@ import { dodajOkresWolny, usunOkresWolny, type OkresWolnyState } from './okresy-
  * pomarańczowo i pokazuje przerwę także w szczegółach dnia. Formularz jest
  * zwinięty do jednego linku, bo to funkcja używana kilka razy w roku i nie
  * powinna zabierać miejsca na co dzień.
+ *
+ * Od grudnia 2026 formularz pyta WPROST, kogo przerwa dotyczy: „Wszystkie
+ * drużyny” (domyślnie) albo wybrane drużyny z listy checkboxów. Wcześniej
+ * przerwa leciała po cichu tylko do drużyny aktywnej w nagłówku — trener
+ * wpisywał ferie, a w kalendarzu drugiej drużyny nie było nic i nie wiedział
+ * dlaczego. Kalendarz pokazuje przerwy tej drużyny, którą wybrał w
+ * przełączniku.
  */
-export function OkresyWolnePanel({ okresy }: { okresy: readonly OkresWolny[] }) {
-  const uporzadkowane = sortujOkresy(okresy);
+export function OkresyWolnePanel({
+  okresy,
+  druzyny,
+  aktywnaDruzynaId,
+}: {
+  okresy: readonly OkresWolny[];
+  /** Wszystkie drużyny trenera — z nich wybiera zakres przerwy. */
+  druzyny: readonly DruzynaSkrot[];
+  /** Drużyna z nagłówka: domyślnie zaznaczona przy trybie „wybrane”. */
+  aktywnaDruzynaId: string;
+}) {
+  // Lista pokazuje JEDEN wpis na przerwę, choć w bazie stoi po wierszu na
+  // drużynę — dlatego grupujemy po nazwie i zakresie.
+  const grupy = useMemo(() => grupujOkresy(okresy), [okresy]);
 
   const dzis = getDzisISO();
   const [od, setOd] = useState(dzis);
   const [doDnia, setDoDnia] = useState(dzis);
+  const [zakres, setZakres] = useState<'wszystkie' | 'wybrane'>('wszystkie');
+  const [wybrane, setWybrane] = useState<string[]>(() => [aktywnaDruzynaId]);
   // Zmiana `key` czyści pola po udanym zapisie — `useActionState` nie resetuje
   // formularza sam, a bez tego trener wpisywałby kolejny okres na starych datach.
   const [kluczFormularza, setKluczFormularza] = useState(0);
@@ -38,12 +65,20 @@ export function OkresyWolnePanel({ okresy }: { okresy: readonly OkresWolny[] }) 
       if (wynik.ok) {
         setOd(dzis);
         setDoDnia(dzis);
+        setZakres('wszystkie');
+        setWybrane([aktywnaDruzynaId]);
         setKluczFormularza((k) => k + 1);
       }
       return wynik;
     },
     {},
   );
+
+  function przelaczDruzyne(id: string) {
+    setWybrane((poprzednie) =>
+      poprzednie.includes(id) ? poprzednie.filter((wartosc) => wartosc !== id) : [...poprzednie, id],
+    );
+  }
 
   return (
     <section className="rounded-2xl border border-line bg-surface-1/80 p-3">
@@ -52,33 +87,50 @@ export function OkresyWolnePanel({ okresy }: { okresy: readonly OkresWolny[] }) 
         <h3 className="flex-1 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
           Okresy wolne
         </h3>
-        {uporzadkowane.length > 0 && (
-          <span className="text-[10px] font-semibold text-fg-muted">{uporzadkowane.length}</span>
+        {grupy.length > 0 && (
+          <span className="text-[10px] font-semibold text-fg-muted">{grupy.length}</span>
         )}
       </header>
 
-      {uporzadkowane.length === 0 ? (
+      {grupy.length === 0 ? (
         <p className="mt-1.5 text-[11px] text-fg-muted">
           Zaznacz wakacje albo ferie — dni będą widoczne jako przerwa, a nie brak planu.
         </p>
       ) : (
         <ul className="mt-2 space-y-1">
-          {uporzadkowane.map((okres) => (
+          {grupy.map((grupa) => (
             <li
-              key={okres.id}
+              key={grupa.klucz}
               className="flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-2 py-1.5"
             >
               <span className="flex-1 min-w-0">
-                <span className="block truncate text-[12px] font-semibold text-fg">{okres.nazwa}</span>
+                <span className="block truncate text-[12px] font-semibold text-fg">
+                  {grupa.nazwa}
+                </span>
                 <span className="block text-[10px] text-fg-muted tabular-nums">
-                  {opisZakresu(okres.od, okres.do_dnia)}
+                  {opisZakresu(grupa.od, grupa.do_dnia)}
+                </span>
+                {/* Podpis drużyn — bez niego trener nie wie, czy przerwa
+                    dotyczy tylko tej drużyny z nagłówka, czy wszystkich. */}
+                <span
+                  className="mt-0.5 inline-flex max-w-full items-center gap-1 text-[10px] font-medium text-fg-faint"
+                  title={grupa.druzynyIds
+                    .map((id) => druzyny.find((druzyna) => druzyna.id === id)?.nazwa ?? 'Drużyna')
+                    .join(', ')}
+                >
+                  <Users aria-hidden="true" className="h-3 w-3 flex-shrink-0" />
+                  <span className="truncate">{etykietaDruzyn(grupa.druzynyIds, druzyny)}</span>
                 </span>
               </span>
+              {/* Wszystkie wiersze grupy — przerwa „dla wszystkich drużyn” to
+                  kilka rekordów, więc kasujemy całą grupę jednym formularzem. */}
               <form action={usunOkresWolny}>
-                <input type="hidden" name="id" value={okres.id} />
+                {grupa.ids.map((id) => (
+                  <input key={id} type="hidden" name="id" value={id} />
+                ))}
                 <button
                   type="submit"
-                  aria-label={`Usuń okres ${okres.nazwa}`}
+                  aria-label={`Usuń okres ${grupa.nazwa}`}
                   className="flex items-center justify-center rounded-md p-1.5 text-fg-faint hover:text-danger hover:bg-danger/10 transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -116,7 +168,76 @@ export function OkresyWolnePanel({ okresy }: { okresy: readonly OkresWolny[] }) 
             </FormField>
           </div>
 
+          {/* Kogo dotyczy przerwa — informacja jest częścią formularza, bo
+              wcześniej wybór drużyny był ukryty w nagłówku ekranu. */}
+          <fieldset className="rounded-lg border border-line bg-overlay-1 p-2">
+            <legend className="px-1 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+              Dotyczy
+            </legend>
+
+            <label className="flex items-center gap-2 text-[12px] font-semibold text-fg">
+              <input
+                type="radio"
+                name="zakres"
+                value="wszystkie"
+                checked={zakres === 'wszystkie'}
+                onChange={() => setZakres('wszystkie')}
+                className="accent-green-500"
+              />
+              Wszystkie drużyny
+              <span className="font-medium text-fg-muted">({druzyny.length})</span>
+            </label>
+
+            <label className="mt-1 flex items-center gap-2 text-[12px] font-semibold text-fg">
+              <input
+                type="radio"
+                name="zakres"
+                value="wybrane"
+                checked={zakres === 'wybrane'}
+                onChange={() => setZakres('wybrane')}
+                className="accent-green-500"
+              />
+              Wybrane drużyny
+            </label>
+
+            {zakres === 'wybrane' && (
+              <div className="mt-1.5 space-y-1 border-t border-line pt-1.5">
+                {druzyny.map((druzyna) => (
+                  <label
+                    key={druzyna.id}
+                    className="flex items-center gap-2 text-[12px] font-medium text-fg-soft"
+                  >
+                    <input
+                      type="checkbox"
+                      name="druzyny"
+                      value={druzyna.id}
+                      checked={wybrane.includes(druzyna.id)}
+                      onChange={() => przelaczDruzyne(druzyna.id)}
+                      className="accent-green-500"
+                    />
+                    <span className="truncate">{druzyna.nazwa}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+
+            <p className="mt-1.5 text-[10px] leading-relaxed text-fg-muted">
+              Kalendarz maluje przerwy drużyny wybranej w przełączniku u góry — wybierz ją, żeby
+              zobaczyć ten wpis. Lista pod siatką pokazuje zawsze wszystkie przerwy.
+            </p>
+          </fieldset>
+
           {stan.error && <p className="text-[11px] text-danger">{stan.error}</p>}
+          {stan.ok && (
+            <p className="text-[11px] font-semibold text-ok">
+              Zapisano przerwę{' '}
+              {stan.druzyny === druzyny.length
+                ? `dla wszystkich drużyn (${druzyny.length}).`
+                : stan.druzyny === 1
+                  ? 'dla 1 drużyny.'
+                  : `dla ${stan.druzyny ?? 0} drużyn.`}
+            </p>
+          )}
 
           <PrzyciskDodaj />
         </form>

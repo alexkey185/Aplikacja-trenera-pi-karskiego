@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState } from 'react';
 import { Check, CircleX, Loader2, X } from 'lucide-react';
 import {
   POWODY_NIEOBECNOSCI,
@@ -17,15 +17,20 @@ import { ustawDeklaracje, usunDeklaracje, type DeklaracjaState } from './actions
  * Stan domyślny jest **neutralny** — żaden przycisk nie jest zaznaczony,
  * bo „brak odpowiedzi” to nie to samo co „będzie”. Rodzic sam wybiera:
  *   • Obecny    → jeden klik, w bazie powstaje deklaracja `obecny`,
- *   • Nieobecny → odsłania powody (Choroba / Wyjazd / …), wybór zapisuje
- *                 deklarację `nieobecny` wraz z powodem.
+ *   • Nieobecny → jeden klik, deklaracja `nieobecny`; pod przyciskami
+ *                 odsłania się lista powodów (Choroba / Wyjazd / …), którą
+ *                 można uzupełnić w każdej chwili.
+ *
+ * Przełączanie w OBIE strony jest natychmiastowe: „Obecny” → „Nieobecny” i
+ * „Nieobecny” → „Obecny” to jedno kliknięcie. Wcześniej przycisk „Nieobecny”
+ * tylko rozwijał powody, a zapis wymagał wybrania jednego z nich — rodzic
+ * musiał klikać dwa razy i nie widział, że status się w ogóle zmienił.
+ *
+ * Panel powodów pokazuje się WYŁĄCZNIE przy nieobecności (i znika po kliknięciu
+ * „Obecny”), więc nie wygląda, jakby obecny musiał wybrać powód.
  *
  * Drugi klik w zaznaczony „Obecny” cofa odpowiedź (powrót do neutralnego).
  * Przy nieobecności służy do tego „Wyczyść” w panelu powodów.
- *
- * Panel powodów pokazuje się WYŁĄCZNIE przy nieobecności: wystarczy kliknąć
- * „Obecny”, żeby lista powodów zniknęła (wcześniej panel zostawał otwarty po
- * przełączeniu na obecność i wyglądało to, jakby obecny musiał wybrać powód).
  *
  * Formularze to zwykłe `submit`, więc działają też bez JS.
  */
@@ -68,7 +73,6 @@ export function ObecnoscSzybka({
     usunDeklaracje,
     null,
   );
-  const [powodyOtwarte, setPowodyOtwarte] = useState(false);
 
   const obecny = status === 'obecny';
   const nieobecny = status === 'nieobecny';
@@ -113,27 +117,38 @@ export function ObecnoscSzybka({
             title={obecny ? `Cofnij deklarację obecności (${imie})` : `${imie} będzie na zajęciach`}
             className={`${PRZYCISK} ${obecny ? WYBRANY_OBECNY : NEUTRALNY}`}
           >
-            {ustawianie ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-            ) : (
-              <Check className="h-3.5 w-3.5" aria-hidden />
-            )}
+            <Check className="h-3.5 w-3.5" aria-hidden />
             Obecny
           </button>
         </form>
 
-        <button
-          type="button"
-          aria-pressed={nieobecny}
-          aria-expanded={powodyOtwarte && !obecny}
-          title={`Zgłoś nieobecność (${imie})`}
-          onClick={() => setPowodyOtwarte((otwarte) => !otwarte)}
-          className={`${PRZYCISK} ${nieobecny ? WYBRANY_NIEOBECNY : NEUTRALNY}`}
-        >
-          <X className="h-3.5 w-3.5" aria-hidden />
-          Nieobecny
-        </button>
+        {/* „Nieobecny” zapisuje od razu (jeden klik) — wcześniej tylko
+            rozwijał powody, więc przełączenie z „Obecny” wymagało dwóch
+            kliknięć i wyboru powodu. Powody są opcjonalne i stoją niżej. */}
+        <form action={ustawAkcja} className="flex flex-1 items-stretch">
+          {ukrytePola}
+          <input type="hidden" name="status" value="nieobecny" />
+          <button
+            type="submit"
+            disabled={ustawianie}
+            aria-pressed={nieobecny}
+            title={`Zgłoś nieobecność (${imie})`}
+            className={`${PRZYCISK} ${nieobecny ? WYBRANY_NIEOBECNY : NEUTRALNY}`}
+          >
+            <X className="h-3.5 w-3.5" aria-hidden />
+            Nieobecny
+          </button>
+        </form>
       </div>
+
+      {/* Jeden wskaźnik dla OBU przycisków: obracająca się ikona tylko na
+          „Obecny” sugerowała, że zapisuje się niewłaściwy status. */}
+      {ustawianie && (
+        <p className="inline-flex items-center gap-1 text-[11px] font-medium text-fg-muted">
+          <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+          Zapisywanie…
+        </p>
+      )}
 
       {nieobecny && (
         <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-danger-soft">
@@ -153,9 +168,9 @@ export function ObecnoscSzybka({
         </p>
       )}
 
-      {/* Powody tylko przy nieobecności — po kliknięciu „Obecny” panel znika,
-          nawet jeśli wcześniej był otwarty (stan `powodyOtwarte` zostaje). */}
-      {powodyOtwarte && !obecny && (
+      {/* Powody tylko przy nieobecności — po kliknięciu „Obecny” panel znika
+          razem ze statusem, więc obecny nigdy nie dostaje listy powodów. */}
+      {nieobecny && (
         <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 p-2">
           <form action={ustawAkcja} className="flex flex-wrap items-center gap-1.5">
             {ukrytePola}
@@ -170,9 +185,9 @@ export function ObecnoscSzybka({
                 name="powod"
                 value={powodnik.value}
                 disabled={ustawianie}
-                aria-pressed={nieobecny && powod === powodnik.value}
+                aria-pressed={powod === powodnik.value}
                 className={`inline-flex min-h-9 items-center rounded-lg border px-2.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
-                  nieobecny && powod === powodnik.value
+                  powod === powodnik.value
                     ? 'border-red-400/60 bg-red-500/25 text-danger-soft'
                     : 'border-yellow-400/40 bg-yellow-500/15 text-warn-soft hover:bg-yellow-500/25'
                 }`}
@@ -185,20 +200,26 @@ export function ObecnoscSzybka({
             )}
           </form>
 
-          {nieobecny && (
-            <form action={usunAkcja}>
-              {ukrytePola}
-              <button
-                type="submit"
-                disabled={usuwanie}
-                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-fg-muted transition-colors hover:bg-overlay-2 hover:text-fg disabled:opacity-50"
-              >
-                {usuwanie && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
-                Wyczyść
-              </button>
-            </form>
-          )}
+          <form action={usunAkcja}>
+            {ukrytePola}
+            <button
+              type="submit"
+              disabled={usuwanie}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-fg-muted transition-colors hover:bg-overlay-2 hover:text-fg disabled:opacity-50"
+            >
+              {usuwanie && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
+              Wyczyść
+            </button>
+          </form>
         </div>
+      )}
+
+      {/* Powód nie jest obowiązkowy — inaczej przełączenie na „Nieobecny”
+          znowu wymagałoby dwóch kliknięć. */}
+      {nieobecny && !powod && (
+        <p className="text-[11px] font-medium text-fg-muted">
+          Powód jest opcjonalny — możesz go wybrać teraz albo później.
+        </p>
       )}
 
       {(ustawState?.error || usunState?.error) && (

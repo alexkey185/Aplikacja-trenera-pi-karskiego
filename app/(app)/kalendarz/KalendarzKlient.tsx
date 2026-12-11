@@ -16,7 +16,7 @@ import {
   liczbaWydarzenWRoku,
   miesiacKlucz,
 } from '@/lib/kalendarz-miesiac';
-import { okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
+import { okresDlaDnia, type DruzynaSkrot, type OkresWolny } from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
 import { MIESIACE_SKROT } from './constants';
 import { OkresyWolnePanel } from './OkresyWolnePanel';
@@ -51,11 +51,24 @@ import { grupujPoDniach } from './utils';
 export function KalendarzKlient({
   wydarzenia,
   okresyWolne,
+  druzyny,
+  aktywnaDruzynaId,
   dzis,
   rokBiezacy,
 }: {
   wydarzenia: readonly WydarzenieKalendarza[];
+  /**
+   * Przerwy WSZYSTKICH drużyn trenera — kalendarz maluje tylko aktywne,
+   * a panel pod siatką pokazuje wszystkie razem z informacją, kogo dotyczą.
+   */
   okresyWolne: readonly OkresWolny[];
+  /**
+   * Wszystkie drużyny trenera — panel „Okresy wolne” pokazuje z nich wybór,
+   * kogo przerwa dotyczy (wszystkie / jedna lub kilka).
+   */
+  druzyny: readonly DruzynaSkrot[];
+  /** Drużyna z przełącznika w nagłówku — domyślnie zaznaczona w wyborze. */
+  aktywnaDruzynaId: string;
   /** Dzisiejsza data `YYYY-MM-DD` (liczona na serwerze, w strefie Warszawy). */
   dzis: string;
   rokBiezacy: number;
@@ -97,6 +110,16 @@ export function KalendarzKlient({
     [mapaWidoczne],
   );
 
+  /**
+   * Przerwy do MALOWANIA kalendarza — tylko aktywnej drużyny. Panel „Okresy
+   * wolne” dostaje pełną listę, bo pokazuje, kogo przerwa dotyczy, a siatka
+   * i panel dnia muszą odpowiadać drużynie z przełącznika w nagłówku.
+   */
+  const okresyAktywne = useMemo(
+    () => okresyWolne.filter((okres) => okres.druzyna_id === aktywnaDruzynaId),
+    [okresyWolne, aktywnaDruzynaId],
+  );
+
   const licznikiMiesiecy = useMemo(
     () => liczbaWydarzenWRoku(mapaWidoczne, rok),
     [mapaWidoczne, rok],
@@ -104,7 +127,7 @@ export function KalendarzKlient({
 
   const wydarzeniaDnia = mapaWidoczne[wybrany] ?? [];
   const swieto = nazwaSwieta(wybrany);
-  const okresWolnyDnia = okresDlaDnia(wybrany, okresyWolne);
+  const okresWolnyDnia = okresDlaDnia(wybrany, okresyAktywne);
 
   const wydarzeniaMiesiaca = useMemo(() => {
     const prefiks = miesiacKlucz(rok, miesiacIdx);
@@ -269,7 +292,7 @@ export function KalendarzKlient({
           dni={mapaKropek}
           wybrany={wybrany}
           dzis={dzis}
-          okresyWolne={okresyWolne}
+          okresyWolne={okresyAktywne}
           onWybierz={setWybrany}
         />
 
@@ -291,7 +314,11 @@ export function KalendarzKlient({
           onOtworzWydarzenie={setModalWydarzenie}
         />
 
-        <OkresyWolnePanel okresy={okresyWolne} />
+        <OkresyWolnePanel
+          okresy={okresyWolne}
+          druzyny={druzyny}
+          aktywnaDruzynaId={aktywnaDruzynaId}
+        />
       </div>
 
       {modalWydarzenie && (
