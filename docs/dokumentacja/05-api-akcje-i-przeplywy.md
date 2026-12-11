@@ -68,9 +68,11 @@ Błędy Supabase tłumaczy `getErrorMessage()` (`lib/errors.ts`).
 | `(rodzic)/rodzic/actions.ts` | `ustawDeklaracje(state, formData)` | opiekun dziecka; 80/h | INSERT/UPDATE/DELETE deklaracji + push do kadry w `after()` |
 | j.w. | `usunDeklaracje(state, formData)` | 80/h | DELETE deklaracji |
 
-Walidacje `ustawDeklaracje`: status `obecny`/`nieobecny`, powód wymagany przy
-nieobecności, wydarzenie musi dotyczyć drużyny dziecka, **przed** rozpoczęciem
-zajęć. Drugie kliknięcie „obecny” = cofnięcie deklaracji.
+Walidacje `ustawDeklaracje`: status `obecny`/`nieobecny`, powód **opcjonalny**
+(`powodNieobecnosci` — brak i wartość spoza listy → `null`, bo jeden klik ma
+przełączać status; wybrany powód trafia potem do wiersza listy obecności
+trenera jako „Nieobecny · Choroba”), wydarzenie musi dotyczyć drużyny dziecka,
+**przed** rozpoczęciem zajęć. Drugie kliknięcie „obecny” = cofnięcie deklaracji.
 
 ### 2.5 Konto, zaproszenia, demo
 
