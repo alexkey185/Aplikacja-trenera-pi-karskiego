@@ -192,9 +192,10 @@ export function KalendarzKlient({
         className="rounded-2xl border border-line bg-surface-1/80 p-2 xl:col-start-1 xl:row-start-1"
         aria-label="Wybór miesiąca"
       >
-        {/* `gap-1.5` na telefonie: po dodaniu przycisku okresów wolnych pełny
-            tytuł „Grudzień 2026” był ucinany o 4 px — jeden krok gęstszego
-            odstępu wystarcza, a od `sm` wraca `gap-2`. */}
+        {/* `gap-1.5` i mniejszy tytuł na telefonie: po dodaniu przycisku
+            okresów wolnych pełne „Grudzień 2026” nie mieściło się w 360 px
+            (na prodzie ucinało się do „Grudzień 20…”). Telefon dostaje 13 px
+            i ciaśniejsze odstępy, od `sm` wraca `text-sm` i `gap-2`. */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
@@ -215,7 +216,7 @@ export function KalendarzKlient({
               }}
               aria-expanded={wyborOtwarty}
               aria-label={`Wybór miesiąca: ${MONTHS_PL[miesiacIdx]} ${rok}`}
-              className={`flex h-9 w-full max-w-[420px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-1.5 text-sm font-bold capitalize transition-colors sm:px-2 ${
+              className={`flex h-9 w-full max-w-[420px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-1 text-[13px] font-bold capitalize transition-colors sm:px-2 sm:text-sm ${
                 wyborOtwarty
                   ? 'border-green-500/50 bg-green-500/15 text-fg'
                   : 'border-line bg-surface-2/70 text-fg hover:bg-surface-2'
