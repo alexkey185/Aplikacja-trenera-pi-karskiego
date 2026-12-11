@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AlertTriangle, ArrowLeft } from 'lucide-react';
-import { translateUrlError } from '@/lib/errors';
+import { kodDiagnostyczny, translateUrlError } from '@/lib/errors';
 
 export default async function ErrorPage({
   searchParams,
@@ -10,6 +10,9 @@ export default async function ErrorPage({
   const params = await searchParams;
   const raw = params.error ?? null;
   const message = translateUrlError(raw);
+  // Na ekran trafia wyłącznie zwarty kod (`otp_expired`), a nie surowy tekst
+  // z parametru — ten potrafi zawierać nazwy tabel i polityk RLS.
+  const kod = kodDiagnostyczny(raw);
 
   return (
     <div className="bg-surface-1/80 backdrop-blur-md border border-red-400/30 rounded-3xl p-6 shadow-2xl shadow-black/60 text-center">
@@ -24,9 +27,9 @@ export default async function ErrorPage({
         {message}
       </p>
 
-      {raw && (
+      {kod && (
         <p className="text-[10px] text-fg-faint font-mono mb-6 break-all">
-          Kod: {raw.length > 80 ? raw.slice(0, 80) + '…' : raw}
+          Kod: {kod}
         </p>
       )}
 

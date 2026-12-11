@@ -58,6 +58,48 @@ const ERROR_MAP: Array<{ match: string[]; pl: string }> = [
 ];
 
 /**
+ * Komunikat dla błędu, którego nie znamy. Świadomie ogólny: surowy tekst
+ * z bazy (`duplicate key value violates unique constraint "zawodnicy_…"`,
+ * `new row violates row-level security policy for table "druzyny"`) zdradza
+ * nazwy tabel, kolumn i ograniczeń — a bywa, że trafia do adresu URL.
+ */
+export const KOMUNIKAT_OGOLNY = 'Wystąpił nieoczekiwany błąd';
+
+/** Końcowy komunikat ekranu `/auth/error`, gdy nie znamy ani kodu, ani tekstu. */
+export const KOMUNIKAT_WERYFIKACJI =
+  'Wystąpił błąd podczas weryfikacji. Spróbuj ponownie lub skontaktuj się z pomocą';
+
+/** Wyciąga `message` i `code` z różnych form błędów (string, obiekt, null). */
+function rozbierzBlad(error: unknown): { message: string; code: string } {
+  if (typeof error === 'string') return { message: error, code: '' };
+  if (error && typeof error === 'object') {
+    const e = error as SupabaseError;
+    return { message: e?.message ?? '', code: e?.code ?? '' };
+  }
+  return { message: '', code: '' };
+}
+
+/**
+ * Tłumaczy błąd na polski **tylko wtedy, gdy go rozpoznaje**.
+ *
+ * Zwraca `null` dla nieznanych błędów — dzięki temu wołający decyduje, co
+ * pokazać (komunikat ogólny, komunikat weryfikacji), zamiast dostać surowy
+ * tekst z bazy i wstawić go do UI.
+ */
+export function mapKnownError(error: unknown): string | null {
+  const { message, code } = rozbierzBlad(error);
+  const haystack = `${code} ${message}`.toLowerCase();
+
+  for (const entry of ERROR_MAP) {
+    if (entry.match.some((m) => haystack.includes(m))) {
+      return entry.pl;
+    }
+  }
+
+  return null;
+}
+
+/**
  * Tłumaczy błąd Supabase (lub dowolny Error) na polski komunikat.
  *
  * Użycie:
@@ -67,36 +109,22 @@ const ERROR_MAP: Array<{ match: string[]; pl: string }> = [
  *   } catch (err) {
  *     setError(getErrorMessage(err));
  *   }
+ *
+ * Nieznany błąd kończy się komunikatem ogólnym — surowy tekst NIE wychodzi
+ * do interfejsu. Nie tracimy go jednak zupełnie: leci do konsoli, skąd Sentry
+ * bierze go jako breadcrumb (bez danych osobowych, tylko `code` + `message`).
  */
 export function getErrorMessage(error: unknown): string {
-  // Wyciągnij message + code z różnych form błędów
-  let message = '';
-  let code = '';
+  const znany = mapKnownError(error);
+  if (znany) return znany;
 
-  if (typeof error === 'string') {
-    message = error;
-  } else if (error && typeof error === 'object') {
-    const e = error as SupabaseError;
-    message = e?.message ?? '';
-    code = e?.code ?? '';
-  }
+  const { message, code } = rozbierzBlad(error);
+  if (!message && !code) return KOMUNIKAT_OGOLNY;
 
-  if (!message && !code) {
-    return 'Wystąpił nieoczekiwany błąd';
-  }
-
-  const haystack = `${code} ${message}`.toLowerCase();
-
-  // Znajdź pierwszy pasujący wpis
-  for (const entry of ERROR_MAP) {
-    if (entry.match.some((m) => haystack.includes(m))) {
-      return entry.pl;
-    }
-  }
-
-  // Fallback - zwróć oryginalny komunikat (nie tracimy informacji)
-  return message || 'Wystąpił nieoczekiwany błąd';
+  console.error('[errors] nieznany błąd (komunikat ogólny w UI)', { code, message });
+  return KOMUNIKAT_OGOLNY;
 }
+
 
 // ═══════════════════════════════════════════════════════════
 // Komunikaty z parametru ?error= w URL (dla /auth/error)
@@ -114,13 +142,38 @@ const URL_ERROR_MAP: Record<string, string> = {
 };
 
 /**
+ * Zwarty kod z adresu (`access_denied`, `otp_expired`) — tyle można pokazać
+ * w „Kod: …” na ekranie błędu, żeby dało się go podać w zgłoszeniu.
+ *
+ * Wszystko, co wygląda na zdanie (spacje, cudzysłowy, nazwy tabel), jest
+ * odrzucane: to nie kod, tylko proza z bazy, która nie ma prawa trafić na ekran.
+ */
+export function kodDiagnostyczny(raw?: string | null): string | null {
+  if (!raw) return null;
+  const oczyszczony = raw.trim().toLowerCase();
+  if (!/^[a-z0-9_.:-]{1,40}$/.test(oczyszczony)) return null;
+  return oczyszczony;
+}
+
+/**
  * Tłumaczy surowy tekst z URL na czytelny polski komunikat.
  * Używa się w /auth/error/page.tsx
+ *
+ * Surowy tekst z `?error=` **nigdy** nie trafia na ekran — to najkrótsza droga,
+ * żeby w adresie i na stronie wylądowały nazwy tabel albo opis polityki RLS.
  */
 export function translateUrlError(raw: string | null | undefined): string {
   if (!raw) return 'Wystąpił nieznany błąd';
 
-  const decoded = decodeURIComponent(raw).toLowerCase().trim();
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    // Niepoprawne kodowanie (np. urwane „%E0”) — nie ma czego tłumaczyć,
+    // ale ekran błędu nie może się przez to wywalić.
+    return KOMUNIKAT_WERYFIKACJI;
+  }
+  decoded = decoded.toLowerCase().trim();
 
   // Znajdź pierwszy pasujący wpis URL
   for (const [key, pl] of Object.entries(URL_ERROR_MAP)) {
@@ -130,9 +183,5 @@ export function translateUrlError(raw: string | null | undefined): string {
   }
 
   // Fallback - najpierw spróbuj tłumaczyć przez ogólną mapę
-  const generic = getErrorMessage({ message: raw });
-  if (generic !== raw) return generic;
-
-  // Ostatecznie - pokaż ogólny komunikat (bez surowego tekstu z URL)
-  return 'Wystąpił błąd podczas weryfikacji. Spróbuj ponownie lub skontaktuj się z pomocą';
+  return mapKnownError({ message: raw }) ?? KOMUNIKAT_WERYFIKACJI;
 }
