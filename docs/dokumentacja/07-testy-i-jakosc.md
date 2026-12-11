@@ -9,7 +9,7 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-11: **47 plików / 556 testów jednostkowych, wszystkie zielone**
+Stan na 2026-12-11: **47 plików / 557 testów jednostkowych, wszystkie zielone**
 (`npm test`, ~1,3 s) oraz 17 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
@@ -59,7 +59,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `limity.test.ts` | 9 | rate limit i rozmiar ciała akcji: normalna praca, **awaria limitera blokuje zapis** (fail-closed), limit 3 MB |
 | `profil.test.ts` | 9 | `rozbijPelneImie` — konto z rejestracji ma tylko `full_name`, formularz czyta `imie`/`nazwisko` |
 | `profil-akcje.test.ts` | 8 | jedno źródło prawdy dla profilu: jedna akcja i jeden formularz, te same rewalidacje dla `/profil` i `/ustawienia` |
-| `wydajnosc-lacze.test.ts` | 9 | strażnicy szybkości na LTE: `staleTimes.dynamic`, nakładka ładowania, rozmiar pierwszego ekranu |
+| `wydajnosc-lacze.test.ts` | 10 | strażnicy szybkości na LTE: `staleTimes.dynamic`, leniwe Sentry, `<Link>` w dolnej nawigacji, Navigation Preload w SW, brak kaskady w panelu rodzica, `overflow-x: clip` (a nie `hidden`, które robi z `<body>` drugi kontener przewijania) |
 | `obecnosc-ekran.test.ts` | 7 | neutralne przyciski ✓/✗ (bez gradientu i cienia), brak wyboru drużyny na ekranie obecności |
 | `obecnosc-powrot.test.ts` | 7 | `powrotZObecnosci()` / `linkObecnosci()`: znane miejsca powrotu, wartości spoza listy → kalendarz |
 | `sw-start-tylko-html.test.ts` | 5 | `/start` cache'owane tylko dla nawigacji dokumentu i odpowiedzi `text/html` (incydent: surowy payload RSC zamiast splashu na iPhone) |
@@ -121,7 +121,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 47 plików / 556 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 47 plików / 557 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

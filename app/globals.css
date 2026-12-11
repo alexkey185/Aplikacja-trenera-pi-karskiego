@@ -119,22 +119,26 @@ html.light {
     color: var(--color-fg);
     min-height: 100dvh;
     width: 100%;
-    /* Poziome przewijanie jest tu wyłączone na dwa sposoby, bo jedna
-       deklaracja nie wystarcza:
-       1. `hidden` — dla starszych WebKitów (iOS 15), które nie znają `clip`,
-       2. `clip`   — dla reszty: w przeciwieństwie do `hidden` NIE robi z
-          elementu kontenera przewijania.
+    /* Poziome przewijanie wyłączamy `clip`, a NIE `hidden` — i to jest cała
+       poprawka na „pływanie” strony na iOS.
 
-       To nie kosmetyka. `overflow-x: hidden` na `<body>` wymusza na nim
-       `overflow-y: auto` (taka jest reguła: jedna oś `visible`, druga nie),
-       więc `<body>` stawał się DRUGIM kontenerem przewijania — a iOS zostawiał
-       w nim przesunięcie po poziomym „odbiciu” gestem. Efekt z telefonu:
-       cała strona „pływała” i była ucięta z lewej (nagłówek, karta, lista
-       okresów wolnych) do końca życia widoku, bez sposobu, żeby wrócić.
-       `clip` nie tworzy kontenera, więc nie ma czego przesuwać; strona nie
-       przewija się też w poziomie, a `position: fixed` (dolna nawigacja,
-       panele) dalej liczy się od viewportu. */
-    overflow-x: hidden;
+       `overflow-x: hidden` na `<body>` wymusza na nim `overflow-y: auto`
+       (jedna oś `visible`, druga nie), więc `<body>` stawał się DRUGIM
+       kontenerem przewijania — a iOS zostawiał w nim przesunięcie po poziomym
+       „odbiciu” gestem. Efekt z telefonu: cała strona „pływała” i była ucięta
+       z lewej (nagłówek, karta, lista okresów wolnych) do końca życia widoku,
+       bez sposobu, żeby wrócić. `clip` nie tworzy kontenera, więc nie ma czego
+       przesuwać; `position: fixed` (dolna nawigacja, panele) dalej liczy się
+       od viewportu, a `document.scrollWidth === 390` przy viewporcie 390 px
+       potwierdza, że żadne dziecko i tak nie wystaje.
+
+       Wcześniej stały tu obie deklaracje (`hidden` jako zapas dla iOS 15).
+       Minifier Nexta (Lightning CSS) zostawia z takiej pary tylko ostatnią,
+       więc `hidden` i tak nie docierał do przeglądarki — sprawdzone w
+       `.next/static/css/*.css` po buildzie. Zostawiamy samo `clip` (iOS 15
+       po prostu nie ma tej reguły: brak kontenera przewijania to mniej szkody
+       niż drugi kontener) i pilnujemy tego testem `lib/wydajnosc-lacze.test.ts`.
+       Gdyby kiedyś wrócił `hidden`, wraca też bug. */
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
   }

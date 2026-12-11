@@ -211,4 +211,18 @@ describe('szybkość na wolnym łączu', () => {
     expect(existsSync(join(KORZEN, 'scripts', 'measure-app-start.mjs'))).toBe(true);
     expect(czytaj('package.json')).toContain('"perf:start"');
   });
+
+  it('strona nie robi z <body> drugiego kontenera przewijania', () => {
+    const kod = bezKomentarzy(czytaj('app', 'globals.css'));
+    const regula = kod.match(/html,\s*body\s*\{[^}]*\}/)?.[0] ?? '';
+
+    expect(regula, 'brak reguły `html, body` w globals.css').toContain('overflow-x: clip');
+
+    // `overflow-x: hidden` wymusza na elemencie `overflow-y: auto`, więc
+    // `<body>` stawał się drugim kontenerem przewijania, a iOS zostawiał w nim
+    // przesunięcie po poziomym „odbiciu” gestem — cała aplikacja „pływała”
+    // i była ucięta z lewej do końca życia widoku.
+    expect(regula).not.toMatch(/overflow-x:\s*hidden/);
+    expect(regula).not.toMatch(/overflow:\s*hidden/);
+  });
 });
