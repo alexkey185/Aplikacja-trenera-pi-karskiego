@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import {
   LayoutDashboard, Calendar, Users, BarChart3, Settings, Trophy, Shield
 } from 'lucide-react';
@@ -49,6 +50,24 @@ export function BottomNav() {
   // `startsWith` gasiło cały pasek na karcie zawodnika.
   const isActive = (href: string) => czyPozycjaAktywna(pathname, href);
 
+  /**
+   * Optymistyczne podświetlenie: pigułka zapala się już na `pointerdown`, a nie
+   * po tym, jak serwer odda nowy ekran. Na telefonie pierwsze tapnięcie po
+   * otwarciu PWA trafia w chwilę, gdy główny wątek jest zajęty hydratacją
+   * i dociąganiem chunka trasy — trener widział wtedy „nic się nie dzieje”
+   * i tapiał kilka razy. Teraz dotyk dostaje natychmiastową odpowiedź.
+   *
+   * Nie używamy `useEffect` do czyszczenia: stan pamięta ścieżkę, na której
+   * padł wybór, więc po przejściu na nową trasę (`usePathname()`) porównanie
+   * przestaje pasować i wraca podświetlenie z prawdziwej ścieżki — bez
+   * dodatkowego renderu i bez ostrzeżeń react-hooks.
+   */
+  const [wybor, setWybor] = useState<{ href: string; sciezka: string | null } | null>(null);
+  const optymistyczna = wybor && wybor.sciezka === pathname ? wybor.href : null;
+  const aktywnaPozycja = (href: string) =>
+    optymistyczna ? optymistyczna === href : isActive(href);
+  const wybierz = (href: string) => setWybor({ href, sciezka: pathname });
+
   return (
     <>
       <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 z-30 flex-col bg-surface-1 border-r border-surface-2">
@@ -71,11 +90,12 @@ export function BottomNav() {
               <nav className="flex flex-col gap-1">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const active = isActive(item.href);
+                  const active = aktywnaPozycja(item.href);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
+                      onPointerDown={() => wybierz(item.href)}
                       className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                         active
                           ? 'bg-green-500/10 text-ok'
@@ -98,7 +118,9 @@ export function BottomNav() {
           i rozmyciem tła. Aktywna pozycja ma własne jasne tło i kolor marki,
           więc widać, gdzie jesteś, bez czytania podpisów.
           Wariant przyklejony do krawędzi z górną linią zlewał się z listą
-          dnia i ucinał ostatni wiersz ekranu — dlatego inset-x-2 + bottom. */}
+          dnia i ucinał ostatni wiersz ekranu — dlatego inset-x-2 + bottom.
+          `touch-manipulation` zdejmuje z linków podwójne tapnięcie do zoomu
+          i opóźnienie ~300 ms, które na iOS zjadało pierwszy dotyk. */}
       <nav
         aria-label="Nawigacja (dolna)"
         className="fixed inset-x-2 bottom-[calc(0.5rem_+_env(safe-area-inset-bottom))] z-40 rounded-[22px] border border-line bg-surface-1/95 shadow-2xl shadow-black/50 backdrop-blur-xl md:hidden"
@@ -112,13 +134,14 @@ export function BottomNav() {
             ITEMS.settings,
           ].map((item) => {
             const Icon = item.icon;
-            const active = isActive(item.href);
+            const active = aktywnaPozycja(item.href);
             return (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-semibold leading-none transition-colors ${
+                  onPointerDown={() => wybierz(item.href)}
+                  className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-semibold leading-none transition-colors ${
                     active ? 'bg-green-500/15 text-ok' : 'text-fg-muted active:bg-surface-2'
                   }`}
                 >

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import { CalendarDays, LayoutDashboard, Settings } from 'lucide-react';
 
 const ITEMS = [
@@ -29,6 +30,13 @@ export function RodzicBottomNav() {
   const aktywny = (href: string) =>
     pathname === href || (href !== '/rodzic' && pathname.startsWith(`${href}/`));
 
+  // Podświetlenie zapala się na `pointerdown` (natychmiast po dotknięciu),
+  // a nie dopiero po wyrenderowaniu nowego ekranu — tak samo jak w pasku
+  // trenera. Stan pamięta ścieżkę wyboru, więc po nawigacji sam się zeruje.
+  const [wybor, setWybor] = useState<{ href: string; sciezka: string | null } | null>(null);
+  const optymistyczna = wybor && wybor.sciezka === pathname ? wybor.href : null;
+  const czyAktywna = (href: string) => (optymistyczna ? optymistyczna === href : aktywny(href));
+
   return (
     <nav
       aria-label="Nawigacja rodzica (dolna)"
@@ -37,13 +45,14 @@ export function RodzicBottomNav() {
       <ul className="m-0 grid list-none grid-cols-3 gap-1 p-1.5">
         {ITEMS.map((item) => {
           const Icon = item.icon;
-          const isActive = aktywny(item.href);
+          const isActive = czyAktywna(item.href);
           return (
             <li key={item.href}>
               <Link
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-semibold leading-none transition-colors ${
+                onPointerDown={() => setWybor({ href: item.href, sciezka: pathname })}
+                className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-semibold leading-none transition-colors ${
                   isActive ? 'bg-green-500/15 text-ok' : 'text-fg-muted active:bg-surface-2'
                 }`}
               >

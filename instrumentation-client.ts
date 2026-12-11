@@ -1,5 +1,5 @@
 /**
- * Sentry w przeglądarce — wczytywany DOPIERO po pierwszym malowaniu.
+ * Sentry w przeglądarce — wczytywany DOPIERO w wolnej chwili po starcie.
  *
  * Dlaczego nie statyczny `import * as Sentry`: SDK to ~133 kB po gzipie i przy
  * każdym zimnym wejściu leciał w krytycznej ścieżce (na LTE kilkaset ms,
@@ -10,9 +10,17 @@
  *  1. Synchronicznie (przy ewaluacji tego modułu) podpinamy tanie nasłuchy
  *     `error` i `unhandledrejection` i zbieramy zdarzenia do bufora — błędy
  *     z pierwszych sekund życia strony nie giną.
- *  2. Po `load` (albo 3 s po DOMContentLoaded, jeśli `load` się wlecze na
- *     słabym łączu) dociągamy chunk z SDK, wołamy `Sentry.init` i wysyłamy to,
- *     co zdążyło wpaść do bufora.
+ *  2. W pierwszej wolnej chwili dociągamy chunk z SDK, wołamy `Sentry.init`
+ *     i wysyłamy to, co zdążyło wpaść do bufora.
+ *
+ * Punkt 2 celowo NIE wisi już na `load`: `load` czeka na obrazy i fonty, więc
+ * na LTE SDK startował w kilka sekund po tym, jak trener zdążył tapnąć w dolną
+ * nawigację — parsowanie 133 kB blokowało wtedy główny wątek dokładnie w chwili
+ * pierwszego kliknięcia (objaw z telefonu: „Pulpit widać, ale Kadra reaguje
+ * dopiero po kilku tapnięciach”). `requestIdleCallback` zgłasza się, gdy wątek
+ * jest wolny, a `timeout` (3,5 s) gwarantuje, że monitoring i tak wystartuje,
+ * nawet gdy strona jest stale zajęta. Safari bez `requestIdleCallback` dostaje
+ * ten sam limit czasu przez `setTimeout`.
  *
  * `instrumentation-client.ts` uruchamia się przed hydratacją, więc łapie też
  * błędy sprzed przejęcia strony przez Reacta — ta właściwość zostaje.
@@ -23,6 +31,18 @@ type Sdk = typeof import('@sentry/nextjs');
 
 /** Ile zdarzeń trzymamy, zanim SDK się wczyta (żeby bufor nie rósł w nieskończoność). */
 const LIMIT_BUFORA = 20;
+
+/**
+ * Ile najdłużej czekamy na wolną chwilkę. Tyle samo, ile wynosił poprzedni
+ * zapasowy budzik po `DOMContentLoaded`, więc monitoring nie startuje później
+ * niż wcześniej — zmienia się tylko moment (bezczynność zamiast `load`).
+ */
+const LIMIT_OCZEKIWANIA_MS = 3500;
+
+/** `requestIdleCallback` nie ma każde Safari — typujemy go lokalnie. */
+type OknoZIdle = Window & {
+  requestIdleCallback?: (callback: () => void, opcje?: { timeout: number }) => number;
+};
 
 const bufor: unknown[] = [];
 let sdk: Sdk | null = null;
@@ -68,24 +88,24 @@ function wczytajSdk() {
     });
 }
 
+/** Zaplanowanie wczytania SDK na pierwszą wolną chwilę (z twardym limitem). */
+function wWolnejChwili() {
+  const okno = window as OknoZIdle;
+  if (typeof okno.requestIdleCallback === 'function') {
+    okno.requestIdleCallback(wczytajSdk, { timeout: LIMIT_OCZEKIWANIA_MS });
+    return;
+  }
+  window.setTimeout(wczytajSdk, LIMIT_OCZEKIWANIA_MS);
+}
+
 if (DSN) {
   window.addEventListener('error', (event) => zapamietaj(event.error ?? event.message));
   window.addEventListener('unhandledrejection', (event) => zapamietaj(event.reason));
 
-  if (document.readyState === 'complete') {
-    wczytajSdk();
-  } else {
-    window.addEventListener('load', wczytajSdk, { once: true });
-    // `load` czeka na obrazy i fonty, a na słabym łączu potrafi przyjść po
-    // kilka sekund. Ten zapasowy budzik gwarantuje, że SDK i tak się wczyta.
-    document.addEventListener(
-      'DOMContentLoaded',
-      () => {
-        setTimeout(wczytajSdk, 3000);
-      },
-      { once: true },
-    );
-  }
+  // Bez czekania na `load`: strona może być kompletna dopiero po kilku
+  // sekundach na słabym łączu, a my chcemy oddać wątek natychmiast po
+  // hydratacji. Gdy przeglądarka jest zajęta, `timeout` i tak nas wywoła.
+  wWolnejChwili();
 }
 
 /**

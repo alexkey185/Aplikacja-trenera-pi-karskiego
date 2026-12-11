@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { AppToaster } from '@/components/AppToaster';
+import { HorizontalScrollGuard } from '@/components/HorizontalScrollGuard';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { WebVitalsReporter } from '@/components/WebVitalsReporter';
 import './globals.css';
@@ -85,6 +86,8 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: SKRYPT_MOTYWU }} />
         <ThemeProvider>
           {children}
+          {/* Zero przesunięcia poziomego — patrz komponent (iOS „pływanie”). */}
+          <HorizontalScrollGuard />
           {/* Tylko metryki „poor” trafiają do Sentry — patrz komponent. */}
           <WebVitalsReporter />
           {/* Toaster musi być w root layoucie — toast() wołają też ekrany poza (app),

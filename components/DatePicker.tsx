@@ -178,7 +178,7 @@ export function DatePicker({
           key={iso}
           type="button"
           onClick={() => selectDay(d)}
-          className={`aspect-square rounded-lg flex items-center justify-center text-sm font-semibold transition-all ${
+          className={`aspect-square rounded-lg flex items-center justify-center text-sm font-semibold transition-all touch-manipulation ${
             isSelected
               ? 'bg-green-500 text-fg shadow-lg shadow-green-500/40'
               : isToday
@@ -213,7 +213,7 @@ export function DatePicker({
         ref={buttonRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-2 text-left py-2 text-fg"
+        className="w-full flex items-center gap-2 text-left py-2 text-fg touch-manipulation"
       >
         <span className={value ? 'font-semibold' : 'text-fg-faint'}>
           {value ? formatDisplay(value) : placeholder}
