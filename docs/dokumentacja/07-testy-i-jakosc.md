@@ -44,7 +44,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `swieta.test.ts` | 6 | święta stałe i ruchome, Wigilia od 2025 |
 | `obecnosc-naglowek.test.ts` | 5 | spójność nagłówka listy obecności |
 | `obecnosc-odhaczanie.test.ts` | 4 | tap w zaznaczony status cofa wpis trenera, a deklaracji rodzica nie rusza |
-| `obecnosc-synchronizacja.test.ts` | 11 | lista obecności bez plakietek „od rodzica”/„od trenera” i bez kasowania zgłoszeń (brak `usunDeklaracjeRodzica` i `lib/deklaracje-kadra.ts`), przeliczanie wierszy po nowych danych z serwera (`sygnatura`, `wToku`), oba źródła w `ostatniZapis`, `AutoOdswiez` (co 20 s, `visibilitychange`/`focus`/`online`, etykieta przycisku) i jego obecność na obu ekranach rodzica |
+| `obecnosc-synchronizacja.test.ts` | 16 | lista obecności bez plakietek „od rodzica”/„od trenera” i bez kasowania zgłoszeń (brak `usunDeklaracjeRodzica` i `lib/deklaracje-kadra.ts`), przeliczanie wierszy po nowych danych z serwera (`sygnatura`, `wToku`), oba źródła w `ostatniZapis`, `AutoOdswiez` (co 20 s, `visibilitychange`/`focus`/`online`, etykieta przycisku) i jego obecność na obu ekranach rodzica, a także status u rodzica z ostatniego zapisu (korekta trenera podświetla jego decyzję i plakietkę na karcie dziecka, powody zostają przy własnej nieobecności) |
 | `statusy-obecnosci.test.ts` | 5 | mapowanie 4 statusów bazy na 2 stany UI |
 | `druzyny-role.test.ts` | 4 | właściciel = admin, `rodzic` nie awansuje |
 | `start-splash.test.ts` | 7 | statyczny splash: krzywe zgodne z `public/wordmark-bold.svg`, brak `<text>`/fontu, kolory z tokenów, cache `/start` |
@@ -106,7 +106,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 40 plików / 476 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 40 plików / 481 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

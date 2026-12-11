@@ -31,9 +31,12 @@ describe('pulpit rodzica', () => {
   });
 
   it('powody widoczne tylko przy zaznaczonej nieobecności', () => {
-    // Panel powodów jest przywiązany do STATUSU (`nieobecny`), a nie do
-    // osobnego stanu „otwarte” — dzięki temu znika po kliknięciu „Obecny”.
-    expect(szybka).toMatch(/\{nieobecny && \(\s*<div/);
+    // Panel powodów jest przywiązany do WŁASNEJ nieobecności rodzica
+    // (`zgloszonaNieobecnosc`), a nie do osobnego stanu „otwarte” ani do
+    // statusu widocznego — dzięki temu znika po kliknięciu „Obecny” i nie
+    // pojawia się, gdy nieobecność zapisał trener.
+    expect(szybka).toMatch(/\{zgloszonaNieobecnosc && \(\s*<div/);
+    expect(szybka).toContain("const zgloszonaNieobecnosc = status === 'nieobecny';");
     expect(szybka).not.toContain('powodyOtwarte');
   });
 

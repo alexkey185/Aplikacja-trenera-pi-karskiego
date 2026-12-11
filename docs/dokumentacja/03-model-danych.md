@@ -94,13 +94,16 @@ Unikalność `(trening_id, zawodnik_id)` → zapis obecności jest idempotentny
 > `spozniony` → `obecny`, a `usprawiedliwiony` → `nieobecny`, żeby historia
 > i statystyki nie rozjeżdżały się między ekranami.
 
-> **Kolejność zapisu:** na liście obecności widoczny jest **ostatni zapis** —
-> `ostatniZapis()` (`lib/deklaracje.ts`) porównuje `obecnosc.updated_at`
-> z `deklaracje_obecnosci.updated_at`. Brak któregoś znacznika (baza sprzed
-> migracji `20261210120000`, ręczny wpis) albo remis rozstrzyga na rzecz
-> trenera. Kolumna `created_at` nie wystarczała: RPC `zapisz_obecnosc` robi
-> `ON CONFLICT DO UPDATE`, więc po drugim tapnięciu wiersz nadal wyglądał na
-> pierwszy zapis — dlatego `updated_at` ustawia trigger przy każdym UPDATE.
+> **Kolejność zapisu:** widoczny status to **ostatni zapis** — na liście
+> obecności trenera, w pigułce frekwencji, w kalendarzu rodzica i na obu
+> ekranach rodzica (podświetlony przycisk `ObecnoscSzybka` + plakietka
+> w „Twoich deklaracjach obecności”). `ostatniZapis()` (`lib/deklaracje.ts`)
+> porównuje `obecnosc.updated_at` z `deklaracje_obecnosci.updated_at`. Brak
+> któregoś znacznika (baza sprzed migracji `20261210120000`, ręczny wpis) albo
+> remis rozstrzyga na rzecz trenera. Kolumna `created_at` nie wystarczała: RPC
+> `zapisz_obecnosc` robi `ON CONFLICT DO UPDATE`, więc po drugim tapnięciu
+> wiersz nadal wyglądał na pierwszy zapis — dlatego `updated_at` ustawia
+> trigger przy każdym UPDATE.
 
 ### `deklaracje_obecnosci`
 

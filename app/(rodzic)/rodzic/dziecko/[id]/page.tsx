@@ -307,31 +307,49 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
           </p>
         ) : (
           <ul className="space-y-2">
-            {deklaracje.map((deklaracja) => (
-              <li
-                key={deklaracja.id}
-                className="rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-fg">
-                      {TYP_LABEL[deklaracja.typ] ?? deklaracja.typ} ·{' '}
-                      {formatDataKrotka(deklaracja.data)}, {deklaracja.godzina.slice(0, 5)}
+            {deklaracje.map((deklaracja) => {
+              // Status na karcie = ostatni zapis (`ostatniZapis`), tak jak na
+              // liście obecności. Trener koryguje zgłoszenie tapnięciem, więc
+              // rodzic musi zobaczyć jego decyzję — nie własne, nieaktualne już
+              // zgłoszenie.
+              const widoczny = deklaracja.widoczny;
+              const status = widoczny?.status ?? deklaracja.status;
+              const poTrenerze = widoczny?.zrodlo === 'trener';
+              const opisDeklaracji =
+                status === 'nieobecny'
+                  ? deklaracja.powod
+                    ? (POWOD_LABEL[deklaracja.powod] ?? 'Inne')
+                    : 'Zgłoszona nieobecność'
+                  : 'Zgłoszona obecność';
+              const opis = poTrenerze
+                ? `Trener zapisał: ${STATUS_DEKLARACJI_LABEL[status]}${
+                    deklaracja.status !== status
+                      ? ` · Twoje zgłoszenie: ${STATUS_DEKLARACJI_LABEL[deklaracja.status]}`
+                      : ''
+                  }`
+                : opisDeklaracji;
+              return (
+                <li
+                  key={deklaracja.id}
+                  className="rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-fg">
+                        {TYP_LABEL[deklaracja.typ] ?? deklaracja.typ} ·{' '}
+                        {formatDataKrotka(deklaracja.data)}, {deklaracja.godzina.slice(0, 5)}
+                      </div>
+                      <div className="text-[11px] text-fg-muted">{opis}</div>
                     </div>
-                    <div className="text-[11px] text-fg-muted">
-                      {deklaracja.status === 'nieobecny'
-                        ? (POWOD_LABEL[deklaracja.powod ?? 'inne'] ?? 'Inne')
-                        : 'Zgłoszona obecność'}
-                    </div>
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_DEKLARACJI_KLASA[status]}`}
+                    >
+                      {STATUS_DEKLARACJI_LABEL[status]}
+                    </span>
                   </div>
-                  <span
-                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_DEKLARACJI_KLASA[deklaracja.status]}`}
-                  >
-                    {STATUS_DEKLARACJI_LABEL[deklaracja.status]}
-                  </span>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

@@ -280,6 +280,14 @@ Zasady panelu rodzica:
   opcjonalny — lista powodów pokazuje się tylko przy zaznaczonej nieobecności
   i można ją uzupełnić później. Po rozpoczęciu zajęć przyciski znikają, a akcja
   i tak odrzuci zapis.
+- Status na obu ekranach rodzica to **ostatni zapis**, obojętnie kto go zrobił
+  (`ostatniZapis`): podświetlony przycisk, plakietka w „Twoich deklaracjach
+  obecności” i kalendarz liczą się z `deklaracje_obecnosci.updated_at` kontra
+  `obecnosc.updated_at`. Trener koryguje zgłoszenie tapnięciem, więc rodzic
+  widzi jego decyzję i dopisek „Trener zapisał: … · Twoje zgłoszenie: …” —
+  wcześniej zostawało mu własne, nieaktualne już zgłoszenie (u trenera
+  „Nieobecny”, u rodzica zielone „Obecny”). Powody i „Wyczyść” należą tylko
+  do własnej deklaracji rodzica.
 - Panel (`/rodzic`) i karta dziecka odświeżają się same co 20 s i przyciskiem
   (`AutoOdswiez`): trener zmienia status w trakcie zajęć, a rodzic widzi to bez
   przeładowania strony. Wcześniej trzeba było ręcznie odświeżać, żeby zobaczyć

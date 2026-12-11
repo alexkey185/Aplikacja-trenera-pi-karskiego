@@ -33,6 +33,12 @@ import { ustawDeklaracje, usunDeklaracje, type DeklaracjaState } from './actions
  * Przy nieobecności służy do tego „Wyczyść” w panelu powodów.
  *
  * Formularze to zwykłe `submit`, więc działają też bez JS.
+ *
+ * Podświetlony jest status WIDOCZNY (ostatni zapis: rodzic albo trener), a nie
+ * wyłącznie własna deklaracja — trener koryguje listę tapnięciem, więc rodzic
+ * musi widzieć jego decyzję bez zgadywania (`ostatniZapis`). Własne zgłoszenie
+ * zostaje podane obok („Twoje zgłoszenie: …”), a każde kliknięcie zapisuje
+ * nowszą deklarację i znowu wygrywa.
  */
 const PRZYCISK =
   'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors disabled:opacity-60';
@@ -74,8 +80,29 @@ export function ObecnoscSzybka({
     null,
   );
 
-  const obecny = status === 'obecny';
-  const nieobecny = status === 'nieobecny';
+  /**
+   * Widoczny status = ostatni zapis (`ostatniZapis`), a nie tylko własna
+   * deklaracja. Ustalenie z trenerem (grudzień 2026): skoro na liście
+   * obecności trener może poprawić zgłoszenie rodzica, to rodzic musi
+   * zobaczyć tę samą decyzję u siebie. Wcześniej podświetlona zostawała
+   * jego deklaracja i efekt był mylący — u rodzica „Obecny”, a u trenera
+   * „Nieobecny”.
+   */
+  const biezacy = widoczny?.status ?? status;
+  const obecny = biezacy === 'obecny';
+  const nieobecny = biezacy === 'nieobecny';
+  /**
+   * Powody i „Wyczyść” należą do WŁASNEJ deklaracji rodzica, nie do wpisu
+   * trenera — trener nie wybiera powodu, a „Wyczyść” kasuje zgłoszenie
+   * rodzica, więc nie może się pokazać, gdy rodzic nic nie zgłosił.
+   */
+  const zgloszonaNieobecnosc = status === 'nieobecny';
+  /**
+   * Klik w podświetlony status cofa własną deklarację (akcja robi DELETE),
+   * ale tylko wtedy, gdy to naprawdę ona jest widoczna. Gdy status pochodzi
+   * od trenera, pierwszy klik zapisuje deklarację rodzica od nowa.
+   */
+  const cofniecie = status !== null && status === biezacy;
 
   const ukrytePola = (
     <>
@@ -114,7 +141,11 @@ export function ObecnoscSzybka({
             type="submit"
             disabled={ustawianie}
             aria-pressed={obecny}
-            title={obecny ? `Cofnij deklarację obecności (${imie})` : `${imie} będzie na zajęciach`}
+            title={
+              cofniecie && obecny
+                ? `Cofnij deklarację obecności (${imie})`
+                : `${imie} będzie na zajęciach`
+            }
             className={`${PRZYCISK} ${obecny ? WYBRANY_OBECNY : NEUTRALNY}`}
           >
             <Check className="h-3.5 w-3.5" aria-hidden />
@@ -150,7 +181,10 @@ export function ObecnoscSzybka({
         </p>
       )}
 
-      {nieobecny && (
+      {/* Czerwony dopisek opisuje WŁASNE zgłoszenie, więc znika, gdy widoczny
+          status pochodzi od trenera — inaczej ekran mówił jednocześnie
+          „Obecny” (podświetlony przycisk) i „Nieobecność zgłoszona”. */}
+      {zgloszonaNieobecnosc && widoczny?.zrodlo !== 'trener' && (
         <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-danger-soft">
           <CircleX className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
           Nieobecność zgłoszona
@@ -158,19 +192,23 @@ export function ObecnoscSzybka({
         </p>
       )}
 
-      {/* Trener zapisał obecność na liście (np. na wcześniejszych zajęciach)
-          i to jego wpis jest widoczny — rodzic musi wiedzieć, że kolejne
-          kliknięcie nadpisze go własną, nowszą deklaracją. */}
+      {/* Ostatni zapis może należeć do trenera — np. poprawił zgłoszenie rodzica
+          na liście obecności. Wtedy status na górze pokazuje jego decyzję
+          (podświetlony przycisk), a rodzic musi wiedzieć, że to nie jego
+          zgłoszenie i że kolejne kliknięcie będzie nowsze. */}
       {widoczny?.zrodlo === 'trener' && (
         <p className="inline-flex flex-wrap items-center gap-1 text-[11px] font-semibold text-fg-muted">
-          Trener zapisał: {STATUS_DEKLARACJI_LABEL[widoczny.status]} · Twoje kliknięcie będzie
-          nowsze.
+          Trener zapisał: {STATUS_DEKLARACJI_LABEL[widoczny.status]}
+          {status && status !== widoczny.status
+            ? ` · Twoje zgłoszenie: ${STATUS_DEKLARACJI_LABEL[status]}`
+            : ''}
+          {' · '}Twoje kliknięcie będzie nowsze.
         </p>
       )}
 
-      {/* Powody tylko przy nieobecności — po kliknięciu „Obecny” panel znika
-          razem ze statusem, więc obecny nigdy nie dostaje listy powodów. */}
-      {nieobecny && (
+      {/* Powody tylko przy własnej nieobecności — po kliknięciu „Obecny” panel
+          znika razem ze statusem, więc obecny nigdy nie dostaje listy powodów. */}
+      {zgloszonaNieobecnosc && (
         <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 p-2">
           <form action={ustawAkcja} className="flex flex-wrap items-center gap-1.5">
             {ukrytePola}
@@ -216,7 +254,7 @@ export function ObecnoscSzybka({
 
       {/* Powód nie jest obowiązkowy — inaczej przełączenie na „Nieobecny”
           znowu wymagałoby dwóch kliknięć. */}
-      {nieobecny && !powod && (
+      {zgloszonaNieobecnosc && !powod && (
         <p className="text-[11px] font-medium text-fg-muted">
           Powód jest opcjonalny — możesz go wybrać teraz albo później.
         </p>

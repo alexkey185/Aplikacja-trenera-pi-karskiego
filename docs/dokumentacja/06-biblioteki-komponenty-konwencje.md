@@ -203,6 +203,11 @@ Konwencje komponentów:
   nie kontrolka.
   Wzorzec: `ZawodnikRow` (`/kalendarz/[id]/obecnosc`) i `ObecnoscSzybka`
   (pulpit rodzica), strażnik: `lib/obecnosc-ekran.test.ts`.
+  `ObecnoscSzybka` podświetla status **widoczny** (`widoczny?.status ??
+  status`, czyli ostatni zapis), a nie samo zgłoszenie rodzica — trener
+  poprawia listę tapnięciem, więc rodzic musi zobaczyć jego decyzję; własna
+  deklaracja zostaje w dopisku „Twoje zgłoszenie: …”. Powody i „Wyczyść”
+  dotyczą wyłącznie deklaracji rodzica.
 - Plakietki liczbowe mają `role="img"` + pełne zdanie w `aria-label`.
 - Formularze: `label` powiązany z polem, błąd pod polem, `aria-invalid`.
 

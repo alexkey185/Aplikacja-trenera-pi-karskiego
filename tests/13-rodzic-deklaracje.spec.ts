@@ -22,6 +22,8 @@ import {
  *      „od rodzica” i bez przycisków Akceptuj/Odrzuć),
  *   3a. tapnięcie trenera w drugi status zapisuje jego wpis — wiersz pokazuje
  *      decyzję trenera i po przeładowaniu; ostatni zapis wygrywa,
+ *   3a1. rodzic widzi tę korektę u siebie (podświetlony status + „Trener
+ *      zapisał: …”) — wcześniej zostawało mu własne zgłoszenie,
  *   3a2. drugie tapnięcie w ten sam status cofa wpis trenera — wiersz wraca
  *      do zgłoszenia rodzica (pomyłka trenera jest odwracalna),
  *   4. zgłoszenie rodzica zostaje bez zmian (nikt go nie rozpatruje),
@@ -51,7 +53,7 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
     // Błędy JS po stronie przeglądarki lądują w logu testu — bez tego awaria
     // klienta wygląda jak „element nie istnieje”.
     page.on('pageerror', (blad) => console.log('PAGEERROR:', blad.message));
-    test.setTimeout(150_000);
+    test.setTimeout(180_000);
 
     // ── 1. Rodzic deklaruje nieobecność ─────────────────────────────────
     await zaloguj(page, dane.email, dane.haslo);
@@ -132,18 +134,58 @@ test.describe('Rodzic: deklaracja obecności widoczna u trenera', () => {
       wierszPoZapisie.getByRole('button', { name: 'Nieobecny', exact: true }),
     ).toHaveAttribute('aria-pressed', 'false');
 
+    // ── 3a1. Rodzic widzi korektę trenera ───────────────────────────────
+    // Zgłoszenie trenera (grudzień 2026): „jak trener zmieni, to u rodzica też
+    // ma się zmienić”. Wcześniej u rodzica zostawało podświetlone jego własne
+    // zgłoszenie („Nieobecny”), choć trener zapisał już „Obecny” — informacja
+    // o cudzym zapisie była tylko szarym dopiskiem. Obie strony pokazują teraz
+    // ostatni zapis.
+    await zaloguj(page, dane.email, dane.haslo);
+    await page.waitForURL(/rodzic/, { timeout: 20000 });
+
+    const kartaPoKorekcie = page.locator('li').filter({ hasText: miejsce }).first();
+    await expect(kartaPoKorekcie).toBeVisible({ timeout: 20000 });
+    const grupaPoKorekcie = kartaPoKorekcie.getByRole('group', { name: 'Obecność: Ala' });
+    await expect(
+      grupaPoKorekcie.getByRole('button', { name: 'Obecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      grupaPoKorekcie.getByRole('button', { name: 'Nieobecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'false');
+    await expect(grupaPoKorekcie.getByText('Trener zapisał: Obecny')).toBeVisible();
+    // Własne zgłoszenie nie znika — rodzic musi wiedzieć, że jest starsze.
+    await expect(grupaPoKorekcie.getByText('Twoje zgłoszenie: Nieobecny')).toBeVisible();
+
+    // Ta sama reguła w sekcji „Twoje deklaracje obecności” karty dziecka.
+    await page.goto(`/rodzic/dziecko/${dane.zawodnikId}`);
+    const sekcjaZgloszen = page
+      .locator('section')
+      .filter({ hasText: 'Twoje deklaracje obecności' });
+    await expect(
+      sekcjaZgloszen.getByText('Trener zapisał: Obecny · Twoje zgłoszenie: Nieobecny'),
+    ).toBeVisible({ timeout: 20000 });
+
     // ── 3a2. Drugie tapnięcie w ten sam status cofa wpis trenera ─────────
     // Pomyłka musi być odwracalna: drugi tap w zaznaczony status kasuje wpis
     // trenera (DELETE `obecnosc`), a wiersz wraca do zgłoszenia rodzica —
     // nie do „Nieodnotowano”, bo zgłoszenie rodzica nadal istnieje.
+    await zaloguj(page, TEST_USER.email, TEST_USER.password);
+    await page.waitForURL(/dashboard/, { timeout: 20000 });
+    await page.goto(`/kalendarz/${dane.treningId}/obecnosc`);
+
+    const wierszDoCofniecia = page.locator('li').filter({ hasText: dane.nazwisko }).first();
+    await expect(wierszDoCofniecia).toBeVisible({ timeout: 20000 });
+    await expect(
+      wierszDoCofniecia.getByRole('button', { name: 'Obecny', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
     await Promise.all([
       page.waitForResponse((odp) => odp.request().method() === 'POST', {
         timeout: 20000,
       }),
-      wierszPoZapisie.getByRole('button', { name: 'Obecny', exact: true }).click(),
+      wierszDoCofniecia.getByRole('button', { name: 'Obecny', exact: true }).click(),
     ]);
     await expect(
-      wierszPoZapisie.getByRole('button', { name: 'Nieobecny', exact: true }),
+      wierszDoCofniecia.getByRole('button', { name: 'Nieobecny', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
 
     await page.reload();

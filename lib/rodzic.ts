@@ -275,6 +275,13 @@ export type DeklaracjaDziecka = {
   zgloszonoAt: string;
   /** ISO ostatniego zapisu rodzica — rozstrzyga z wpisem trenera, kto jest nowszy. */
   zapisanoAt: string;
+  /**
+   * Widoczny status = ostatni zapis (`ostatniZapis`), czyli to samo, co stoi na
+   * liście obecności trenera. Trener może poprawić zgłoszenie rodzica po
+   * fakcie — bez tego pola karta dziecka pokazywała samo zgłoszenie i rodzic
+   * widział „Obecny”, gdy u trenera było już „Nieobecny”.
+   */
+  widoczny: RozstrzygniecieFrekwencji | null;
 };
 
 /** Najbliższe zajęcia dziecka z widocznym statusem (ostatni zapis: trener lub rodzic). */
@@ -387,35 +394,59 @@ export const getDzieckoSzczegoly = cache(
         kluczWydarzenia(b.data, b.godzina).localeCompare(kluczWydarzenia(a.data, a.godzina)),
       );
 
-    const deklaracje: DeklaracjaDziecka[] = (wierszeDeklaracji ?? []).map((wiersz) => ({
-      id: wiersz.id,
-      treningId: wiersz.treningi.id,
-      data: wiersz.treningi.data,
-      godzina: wiersz.treningi.godzina,
-      typ: wiersz.treningi.typ,
-      przeciwnik: wiersz.treningi.przeciwnik,
-      status: jestStatusemDeklaracji(wiersz.status) ? wiersz.status : 'obecny',
-      powod: wiersz.powod,
-      zgloszonoAt: wiersz.created_at,
-      zapisanoAt: wiersz.updated_at,
-    }));
+    const deklaracje: Omit<DeklaracjaDziecka, 'widoczny'>[] = (wierszeDeklaracji ?? []).map(
+      (wiersz) => ({
+        id: wiersz.id,
+        treningId: wiersz.treningi.id,
+        data: wiersz.treningi.data,
+        godzina: wiersz.treningi.godzina,
+        typ: wiersz.treningi.typ,
+        przeciwnik: wiersz.treningi.przeciwnik,
+        status: jestStatusemDeklaracji(wiersz.status) ? wiersz.status : 'obecny',
+        powod: wiersz.powod,
+        zgloszonoAt: wiersz.created_at,
+        zapisanoAt: wiersz.updated_at,
+      }),
+    );
 
-    // Lista obecności trenera dla najbliższych zajęć — bez niej karta dziecka
-    // pokazywałaby starą deklarację rodzica także wtedy, gdy trener zapisał
-    // po nim inny status (na liście obowiązuje ostatni zapis).
-    const wpisyTrenera = await getWpisyObecnosci((nadchodzace ?? []).map((trening) => trening.id));
+    // Lista obecności trenera dla WSZYSTKICH wydarzeń, których dotyczy karta:
+    // najbliższych zajęć ORAZ własnych deklaracji rodzica. Bez tego sekcja
+    // „Twoje deklaracje obecności” pokazywała samo zgłoszenie, choć trener mógł
+    // je później poprawić — i rodzic widział „Obecny”, gdy na liście obecności
+    // stało już „Nieobecny”. Jedno zapytanie obsługuje obie listy.
+    const wpisyTrenera = await getWpisyObecnosci([
+      ...new Set([
+        ...(nadchodzace ?? []).map((trening) => trening.id),
+        ...deklaracje.map((wpis) => wpis.treningId),
+      ]),
+    ]);
     const trenerWgTreningu = new Map(
       wpisyTrenera
         .filter((wpis) => wpis.zawodnik_id === zawodnikId)
         .map((wpis) => [wpis.trening_id, wpis]),
     );
 
+    /** Ostatni zapis dla wydarzenia: wpis trenera kontra deklaracja rodzica. */
+    const widocznyDla = (
+      treningId: number,
+      deklaracja: { status: StatusDeklaracji; zapisano: string | null } | null,
+    ) =>
+      ostatniZapis({
+        trenera: trenerWgTreningu.get(treningId) ?? null,
+        rodzica: deklaracja,
+      });
+
     return {
       dziecko,
       historia,
-      deklaracje,
+      deklaracje: deklaracje.map((wpis) => ({
+        ...wpis,
+        widoczny: widocznyDla(wpis.treningId, {
+          status: wpis.status,
+          zapisano: wpis.zapisanoAt,
+        }),
+      })),
       nadchodzace: (nadchodzace ?? []).map((trening) => {
-        const wpisTrenera = trenerWgTreningu.get(trening.id) ?? null;
         const deklaracja = deklaracje.find((wpis) => wpis.treningId === trening.id) ?? null;
         return {
           id: trening.id,
@@ -426,12 +457,10 @@ export const getDzieckoSzczegoly = cache(
           przeciwnik: trening.przeciwnik,
           druzynaId: trening.druzyna_id,
           druzynaNazwa: dziecko.druzynaNazwa,
-          widoczny: ostatniZapis({
-            trenera: wpisTrenera,
-            rodzica: deklaracja
-              ? { status: deklaracja.status, zapisano: deklaracja.zapisanoAt }
-              : null,
-          }),
+          widoczny: widocznyDla(
+            trening.id,
+            deklaracja ? { status: deklaracja.status, zapisano: deklaracja.zapisanoAt } : null,
+          ),
         };
       }),
     };
