@@ -1,11 +1,12 @@
 // app/auth/sign-up/page.tsx
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/auth/safe-redirect';
+import { przekierujTwardo } from '@/lib/auth/logowanie-haslem';
 import { tokenZaproszeniaZPath } from '@/lib/zaproszenia';
 import { rozbijPelneImie } from '@/lib/profil';
 import { PRIVACY_VERSION, TERMS_VERSION } from '@/lib/consents-version';
@@ -23,7 +24,10 @@ function SignUpPageContent() {
   const invitedEmail = searchParams.get('email')?.trim().toLowerCase() ?? '';
   const effectiveEmail = invitedEmail || email;
   
-  const supabase = createClient();
+  // Jeden klient na całe życie ekranu (jak w logowaniu i pozostałych
+  // formularzach auth) — `createClient()` w renderze tworzył nowy auth-js przy
+  // każdym wpisanym znaku, czyli kilka listenerów i wyścig o ciasteczko.
+  const supabase = useMemo(() => createClient(), []);
 
   const getNextPath = () =>
     safeNext(searchParams.get('next'), '/dashboard');
@@ -40,6 +44,8 @@ function SignUpPageContent() {
 
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading || isGoogleLoading) return;
+
     setErrorMessage(null);
     setIsLoading(true);
 
@@ -49,90 +55,113 @@ function SignUpPageContent() {
     // od razu po rejestracji, a `full_name` zostaje dla ekranów, które
     // pokazują pełne imię i nazwisko jednym ciągiem.
     const { imie, nazwisko } = rozbijPelneImie(fullName);
-    const { data, error } = await supabase.auth.signUp({
-      email: effectiveEmail,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
-        data: {
-          full_name: fullName.trim(),
-          imie,
-          nazwisko,
-          accepted_terms: acceptedTerms,
-          terms_version: TERMS_VERSION,
-          privacy_version: PRIVACY_VERSION,
-          accepted_at: acceptedAt,
-          signup_user_agent: navigator.userAgent,
-          ...(tokenZaproszenia ? { pending_team_invite_token: tokenZaproszenia } : {}),
-        },
-      },
-    });
 
-    if (error) {
-      setErrorMessage(`Błąd rejestracji: ${error.message}`);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: effectiveEmail,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
+          data: {
+            full_name: fullName.trim(),
+            imie,
+            nazwisko,
+            accepted_terms: acceptedTerms,
+            terms_version: TERMS_VERSION,
+            privacy_version: PRIVACY_VERSION,
+            accepted_at: acceptedAt,
+            signup_user_agent: navigator.userAgent,
+            ...(tokenZaproszenia ? { pending_team_invite_token: tokenZaproszenia } : {}),
+          },
+        },
+      });
+
+      if (error) {
+        setErrorMessage(`Błąd rejestracji: ${error.message}`);
+        return;
+      }
+
+      // Supabase nie wysyła ponownie maila potwierdzającego, gdy konto z tym
+      // adresem już istnieje (ochrona przed enumeracją kont) — wtedy zwraca
+      // użytkownika z pustą listą tożsamości i bez sesji. Zamiast ekranu
+      // "sprawdź maila" kierujemy na logowanie.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        const next = getNextPath();
+        router.push(
+          `/auth/login?email=${encodeURIComponent(effectiveEmail)}&existing=1${
+            next !== '/dashboard' ? `&next=${encodeURIComponent(next)}` : ''
+          }${rolaParam}`,
+        );
+        return;
+      }
+
+      if (data.session) {
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError || !user) {
+          setErrorMessage('Konto utworzono, ale nie udało się potwierdzić zalogowania. Spróbuj się zalogować.');
+          return;
+        }
+
+        const { error: consentError } = await supabase.from('user_consents').upsert(
+          {
+            user_id: user.id,
+            terms_version: TERMS_VERSION,
+            privacy_version: PRIVACY_VERSION,
+            accepted_at: acceptedAt,
+            user_agent: navigator.userAgent,
+          },
+          { onConflict: 'user_id', ignoreDuplicates: true },
+        );
+
+        if (consentError) {
+          setErrorMessage(`Konto utworzono, ale nie udało się zapisać zgody: ${consentError.message}`);
+          return;
+        }
+
+        // Twarda nawigacja, tak jak po logowaniu hasłem: ciasteczka sesji są już
+        // zapisane, a `router.push()` + `router.refresh()` w tej samej klatce
+        // potrafiło na iOS PWA anulować nawigację, której App Router jeszcze nie
+        // wysłał — formularz zostawał wtedy na „Tworzenie konta...” do końca
+        // życia karty.
+        if (!przekierujTwardo(getNextPath())) {
+          setErrorMessage('Konto utworzono. Odśwież stronę, aby wejść do panelu.');
+        }
+        return;
+      }
+
+      router.push(`/auth/sign-up-success?next=${encodeURIComponent(getNextPath())}`);
+    } catch (blad) {
+      // Bez tego `catch` wyjątek z `signUp()` (np. zablokowane ciasteczko
+      // w Safari) kończył funkcję przed zdjęciem stanu ładowania.
+      console.error('[auth/sign-up] rejestracja nie powiodła się', blad);
+      setErrorMessage('Nie udało się utworzyć konta. Sprawdź połączenie i spróbuj ponownie.');
+    } finally {
       setIsLoading(false);
-      return;
     }
-
-    // Supabase nie wysyła ponownie maila potwierdzającego, gdy konto z tym
-    // adresem już istnieje (ochrona przed enumeracją kont) — wtedy zwraca
-    // użytkownika z pustą listą tożsamości i bez sesji. Zamiast ekranu
-    // "sprawdź maila" kierujemy na logowanie.
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      const next = getNextPath();
-      router.push(
-        `/auth/login?email=${encodeURIComponent(effectiveEmail)}&existing=1${
-          next !== '/dashboard' ? `&next=${encodeURIComponent(next)}` : ''
-        }${rolaParam}`,
-      );
-      return;
-    }
-
-    if (data.session) {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) {
-        setErrorMessage('Konto utworzono, ale nie udało się potwierdzić zalogowania. Spróbuj się zalogować.');
-        setIsLoading(false);
-        return;
-      }
-
-      const { error: consentError } = await supabase.from('user_consents').upsert(
-        {
-          user_id: user.id,
-          terms_version: TERMS_VERSION,
-          privacy_version: PRIVACY_VERSION,
-          accepted_at: acceptedAt,
-          user_agent: navigator.userAgent,
-        },
-        { onConflict: 'user_id', ignoreDuplicates: true },
-      );
-
-      if (consentError) {
-        setErrorMessage(`Konto utworzono, ale nie udało się zapisać zgody: ${consentError.message}`);
-        setIsLoading(false);
-        return;
-      }
-
-      router.push(getNextPath());
-      router.refresh();
-      return;
-    }
-
-    router.push(`/auth/sign-up-success?next=${encodeURIComponent(getNextPath())}`);
   };
 
   const handleGoogleLogin = async () => {
-    setIsGoogleLoading(true);
-    
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
-      },
-    });
+    if (isGoogleLoading || isLoading) return;
 
-    if (error) {
-      setErrorMessage(`Błąd logowania Google: ${error.message}`);
+    setIsGoogleLoading(true);
+
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
+        },
+      });
+
+      if (error) {
+        setErrorMessage(`Błąd logowania Google: ${error.message}`);
+        setIsGoogleLoading(false);
+      }
+    } catch (blad) {
+      // Przy sukcesie przeglądarka wychodzi na Google, więc spinner zostaje.
+      // Wyjątek (sieć, zablokowane okno) musi jednak odblokować przycisk.
+      console.error('[auth/sign-up] Google OAuth nie wystartował', blad);
+      setErrorMessage('Nie udało się połączyć z Google. Spróbuj ponownie.');
       setIsGoogleLoading(false);
     }
   };

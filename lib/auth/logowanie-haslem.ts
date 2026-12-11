@@ -25,6 +25,11 @@
 // więc regresję pokrywa `lib/auth/logowanie-haslem.test.ts` — łącznie z tym,
 // że `zalogujHaslem()` **nigdy nie rzuca** (formularz zawsze zdejmie
 // „Logowanie...”).
+//
+// `przekierujTwardo()` obsługuje też **rejestrację** (`app/auth/sign-up`):
+// `signUp()` z auto-potwierdzeniem kończy się tym samym zapisem ciasteczek
+// sesji, więc `router.push()` + `router.refresh()` miało tam identyczne ryzyko
+// zawieszenia formularza na iOS PWA.
 
 import { safeNext } from './safe-redirect';
 
@@ -64,6 +69,29 @@ export type OpcjeLogowaniaHaslem = {
 /** Twarda nawigacja: nowy dokument, świeże ciasteczka, 307 obsługuje przeglądarka. */
 function twardaNawigacja(cel: string): void {
   window.location.assign(cel);
+}
+
+/**
+ * Twarda nawigacja po zapisaniu sesji — wspólna dla logowania i rejestracji.
+ *
+ * Obie ścieżki kończą się ciasteczkami sesji zapisanymi w przeglądarce, więc
+ * pełne przeładowanie dokumentu jest pewniejsze niż `router.push()` (App Router
+ * na iOS PWA potrafi nie wysłać żądania RSC — patrz nagłówek pliku).
+ *
+ * Zwraca `false`, gdy przeglądarka odrzuciła nawigację (np. polityka), żeby
+ * formularz mógł pokazać „odśwież stronę” zamiast wisieć na spinnerze.
+ */
+export function przekierujTwardo(
+  cel: string,
+  assign?: (cel: string) => void,
+): boolean {
+  try {
+    (assign ?? twardaNawigacja)(cel);
+    return true;
+  } catch (blad) {
+    console.error('[auth] nie udało się przekierować po zapisaniu sesji', blad);
+    return false;
+  }
 }
 
 /**
@@ -107,12 +135,9 @@ export async function zalogujHaslem({
     return { ok: false, komunikat: BLAD_BLEDNE_DANE };
   }
 
-  try {
-    (assign ?? twardaNawigacja)(cel);
-  } catch (blad) {
+  if (!przekierujTwardo(cel, assign)) {
     // Nawigacja zablokowana (np. polityka przeglądarki). Sesja już jest —
     // mówimy wprost, że trzeba odświeżyć, zamiast zostawiać spinner.
-    console.error('[auth] nie udało się przekierować po logowaniu', blad);
     return { ok: false, komunikat: BLAD_NAWIGACJI };
   }
 

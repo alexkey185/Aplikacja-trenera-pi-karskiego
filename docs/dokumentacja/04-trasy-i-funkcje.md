@@ -353,7 +353,14 @@ przeładowanie wysyła świeże ciasteczka sesji i oddaje `307` (`/dashboard` �
 `/rodzic`, bo layout `(app)` przekierowuje opiekuna) przeglądarce, bez udziału
 App Routera. Cała obsługa siedzi w `lib/auth/logowanie-haslem.ts` (funkcja nigdy
 nie rzuca, więc formularz zawsze zdejmuje stan ładowania w `finally`) i jest
-pokryta `lib/auth/logowanie-haslem.test.ts` (11 testów).
+pokryta `lib/auth/logowanie-haslem.test.ts` (13 testów).
+
+Tę samą twardą nawigację (`przekierujTwardo()`) robi rejestracja:
+`signUp()` z auto-potwierdzeniem kończy się zapisem ciasteczek sesji, więc
+`router.push()` + `router.refresh()` w `app/auth/sign-up/page.tsx` miało
+identyczne ryzyko zawieszenia formularza na „Tworzenie konta...”. Tam też jest
+`try/finally`, więc błąd i wyjątek (np. zablokowany zapis zgody) kończą się
+komunikatem, a nie spinnerem.
 
 ### 4.2 Zaproszenie do drużyny
 

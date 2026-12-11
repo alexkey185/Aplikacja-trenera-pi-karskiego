@@ -5,6 +5,7 @@ import {
   BLAD_POLACZENIA,
   CEL_PO_ZALOGOWANIU,
   celPoLogowaniu,
+  przekierujTwardo,
   zalogujHaslem,
 } from './logowanie-haslem';
 
@@ -178,5 +179,36 @@ describe('celPoLogowaniu', () => {
 
   it('przepuszcza ścieżkę wewnętrzną razem z parametrami', () => {
     expect(celPoLogowaniu('/rodzic/kalendarz?miesiac=2026-12')).toBe('/rodzic/kalendarz?miesiac=2026-12');
+  });
+});
+
+/**
+ * `przekierujTwardo()` jest wspólne dla logowania i rejestracji: obie ścieżki
+ * kończą się zapisem ciasteczek sesji, więc obie muszą przeładować dokument
+ * i obie muszą umieć powiedzieć „nie wyszło”, zamiast zostawić spinner.
+ */
+describe('przekierujTwardo', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('zwraca true i woła assign z celem', () => {
+    const assign = vi.fn<(cel: string) => void>();
+
+    expect(przekierujTwardo('/dashboard', assign)).toBe(true);
+    expect(assign).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('zwraca false, gdy przeglądarka odrzuci nawigację', () => {
+    const assign = vi.fn<(cel: string) => void>(() => {
+      throw new Error('Navigation blocked');
+    });
+
+    expect(przekierujTwardo('/dashboard', assign)).toBe(false);
+    expect(assign).toHaveBeenCalledTimes(1);
   });
 });

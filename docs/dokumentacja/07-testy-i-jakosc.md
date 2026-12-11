@@ -9,7 +9,7 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-11: **48 plików / 568 testów jednostkowych, wszystkie zielone**
+Stan na 2026-12-11: **48 plików / 570 testów jednostkowych, wszystkie zielone**
 (`npm test`, ~1,2 s) oraz 17 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
@@ -66,7 +66,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `retencja-zaproszen.test.ts` | 4 | okresy retencji zaproszeń zgodne z Polityką prywatności, granice liczone deterministycznie |
 | `rodzic-pulpit.test.ts` | 4 | powitanie bez imienia („Cześć, tata!” brzmiało jak pomyłka), powody nieobecności tylko przy widocznej nieobecności |
 | `auth-utils.test.ts` | 3 | `requireTeamRole` bez trzech round-tripów: jedno `getUser()` i jedno zapytanie o rolę |
-| `auth/logowanie-haslem.test.ts` | 11 | logowanie e-mailem i hasłem po incydencie z iPhone PWA (200 z `/auth/v1/token` i formularz wiszący na „Logowanie...”): po sukcesie **twarda** nawigacja `window.location.assign` na `?next=` (a nie `router.push` + `router.refresh`), obcy host w `next` → `/dashboard`, brak nawigacji przy błędzie i przy wyjątku (także synchronicznym) z `signInWithPassword`, wyjątek z samej nawigacji kończy się komunikatem „odśwież stronę”, domyślnym `assign` jest `window.location.assign` |
+| `auth/logowanie-haslem.test.ts` | 13 | logowanie e-mailem i hasłem po incydencie z iPhone PWA (200 z `/auth/v1/token` i formularz wiszący na „Logowanie...”): po sukcesie **twarda** nawigacja `window.location.assign` na `?next=` (a nie `router.push` + `router.refresh`), obcy host w `next` → `/dashboard`, brak nawigacji przy błędzie i przy wyjątku (także synchronicznym) z `signInWithPassword`, wyjątek z samej nawigacji kończy się komunikatem „odśwież stronę”, domyślnym `assign` jest `window.location.assign`; `przekierujTwardo()` (wspólne z rejestracją) woła `assign` i zwraca `false` zamiast rzucać, gdy przeglądarka odrzuci nawigację |
 | `ids.test.ts` | 2 | `czyUuid` przepuszcza wyłącznie poprawny UUID (żadnego `1 OR 1=1`) |
 
 Zasady pisania testów:
@@ -122,7 +122,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 48 plików / 568 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 48 plików / 570 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |
