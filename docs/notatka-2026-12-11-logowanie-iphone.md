@@ -18,7 +18,10 @@ Pomagało dopiero zabicie i ponowne otwarcie aplikacji ze schowka.
 | `npm run test:e2e` | lokalnie **nie uruchamiane** (wymaga żywej bazy i sekretów); poszło w CI |
 | CI #375 + E2E #375 (`3c5cff6`) | success |
 | Deploy (Vercel) #76 (`3c5cff6`) | success — `www.talentapp.pl` na nowym buildzie |
+| CI #376 + E2E #376 (`e7f743a`) | success |
+| Deploy (Vercel) #77 (`e7f743a`) | success |
 | Chunk logowania z produkcji | `/_next/static/chunks/app/auth/login/page-d9668361230c7718.js` (8230 B): jest `location.assign`, jest nowy komunikat Google, **nie ma** `refresh()` |
+| Chunk rejestracji z produkcji | `/_next/static/chunks/app/auth/sign-up/page-1e65aa36cc6346a7.js` (13 707 B): jest komunikat „Odśwież stronę, aby wejść do panelu”, jest `location.assign`, **nie ma** `refresh()` |
 
 ## 2. Objaw i ślad w sieci
 
@@ -97,8 +100,10 @@ Jedyna rzecz, której nie da się odtworzyć w CI: zachowanie w Safari standalon
 
 ## 7. Wdrożenie
 
-- commit `3c5cff6` — `fix(auth): twarda nawigacja po logowaniu haslem (iPhone PWA)`
-- CI #375, E2E #375, Deploy #76 — wszystkie success
-- produkcja serwuje nowy chunk logowania (patrz tabela w §1), więc poprawka
-  jest na urządzeniach; PWA może potrzebować jednego odświeżenia, żeby
-  pobrać nowy build (service worker ma Navigation Preload).
+- `3c5cff6` — `fix(auth): twarda nawigacja po logowaniu haslem (iPhone PWA)`:
+  CI #375, E2E #375, Deploy #76 — wszystkie success,
+- `e7f743a` — `fix(auth): twarda nawigacja takze po rejestracji + notatka
+  z incydentu` (ta notatka): CI #376, E2E #376, Deploy #77 — wszystkie success,
+- produkcja serwuje nowe chunki logowania i rejestracji (patrz tabela w §1),
+  więc poprawka jest na urządzeniach; PWA może potrzebować jednego
+  odświeżenia, żeby pobrać nowy build (service worker ma Navigation Preload).
