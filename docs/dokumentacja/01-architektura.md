@@ -264,6 +264,11 @@ a `/` ma `max-age=300, s-maxage=3600`.
   licznikiem proxy: dokładnie **1** żądanie `/dashboard` (307) + **1**
   `/auth/login`. Bez tego pod adresem `/dashboard` wyrenderowałaby się treść
   `/rodzic` (zły URL, zły stan routera i historii).
+
+  Produkcja, ścieżka bez sesji (LTE 8/2 Mb/s + 60 ms): **1844 ms** do
+  formularza logowania, FCP 352 ms, **3** dokumenty
+  (`/start` → `307 /dashboard` → `/auth/login`) — to cena dwóch przeskoków
+  splash → Pulpit → logowanie, widoczna wyłącznie u wylogowanych.
 - **Wejście rodzica** (`/rodzic`): dwie rundy do bazy zamiast czterech — jeden
   `Promise.all` bierze drużyny, frekwencję i najbliższe wydarzenia, drugi
   deklaracje i listę obecności trenera. Ikona „Panel trenera” (`getDruzyny()`)

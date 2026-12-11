@@ -13,7 +13,8 @@
 //   CPU_RATE=4          # throttling CPU (1 = bez)
 //   APP_EMAIL/APP_HASLO # logowanie przed pomiarem; bez nich mierzymy ścieżkę bez sesji
 //   BEZ_SW=1            # wyrejestrowuje service workera (pomiar „jak bez PWA”)
-//   CEL='h1, h2'        # selektor nagłówka, na który czekamy
+//   CEL='h1, h2'        # selektor pierwszego sensownego UI (domyślnie h1/h2
+//                       # albo pole e-mail — ścieżka bez sesji kończy na logowaniu)
 //   START_BUDGET_MS=0   # >0 włącza bramkę: przekroczenie => kod wyjścia 1
 //
 // Uwaga o wiarygodności: Chromium trzyma workera „ciepłego” między stronami,
@@ -26,7 +27,7 @@ const adresy = process.argv.slice(2);
 const targets = adresy.length ? adresy : ['http://localhost:3000'];
 const RUNS = Number(process.env.RUNS ?? 2);
 const CPU_RATE = Number(process.env.CPU_RATE ?? 4);
-const CEL = process.env.CEL ?? 'h1, h2';
+const CEL = process.env.CEL ?? 'h1, h2, input[type="email"]';
 const START_BUDGET_MS = Number(process.env.START_BUDGET_MS ?? 0);
 const BEZ_SW = process.env.BEZ_SW === '1';
 const KONTO = process.env.APP_EMAIL
