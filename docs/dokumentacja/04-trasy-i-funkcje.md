@@ -197,6 +197,14 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
   zeszłoroczne wakacje. Zapis „dla wszystkich” tworzy po wierszu na drużynę,
   a usunięcie kasuje całą grupę. Wcześniej przerwa trafiała tylko do drużyny
   aktywnej w nagłówku i w kalendarzu drugiej drużyny „nie było wakacji”.
+- Zakres dni wybiera się w **jednym kalendarzu** (`components/ZakresDat.tsx`):
+  pole pokazuje `od → do` i liczbę dni („7 dni”), a klik otwiera arkusz od dołu
+  ekranu z podświetlanym na żywo zakresem — po wybraniu końca arkusz zamyka się
+  sam. Wcześniej stały tu dwa `DatePicker`y obok siebie: na 360 px pola ściskały
+  się do „16.12.2…”, kalendarze otwierały się jeden nad drugim, a koniec dało
+  się ustawić **przed** początkiem (odrzucał to dopiero serwer). Logika wyboru
+  leży w `lib/zakres-dat.ts` (`lib/zakres-dat.test.ts`), więc komponent nie
+  liczy dat po swojemu.
 - Akcje: `przeniesTrening` (przeciąganie wydarzenia na inny dzień; walidacja
   daty + `log_audit` w `try/catch`), usuwanie, edycja, wejście w obecność.
 - `?toast=` obsługuje `ToastListener`.

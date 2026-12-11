@@ -9,8 +9,8 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-11: **40 plików / 491 testów jednostkowych, wszystkie zielone**
-(`npm test`, ~1 s) oraz 17 specyfikacji Playwright.
+Stan na 2026-12-11: **47 plików / 556 testów jednostkowych, wszystkie zielone**
+(`npm test`, ~1,3 s) oraz 17 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
 
@@ -20,14 +20,14 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | Plik | Testy | Co pilnuje |
 | --- | --- | --- |
 | `schemas.test.ts` | 30 | walidacja formularzy, daty, godziny, numery, hasła, zgody |
-| `dashboard-prezentacja.test.ts` | 31 | kolory drużyn, odmiana „wydarzeń”, powitanie trenera po imieniu, typ wydarzenia, nadchodzące, frekwencja, dni listy mobilnej od dzisiaj, 3 dni mobile |
-| `dates.test.ts` | 26 | strefa Europe/Warsaw, `isEventStartPassed`, formaty (też `Wtorek, 8 grudnia` i miesiąc z małej litery w `formatDataKrotka`), tydzień |
+| `dashboard-prezentacja.test.ts` | 34 | kolory drużyn, odmiana „wydarzeń”, powitanie trenera po imieniu, typ wydarzenia, nadchodzące, frekwencja, dni listy mobilnej od dzisiaj, 3 dni mobile |
+| `dates.test.ts` | 27 | strefa Europe/Warsaw, `isEventStartPassed`, formaty (też `Wtorek, 8 grudnia` i miesiąc z małej litery w `formatDataKrotka`), tydzień |
 | `inicjaly.test.ts` | 4 | inicjały do awatara bez numeru („Jan Nowak” → „JN”), wielkie litery, polskie znaki, puste nazwisko i spacje z formularza |
 | `import-parser.test.ts` | 21 | separatory, nagłówki, błędy wierszy, normalizacja pozycji, CSV injection |
 | `powiadomienia-tresci.test.ts` | 35 | treść push (nieobecność i obecność), tag per zawodnik / per wydarzenie, licznik zgłoszeń, okno deduplikacji 2 min (tylko obecność), adres obecności |
 | `push.test.ts` | 13 | VAPID, TTL 12 h, 404/410, Sentry, `last_used_at`, brak kluczy |
 | `sezon-para.test.ts` | 13 | gospodarz/gość, wynik z naszej perspektywy, normalizacja wyniku |
-| `kalendarz-miesiac.test.ts` | 10 | siatka miesiąca, przesunięcie, domyślny dzień |
+| `kalendarz-miesiac.test.ts` | 19 | siatka miesiąca, przesunięcie, domyślny dzień, filtr drużyn (siatka, kropki, liczniki) |
 | `kolizje-wydarzen.test.ts` | 9 | ten sam slot dnia i godziny, normalizacja `HH:MM:SS`, komunikat |
 | `theme-tokens.test.ts` | 9 | parytet tokenów w obu paletach, kontrast WCAG |
 | `deklaracje.test.ts` | 35 | statusy, powody, `etykietaPowoduNieobecnosci` (powód zgłoszenia przy statusie na liście trenera; „obecny”, brak powodu i śmieci → `null`), scalanie deklaracji z obecnościami (**ostatni zapis wygrywa**: rodzic po trenerze i trener po rodzicu, brak czasu lub remis → trener), widoczność pigułki |
@@ -38,7 +38,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 
 | `konta-rodzicow.test.ts` | 5 | kafel „Konta rodziców”: odmiana zdań (0, 1, część, komplet), procent z zaokrągleniem i bez dzielenia przez zero, ukrycie kafla przy komplecie i pustej kadrze |
 | `whatsapp.test.ts` | 23 | numer → `wa.me`: kierunkowy PL z 9 cyfr, `00…` i zero wiodące, numer obcy bez zmian, odrzucanie śmieci i numerów spoza E.164, `formatujNumer` do podglądu, kodowanie treści (`%20`, `%0A`, polskie znaki), pierwszeństwo numeru z karty nad zgodą, link dla rodzica (zaproszenie + instrukcja, brak „undefined”), podpowiedź pod przyciskiem per platforma (telefon vs WhatsApp Web) |
-| `okresy-wolne.test.ts` | 7 | zakresy, `okresDlaDnia`, sortowanie, opis |
+| `okresy-wolne.test.ts` | 14 | zakresy, `okresDlaDnia`, sortowanie, opis, grupowanie „po jednym wierszu na drużynę”, etykieta drużyn |
 | `pulpit-liczniki.test.ts` | 14 | jedna pigułka frekwencji bez ikon (deklaracje + obecności), pomijanie zer, lista dni mobilnych od dzisiaj, rewalidacja po zapisie trenera i rodzica |
 | `rodzic-czas.test.ts` | 7 | „trwa / dziś / jutro / za N dni” w Warszawie |
 | `swieta.test.ts` | 6 | święta stałe i ruchome, Wigilia od 2025 |
@@ -52,6 +52,21 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `marka-aplikacji.test.ts` | 8 | szkielet ładowania zamiast logo (pulpit i fallback sekcji, także na telefonie), szkielet Ustawień, powitanie po imieniu, pływająca dolna nawigacja |
 | `theme-literals.test.ts` | 1 | brak literalnych kolorów w komponentach |
 | `nawigacja.test.ts` | 6 | podświetlenie dolnej nawigacji: trasa i jej podstrony, alias `/zawodnicy/...` → Kadra, granica po ukosnej, brak ścieżki |
+| `zakres-dat.test.ts` | 19 | logika jednego kalendarza zakresu (`components/ZakresDat.tsx`): pierwszy klik ustawia początek, drugi domyka zakres, trzeci zaczyna nowy, klik przed początkiem zamienia końce miejscami, liczba dni liczona w UTC (przetrwa zmianę czasu), zaznaczanie i brzegi zakresu, odmiana „1 dzień / 2 dni / 5 dni”, gotowość zakresu |
+| `zaproszenia.test.ts` | 15 | kontakt zaproszenia (e-mail, numer albo oba, nigdy nic), normalizacja numeru przed CHECK-iem bazy, maskowanie numeru na stronie zaproszenia |
+| `csp.test.ts` | 14 | kształt nagłówka CSP (średniki, brak nieescapowanych cudzysłowów), dyrektywy per środowisko, nonce |
+| `errors.test.ts` | 13 | surowy tekst z bazy nie wychodzi do UI (`42703`, nazwy tabel i ograniczeń), rozpoznane błędy mają polskie komunikaty |
+| `limity.test.ts` | 9 | rate limit i rozmiar ciała akcji: normalna praca, **awaria limitera blokuje zapis** (fail-closed), limit 3 MB |
+| `profil.test.ts` | 9 | `rozbijPelneImie` — konto z rejestracji ma tylko `full_name`, formularz czyta `imie`/`nazwisko` |
+| `profil-akcje.test.ts` | 8 | jedno źródło prawdy dla profilu: jedna akcja i jeden formularz, te same rewalidacje dla `/profil` i `/ustawienia` |
+| `wydajnosc-lacze.test.ts` | 9 | strażnicy szybkości na LTE: `staleTimes.dynamic`, nakładka ładowania, rozmiar pierwszego ekranu |
+| `obecnosc-ekran.test.ts` | 7 | neutralne przyciski ✓/✗ (bez gradientu i cienia), brak wyboru drużyny na ekranie obecności |
+| `obecnosc-powrot.test.ts` | 7 | `powrotZObecnosci()` / `linkObecnosci()`: znane miejsca powrotu, wartości spoza listy → kalendarz |
+| `sw-start-tylko-html.test.ts` | 5 | `/start` cache'owane tylko dla nawigacji dokumentu i odpowiedzi `text/html` (incydent: surowy payload RSC zamiast splashu na iPhone) |
+| `retencja-zaproszen.test.ts` | 4 | okresy retencji zaproszeń zgodne z Polityką prywatności, granice liczone deterministycznie |
+| `rodzic-pulpit.test.ts` | 4 | powitanie bez imienia („Cześć, tata!” brzmiało jak pomyłka), powody nieobecności tylko przy widocznej nieobecności |
+| `auth-utils.test.ts` | 3 | `requireTeamRole` bez trzech round-tripów: jedno `getUser()` i jedno zapytanie o rolę |
+| `ids.test.ts` | 2 | `czyUuid` przepuszcza wyłącznie poprawny UUID (żadnego `1 OR 1=1`) |
 
 Zasady pisania testów:
 
@@ -106,7 +121,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 40 plików / 491 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 47 plików / 556 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

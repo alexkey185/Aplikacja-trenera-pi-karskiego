@@ -50,6 +50,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/kolizje-wydarzen.ts` | `znajdzKolizje()`, `komunikatKolizji()` (czysta) |
 | `lib/kolizje-wydarzen-serwer.ts` | pobranie wydarzeń z bazy i wywołanie czystej funkcji |
 | `lib/okresy-wolne.ts` | `okresDlaDnia()`, `czyZakresPoprawny()`, `opisZakresu()`, `grupujOkresy()` (wiersze „po jednym na drużynę” → jedna przerwa na liście, klucz = nazwa + zakres), `etykietaDruzyn()` („Wszystkie drużyny” / nazwy / `+N`) |
+| `lib/zakres-dat.ts` | stan jednego kalendarza zakresu: `klikDnia()` (pierwszy klik = początek, drugi = koniec, trzeci zaczyna nowy, klik przed początkiem zamienia końce), `domknijZakres()`, `czyZakresGotowy()`, `czyWZakresie()`, `czyBrzegZakresu()`, `dniZakresu()` (liczone w UTC, więc zmiana czasu nie gubi dnia), `opisDni()` („1 dzień / 2 dni / 5 dni”). Czyste funkcje — komponent `ZakresDat` tylko rysuje |
 | `lib/swieta.ts` | polskie święta, Wielkanoc algorytmem Meeusa, cache per rok |
 | `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
@@ -106,6 +107,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | Komponent | Typ | Rola |
 | --- | --- | --- |
 | `AppBackground` | klient | tło aplikacji (gradienty/plamy koloru) |
+| `HorizontalScrollGuard` | klient | reset poziomego przesunięcia dokumentu (`scrollX` / `scrollLeft`) na `scroll`, `resize`, `pageshow` i `visibilitychange`; montowany w `app/layout.tsx`. Siatki i kalendarz potrafiły zostawić na iOS trwałe przesunięcie w bok („pływanie strony”), bo `<body>` z `overflow-x: hidden` stawało się drugim kontenerem przewijania — teraz `html, body` mają `overflow-x: clip`, a ten strażnik domyka przypadki, w których przesunięcie i tak powstanie |
 | `AppToaster` | klient | `<Toaster />` sonnera z motywem jasny/ciemny |
 | `ToastListener` | klient | czyta `?toast=` i `?imported/?skipped` z URL |
 | `ThemeProvider` | klient | `next-themes`, `attribute="class"`, `storageKey="talent-theme"` |
@@ -126,7 +128,8 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ProfilForm` | klient | edycja imienia/nazwiska (obie wersje: trener i rodzic); e-mail to wiersz informacyjny, rola to plakietka (żadne nie udaje pola), „Zapisz profil” na pełną szerokość |
 | `ClubLogoUpload` | klient | upload logo (2 MB, PNG/JPG/WEBP) |
 | `DeleteAccountButton` | klient | usunięcie konta z potwierdzeniem |
-| `DatePicker`, `TimePicker` | klient | pola daty/godziny w formularzach wydarzeń |
+| `DatePicker`, `TimePicker` | klient | pola daty/godziny w formularzach wydarzeń; trigger i dni mają `touch-manipulation`, więc iOS nie czeka 300 ms na „double tap” |
+| `ZakresDat` | klient | **jeden** kalendarz do wyboru zakresu od–do (np. okres wolny): pole na pełną szerokość pokazuje `od → do` i liczbę dni, kalendarz otwiera się jako arkusz od dołu ekranu (portal, `role="dialog"`, na `sm+` wyśrodkowany), zakres podświetla się na żywo i arkusz zamyka się sam po domknięciu. Zastąpił dwa `DatePicker`y, które na telefonie wyskakiwały jeden nad drugim i pozwalały ustawić koniec przed początkiem |
 | `EventCard` | klient | karta wydarzenia (typ, godzina, rywal) — bez liczników frekwencji |
 | `SiatkaMiesiaca` | klient | siatka miesiąca **obu paneli**: numer dnia, kropki wydarzeń w kolorach drużyn, bursztynowe okresy wolne, czerwone numery świąt; bez `onWybierz` rysuje kratki tylko do odczytu (rodzic), z nim przyciski z `aria-pressed` (trener). Dostaje `MapaWydarzen<{ id, kolor }>` z `kropkiWydarzen()` (`lib/kalendarz-miesiac.ts`), więc przez granicę serwer → klient nie przechodzi żadna funkcja |
 | `StatystykiMiesiaca` | RSC | pasek „N wydarzeń │ N treningów N meczów …” nad siatką (obie panele); prop to `readonly { typ: string }[]`, więc trener i rodzic podają własne typy wydarzeń |

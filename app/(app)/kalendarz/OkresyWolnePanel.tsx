@@ -2,9 +2,9 @@
 
 import { useActionState, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { CalendarDays, Loader2, Palmtree, Plus, Trash2, Users } from 'lucide-react';
-import { DatePicker } from '@/components/DatePicker';
+import { Loader2, Palmtree, Plus, Trash2, Users } from 'lucide-react';
 import { FormField } from '@/components/FormField';
+import { ZakresDat } from '@/components/ZakresDat';
 import { getDzisISO } from '@/lib/dates';
 import {
   etykietaDruzyn,
@@ -32,6 +32,10 @@ import { dodajOkresWolny, usunOkresWolny, type OkresWolnyState } from './okresy-
  * tylko do drużyny aktywnej w nagłówku — trener wpisywał ferie, a w kalendarzu
  * drugiej drużyny nie było nic i nie wiedział dlaczego. Kalendarz pokazuje
  * przerwy tej drużyny, którą wybrał w przełączniku.
+ *
+ * Zakres dni wybiera `ZakresDat` — jeden kalendarz (arkusz od dołu ekranu)
+ * zamiast dwóch osobnych `DatePicker`ów, które na telefonie wyskakiwały nad
+ * formularzem i pozwalały ustawić koniec przed początkiem.
  */
 export function OkresyWolnePanel({
   okresy,
@@ -175,14 +179,18 @@ export function OkresyWolnePanel({
             />
           </FormField>
 
-          <div className="grid grid-cols-2 gap-2">
-            <FormField icon={CalendarDays} label="Od" required>
-              <DatePicker name="od" value={od} onChange={setOd} required />
-            </FormField>
-            <FormField icon={CalendarDays} label="Do" required>
-              <DatePicker name="do_dnia" value={doDnia} onChange={setDoDnia} required />
-            </FormField>
-          </div>
+          {/* Jeden kalendarz na cały zakres: dwa osobne `DatePicker`y w gridzie
+              2-kolumnowym wysypywały panel 300 px nad formularz na telefonie
+              i pozwalały ustawić koniec przed początkiem. */}
+          <ZakresDat
+            od={od}
+            doDnia={doDnia}
+            onChange={(nowy) => {
+              setOd(nowy.od);
+              setDoDnia(nowy.doDnia);
+            }}
+            etykieta="Zakres (od – do)"
+          />
 
           {/* Kogo dotyczy przerwa — informacja jest częścią formularza, bo
               wcześniej wybór drużyny był ukryty w nagłówku ekranu. */}
