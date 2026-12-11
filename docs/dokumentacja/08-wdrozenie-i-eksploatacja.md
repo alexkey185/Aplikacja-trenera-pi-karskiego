@@ -153,7 +153,7 @@ limit 20;
 
 Warunek każdego testu push: **świeży service worker**. `sw.js` nie ma
 `skipWaiting()` w `install`, więc po deployu trzeba kliknąć „Odśwież”
-w toaście (albo zamknąć wszystkie okna PWA). Cache: `talent-static-v13`.
+w toaście (albo zamknąć wszystkie okna PWA). Cache: `talent-static-v15`.
 
 ## 6. Sentry (opcjonalnie)
 
@@ -229,6 +229,7 @@ Nagłówki (`next.config.ts`):
 | `42P01` (brak tabeli) | kod wyprzedził bazę; `db push` |
 | Push nie wychodzi | `vercel env ls` (VAPID), logi `[push]`, `last_used_at` w bazie |
 | Push wychodzi, ale nie widać | stary SW (kliknij „Odśwież”), iOS bez instalacji PWA, zgoda zablokowana |
+| Po kliknięciu ikony PWA widać surowy lot RSC (`:HL[…]`, `1:[["children",…`) zamiast splashu | cache service workera zatruty payloadem RSC pod kluczem `/start` — w `public/sw.js` podbij `CACHE_NAME` (kasuje stary cache w `activate`) i przeładuj PWA („Odśwież” w toaście albo zamknij wszystkie okna). Strażnik: `lib/sw-start-tylko-html.test.ts` |
 | Mail z zaproszeniem nie wychodzi | `vercel env ls` (`RESEND_API_KEY`, `EMAIL_FROM`), logi `[email]`; `422` = domena niezweryfikowana w Resendzie (SPF/DKIM); brak wpisu w logach = klucza nie ma, a karta i tak pokazała notkę — wyślij link ręcznie |
 | Demo nie działa | brak `SUPABASE_SERVICE_ROLE_KEY` lub `CRON_SECRET`; sprawdź `demo_config` |
 | `types:check` czerwony | `npm run types:db` i commit |

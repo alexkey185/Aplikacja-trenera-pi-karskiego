@@ -212,7 +212,7 @@ Reguły egzekwowane w kodzie **i** w RLS:
 | Manifest | `public/manifest.json` | nazwa, ikony, `start_url: /start`, kolory motywu |
 | Splash | `app/start/page.tsx` | statyczny HTML, potem **inline skrypt** przechodzi na `/dashboard` (bez czekania na hydratację: na LTE ~330 ms szybciej) |
 | Rejestracja SW | `components/ServiceWorkerRegister.tsx` | tylko produkcja; w dev rejestracje są wyrejestrowywane |
-| Service worker | `public/sw.js` | cache statyków (`talent-static-v14`), `/start` w trybie stale-while-revalidate, `Navigation Preload` dla nawigacji (`preloadResponse`; pochodne 3xx wracają do przeglądarki jako prawdziwe przekierowanie), obsługa `push`, `notificationclick`, `pushsubscriptionchange` |
+| Service worker | `public/sw.js` | cache statyków (`talent-static-v15`), `/start` w trybie stale-while-revalidate **tylko dla nawigacji dokumentu** i **tylko dla odpowiedzi `text/html`** (payloady RSC z `?_rsc` / `RSC` / `Next-Router-Prefetch` idą prosto do sieci — inaczej ikona PWA otwierała surowy lot RSC), `Navigation Preload` dla nawigacji (`preloadResponse`; pochodne 3xx wracają do przeglądarki jako prawdziwe przekierowanie), obsługa `push`, `notificationclick`, `pushsubscriptionchange` |
 | Aktualizacja | toast „Dostępna nowa wersja” | `SKIP_WAITING` dopiero po kliknięciu „Odśwież” — aplikacja nie przeładowuje się w środku pracy |
 | Instalacja | `components/PWAInstallPrompt.tsx` | zachęta na Androidzie i instrukcja na iOS (push wymaga instalacji od iOS 16.4) |
 

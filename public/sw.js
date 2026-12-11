@@ -1,4 +1,7 @@
-const CACHE_NAME = 'talent-static-v14';
+// v15: cache v14 bywał zatruty payloadem RSC pod kluczem '/start' — iPhone PWA
+// po kliknięciu ikony pokazywał surowy lot RSC (`:HL[...]`) zamiast splashu.
+// Podbicie nazwy kasuje tamten wpis przy aktywacji nowego workera.
+const CACHE_NAME = 'talent-static-v15';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
@@ -118,6 +121,34 @@ async function pobierzDokument(request) {
   return poPodazaniu;
 }
 
+/**
+ * Czy odpowiedź wolno trzymać pod kluczem '/start'?
+ *
+ * Pod tym adresem serwer oddaje dwa różne formaty: dokument (`text/html`)
+ * i payload RSC (`text/x-component`, nagłówek `RSC: 1`). Do cache może wejść
+ * wyłącznie HTML — incydent na iPhone PWA: pod `/start` wylądował lot RSC,
+ * a kolejna nawigacja z ikony wyrenderowała surowy `:HL[...]`.
+ */
+function czyHtml(response) {
+  if (!response || !response.ok) return false;
+  return (response.headers.get('content-type') || '').includes('text/html');
+}
+
+/**
+ * Czy żądanie to nawigacja dokumentu (a nie zapytanie routera o payload RSC)?
+ *
+ * Router Nexta pobiera `/start` także jako `?_rsc=…` z nagłówkiem `RSC`
+ * albo `Next-Router-Prefetch` (prefetch/`<Link>`). Takie żądanie nie może
+ * wejść w cache-first shella startowego: jego odpowiedź to lot RSC, nie HTML.
+ */
+function czyDokumentStartu(request, url) {
+  if (request.mode !== 'navigate') return false;
+  if (url.searchParams.has('_rsc')) return false;
+  if (request.headers.get('RSC')) return false;
+  if (request.headers.get('Next-Router-Prefetch')) return false;
+  return true;
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
@@ -138,13 +169,22 @@ self.addEventListener('fetch', (event) => {
   // pliki JS, których na serwerze już nie ma (404 → splash nie rusza) — a
   // przekierowanie na Pulpit jest teraz inline skryptem w tym HTML-u.
   if (url.pathname === '/start') {
+    // TYLKO nawigacja dokumentu. Ten sam adres obsługuje też payloady RSC
+    // (prefetch routera: `?_rsc=…`, `RSC`, `Next-Router-Prefetch`), a klucz
+    // cache jest bez query — zapis takiej odpowiedzi pod '/start' serwował
+    // potem surowy lot RSC zamiast splashu. Żądania RSC oddajemy przeglądarce
+    // bez `respondWith`, czyli idą prosto do sieci jak każda inna trasa.
+    if (!czyDokumentStartu(request, url)) return;
+
     // Świeża kopia do odświeżenia cache w tle. Gdy przeglądarka wystartowała
     // Navigation Preload, dokument JUŻ leci do serwera — bierzemy tamtą
     // odpowiedź, żeby nie wysyłać drugiego, identycznego żądania.
     const zSieci = Promise.resolve(event.preloadResponse)
       .then((preload) => preload || fetch(request))
       .then((response) => {
-        if (response.status === 200) {
+        // Warunek `text/html`: poprzednio wystarczył status 200, więc odpowiedź
+        // RSC (200 + `text/x-component`) też trafiała do cache.
+        if (czyHtml(response)) {
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put('/start', responseClone));
         }
@@ -154,6 +194,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.match('/start', { ignoreVary: true }).then((cached) => {
         if (!cached) return zSieci;
+
+        // Cache zatruty przez starą wersję workera (wpis RSC pod '/start'):
+        // nie oddajemy go użytkownikowi, tylko kasujemy i bierzemy dokument
+        // z sieci. Takie telefony nie muszą czekać na aktywację nowego SW.
+        if (!czyHtml(cached)) {
+          void caches.open(CACHE_NAME).then((cache) => cache.delete('/start'));
+          return zSieci;
+        }
 
         // Odświeżenie w tle nie może wywrócić odpowiedzi dla użytkownika
         // (np. brak sieci) — bierzemy to, co mamy w cache.
