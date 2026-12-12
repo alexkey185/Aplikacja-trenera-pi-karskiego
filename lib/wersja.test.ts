@@ -24,4 +24,22 @@ describe('opisWersji', () => {
   it('krótszy SHA zostaje bez dopełniania', () => {
     expect(opisWersji({ VERCEL_GIT_COMMIT_SHA: 'abc123' })).toBe(`v${pkg.version} · abc123`);
   });
+
+  it('bierze commit przekazany przez workflow CLI jako APP_COMMIT_SHA', () => {
+    // Produkcję wdraża `vercel deploy --prod` z workflow, więc
+    // `VERCEL_GIT_COMMIT_SHA` nie istnieje — bez fallbacku stopka na produkcji
+    // pokazywałaby samo `v0.1.0`.
+    expect(opisWersji({ APP_COMMIT_SHA: 'b83db4d9d5f9f39bd5d17c84229a0e91bac6c3fe' })).toBe(
+      `v${pkg.version} · b83db4d`,
+    );
+  });
+
+  it('zmienna systemowa Vercela ma pierwszeństwo, a pusta nie blokuje fallbacku', () => {
+    expect(
+      opisWersji({ VERCEL_GIT_COMMIT_SHA: '93131bdffff', APP_COMMIT_SHA: 'b83db4dffff' }),
+    ).toBe(`v${pkg.version} · 93131bd`);
+    expect(opisWersji({ VERCEL_GIT_COMMIT_SHA: '  ', APP_COMMIT_SHA: 'b83db4dffff' })).toBe(
+      `v${pkg.version} · b83db4d`,
+    );
+  });
 });

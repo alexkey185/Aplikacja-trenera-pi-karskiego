@@ -67,12 +67,18 @@ jobs:
         if: steps.sekrety.outputs.gotowe == 'true'
         env:
           TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          # Commit wchodzi do builda jako `APP_COMMIT_SHA`, bo `vercel deploy`
+          # z CLI nie ustawia systemowego `VERCEL_GIT_COMMIT_SHA`. Bez tego
+          # stopka w Ustawieniach pokazywałaby na produkcji samo `v0.1.0`
+          # i nie dałoby się ustalić, który build zgłasza użytkownik
+          # (`lib/wersja.ts`).
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           # Wersja CLI przypięta do tej, którą robiono ręczne deploye na
           # produkcję (`vercel --prod`, 65.7.0) — tak jak Supabase CLI w ci.yml.
           # `--archive=tgz` pakuje źródła w jeden plik: bez tego większe repo
           # potrafi przekroczyć limit liczby plików na deploy.
-          npx --yes vercel@65.7.0 deploy --prod --yes --archive=tgz --token="$TOKEN"
+          npx --yes vercel@65.7.0 deploy --prod --yes --archive=tgz --build-env APP_COMMIT_SHA="$COMMIT" --token="$TOKEN"
 
       - name: Podsumowanie
         if: steps.sekrety.outputs.gotowe == 'true'
