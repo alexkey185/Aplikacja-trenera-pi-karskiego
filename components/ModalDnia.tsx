@@ -1,11 +1,13 @@
 'use client';
 
 import { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Calendar as CalendarIcon, Plus, X } from 'lucide-react';
 import { EventCard } from '@/components/EventCard';
 import { formatDzienMiesiacPL } from '@/lib/dates';
 import { useModalA11y } from '@/lib/modal-a11y';
+import { useMounted } from '@/lib/use-mounted';
 
 /**
  * Modal „wydarzenia wybranego dnia”.
@@ -20,11 +22,7 @@ import { useModalA11y } from '@/lib/modal-a11y';
  * obecności (są w „Nadchodzące” jako plakietki fajka/krzyżyk), więc liczenie
  * frekwencji na potrzeby tego modala byłoby martwym kodem.
  */
-export function ModalDnia({
-  dataISO,
-  wydarzenia,
-  onZamknij,
-}: {
+type WlasciwosciOkna = {
   dataISO: string;
   /** Minimalny zestaw pól, którego potrzebuje `EventCard` — pasuje i pulpit, i kalendarz. */
   wydarzenia: readonly {
@@ -41,7 +39,30 @@ export function ModalDnia({
     druzyna_kolor?: string | null;
   }[];
   onZamknij: () => void;
-}) {
+};
+
+/**
+ * Okno wydarzeń trenera — ten sam wzorzec portalu co u rodzica
+ * (`components/SiatkaRodzica.tsx`).
+ *
+ * `ModalDnia` rysuje się wewnątrz `<main className="relative z-10">`, a sidebar
+ * i dolna nawigacja (`components/BottomNav.tsx`, `z-30`/`z-40`) są rodzeństwem
+ * `main`. `z-[100]` okna było więc przycinane do kontekstu `z-10` i pasek
+ * nawigacji wychodził nad modal — dokładnie to samo, co u rodzica na iPhonie.
+ * `createPortal` przenosi okno do `document.body`, a `useMounted` pilnuje, żeby
+ * nie działo się to na serwerze.
+ *
+ * Treść jest osobną funkcją, bo refy panelu i „Zamknij” muszą istnieć już
+ * w montowaniu, w którym `useModalA11y` ustawia fokus — inaczej pierwsza klatka
+ * zwraca `null` i fokus zostaje na kratce siatki.
+ */
+export function ModalDnia(wlasciwosci: WlasciwosciOkna) {
+  const zamontowany = useMounted();
+  if (!zamontowany) return null;
+  return <OknoWydarzen {...wlasciwosci} />;
+}
+
+function OknoWydarzen({ dataISO, wydarzenia, onZamknij }: WlasciwosciOkna) {
   const panelRef = useRef<HTMLDivElement>(null);
   const zamknijRef = useRef<HTMLButtonElement>(null);
 
@@ -51,8 +72,8 @@ export function ModalDnia({
   // wypuszczające fokus. Szczegóły i uzasadnienie: `lib/modal-a11y.ts`.
   useModalA11y({ panelRef, fokusStartowyRef: zamknijRef, onZamknij });
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div
         className="absolute inset-0 bg-surface-0/70 backdrop-blur-sm"
         onClick={onZamknij}
@@ -65,7 +86,7 @@ export function ModalDnia({
         aria-modal="true"
         aria-labelledby="modal-dnia-tytul"
         aria-describedby="modal-dnia-opis"
-        className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-surface-3 bg-surface-1 shadow-2xl animate-fadeIn"
+        className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-line bg-surface-1 shadow-2xl shadow-black/60 animate-fadeIn"
       >
         <div className="flex items-center justify-between border-b border-surface-2 bg-surface-2/30 p-6">
           <div>
@@ -108,6 +129,7 @@ export function ModalDnia({
           </Link>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MapPin, X } from 'lucide-react';
 import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
 import { useModalA11y } from '@/lib/modal-a11y';
@@ -11,6 +12,7 @@ import { okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
 import { etykietaStatusu, statusyDnia, type ZapisDziecka } from '@/lib/rodzic-kalendarz';
 import { nazwaSwieta } from '@/lib/swieta';
 import { stylTypu } from '@/lib/typ-wydarzenia-styl';
+import { useMounted } from '@/lib/use-mounted';
 import type { RozstrzygniecieFrekwencji } from '@/lib/deklaracje';
 import type { KropkaWydarzenia, MapaWydarzen } from '@/lib/kalendarz-miesiac';
 
@@ -111,20 +113,32 @@ function klasaStatusu(widoczny: RozstrzygniecieFrekwencji | null): string {
   return widoczny.status === 'obecny' ? 'text-ok-soft' : 'text-danger-soft';
 }
 
-/** Modal dnia — montowany tylko wtedy, gdy dzień jest wybrany (hook a11y gra raz). */
-function OknoDnia({
-  data,
-  wydarzenia,
-  dzieci,
-  okresyWolne,
-  onZamknij,
-}: {
+/** Właściwości okna dnia — potrzebne dwóm funkcjom niżej (bramce portalu i treści). */
+type WlasciwosciOkna = {
   data: string;
   wydarzenia: readonly WydarzenieDnia[];
   dzieci: readonly DzieckoDnia[];
   okresyWolne: readonly OkresWolny[];
   onZamknij: () => void;
-}) {
+};
+
+/**
+ * Modal dnia — montowany tylko wtedy, gdy dzień jest wybrany (hook a11y gra raz).
+ *
+ * `useMounted` trzyma portal po stronie klienta: na serwerze nie ma
+ * `document.body`. Treść mieszka w `OknoDniaTresc`, bo refy panelu i przycisku
+ * „Zamknij” muszą trafić w elementy **w tym samym montowaniu**, w którym
+ * `useModalA11y` ustawia fokus. Jedna funkcja z bramką `if (!zamontowany)` przed
+ * `createPortal` zwracałaby `null` na pierwszej klatce — efekt zdążyłby
+ * wystartować z pustymi refami i fokus zostałby na kratce siatki.
+ */
+function OknoDnia(wlasciwosci: WlasciwosciOkna) {
+  const zamontowany = useMounted();
+  if (!zamontowany) return null;
+  return <OknoDniaTresc {...wlasciwosci} />;
+}
+
+function OknoDniaTresc({ data, wydarzenia, dzieci, okresyWolne, onZamknij }: WlasciwosciOkna) {
   const panelRef = useRef<HTMLDivElement>(null);
   const zamknijRef = useRef<HTMLButtonElement>(null);
   useModalA11y({ panelRef, fokusStartowyRef: zamknijRef, onZamknij });
@@ -133,8 +147,12 @@ function OknoDnia({
   const wolne = okresDlaDnia(data, okresyWolne);
   const liczba = wydarzenia.length;
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4">
+  // Portal do `document.body`, bo modal leży w `<main className="relative z-10">`,
+  // a dolna nawigacja (`RodzicBottomNav`) jest rodzeństwem `main` z `z-40`.
+  // Bez portalu `z-[100]` zostaje uwięzione w kontekście `z-10`: na iPhonie
+  // pasek nawigacji i treść strony malowały się NAD oknem dnia.
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
       {/* Tło: klik zamyka okno — drugi, obok X i Escape, sposób wyjścia. */}
       <div
         className="absolute inset-0 bg-surface-0/80 backdrop-blur-md"
@@ -175,7 +193,7 @@ function OknoDnia({
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-5 sm:py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-4">
           {(swieto || wolne) && (
             <div className="mb-3 flex flex-wrap items-center gap-1.5">
               {swieto && (
@@ -295,6 +313,7 @@ function OknoDnia({
           </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
