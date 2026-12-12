@@ -56,9 +56,14 @@ vi.mock('web-push', () => ({
 
 const push = vi.mocked(webpush);
 
+/**
+ * Endpoint musi przechodzić białą listę (`lib/push-endpoint.ts`) — `push.example.com`
+ * nie jest usługą push, więc zostałby pominięty przed wysyłką i żaden test
+ * „czy wysłano” nie miałby czego sprawdzić.
+ */
 const subskrypcja = (id: number) => ({
   id,
-  endpoint: `https://push.example.com/${id}`,
+  endpoint: `https://fcm.googleapis.com/fcm/send/${id}`,
   p256dh: `p256dh-${id}`,
   auth: `auth-${id}`,
 });
@@ -122,6 +127,38 @@ describe('wyslijPush', () => {
 
     expect(dostarczone).toBe(2);
     expect(push.sendNotification).toHaveBeenCalledTimes(2);
+  });
+
+  it('pomija subskrypcje spoza białej listy i nie usuwa ich z bazy', async () => {
+    stan.subskrypcje = [
+      { ...subskrypcja(1), endpoint: 'https://evil.example.com/fcm/send/1' },
+      subskrypcja(2),
+    ];
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const dostarczone = await wyslijPush(['user-1'], { title: 'T', body: 'B' });
+
+    // Obcy endpoint to nie „martwe urządzenie” (404/410) — nie kasujemy go,
+    // bo wiersz mógł paść ofiarą podmiany, a nie wygaśnięcia zgody.
+    expect(dostarczone).toBe(1);
+    expect(stan.usuniete).toHaveLength(0);
+    expect(push.sendNotification).toHaveBeenCalledTimes(1);
+    expect(push.sendNotification.mock.calls[0][0]).toMatchObject({
+      endpoint: 'https://fcm.googleapis.com/fcm/send/2',
+    });
+  });
+
+  it('same niedozwolone endpointy kończą pracę bez wysyłki', async () => {
+    stan.subskrypcje = [
+      { ...subskrypcja(1), endpoint: 'https://evil.example.com/1' },
+      { ...subskrypcja(2), endpoint: 'http://fcm.googleapis.com/fcm/send/2' },
+    ];
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(await wyslijPush(['user-1'], { title: 'T', body: 'B' })).toBe(0);
+    expect(push.sendNotification).not.toHaveBeenCalled();
+    expect(stan.zaktualizowane).toHaveLength(0);
+    expect(stan.usuniete).toHaveLength(0);
   });
 
   it('payload niesie cel kliknięcia, tag i ikony', async () => {

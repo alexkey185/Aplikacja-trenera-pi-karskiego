@@ -6,6 +6,8 @@ import { PushToggle } from '@/components/PushToggle';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { WylogujButton } from '@/components/WylogujButton';
 import { daneProfilu } from '@/lib/profil';
+import { czyKontoDemo } from '@/lib/demo-guard';
+import { WersjaAplikacji } from '@/components/WersjaAplikacji';
 import { createClient } from '@/lib/supabase/server';
 
 /**
@@ -30,10 +32,9 @@ export default async function RodzicUstawieniaPage() {
   } = await supabase.auth.getUser();
 
   const { imie, nazwisko } = daneProfilu(user?.user_metadata);
-  const isDemo =
-    user?.app_metadata?.is_demo === true ||
-    user?.email?.toLowerCase() ===
-      (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
+  // Ten sam predykat co w akcjach zapisu (`lib/demo-guard.ts`) — karta demo
+  // i blokady po stronie serwera nie mogą się rozjechać.
+  const isDemo = czyKontoDemo(user);
 
   return (
     <div className="w-full">
@@ -168,6 +169,10 @@ export default async function RodzicUstawieniaPage() {
             </p>
           </section>
         )}
+
+        {/* Wersja aplikacji na dole — rodzic zgłaszający problem z push
+            czy motywem podaje numer bez szukania go w repozytorium. */}
+        <WersjaAplikacji />
       </div>
     </div>
   );

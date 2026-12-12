@@ -14,7 +14,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  *     wysyłania zaproszeń bez limitu,
  *  3. komunikat rozróżnia „za dużo operacji” od „nie udało się sprawdzić limitu”.
  *
- * RPC jest zamockowane, bo testy chodzą bez bazy.
+ * RPC jest zamockowane, bo testy chodzą bez bazy — i wołane klientem
+ * `service_role` (S3), a nie sesją użytkownika: limiter musi działać także
+ * wtedy, gdy nikt nie jest zalogowany (`loginAsDemo`).
  */
 
 const rpc = vi.hoisted(() => vi.fn());
@@ -23,8 +25,19 @@ const rpc = vi.hoisted(() => vi.fn());
 // (ta sama konwencja co w `lib/push.test.ts`).
 vi.mock('server-only', () => ({}));
 
+// Limiter chodzi na `service_role` (S3): RPC jest zamockowane po stronie
+// klienta administracyjnego.
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({ rpc }),
+}));
+
+// Klient sesji użytkownika rzuca, żeby powrót limitera do `createClient()`
+// wywalił testy, a nie przeszedł po cichu (limiter musi działać także bez
+// zalogowania — patrz `loginAsDemo`).
 vi.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({ rpc }),
+  createClient: () => {
+    throw new Error('checkRateLimit nie może używać klienta sesji użytkownika');
+  },
 }));
 
 const { checkRateLimit, enforceRateLimit } = await import('./rate-limit');
@@ -47,6 +60,17 @@ describe('checkRateLimit', () => {
       p_max: 20,
       p_window_seconds: 3600,
     });
+  });
+
+  it('nie potrzebuje sesji użytkownika — idzie przez service_role', async () => {
+    // Gdyby limiter wrócił do `createClient()`, zamockowany moduł rzuciłby
+    // wyjątkiem i wynik byłby `fail-closed` (a `rpc` nigdy nie wołane).
+    rpc.mockResolvedValue({ data: { allowed: true, count: 1, max: 20 }, error: null });
+
+    const wynik = await checkRateLimit('ip:1.2.3.4', 'loginAsDemo', 20, 3600);
+
+    expect(wynik.allowed).toBe(true);
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 
   it('blokuje po przekroczeniu i podaje, po ilu sekundach spróbować', async () => {

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { czyKontoDemo } from '@/lib/demo-guard';
 import { loginAsDemo } from './actions';
 
 export default async function DemoPage({
@@ -11,10 +12,7 @@ export default async function DemoPage({
     createClient(),
   ]);
   const { data: { user } } = await supabase.auth.getUser();
-  const isDemoUser =
-    user?.app_metadata?.is_demo === true ||
-    user?.email?.toLowerCase() ===
-      (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
+  const isDemoUser = czyKontoDemo(user);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface-0 p-4 text-fg">

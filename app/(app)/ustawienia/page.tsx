@@ -8,6 +8,8 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { PushToggle } from '@/components/PushToggle';
 import { ProfilForm } from '@/components/ProfilForm';
 import { daneProfilu } from '@/lib/profil';
+import { czyKontoDemo } from '@/lib/demo-guard';
+import { WersjaAplikacji } from '@/components/WersjaAplikacji';
 import { wyloguj } from '@/lib/auth-akcje';
 
 export default async function UstawieniaPage() {
@@ -27,10 +29,9 @@ export default async function UstawieniaPage() {
   // puste. Nowe konta zapisują już `imie` i `nazwisko` osobno — reszta dostaje
   // je z podziału pełnego imienia.
   const { imie, nazwisko } = daneProfilu(user?.user_metadata);
-  const isDemo =
-    user?.app_metadata?.is_demo === true ||
-    user?.email?.toLowerCase() ===
-      (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
+  // Jedna definicja „kto jest demo” (`lib/demo-guard.ts`) — ten sam warunek
+  // sprawdzają akcje zapisu, więc karta i blokady nie mogą się rozjechać.
+  const isDemo = czyKontoDemo(user);
 
   return (
     <div className="w-full max-w-screen-2xl">
@@ -157,6 +158,10 @@ export default async function UstawieniaPage() {
             </p>
           </div>
         )}
+
+        {/* Wersja na samym dole: to ostatnia rzecz, po którą sięga się przy
+            zgłoszeniu błędu, a nie informacja na pierwszy ekran. */}
+        <WersjaAplikacji />
       </div>
     </div>
   );

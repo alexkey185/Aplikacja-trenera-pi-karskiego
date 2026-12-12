@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { czyKontoDemo, KOMUNIKAT_DEMO_ZMIANA } from '@/lib/demo-guard';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { getErrorMessage } from '@/lib/errors';
 import { revalidatePath } from 'next/cache';
@@ -17,6 +18,14 @@ export async function uploadLogo(druzynaId: string, formData: FormData) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // S2: logo jest widoczne w nagłówku każdego ekranu drużyny demo, a plik
+  // ląduje w publicznym buckecie `club-logos`. Wgranie czegokolwiek z demo
+  // podszywa się pod markę klubu pod adresem, który odwiedzają obcy ludzie.
+  if (czyKontoDemo(user)) {
+    return { error: KOMUNIKAT_DEMO_ZMIANA };
+  }
+
   if (user) {
     try {
       await enforceRateLimit(`user:${user.id}`, 'uploadLogo', 10, 3600);

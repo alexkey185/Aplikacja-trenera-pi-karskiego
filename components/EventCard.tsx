@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { MapPin, Clock, ClipboardCheck, Pencil } from 'lucide-react';
 import { DeleteEventButtonLazy } from '@/components/DeleteEventButtonLazy';
 import { getKolorBadge, getKolorBorder, formatTypWydarzenia } from '@/lib/dashboard-prezentacja';
+import { linkDoMapy } from '@/lib/mapa';
 
 type EventCardProps = {
   trening: {
@@ -33,6 +34,10 @@ type EventCardProps = {
  */
 export function EventCard({ trening, variant = 'full' }: EventCardProps) {
   const isMecz = trening.typ === 'mecz' || trening.typ === 'sparing' || trening.typ === 'turniej';
+  // Miejsce z planu jest adresem, po który trener i tak sięga w Mapach —
+  // link oszczędza przepisywania go na telefonie. Gdy pole jest puste,
+  // nie ma czego wyszukiwać (`linkDoMapy` zwraca `null`) i zostaje sam tekst.
+  const linkMapy = linkDoMapy(trening.miejsce);
 
   return (
     <div className={`bg-surface-2/60 border border-surface-3/50 border-l-4 ${getKolorBorder(trening.druzyna_kolor)} rounded-2xl p-3 md:p-4 flex flex-col gap-2 shadow-sm`}>
@@ -53,7 +58,25 @@ export function EventCard({ trening, variant = 'full' }: EventCardProps) {
           
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted mt-1">
             <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {trening.godzina}</span>
-            {trening.miejsce && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {trening.miejsce}</span>}
+            {linkMapy ? (
+              <a
+                href={linkMapy}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-w-0 items-center gap-1 underline decoration-fg-faint decoration-dotted underline-offset-2 transition-colors hover:text-fg hover:decoration-fg-muted"
+                title="Otwórz miejsce w Mapach Google"
+              >
+                <MapPin className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
+                <span className="truncate">{trening.miejsce}</span>
+                <span className="sr-only">(otwiera Mapy Google w nowej karcie)</span>
+              </a>
+            ) : (
+              trening.miejsce && (
+                <span className="flex items-center gap-1">
+                  <MapPin className="w-3 h-3" /> {trening.miejsce}
+                </span>
+              )
+            )}
           </div>
         </div>
         

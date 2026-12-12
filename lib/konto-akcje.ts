@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getErrorMessage } from '@/lib/errors';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
+import { czyKontoDemo } from '@/lib/demo-guard';
 
 /**
  * Usuwanie konta — wspólne dla obu paneli, bo przycisk
@@ -33,13 +34,9 @@ export async function usunKonto(): Promise<{ error?: string }> {
   }
 
   const adminClient = createAdminClient();
-  const demoEmail = (
-    process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com'
-  ).toLowerCase();
-  if (
-    user.app_metadata?.is_demo === true ||
-    user.email?.toLowerCase() === demoEmail
-  ) {
+  // Konto demo jest wspólne, więc jego usunięcie wyrzuciłoby wszystkich —
+  // rozpoznanie konta jest wspólne z akcjami zaproszeń i logo (`lib/demo-guard.ts`).
+  if (czyKontoDemo(user)) {
     return { error: 'Konto demonstracyjne jest wspólne i nie może zostać usunięte.' };
   }
 

@@ -8,7 +8,7 @@ import {
   PartyPopper,
   Users,
 } from 'lucide-react';
-import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
+import { SiatkaRodzica } from '@/components/SiatkaRodzica';
 import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
 import { getRodzicKalendarz, type WydarzenieKalendarza } from '@/lib/rodzic';
 import { STATUS_DEKLARACJI_KLASA, ostatniZapis } from '@/lib/deklaracje';
@@ -16,38 +16,13 @@ import { kropkiWydarzen } from '@/lib/kalendarz-miesiac';
 import { opisZakresu } from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
 import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
+import { linkDoMapy } from '@/lib/mapa';
+import { stylTypu } from '@/lib/typ-wydarzenia-styl';
 import { MONTHS_PL, formatDataKrotka, getDzisISO, pad2 } from '@/lib/dates';
 
-type StylTypu = { kropka: string; badge: string; label: string };
-
-const TYP_STYL: Record<string, StylTypu> = {
-  trening: {
-    kropka: 'bg-green-400',
-    badge: 'border-green-400/40 bg-green-500/20 text-ok-soft',
-    label: 'Trening',
-  },
-  mecz: {
-    kropka: 'bg-red-400',
-    badge: 'border-red-400/40 bg-red-500/20 text-danger-soft',
-    label: 'Mecz',
-  },
-  sparing: {
-    kropka: 'bg-blue-400',
-    badge: 'border-blue-400/40 bg-blue-500/20 text-info-strong',
-    label: 'Sparing',
-  },
-  turniej: {
-    kropka: 'bg-purple-400',
-    badge: 'border-purple-400/40 bg-purple-500/20 text-fg',
-    label: 'Turniej',
-  },
-};
-
-const TYP_DOMYSLNY: StylTypu = {
-  kropka: 'bg-fg-muted',
-  badge: 'border-line bg-overlay-1 text-fg-muted',
-  label: 'Zajęcia',
-};
+/* Wygląd typów wydarzenia żyje w `lib/typ-wydarzenia-styl.ts` — czyta go ten
+   ekran i modal dnia (`components/SiatkaRodzica.tsx`), żeby „Mecz” miał ten
+   sam kolor w liście i w podglądzie dnia. */
 
 const STATUS_OBECNOSCI: Record<string, { label: string; klasa: string }> = {
   obecny: { label: 'obecny', klasa: 'text-ok' },
@@ -168,13 +143,16 @@ export default async function RodzicKalendarzPage({
 
         <StatystykiMiesiaca wydarzenia={wydarzenia} wszystkieDruzyny={druzyny.length > 1} />
 
-        <SiatkaMiesiaca
+        {/* Siatka z modalem dnia: tap w kratkę otwiera podgląd wydarzeń,
+            statusów dzieci i linku do Map (`components/SiatkaRodzica.tsx`). */}
+        <SiatkaRodzica
           rok={rok}
           miesiacIdx={miesiacIdx}
           dni={dni}
-          wybrany={null}
           dzis={dzis}
           okresyWolne={okresyWolne}
+          wydarzenia={wydarzenia}
+          dzieci={dzieci}
         />
 
 
@@ -289,10 +267,13 @@ export default async function RodzicKalendarzPage({
 
                   <ul className="space-y-2">
                     {lista.map((wydarzenie) => {
-                      const styl = TYP_STYL[wydarzenie.typ] ?? TYP_DOMYSLNY;
+                      const styl = stylTypu(wydarzenie.typ);
                       const dzieciDruzyny = dzieci.filter(
                         (dziecko) => dziecko.druzynaId === wydarzenie.druzynaId,
                       );
+                      // Miejsce zajęć jako link do Map — ten sam wzorzec co na
+                      // pulpicie i karcie dziecka (`lib/mapa.ts`).
+                      const linkMapy = linkDoMapy(wydarzenie.miejsce);
                       return (
                         <li
                           key={wydarzenie.id}
@@ -321,11 +302,25 @@ export default async function RodzicKalendarzPage({
                                   vs {wydarzenie.przeciwnik}
                                 </div>
                               )}
-                              {wydarzenie.miejsce && (
-                                <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-fg-muted">
-                                  <MapPin className="h-3 w-3 flex-shrink-0" />
+                              {linkMapy ? (
+                                <a
+                                  href={linkMapy}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="mt-0.5 inline-flex min-w-0 items-center gap-1 text-[11px] text-fg-muted underline decoration-fg-faint decoration-dotted underline-offset-2 transition-colors hover:text-fg"
+                                  title="Otwórz miejsce w Mapach Google"
+                                >
+                                  <MapPin aria-hidden="true" className="h-3 w-3 flex-shrink-0" />
                                   <span className="truncate">{wydarzenie.miejsce}</span>
-                                </div>
+                                  <span className="sr-only">(otwiera Mapy Google)</span>
+                                </a>
+                              ) : (
+                                wydarzenie.miejsce && (
+                                  <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-fg-muted">
+                                    <MapPin className="h-3 w-3 flex-shrink-0" />
+                                    <span className="truncate">{wydarzenie.miejsce}</span>
+                                  </div>
+                                )
                               )}
                             </div>
                           </div>

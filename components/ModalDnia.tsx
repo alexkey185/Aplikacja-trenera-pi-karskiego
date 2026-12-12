@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import Link from 'next/link';
 import { Calendar as CalendarIcon, Plus, X } from 'lucide-react';
 import { EventCard } from '@/components/EventCard';
 import { formatDzienMiesiacPL } from '@/lib/dates';
+import { useModalA11y } from '@/lib/modal-a11y';
 
 /**
  * Modal „wydarzenia wybranego dnia”.
@@ -41,16 +42,14 @@ export function ModalDnia({
   }[];
   onZamknij: () => void;
 }) {
-  // Escape zamyka modal — tak samo jak klik w tło. Bez tego trener na telefonie
-  // musiał trafić w krzyżyk, a na klawiaturze nie było żadnej drogi wyjścia.
-  useEffect(() => {
-    const naKlawisz = (zdarzenie: KeyboardEvent) => {
-      if (zdarzenie.key === 'Escape') onZamknij();
-    };
+  const panelRef = useRef<HTMLDivElement>(null);
+  const zamknijRef = useRef<HTMLButtonElement>(null);
 
-    document.addEventListener('keydown', naKlawisz);
-    return () => document.removeEventListener('keydown', naKlawisz);
-  }, [onZamknij]);
+  // Escape, pułapka fokusu, blokada przewijania tła i powrót fokusu —
+  // wspólne z modalem rodzica (`components/SiatkaRodzica.tsx`). Wcześniej oba
+  // okna miały własne kopie tego kodu i poprawka w jednym zostawiała drugie
+  // wypuszczające fokus. Szczegóły i uzasadnienie: `lib/modal-a11y.ts`.
+  useModalA11y({ panelRef, fokusStartowyRef: zamknijRef, onZamknij });
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -61,29 +60,36 @@ export function ModalDnia({
       />
 
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Zaplanowane wydarzenia"
+        aria-labelledby="modal-dnia-tytul"
+        aria-describedby="modal-dnia-opis"
         className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-surface-3 bg-surface-1 shadow-2xl animate-fadeIn"
       >
         <div className="flex items-center justify-between border-b border-surface-2 bg-surface-2/30 p-6">
           <div>
-            <h2 className="text-xl font-bold text-fg">{formatDzienMiesiacPL(dataISO)}</h2>
-            <p className="text-sm text-fg-muted">Zaplanowane wydarzenia</p>
+            <h2 id="modal-dnia-tytul" className="text-xl font-bold text-fg">
+              {formatDzienMiesiacPL(dataISO)}
+            </h2>
+            <p id="modal-dnia-opis" className="text-sm text-fg-muted">
+              Zaplanowane wydarzenia
+            </p>
           </div>
           <button
+            ref={zamknijRef}
             onClick={onZamknij}
-            aria-label="Zamknij"
+            aria-label="Zamknij okno wydarzeń"
             className="rounded-full bg-surface-2 p-2.5 text-fg transition-colors hover:bg-surface-3"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         <div className="max-h-[80vh] space-y-3 overflow-y-auto p-6">
           {wydarzenia.length === 0 ? (
             <div className="py-10 text-center text-sm text-fg-muted">
-              <CalendarIcon className="mx-auto mb-3 h-10 w-10 opacity-50" />
+              <CalendarIcon className="mx-auto mb-3 h-10 w-10 opacity-50" aria-hidden="true" />
               Brak wydarzeń tego dnia.
             </div>
           ) : (
@@ -98,7 +104,7 @@ export function ModalDnia({
             href={`/kalendarz/nowy?data=${dataISO}`}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 py-3.5 text-sm font-bold text-fg shadow-lg shadow-green-500/20 transition-colors hover:bg-green-400"
           >
-            <Plus className="h-5 w-5" /> Dodaj wydarzenie
+            <Plus className="h-5 w-5" aria-hidden="true" /> Dodaj wydarzenie
           </Link>
         </div>
       </div>

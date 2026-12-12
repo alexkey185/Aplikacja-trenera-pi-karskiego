@@ -15,6 +15,7 @@ import { KadraToolbar } from './KadraToolbar';
 import { KadraList } from './KadraList';
 import { KontaRodzicow } from './KontaRodzicow';
 import { NewPlayerFAB } from '@/components/NewPlayerFAB';
+import { odmianaZawodnikow } from '@/lib/odmiana';
 
 export const dynamic = 'force-dynamic';
 
@@ -129,6 +130,13 @@ export default async function Kadra() {
       <div className="max-w-3xl pb-36 md:max-w-5xl md:pb-0">
         {!isEmpty && (
           <div className="mb-3 md:mb-6">
+            {/* Pigułka z liczbą kadry: nagłówek „Kadra” nie mówił, ile osób
+                jest pod nim, a liczba zmienia się przy każdym dodaniu
+                i usunięciu — stąd odmiana przez `odmianaZawodnikow`. */}
+            <p className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-line bg-overlay-1 px-2.5 py-1 text-[11px] font-semibold text-fg-soft md:text-xs">
+              <Users className="h-3 w-3 text-fg-muted md:h-3.5 md:w-3.5" aria-hidden="true" />
+              {zawodnicy.length} {odmianaZawodnikow(zawodnicy.length)}
+            </p>
             <KadraToolbar />
           </div>
         )}

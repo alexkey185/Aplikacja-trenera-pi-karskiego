@@ -8,6 +8,7 @@ import { ProfilForm } from '@/components/ProfilForm';
 import { PageHeader } from '@/components/PageHeader';
 import { TopBar } from '@/components/TopBar';
 import { daneProfilu } from '@/lib/profil';
+import { czyKontoDemo } from '@/lib/demo-guard';
 import {
   User,
   Mail,
@@ -42,10 +43,9 @@ export default async function Profil() {
     .maybeSingle();
 
   const email = user.email ?? 'brak';
-  const isDemo =
-    user.app_metadata?.is_demo === true ||
-    email.toLowerCase() ===
-      (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
+  // Jedna definicja „kto jest demo” (`lib/demo-guard.ts`) — ten sam warunek
+  // sprawdzają akcje zapisu, więc karta i blokady nie mogą się rozjechać.
+  const isDemo = czyKontoDemo(user);
   
   const { imie, nazwisko } = daneProfilu(user.user_metadata);
   const inicjal = (imie?.charAt(0) || email.charAt(0)).toUpperCase();

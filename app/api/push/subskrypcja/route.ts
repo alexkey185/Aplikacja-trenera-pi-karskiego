@@ -12,6 +12,10 @@ import { getAuthUserId } from '@/lib/auth';
  * Używany tylko przez `pushsubscriptionchange` w `sw.js` — czyli gdy
  * przeglądarka sama unieważni i odtworzy subskrypcję. Zwykłe włączanie
  * powiadomień nadal idzie przez Server Action.
+ *
+ * Allowlisty punktów końcowych (S1) nie ma tutaj osobno: `zapiszSubskrypcje`
+ * waliduje `endpoint` tym samym schematem Zod co Server Action, więc HTTP
+ * i akcja odrzucają dokładnie te same adresy.
  */
 export const dynamic = 'force-dynamic';
 

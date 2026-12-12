@@ -1,5 +1,5 @@
 import 'server-only';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
  * Zachowanie limitera, gdy sam limiter zawiedzie (RPC zwróci błąd albo rzuci).
@@ -33,6 +33,22 @@ function poAwarii(tryb: TrybAwarii, max: number, windowSeconds: number): RateLim
  * @param windowSeconds - rozmiar okna w sekundach
  * @param trybAwarii - co zrobić, gdy limiter nie odpowiada (domyślnie blokujemy)
  */
+/**
+ * Limiter chodzi na `service_role` (S3).
+ *
+ * `check_rate_limit` liczy wpisy w tabeli, której klient nie powinien widzieć:
+ * przy sesji użytkownika licznik był dostępny dla każdego, kto ma `anon key`
+ * (klucz jest publiczny), a jego poprawne działanie zależało od uprawnień
+ * roli `authenticated` nadanych w migracji. Dodatkowo `loginAsDemo` woła
+ * limiter PRZED zalogowaniem, więc klient bez sesji nie miał czego liczyć —
+ * licznik dzielił się na „zalogowanych” i „IP”, zależnie od trasy.
+ *
+ * Tutaj nie ma danych użytkownika: przychodzi sam `identifier` i nazwa akcji.
+ * Klucz serwisowy nie wycieka do przeglądarki (moduł jest `server-only`).
+ * Rewokacja `EXECUTE` dla `anon`/`authenticated` (żeby nikt nie mógł sam
+ * dopisywać sobie wpisów przez PostgREST) to osobna migracja — celowo poza tą
+ * zmianą, bo porządek wdrożenia: najpierw kod na service_role, potem REVOKE.
+ */
 export async function checkRateLimit(
   identifier: string,
   action: string,
@@ -41,7 +57,7 @@ export async function checkRateLimit(
   trybAwarii: TrybAwarii = 'fail-closed'
 ): Promise<RateLimitResult> {
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
     const { data, error } = await supabase.rpc('check_rate_limit', {
       p_identifier: identifier,
       p_action: action,

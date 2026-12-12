@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { requireTeamRole } from '@/lib/auth-utils';
+import { czyKontoDemo, KOMUNIKAT_DEMO_ZAPROSZENIE } from '@/lib/demo-guard';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { emailSkonfigurowany, wyslijZaproszenieMailowe } from '@/lib/email';
 import { getErrorMessage } from '@/lib/errors';
@@ -103,6 +104,13 @@ export async function createParentInvite(
   const { user } = await requireTeamRole(druzynaId, ['admin', 'trener']);
   if (kontakt.email && kontakt.email === user.email?.toLowerCase()) {
     return { error: 'Nie możesz zaprosić własnego konta.' };
+  }
+
+  // S2: zaproszenie z konta demo wysyła mail do prawdziwego rodzica (albo —
+  // przy zaproszeniu „na numer” — daje pełny link do karty obcego dziecka
+  // każdemu, kto otworzy `/demo` w ciągu 7 dni ważności).
+  if (czyKontoDemo(user)) {
+    return { error: KOMUNIKAT_DEMO_ZAPROSZENIE };
   }
 
   try {

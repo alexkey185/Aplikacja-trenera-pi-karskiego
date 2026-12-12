@@ -12,6 +12,17 @@ const config = [
       "out/**",
       "next-env.d.ts",
       "public/sw.js",
+      // Katalogi spoza tego projektu i artefakty generowane lokalnie.
+      // `english-tutor/` to osobny, nieśledzony projekt leżący w tym samym
+      // katalogu roboczym — `eslint .` lintował jego wygenerowane
+      // `.next/types/**/*.ts` i wywracał bramkę błędami, których nie da się
+      // naprawić w tym repo. Pozostałe wpisy to raporty Playwrighta, zrzuty
+      // ekranu i worktree lokalnych narzędzi sesji.
+      "english-tutor/**",
+      ".bebok/**",
+      "playwright-report/**",
+      "test-results/**",
+      "screenshots/**",
     ],
   },
   {

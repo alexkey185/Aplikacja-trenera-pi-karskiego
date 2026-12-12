@@ -17,6 +17,7 @@ import { getDzieckoSzczegoly } from '@/lib/rodzic';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { getKontaktTrenera } from '@/lib/trener-kontakt';
 import { formatDataKrotka, formatDzienMiesiacPL, isEventStartPassed } from '@/lib/dates';
+import { linkDoMapy } from '@/lib/mapa';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
 import {
@@ -197,6 +198,9 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
               const deklaracja = deklaracjaDla(wydarzenie.id);
               const moznaZglosic = !isEventStartPassed(wydarzenie.data, wydarzenie.godzina);
               const znacznik = znacznikDnia(wydarzenie.data, wydarzenie.godzina);
+              // Adres zajęć prowadzi wprost do Map — rodzic nie musi go
+              // przepisywać z ekranu na telefonie.
+              const linkMapy = linkDoMapy(wydarzenie.miejsce);
               return (
                 <li
                   key={wydarzenie.id}
@@ -241,11 +245,25 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                             {znacznik.etykieta}
                           </span>
                         )}
-                        {wydarzenie.miejsce && (
-                          <span className="inline-flex min-w-0 items-center gap-1">
-                            <MapPin className="h-3 w-3 flex-shrink-0" />
+                        {linkMapy ? (
+                          <a
+                            href={linkMapy}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-w-0 items-center gap-1 underline decoration-fg-faint decoration-dotted underline-offset-2 transition-colors hover:text-fg"
+                            title="Otwórz miejsce w Mapach Google"
+                          >
+                            <MapPin aria-hidden="true" className="h-3 w-3 flex-shrink-0" />
                             <span className="truncate">{wydarzenie.miejsce}</span>
-                          </span>
+                            <span className="sr-only">(otwiera Mapy Google)</span>
+                          </a>
+                        ) : (
+                          wydarzenie.miejsce && (
+                            <span className="inline-flex min-w-0 items-center gap-1">
+                              <MapPin className="h-3 w-3 flex-shrink-0" />
+                              <span className="truncate">{wydarzenie.miejsce}</span>
+                            </span>
+                          )
                         )}
                       </div>
                     </div>

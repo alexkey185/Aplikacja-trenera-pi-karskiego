@@ -2,6 +2,8 @@
 
 import { z } from 'zod';
 import { getAuthUser, getAuthUserId } from '@/lib/auth';
+import { czyKontoDemo } from '@/lib/demo-guard';
+import { czyEndpointPushDozwolony } from '@/lib/push-endpoint';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { pushSkonfigurowany, wyslijPush } from '@/lib/push';
@@ -27,17 +29,25 @@ const KOMUNIKAT_DEMO =
  * subskrypcja zapisana na koncie demo zbierałaby powiadomienia o zgłoszeniach
  * innych osób — na prywatnym telefonie. Dlatego push jest dla demo wyłączony,
  * mimo że RLS poprawnie przypisałby wiersz do „właściciela”.
+ *
+ * Rozpoznanie konta jest wspólne (`lib/demo-guard.ts`) — ta sama definicja
+ * pilnuje zaproszeń i logo w panelu trenera.
  */
 async function kontoDemo(): Promise<boolean> {
-  const user = await getAuthUser();
-  if (!user) return false;
-  if (user.app_metadata?.is_demo === true) return true;
-  const demoEmail = (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
-  return (user.email ?? '').toLowerCase() === demoEmail;
+  return czyKontoDemo(await getAuthUser());
 }
 
 const subskrypcjaSchema = z.object({
-  endpoint: z.string().url().max(2000),
+  // Biała lista hostów (S1): `endpoint` jest wywoływany przez serwer przy
+  // każdej wysyłce, więc subskrypcja z obcym adresem zamieniłaby push
+  // w żądanie do dowolnego hosta z naszej infrastruktury.
+  endpoint: z
+    .string()
+    .url()
+    .max(2000)
+    .refine(czyEndpointPushDozwolony, {
+      message: 'Nieobsługiwana usługa powiadomień push.',
+    }),
   keys: z.object({
     p256dh: z.string().min(1).max(500),
     auth: z.string().min(1).max(500),
@@ -54,6 +64,18 @@ export async function zapiszSubskrypcje(
 
   const parsed = subskrypcjaSchema.safeParse(subskrypcja);
   if (!parsed.success) {
+    // Komunikat mówi prawdę o przyczynie: „nieprawidłowa subskrypcja” przy
+    // poprawnym JSON-ie z obcym hostem wysyłałaby użytkownika w slepą uliczkę
+    // (odświeżanie zgody nic nie da, jeśli przeglądarka używa usługi, której
+    // nie znamy).
+    const endpoint = (subskrypcja as { endpoint?: unknown } | null)?.endpoint;
+    if (typeof endpoint === 'string' && !czyEndpointPushDozwolony(endpoint)) {
+      return {
+        ok: false,
+        message:
+          'Ta przeglądarka korzysta z nieobsługiwanej usługi powiadomień. Spróbuj w Chrome, Firefoxie lub Safari.',
+      };
+    }
     return { ok: false, message: 'Przeglądarka przysłała nieprawidłową subskrypcję.' };
   }
 

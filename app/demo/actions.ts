@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { ensureDemoSeeded } from '@/lib/demo';
+import { czyKontoDemo } from '@/lib/demo-guard';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { cookies, headers } from 'next/headers';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
@@ -28,10 +29,9 @@ export async function loginAsDemo(formData: FormData) {
 
   const supabase = await createClient();
   const { data: { user: currentUser } } = await supabase.auth.getUser();
-  const isDemoUser =
-    currentUser?.app_metadata?.is_demo === true ||
-    currentUser?.email?.toLowerCase() ===
-      (process.env.DEMO_ACCOUNT_EMAIL ?? 'demo@example.com').toLowerCase();
+  // To samo rozpoznanie co w strażnikach zaproszeń/logo — jeden warunek,
+  // żeby „kto jest demo” nie rozjechało się między ekranami.
+  const isDemoUser = czyKontoDemo(currentUser);
 
   if (currentUser && !isDemoUser && formData.get('confirmSwitch') !== 'on') {
     redirect('/demo?error=Potwierdź%20przełączenie%20na%20wspólne%20konto%20demo.');

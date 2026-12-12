@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { requireTeamRole } from '@/lib/auth-utils';
 import { createClient } from '@/lib/supabase/server';
+import { czyKontoDemo, KOMUNIKAT_DEMO_ZAPROSZENIE } from '@/lib/demo-guard';
 import type { DruzynaRola } from '@/lib/druzyny-types';
 
 const uuidSchema = z.string().uuid();
@@ -32,6 +33,15 @@ export async function createTeamInvite(
   }
 
   const { user } = await requireTeamRole(druzynaId, ['admin']);
+
+  // S2: konto demo jest wspólne dla wszystkich odwiedzających `/demo`, a link
+  // zaproszenia jest pełnym uprawnieniem do drużyny. Zaproszenie wysłane
+  // z demo trafiłoby do skrzynki obcej osoby i dałoby jej rolę w drużynie —
+  // której właścicielem jest wspólne konto demo.
+  if (czyKontoDemo(user)) {
+    return { error: KOMUNIKAT_DEMO_ZAPROSZENIE };
+  }
+
   const rola = parsedRole.data satisfies DruzynaRola;
   const email = parsedEmail.data.toLowerCase();
   if (email === user.email?.toLowerCase()) {

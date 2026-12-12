@@ -2,6 +2,7 @@ import 'server-only';
 import * as Sentry from '@sentry/nextjs';
 import webpush from 'web-push';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { czyEndpointPushDozwolony } from '@/lib/push-endpoint';
 
 /**
  * Wysyłka powiadomień systemowych (Web Push) na wszystkie urządzenia
@@ -95,6 +96,20 @@ export async function wyslijPush(
   }
   if (!subskrypcje || subskrypcje.length === 0) return 0;
 
+  // Druga strona białej listy (S1). Zapis pilnuje `czyEndpointPushDozwolony`
+  // w `lib/powiadomienia-akcje.ts`, ale wiersze mogły trafić do bazy wcześniej
+  // albo inną drogą (`app/api/push/subskrypcja`) — dlatego filtrujemy też
+  // tutaj, przed wysyłką. Bez tego stary, podmieniony endpoint zamieniał
+  // każdą wysyłkę w żądanie do dowolnego hosta.
+  const dozwolone = subskrypcje.filter((subskrypcja) =>
+    czyEndpointPushDozwolony(subskrypcja.endpoint),
+  );
+  const odrzucone = subskrypcje.length - dozwolone.length;
+  if (odrzucone > 0) {
+    console.warn(`[push] pominięto ${odrzucone} subskrypcji z niedozwolonym endpointem`);
+  }
+  if (dozwolone.length === 0) return 0;
+
   const payload = JSON.stringify({
     title: powiadomienie.title,
     body: powiadomienie.body,
@@ -110,7 +125,7 @@ export async function wyslijPush(
   const martwe: number[] = [];
 
   await Promise.all(
-    subskrypcje.map(async (subskrypcja) => {
+    dozwolone.map(async (subskrypcja) => {
       try {
         await webpush.sendNotification(
           {

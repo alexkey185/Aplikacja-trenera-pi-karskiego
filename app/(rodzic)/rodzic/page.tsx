@@ -4,6 +4,7 @@ import { getRodzicPanel } from '@/lib/rodzic';
 import { formatDzienGodzinaPL, isEventStartPassed } from '@/lib/dates';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { znacznikDnia } from '@/lib/rodzic-czas';
+import { linkDoMapy } from '@/lib/mapa';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
 import { AutoOdswiez } from '@/components/AutoOdswiez';
 import { ObecnoscSzybka } from './ObecnoscSzybka';
@@ -52,22 +53,15 @@ export default async function RodzicPage() {
 
   return (
     <div className="w-full">
-      <div className="mb-6 flex items-start justify-between gap-3 animate-fadeIn">
-        <div className="min-w-0">
-          {/* Powitanie BEZ imienia — także dlatego, że konta rodziców często
-              zapisują w profilu „tata"/„mama” zamiast imienia i pulpit witał
-              wtedy „Cześć, tata!”. Samo „Cześć!” jest neutralne dla obu ról. */}
-          <h1 className="text-2xl font-bold leading-tight text-fg drop-shadow-lg md:text-3xl">
-            Cześć!
-          </h1>
-          <p className="mt-1 text-sm text-fg-muted">
-            Tu zobaczysz swoje dzieci, ich frekwencję i najbliższe wydarzenia.
-          </p>
-        </div>
-        {/* Trener odhacza obecność w tym samym czasie, gdy rodzic siedzi na
-            tym ekranie — bez odświeżania rodzic patrzył na stan sprzed decyzji
-            trenera. Automat co 20 s + przycisk „Odśwież”. */}
-        <AutoOdswiez className="flex-shrink-0" />
+      <div className="mb-6 animate-fadeIn">
+        {/* Powitanie BEZ imienia — konta rodziców często zapisują w profilu
+            „tata”/„mama” zamiast imienia i pulpit witał wtedy „Cześć, tata!”. */}
+        <h1 className="text-2xl font-bold leading-tight text-fg drop-shadow-lg md:text-3xl">
+          Cześć!
+        </h1>
+        <p className="mt-1 text-sm text-fg-muted">
+          Tu zobaczysz swoje dzieci, ich frekwencję i najbliższe wydarzenia.
+        </p>
       </div>
 
       {dzieci.length === 0 ? (
@@ -194,6 +188,9 @@ export default async function RodzicPage() {
                     wydarzenie.data,
                     wydarzenie.godzina,
                   );
+                  // Rodzic jedzie na miejsce pierwszy raz — link do Map oszczędza
+                  // przepisywania adresu na telefonie (`null` = brak miejsca).
+                  const linkMapy = linkDoMapy(wydarzenie.miejsce);
                   return (
                   <li
                     key={wydarzenie.id}
@@ -250,11 +247,25 @@ export default async function RodzicPage() {
                           )}
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
-                          {wydarzenie.miejsce && (
-                            <span className="inline-flex min-w-0 items-center gap-1">
+                          {linkMapy ? (
+                            <a
+                              href={linkMapy}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-w-0 items-center gap-1 underline decoration-fg-faint decoration-dotted underline-offset-2 transition-colors hover:text-fg"
+                              title="Otwórz miejsce w Mapach Google"
+                            >
                               <MapPin aria-hidden="true" className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">{wydarzenie.miejsce}</span>
-                            </span>
+                              <span className="sr-only">(otwiera Mapy Google)</span>
+                            </a>
+                          ) : (
+                            wydarzenie.miejsce && (
+                              <span className="inline-flex min-w-0 items-center gap-1">
+                                <MapPin aria-hidden="true" className="h-3 w-3 flex-shrink-0" />
+                                <span className="truncate">{wydarzenie.miejsce}</span>
+                              </span>
+                            )
                           )}
                           <span className="truncate text-fg-faint">{wydarzenie.druzynaNazwa}</span>
                         </div>
@@ -299,6 +310,14 @@ export default async function RodzicPage() {
           </section>
         </>
       )}
+
+      {/* Odświeżanie stoi na dole, a nie w nagłówku: nie zabiera miejsca
+          powitaniu na wąskim telefonie, a po przewinięciu listy przycisk jest
+          tam, gdzie kciuk. Automat co 20 s i tak pracuje w tle (patrz
+          `AutoOdswiez`), więc przycisk jest tylko „chcę pewność teraz”. */}
+      <div className="mt-6 flex justify-end">
+        <AutoOdswiez />
+      </div>
     </div>
   );
 }
