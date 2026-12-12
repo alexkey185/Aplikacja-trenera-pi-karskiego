@@ -86,3 +86,8 @@ supabase/.local/
 # Raporty audytu — artefakty jednorazowe, nie część aplikacji
 /raport-audytu-talent-*.pdf
 
+# Druga aplikacja (english-tutor) leży w katalogu roboczym, ale nie jest
+# częścią tego projektu. Bez tego wpisu `git add .` wciągałby do repo cały
+# obcy projekt (19 plików: źródła, config, lockfile).
+english-tutor/
+
