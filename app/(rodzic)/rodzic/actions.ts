@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAuthUserId } from '@/lib/auth';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { isEventStartPassed } from '@/lib/dates';
+import { getErrorMessage } from '@/lib/errors';
 import {
   jestStatusemDeklaracji,
   powodNieobecnosci,
@@ -169,7 +170,7 @@ export async function ustawDeklaracje(
 
     if (deleteError) {
       console.error('[ustawDeklaracje] delete error:', deleteError);
-      return { error: `Nie udało się cofnąć deklaracji: ${deleteError.message}` };
+      return { error: getErrorMessage(deleteError) };
     }
 
     odswiezWidoki(zawodnikId, treningId);
@@ -191,7 +192,7 @@ export async function ustawDeklaracje(
 
   if (error) {
     console.error('[ustawDeklaracje] zapis:', error);
-    return { error: `Nie udało się zapisać deklaracji: ${error.message}` };
+    return { error: getErrorMessage(error) };
   }
 
   // Kadra dostaje push przy każdej zmianie deklaracji — zarówno nieobecności,
@@ -262,7 +263,7 @@ export async function usunDeklaracje(
 
   if (error) {
     console.error('[usunDeklaracje] delete error:', error);
-    return { error: `Nie udało się usunąć deklaracji: ${error.message}` };
+    return { error: getErrorMessage(error) };
   }
 
   odswiezWidoki(zawodnikId, treningId);

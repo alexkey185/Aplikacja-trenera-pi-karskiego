@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { revalidateKalendarz } from '@/lib/action-result';
+import { getErrorMessage } from '@/lib/errors';
 
 export async function przeniesTrening(
   id: number,
@@ -49,7 +50,10 @@ export async function przeniesTrening(
     .select('id')
     .maybeSingle();
 
-  if (error) return { error: error.message };
+  if (error) {
+    console.error('[przeniesTrening] zapis daty:', error);
+    return { error: getErrorMessage(error) };
+  }
   if (!updated) return { error: 'Nie znaleziono treningu.' };
 
   // RODO-03: audit log dla przeniesienia treningu

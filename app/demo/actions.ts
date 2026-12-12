@@ -51,7 +51,8 @@ export async function loginAsDemo(formData: FormData) {
       .limit(1)
       .maybeSingle();
     if (teamError || !team) {
-      throw new Error(`Nie udało się wybrać drużyny demo: ${teamError?.message ?? 'Brak drużyny.'}`);
+      console.error('[loginAsDemo] drużyna demo:', teamError);
+      throw new Error('Nie udało się wybrać drużyny demo.');
     }
 
     const { data, error } = await admin.auth.admin.generateLink({
@@ -60,9 +61,8 @@ export async function loginAsDemo(formData: FormData) {
     });
 
     if (error || !data.properties.hashed_token) {
-      throw new Error(
-        `Nie udało się przygotować logowania demo: ${error?.message ?? 'Brak tokenu logowania.'}`,
-      );
+      console.error('[loginAsDemo] magic link:', error);
+      throw new Error('Nie udało się przygotować logowania demo.');
     }
 
     const { error: verifyError } = await supabase.auth.verifyOtp({
@@ -70,7 +70,8 @@ export async function loginAsDemo(formData: FormData) {
       token_hash: data.properties.hashed_token,
     });
     if (verifyError) {
-      throw new Error(`Nie udało się zalogować do demo: ${verifyError.message}`);
+      console.error('[loginAsDemo] verifyOtp:', verifyError);
+      throw new Error('Nie udało się zalogować do demo.');
     }
     const cookieStore = await cookies();
     cookieStore.set(ACTIVE_DRUZYNA_COOKIE, team.id, {

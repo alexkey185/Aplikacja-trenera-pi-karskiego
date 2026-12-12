@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 import { PRIVACY_VERSION, TERMS_VERSION } from '@/lib/consents';
+import { getErrorMessage } from '@/lib/errors';
 
 export type AcceptInviteState = { error?: string } | null;
 
@@ -43,7 +44,8 @@ export async function wylogujDoAuthZaproszenia(
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut();
   if (error) {
-    throw new Error(`Nie udało się wylogować: ${error.message}`);
+    console.error('[wylogujDoAuthZaproszenia] signOut:', error);
+    throw new Error('Nie udało się wylogować. Spróbuj ponownie.');
   }
 
   const cookieStore = await cookies();
@@ -79,7 +81,8 @@ export async function acceptTeamInvite(
     .maybeSingle();
 
   if (consentReadError) {
-    return { error: `Nie udało się sprawdzić zgód: ${consentReadError.message}` };
+    console.error('[acceptTeamInvite] odczyt zgód:', consentReadError);
+    return { error: getErrorMessage(consentReadError) };
   }
 
   if (!consent && formData.get('acceptLegal') !== 'on') {
@@ -98,7 +101,8 @@ export async function acceptTeamInvite(
     );
 
     if (error) {
-      return { error: `Nie udało się zapisać zgody: ${error.message}` };
+      console.error('[acceptTeamInvite] zapis zgody:', error);
+      return { error: getErrorMessage(error) };
     }
   }
 
@@ -124,6 +128,13 @@ export async function acceptTeamInvite(
       };
     }
 
+    // ŚWIADOMY WYJĄTEK od reguły „surowy tekst nie trafia do UI”.
+    // `accept_team_invite` rzuca wyłącznie polskie komunikaty dla użytkownika
+    // („Zaproszenie wygasło, zostało cofnięte albo jest nieprawidłowe.”,
+    // „Zaloguj się na adres e-mail, na który wysłano zaproszenie.”).
+    // Przepuszczenie ich przez `getErrorMessage()` zamieniłoby konkretną
+    // podpowiedź na „Wystąpił nieoczekiwany błąd” i zabrało rodzicowi jedyną
+    // wskazówkę, co zrobić dalej.
     return { error: inviteError.message };
   }
 
