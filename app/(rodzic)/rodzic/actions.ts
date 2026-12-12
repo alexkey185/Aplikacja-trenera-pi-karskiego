@@ -101,6 +101,48 @@ async function kontekst(formData: FormData): Promise<Kontekst | { blad: string }
   return { userId, zawodnikId, treningId, supabase, zawodnik };
 }
 
+/**
+ * Wydarzenie musi istnieć, dotyczyć drużyny zawodnika i jeszcze się nie
+ * zaczynać. Wydzielone, bo pilnują tego oba wejścia: zapis deklaracji
+ * i jej wycofanie. Wcześniej `usunDeklaracje` nie sprawdzało czasu — rodzic
+ * mógł wyczyścić odpowiedź po pierwszym gwizdku, choć kadra miała już przed
+ * sobą policzone zgłoszenia.
+ *
+ * Zwraca `{ blad }` zamiast rzucać, tak jak `kontekst()`. Przy powodzeniu
+ * oddaje `data` wydarzenia — z niej `powiadomKadreOZgloszeniu()` buduje
+ * `dataOd`/`dataDo` pusha, więc nie ma po co czytać treningu drugi raz.
+ */
+async function sprawdzWydarzenie({
+  supabase,
+  treningId,
+  druzynaId,
+}: {
+  supabase: Kontekst['supabase'];
+  treningId: number;
+  druzynaId: string;
+}): Promise<{ trening: { data: string } } | { blad: string }> {
+  const { data: trening, error } = await supabase
+    .from('treningi')
+    .select('id, data, godzina, druzyna_id')
+    .eq('id', treningId)
+    .maybeSingle();
+
+  if (error || !trening) {
+    console.error('[deklaracje] trening error:', error);
+    return { blad: 'Nie znaleziono wydarzenia.' };
+  }
+  if (trening.druzyna_id !== druzynaId) {
+    return { blad: 'Wydarzenie nie dotyczy drużyny tego zawodnika.' };
+  }
+
+  // Po rozpoczęciu zajęć obecność zapisuje trener — rodzic nie nadpisuje listy.
+  if (isEventStartPassed(trening.data, trening.godzina)) {
+    return { blad: 'Zajęcia już się zaczęły — obecność zapisuje trener.' };
+  }
+
+  return { trening };
+}
+
 export async function ustawDeklaracje(
   _poprzedni: DeklaracjaState,
   formData: FormData,
@@ -121,24 +163,13 @@ export async function ustawDeklaracje(
   const powod: PowodNieobecnosci | null =
     status === 'nieobecny' ? powodNieobecnosci(tekstWartosci(formData, 'powod')) : null;
 
-  const { data: trening, error: treningError } = await supabase
-    .from('treningi')
-    .select('id, data, godzina, druzyna_id')
-    .eq('id', treningId)
-    .maybeSingle();
-
-  if (treningError || !trening) {
-    console.error('[ustawDeklaracje] trening error:', treningError);
-    return { error: 'Nie znaleziono wydarzenia.' };
-  }
-  if (trening.druzyna_id !== zawodnik.druzyna_id) {
-    return { error: 'Wydarzenie nie dotyczy drużyny tego zawodnika.' };
-  }
-
-  // Po rozpoczęciu zajęć obecność zapisuje trener — rodzic nie nadpisuje listy.
-  if (isEventStartPassed(trening.data, trening.godzina)) {
-    return { error: 'Zajęcia już się zaczęły — obecność zapisuje trener.' };
-  }
+  const wydarzenie = await sprawdzWydarzenie({
+    supabase,
+    treningId,
+    druzynaId: zawodnik.druzyna_id,
+  });
+  if ('blad' in wydarzenie) return { error: wydarzenie.blad };
+  const { trening } = wydarzenie;
 
   try {
     await enforceRateLimit(`user:${userId}`, 'ustawDeklaracje', 80, 3600);
@@ -256,7 +287,16 @@ export async function usunDeklaracje(
 ): Promise<DeklaracjaState> {
   const dane = await kontekst(formData);
   if ('blad' in dane) return { error: dane.blad };
-  const { userId, zawodnikId, treningId, supabase } = dane;
+  const { userId, zawodnikId, treningId, supabase, zawodnik } = dane;
+
+  // Ten sam warunek co przy zapisie: po rozpoczęciu zajęć listę czyta już
+  // trener, więc rodzic nie wycofuje odpowiedzi „po fakcie”.
+  const wydarzenie = await sprawdzWydarzenie({
+    supabase,
+    treningId,
+    druzynaId: zawodnik.druzyna_id,
+  });
+  if ('blad' in wydarzenie) return { error: wydarzenie.blad };
 
   try {
     await enforceRateLimit(`user:${userId}`, 'usunDeklaracje', 80, 3600);
