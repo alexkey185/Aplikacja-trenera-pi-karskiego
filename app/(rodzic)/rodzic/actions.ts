@@ -21,7 +21,7 @@ import { czyPowiadomicKadre } from '@/lib/powiadomienia-tresci';
 //
 // Reguły (lustrzane do RLS z 20261207120000_deklaracje_obecnosci.sql):
 //  • deklaruje wyłącznie opiekun zawodnika (RLS + jawna weryfikacja),
-//  • jedno wydarzenie = jeden wiersz; zmiana zdania to UPDATE,
+//  • jedno wydarzenie = jeden wiersz (upsert po trening_id + zawodnik_id),
 //  • powód jest opcjonalny (tylko przy nieobecności i tylko wtedy widoczny),
 //  • termin: najpóźniej do godziny rozpoczęcia zajęć,
 //  • ten sam przycisk drugi raz = wycofanie odpowiedzi.
@@ -179,16 +179,25 @@ export async function ustawDeklaracje(
 
   const wartosci = { status, powod, zglaszajacy_id: userId };
 
-  const { error } = istniejaca
-    ? await supabase
-        .from('deklaracje_obecnosci')
-        .update({ ...wartosci, updated_at: new Date().toISOString() })
-        .eq('id', istniejaca.id)
-    : await supabase.from('deklaracje_obecnosci').insert({
-        ...wartosci,
-        trening_id: treningId,
-        zawodnik_id: zawodnikId,
-      });
+  // Upsert zamiast rozgałęzienia INSERT/UPDATE. Wcześniej akcja czytała wiersz,
+  // a potem zapisywała go osobnym żądaniem — dwa tapnięcia w ten sam przycisk
+  // (albo ponowienie na słabym łączu) trafiały w unique
+  // `deklaracje_obecnosci_trening_zawodnik_key` i kończyły się błędem.
+  // Teraz Postgres rozstrzyga kolizję jednym `ON CONFLICT`, a drugi zapis po
+  // prostu nadpisuje pierwszy. Cel jest kolumnowy, nie nazwą constraintu —
+  // tak jak w `accept_team_invite`, gdzie rozjazd nazwy wywalił produkcję.
+  //
+  // Odczyt wyżej zostaje: bez niego nie wiadomo, czy wysłać push
+  // (deduplikacja `czyPowiadomicKadre`) ani czy drugie tapnięcie ma cofać wpis.
+  const { error } = await supabase.from('deklaracje_obecnosci').upsert(
+    {
+      trening_id: treningId,
+      zawodnik_id: zawodnikId,
+      ...wartosci,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'trening_id,zawodnik_id' },
+  );
 
   if (error) {
     console.error('[ustawDeklaracje] zapis:', error);
