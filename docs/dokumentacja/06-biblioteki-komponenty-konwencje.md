@@ -109,13 +109,13 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `AppBackground` | klient | tło aplikacji (gradienty/plamy koloru) |
 | `HorizontalScrollGuard` | klient | reset poziomego przesunięcia dokumentu (`scrollX` / `scrollLeft`) na `scroll`, `resize`, `pageshow` i `visibilitychange`; montowany w `app/layout.tsx`. Siatki i kalendarz potrafiły zostawić na iOS trwałe przesunięcie w bok („pływanie strony”), bo `<body>` z `overflow-x: hidden` stawało się drugim kontenerem przewijania — teraz `html, body` mają `overflow-x: clip`, a ten strażnik domyka przypadki, w których przesunięcie i tak powstanie |
 | `AppToaster` | klient | `<Toaster />` sonnera z motywem jasny/ciemny |
-| `ToastListener` | klient | czyta `?toast=` i `?imported/?skipped` z URL |
+| `ToastListener` | klient | czyta `?toast=`, dla wydarzeń też `?typ=` (komunikat mówi „Mecz dodany”, a nie zawsze „Trening dodany”), oraz `?imported/?skipped` z URL |
 | `ThemeProvider` | klient | `next-themes`, `attribute="class"`, `storageKey="talent-theme"` |
 | `ThemeToggle` | klient | wybór Systemowy / Jasny / Ciemny (tylko Ustawienia); podpisy kafelków mówią „kiedy wygodniej” („Czytelniejszy w słońcu”, „Wygodniejszy wieczorem”), a nie „który jest domyślny” |
 | `BottomNav` | klient | sidebar trenera (≥ `md`) + dolna nawigacja mobilna: pływający, zaokrąglony pasek z 5 pozycjami, aktywna z własnym tłem (`aria-current`); podświetlenie liczy `lib/nawigacja.ts`, który mapuje `/zawodnicy/...` (karta, dodawanie, import) na pozycję Kadra — bez tego karta zawodnika gasiła cały pasek |
 | `WordmarkTalent` | RSC | wordmark `talent.` jako SVG w HTML — gruby Inter 900 wypalony w `d`-path (generator `scripts/generate-wordmark.mjs`), litery z `var(--color-fg)`, kropka z `var(--color-ok)`; bez pliku do pobrania i bez zależności od fontu (tylko `/start`) |
 | `RodzicBottomNav` | klient | dolna nawigacja rodzica (3 pozycje, min. 54 px) — ten sam pływający, zaokrąglony pasek z cieniem i rozmyciem co `BottomNav` trenera, aktywna pozycja z własnym tłem i `aria-current`; E2E (`tests/14-rodzic-ustawienia.spec.ts`) łapie pasek po `aria-label`, nie po klasach |
-| `TopBar` | klient | przełącznik drużyny (portal), skrót „Zarządzaj drużynami” |
+| `TopBar` | klient | przełącznik drużyny (portal), skrót „Zarządzaj drużynami”; gdy trener nie ma jeszcze żadnej drużyny, lista mówi „Nie masz jeszcze drużyn”, a przycisk prowadzi prosto do `/druzyny/nowa` jako „Dodaj drużynę” |
 | `PageHeader` | RSC | tytuł ekranu, ikona, logo drużyny, slot akcji |
 | `PageHeaderLogo` | RSC | logo/awatar w nagłówku |
 | `BackButton` | klient | powrót (`router.back()` z fallbackiem) |

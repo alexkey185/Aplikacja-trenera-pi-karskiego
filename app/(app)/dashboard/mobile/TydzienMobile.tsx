@@ -25,6 +25,14 @@ import { linkObecnosci } from '@/lib/obecnosc-powrot';
  * w środku ekranu. Zakres w nagłówku bierze się z dni faktycznie pokazanych,
  * żeby „07 gru — 13 gru” nie opisywało listy zaczynającej się 9 grudnia.
  *
+ * Dzisiejszy dzień nie jest wierszem tej listy, a kartą z zielonym
+ * nagłówkiem — jedynym mocnym punktem zaczepienia na ekranie. Trener otwiera
+ * pulpit zwykle przed zajęciami i ma od razu widzieć, co go dziś czeka.
+ * Nagłówek stoi na akcencie (`ok` → `ok-strong`), a wydarzenia pod nim na
+ * `surface-1`: na zielonym tle kolor drużyny i pigułka frekwencji traciłyby
+ * kontrast. Pozostałe dni zostają szarymi wierszami — inaczej nic nie
+ * wyróżniałoby się na ekranie.
+ *
  * Logika (formatowanie, sortowanie, kolory, wybór dni) siedzi
  * w `lib/dashboard-prezentacja`.
  */
@@ -104,21 +112,85 @@ export function TydzienMobile({
           const isToday = iso === dzisISO;
           const isPast = iso < dzisISO && !isToday;
 
+          // Dzisiejszy dzień to karta z zielonym nagłówkiem — jedyny mocny
+          // punkt zaczepienia na ekranie.
+          if (isToday) {
+            return (
+              <div
+                key={iso}
+                className="overflow-hidden rounded-2xl border border-ok/50 bg-surface-1 shadow-lg shadow-ok/15"
+              >
+                <div className="flex items-center gap-3 bg-gradient-to-br from-ok to-ok-strong px-3 py-2.5">
+                  {/* Plakietka dnia leży na akcencie, więc bierze parę
+                      `surface-1` + `fg`: w jasnym motywie to biała plakietka
+                      z grafitowym tekstem, w ciemnym ciemna z białym. Kontrast
+                      tekstu do tła plakietki przekracza 10:1 w obu paletach,
+                      a plakietka do zieleni nagłówka — 5:1. */}
+                  <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl bg-surface-1 text-fg shadow-sm">
+                    <span className="text-[9px] font-bold uppercase leading-none tracking-wider">
+                      {formatDzienTyg(dzien)}
+                    </span>
+                    <span className="mt-1 text-base font-black leading-none tabular-nums">
+                      {dzien.getDate()}
+                    </span>
+                  </div>
+                  {/* Etykieta i pigułka biorą `surface-1` (kolor wnętrza karty),
+                      nie `fg`: na ciemnej zieleni jasnego motywu `fg` daje
+                      3:1, a `surface-1` — 5:1; w ciemnym motywie ten sam token
+                      to grafit na jasnej zieleni (10:1). Pigułka jest
+                      półprzezroczysta (`overlay-3`, 12–16 %), więc wtapia się
+                      w nagłówek zamiast kleić na nim biały prostokąt. */}
+                  <div className="flex-shrink-0 text-sm font-black uppercase tracking-widest text-surface-1">
+                    Dziś
+                  </div>
+                  <span className="ml-auto flex-shrink-0 rounded-full bg-overlay-3 px-2.5 py-1 text-[11px] font-bold text-surface-1">
+                    {wydarzenia.length === 0
+                      ? 'wolne'
+                      : `${wydarzenia.length} ${formatLiczbeWydarzen(wydarzenia.length)}`}
+                  </span>
+                </div>
+
+                {/* Wydarzenia leżą na `surface-1`, nie na akcencie: kolor
+                    drużyny i pigułka frekwencji potrzebują neutralnego tła.
+                    Wiersze dzieli `divide-line` — bez kafelka w kafelku, żeby
+                    przy trzech wydarzeniach karta nie zamieniła się w stos
+                    pudełek. `min-h-11` to 44 px celu dotyku. */}
+                {wydarzenia.length > 0 && (
+                  <div className="divide-y divide-line">
+                    {wydarzenia.map((trening) => (
+                      <Link
+                        key={trening.id}
+                        href={linkObecnosci(trening.id, 'pulpit')}
+                        className="flex min-h-11 items-center gap-2 px-3 py-2 active:bg-surface-2"
+                      >
+                        <span className="w-11 flex-shrink-0 text-[13px] font-bold tabular-nums text-fg">
+                          {trening.godzina}
+                        </span>
+                        <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
+                        {/* Tytuł jest jedynym elementem, który się ucina —
+                            długa nazwa rywala nie może wypchnąć pigułki
+                            frekwencji ani strzałki. */}
+                        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-fg">
+                          {formatTypWydarzenia(trening.typ)}
+                          {trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''}
+                        </span>
+                        <PlakietkaRocznika trening={trening} />
+                        <PigulkaFrekwencji podsumowanie={pigulki[trening.id]} />
+                        <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          }
+
           return (
-            <div
-              key={iso}
-              className={`rounded-2xl border ${
-                isToday ? 'border-green-500/40 bg-surface-1/90' : 'border-line bg-surface-1/50'
-              }`}
-            >
+            <div key={iso} className="rounded-2xl border border-line bg-surface-1/50">
               <div className="flex items-center gap-3 px-3 py-2.5">
                 <div
                   className={`flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl ${
-                    isToday
-                      ? 'bg-green-500 text-fg shadow-lg shadow-green-500/40'
-                      : isPast
-                        ? 'bg-surface-2/60 text-fg-muted'
-                        : 'bg-surface-2 text-fg-soft'
+                    isPast ? 'bg-surface-2/60 text-fg-muted' : 'bg-surface-2 text-fg-soft'
                   }`}
                 >
                   <span className="text-[9px] font-bold uppercase leading-none tracking-wider">
@@ -129,11 +201,6 @@ export function TydzienMobile({
                   </span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  {isToday && (
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-ok">
-                      Dziś
-                    </div>
-                  )}
                   <div className={`text-sm ${isPast ? 'text-fg-muted' : 'text-fg-soft'}`}>
                     {wydarzenia.length === 0
                       ? 'wolne'
@@ -145,8 +212,6 @@ export function TydzienMobile({
               {wydarzenia.length > 0 && (
                 <div className="space-y-1 px-2 pb-2">
                   {wydarzenia.map((trening) => {
-                    const etykieta = etykietaDruzyny(trening);
-
                     return (
                       <Link
                         key={trening.id}
@@ -170,15 +235,7 @@ export function TydzienMobile({
                               długiej nazwie boiska, bo to miejsce się ucina. */}
                           <div className="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted">
                             <span className="flex-shrink-0 tabular-nums">{trening.godzina}</span>
-                            {etykieta && (
-                              <span
-                                className={`flex-shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold leading-none ${getKolorBadge(
-                                  trening.druzyna_kolor,
-                                )}`}
-                              >
-                                {etykieta}
-                              </span>
-                            )}
+                            <PlakietkaRocznika trening={trening} />
                             {trening.miejsce && (
                               <span className="truncate">· {trening.miejsce}</span>
                             )}
@@ -202,5 +259,33 @@ export function TydzienMobile({
         })}
       </div>
     </>
+  );
+}
+/**
+ * Plakietka rocznika (a gdy drużyna go nie ma — nazwy) przy wydarzeniu.
+ *
+ * Wspólna dla karty „Dziś” i pozostałych dni: wcześniej ten sam `span`
+ * z klasami `getKolorBadge` stał w pliku dwa razy, więc każda zmiana
+ * wielkości plakietki musiała trafić w oba miejsca. Kolory pochodzą
+ * z `getKolorBadge`, czyli z tokenów motywu — plakietka jest czytelna
+ * w jasnym i ciemnym motywie.
+ *
+ * `max-w-[5.5rem]` + `truncate`: rocznik („2019”) mieści się zawsze, a drużyna
+ * bez rocznika podpisuje się pełną nazwą — bez limitu plakietka jest
+ * `flex-shrink-0` i wypchnęłaby pigułkę frekwencji za krawędź karty
+ * (`overflow-hidden` ucina wtedy właśnie ją, czyli to, po co trener tu wchodzi).
+ */
+function PlakietkaRocznika({ trening }: { trening: TreningZObecnoscia }) {
+  const etykieta = etykietaDruzyny(trening);
+  if (!etykieta) return null;
+
+  return (
+    <span
+      className={`max-w-[5.5rem] flex-shrink-0 truncate rounded-md border px-1.5 py-0.5 text-[10px] font-bold leading-none ${getKolorBadge(
+        trening.druzyna_kolor,
+      )}`}
+    >
+      {etykieta}
+    </span>
   );
 }

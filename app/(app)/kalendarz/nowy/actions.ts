@@ -104,5 +104,7 @@ export async function dodajTrening(
   }
 
   revalidateKalendarz();
-  redirect('/kalendarz?toast=trening_dodany');
+  // Toast rysuje się dopiero po przekierowaniu, więc typ musi pojechać
+  // w adresie — inaczej trener zapisujący mecz usłyszy „Trening dodany”.
+  redirect(`/kalendarz?toast=wydarzenie_dodane&typ=${typ}`);
 }

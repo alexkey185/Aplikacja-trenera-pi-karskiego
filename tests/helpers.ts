@@ -121,12 +121,15 @@ export async function dodajWydarzenie(
   // — czekamy na to, co przyjdzie pierwsze. Selektor zawężamy do formularza,
   // bo w trybie dev Next.js dokłada własny `[role="alert"]` (overlay dev
   // toolsów), który łapałby się jako pierwszy.
+  //
+  // Regex, a nie ścieżka: po zapisie adres niesie też `&typ=<typ>`, bo toast
+  // mówi „Mecz dodany” / „Turniej dodany”, a nie zawsze „Trening dodany”.
   await Promise.race([
-    page.waitForURL('/kalendarz?toast=trening_dodany', { timeout: 15000 }),
+    page.waitForURL(/\/kalendarz\?toast=wydarzenie_dodane/, { timeout: 15000 }),
     page.locator('form [role="alert"]').first().waitFor({ state: 'visible', timeout: 15000 }),
   ]).catch(() => undefined);
 
-  return page.url().includes('toast=trening_dodany');
+  return page.url().includes('toast=wydarzenie_dodane');
 }
 
 /**

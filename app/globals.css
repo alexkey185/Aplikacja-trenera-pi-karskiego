@@ -171,6 +171,34 @@ html.light {
 }
 
 /* ============================================================
+   POLA NA TELEFONIE — BEZ AUTO-ZOOMU W SAFARI
+   ------------------------------------------------------------
+   iOS powiększa stronę przy fokusie pola, którego tekst ma mniej niż
+   16 px, i nie ma jak tego wyłączyć po stronie użytkownika. Lekarstwem
+   jest 16 px w samym polu, a NIE `maximum-scale=1` w viewporcie: ten
+   drugi blokuje też zoom dwoma palcami, czyli odbiera użytkownikowi
+   możliwość powiększenia treści (WCAG 1.4.4). Dlatego trzymamy się
+   font-size.
+
+   Reguła jest POZA @layer, bo utility `text-sm`/`text-xs` siedzą
+   w warstwie utilities i inaczej wygrałyby — dokładnie tak, jak przy
+   `:focus-visible` niżej. Selektor dodatkowo wyklucza pola, dla których
+   rozmiar tekstu nic nie znaczy (checkbox, radio, suwak, plik, kolor),
+   żeby nie zmieniać ich wyglądu bez powodu.
+
+   Zakres `< 768px` to ten sam próg, od którego startuje layout desktop
+   (`md:` w Tailwindzie), więc na desktopie pola zachowują dotychczasową
+   typografię.
+   ============================================================ */
+@media (max-width: 767px) {
+  input:not([type='hidden']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* ============================================================
    ANIMACJE
    ============================================================ */
 @keyframes fadeIn {

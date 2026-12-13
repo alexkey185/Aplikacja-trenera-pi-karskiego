@@ -4,7 +4,7 @@ import { useState, useRef, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation'; // <-- DODANY IMPORT
-import { Users, ChevronDown, Check, Settings } from 'lucide-react';
+import { Users, ChevronDown, Check, Settings, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useMounted } from '@/lib/use-mounted';
@@ -35,6 +35,9 @@ export function TopBar({
   
   const router = useRouter(); // <-- INICJALIZACJA ROUTERA
   const activeDruzyna = druzyny.find(d => d.id === activeId);
+  // Pusty stan ma jedną sensowną akcję: utworzenie pierwszej drużyny.
+  // „Zarządzaj drużynami” prowadzi wtedy na ekran, na którym nic nie ma.
+  const brakDruzyn = druzyny.length === 0;
 
   const toggleMenu = () => {
     if (!isOpen && buttonRef.current) {
@@ -88,9 +91,9 @@ export function TopBar({
         }}
       >
         <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
-          {druzyny.length === 0 ? (
+          {brakDruzyn ? (
             <div style={{ padding: '16px', textAlign: 'center', color: 'var(--color-fg-muted)', fontSize: '14px' }}>
-              Brak drużyn w bazie
+              Nie masz jeszcze drużyn
             </div>
           ) : (
             druzyny.map((d) => (
@@ -130,7 +133,7 @@ export function TopBar({
         
         <div style={{ borderTop: '1px solid var(--color-surface-3)', padding: '8px', backgroundColor: 'var(--color-surface-2)' }}>
           <Link
-            href="/druzyny"
+            href={brakDruzyn ? '/druzyny/nowa' : '/druzyny'}
             onClick={() => setIsOpen(false)}
             style={{
               display: 'flex',
@@ -147,7 +150,15 @@ export function TopBar({
               textDecoration: 'none'
             }}
           >
-            <Settings size={16} /> Zarządzaj drużynami
+            {brakDruzyn ? (
+              <>
+                <Plus size={16} /> Dodaj drużynę
+              </>
+            ) : (
+              <>
+                <Settings size={16} /> Zarządzaj drużynami
+              </>
+            )}
           </Link>
         </div>
       </div>

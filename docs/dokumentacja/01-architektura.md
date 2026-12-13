@@ -204,6 +204,12 @@ Reguły egzekwowane w kodzie **i** w RLS:
   `lib/theme-tokens.test.ts`, a brak literalnych kolorów — `lib/theme-literals.test.ts`.
 - Świadome wyjątki (mogą być literalne): biały przycisk Google, gradienty
   akcentowe, kolory wykresów SVG, wydruk A4, `theme_color` w manifeście PWA.
+- Pola tekstowe (`input`, `select`, `textarea`) mają na telefonie (`< 768px`)
+  **16 px** mimo utility `text-sm` — inaczej Safari na iOS sam powiększa widok
+  przy fokusie pola. Reguła stoi w `app/globals.css` **poza `@layer`**, bo
+  utility siedzą w warstwie i wygrałyby z gołym selektorem elementu.
+  `maximum-scale=1` w viewporcie jest świadomie nieużywane: blokuje też zoom
+  dwoma palcami, czyli odbiera użytkownikowi powiększanie treści (WCAG 1.4.4).
 
 ## 9. PWA i service worker
 

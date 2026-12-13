@@ -13,6 +13,7 @@ import { TimePicker } from '@/components/TimePicker';
 import { DatePicker } from '@/components/DatePicker';
 import { Select } from '@/components/Select';
 import { FormField } from '@/components/FormField';
+import { komunikatZapisania } from '@/lib/etykiety-wydarzen';
 
 type Trening = {
   id: number;
@@ -65,7 +66,9 @@ export function EdytujForm({ trening }: { trening: Trening }) {
       if (result.scope === 'all') {
         toast.success('Cała seria zapisana');
       } else {
-        toast.success('Trening zapisany');
+        // Typ bierzemy z odpowiedzi serwera — toast ma opisywać to, co
+        // faktycznie poszło do bazy, a nie domysł formularza.
+        toast.success(komunikatZapisania(result.typ));
       }
       router.push('/kalendarz');
       router.refresh();

@@ -81,6 +81,17 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   Wcześniej plakietka stała przy tytule i walczyła o miejsce z pigułką frekwencji,
   więc nazwa rywala ucinała się przedwcześnie; teraz ucina się tylko miejsce.
   Podpis dnia używa `formatLiczbeWydarzen` („10 wydarzeń”, nie „10 wydarzenia”).
+- Dzisiejszy dzień nie jest wierszem listy, a **kartą** z zielonym nagłówkiem
+  (gradient `ok` → `ok-strong`): plakietka dnia, etykieta „Dziś” i pigułka
+  z liczbą wydarzeń (albo `wolne`). Wydarzenia leżą pod nagłówkiem na
+  `bg-surface-1` i dzieli je `divide-line` — na zielonym tle kolor drużyny
+  i pigułka frekwencji traciłyby kontrast, a kafelek w kafelku przy trzech
+  zajęciach robiłby z karty stos pudełek. Wiersz karty jest jednolinijkowy
+  (godzina, ikona typu, tytuł, rocznik, frekwencja, `>`), ma `min-h-11`
+  i tylko tytuł się ucina; w pozostałych dniach rocznik nadal siedzi w linii
+  metadanych razem z miejscem. Dzień bez zajęć zamyka się w samym nagłówku.
+  Gdyby każdy dzień dostał akcent, dzisiejszy przestałby być punktem
+  zaczepienia — reszta listy zostaje szara.
 - Przełącznik drużyny w nagłówku nie ma już sztywnego limitu 120 px na nazwę —
   szerokość liczy z viewportu (`max-w-[calc(100vw-11rem)]`), więc „KS Wielopole
   2014” mieści się w całości, a pełna nazwa jest też w `title` przycisku.
@@ -551,7 +562,7 @@ kto kliknął — dlatego automat jest po obu stronach.
   → wyliczenie dat (co 7 / co 14 dni, 2–52 wystąpienia)
   → sprawdzKolizje() na wszystkich terminach
   → INSERT wielu wierszy z jednym cykl_id
-  → redirect /kalendarz?toast=trening_dodany
+  → redirect /kalendarz?toast=wydarzenie_dodane&typ=<typ>
 ```
 
 ### 4.7 Demo

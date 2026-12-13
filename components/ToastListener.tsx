@@ -4,12 +4,12 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 
+import { komunikatDodania } from '@/lib/etykiety-wydarzen';
+
 const MESSAGES: Record<string, { type: 'success' | 'error' | 'info' | 'warning'; title: string; description?: string; }> = {
   zawodnik_dodany: { type: 'success', title: 'Zawodnik dodany' },
   zawodnik_zapisany: { type: 'success', title: 'Zawodnik zapisany' },
   zawodnik_usuniety: { type: 'success', title: 'Zawodnik usunięty' },
-  trening_dodany: { type: 'success', title: 'Trening dodany' },
-  trening_zapisany: { type: 'success', title: 'Trening zapisany' },
   trening_usuniety: { type: 'success', title: 'Trening usunięty' },
   trening_przeniesiony: { type: 'success', title: 'Trening przeniesiony' },
   seria_usunieta: { type: 'success', title: 'Cała seria usunięta' },
@@ -33,7 +33,11 @@ export function ToastListener() {
     if (ostatniKlucz.current === key) return;
     ostatniKlucz.current = key;
 
-    if (key === 'zawodnicy_zaimportowani') {
+    if (key === 'wydarzenie_dodane') {
+      // Typ jedzie w `?typ=` — dzięki temu mecz kończy się „Mecz dodany”,
+      // a turniej „Turniej dodany”, zamiast zawsze „Trening dodany”.
+      toast.success(komunikatDodania(searchParams.get('typ') ?? ''));
+    } else if (key === 'zawodnicy_zaimportowani') {
       const imp = parseInt(searchParams.get('imported') ?? '0', 10);
       const skip = parseInt(searchParams.get('skipped') ?? '0', 10);
       const slowoImp = imp === 1 ? 'zawodnika' : 'zawodników';
@@ -46,7 +50,7 @@ export function ToastListener() {
     }
 
     const params = new URLSearchParams(searchParams.toString());
-    ['toast', 'imported', 'skipped'].forEach((k) => params.delete(k));
+    ['toast', 'typ', 'imported', 'skipped'].forEach((k) => params.delete(k));
     const qs = params.toString();
     const newUrl = qs ? `${pathname}?${qs}` : pathname;
     

@@ -12,7 +12,7 @@ export async function aktualizujTrening(
   id: number,
   scope: 'single' | 'all',
   formData: FormData
-): Promise<{ success: true; scope: 'single' | 'all' }> {
+): Promise<{ success: true; scope: 'single' | 'all'; typ: string }> {
   const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
@@ -88,7 +88,9 @@ export async function aktualizujTrening(
   }
 
   revalidateKalendarz();
-  return { success: true, scope: trening.cykl_id && scope === 'all' ? 'all' : 'single' };
+  // `typ` wraca do formularza, żeby toast po zapisie mówił „Mecz zapisany”,
+  // a nie „Trening zapisany” — decyduje serwer, czyli to, co poszło do bazy.
+  return { success: true, scope: trening.cykl_id && scope === 'all' ? 'all' : 'single', typ };
 }
 
 export async function usunTreningZakres(

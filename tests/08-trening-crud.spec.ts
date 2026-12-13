@@ -23,7 +23,8 @@ test.describe('Zarządzanie wydarzeniami (Treningi)', () => {
     });
 
     expect(dodane).toBe(true);
-    await expect(page.locator('text=Trening dodany').first()).toBeVisible();
+    // Toast nazywa typ wydarzenia, a nie zawsze „trening” — tu dodajemy mecz.
+    await expect(page.locator('text=Mecz dodany').first()).toBeVisible();
   });
 
   test('ta sama drużyna nie dostanie dwóch wydarzeń o tej samej godzinie', async ({ page }) => {
