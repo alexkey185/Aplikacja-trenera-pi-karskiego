@@ -157,7 +157,7 @@ export function DruzynaMembersManager({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-2.5 text-sm font-bold text-fg transition-colors hover:bg-green-400 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-ok-solid px-4 py-2.5 text-sm font-bold text-on-ok transition-colors hover:bg-ok-solid-hover disabled:opacity-50"
         >
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailPlus className="h-4 w-4" />}
           Utwórz link

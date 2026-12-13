@@ -17,6 +17,9 @@ import { linkObecnosci } from '@/lib/obecnosc-powrot';
 import type { StatystykiClientProps } from '@/lib/statystyki-types';
 import type { LucideIcon } from 'lucide-react';
 
+/** Poziomy osi Y wykresu frekwencji — wspólne dla etykiet i linii siatki. */
+const OS_Y = [100, 75, 50, 25, 0] as const;
+
 export function StatystykiClient({
   zakres, totalTreningi, totalWpisy, obecniRazem, procentOgolem,
   treningiZWpisami, treningiBezWpisow, rankingZBraki, liczbaDoPoprawy,
@@ -66,39 +69,115 @@ export function StatystykiClient({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           <div className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-5 md:p-6 shadow-2xl shadow-black/60">
-            <div className="flex items-start justify-between gap-4 mb-4">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <TrendingUp className="w-4 h-4 text-ok" />
-                  <h3 className="text-xs md:text-sm font-bold text-fg/80 uppercase tracking-widest">Frekwencja - ostatnie 6 miesięcy</h3>
-                </div>
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-start gap-2">
+                <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-ok" aria-hidden />
+                <h3 className="text-[11px] font-bold uppercase tracking-wide text-fg/80 sm:text-sm sm:tracking-widest">
+                  {/* Na telefonie krótki tytuł bez dywizu na końcu wiersza —
+                      pełna wersja wraca od `sm`, gdzie jest miejsce. */}
+                  <span className="whitespace-nowrap sm:hidden">Frekwencja · 6 mies.</span>
+                  <span className="hidden sm:inline">Frekwencja — ostatnie 6 miesięcy</span>
+                </h3>
               </div>
               {najlepszy && (
-                <div className="text-right flex-shrink-0">
-                  <div className="text-[10px] uppercase tracking-widest text-fg-faint font-bold">Najlepszy</div>
-                  <div className="text-sm md:text-base font-bold text-ok">{formatMiesiac(najlepszy.iso).split(' ')[0]} · {najlepszy.procent}%</div>
+                <div className="shrink-0 text-right leading-tight">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-fg-faint sm:text-[10px] sm:tracking-widest">Najlepszy</div>
+                  <div className="text-xs font-bold text-ok sm:text-base">{formatMiesiac(najlepszy.iso).split(' ')[0]} · {najlepszy.procent}%</div>
                 </div>
               )}
             </div>
 
-            <div className="relative h-56 pl-12 pr-2 pb-8">
-              <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pb-8 pl-12">
-                {[100, 75, 50, 25, 0].map((v) => (
-                  <div key={v} className="flex items-center gap-2">
-                    <span className="text-[10px] text-fg-faint w-8 text-right">{v}%</span>
-                    <div className={`flex-1 border-t ${v === 0 ? 'border-line' : 'border-dashed border-line-soft'}`} />
+            {/*
+              Wykres to DWA osobne wiersze — i to jest cała poprawka układu:
+              1. góra (`h-48`) to wyłącznie obszar rysowania: oś Y, linie
+                 siatki i słupki. Etykiety miesięcy NIE żyją w tym obszarze,
+                 więc słupek nigdy nie nachodzi na nazwę miesiąca;
+              2. dół to osobny wiersz etykiet osi X POD linią 0%, z tym
+                 samym lewym offsetem co oś Y i tą samą siatką 6 kolumn.
+              `h-full` na każdym kontenerze pośrednim jest obowiązkowe:
+              WebKit/Safari nie rozwiąże `height: %` słupka, gdy rodzic ma
+              wysokość `auto` — na iPhonie słupki zapadały się do 0 px.
+            */}
+            <div className="relative h-48">
+              {/* 20 px zapasu nad linią 100% na etykietę wartości (np. 100%). */}
+              <div className="absolute inset-x-0 bottom-0 top-5 flex gap-2 sm:gap-3">
+                <div className="relative w-9 shrink-0">
+                  {OS_Y.map((v) => (
+                    <span
+                      key={v}
+                      className={`absolute right-1 text-[10px] leading-none tabular-nums text-fg-faint ${
+                        v === 0 ? 'translate-y-0' : v === 100 ? '-translate-y-full' : 'translate-y-1/2'
+                      }`}
+                      style={{ bottom: `${v}%` }}
+                    >
+                      {v}%
+                    </span>
+                  ))}
+                </div>
+
+                <div className="relative h-full flex-1">
+                  <div className="pointer-events-none absolute inset-0" aria-hidden>
+                    {OS_Y.map((v) => (
+                      <div
+                        key={v}
+                        className={`absolute inset-x-0 border-t ${
+                          v === 0 ? 'border-line' : 'border-dashed border-line-soft'
+                        }`}
+                        style={{ bottom: `${v}%` }}
+                      />
+                    ))}
                   </div>
-                ))}
+
+                  <div className="relative grid h-full grid-cols-6 grid-rows-1 items-end gap-1.5 sm:gap-3">
+                    {miesiaceWykres.map((mm) => {
+                      const isEmpty = mm.procent === null;
+                      const isSelected = zakres.typ === 'month' && m === mm.iso;
+                      return (
+                        <div key={mm.iso} className="relative flex h-full flex-col items-center justify-end">
+                          {!isEmpty && (
+                            <div
+                              className="absolute left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold leading-none text-fg sm:text-xs"
+                              style={{ bottom: `${mm.procent}%` }}
+                            >
+                              {mm.procent}%
+                            </div>
+                          )}
+                          <div
+                            className={`w-full rounded-t-lg transition-all ${
+                              isEmpty
+                                ? 'h-1 bg-surface-3/40'
+                                : isSelected
+                                  ? 'bg-gradient-to-t from-ok to-ok-strong shadow-lg ring-2 ring-ok/60'
+                                  : 'bg-gradient-to-t from-ok to-ok-strong shadow-lg'
+                            }`}
+                            style={isEmpty ? undefined : { height: `${mm.procent}%` }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-              <div className="relative h-full flex items-end gap-2 md:gap-3 pl-12 pr-2 pb-6">
+            </div>
+
+            {/* Wiersz etykiet osi X — fizycznie poza obszarem rysowania. */}
+            <div className="mt-2 flex gap-2 sm:gap-3">
+              <div className="w-9 shrink-0" aria-hidden />
+              <div className="grid flex-1 grid-cols-6 gap-1.5 sm:gap-3">
                 {miesiaceWykres.map((mm) => {
-                  const isEmpty = mm.procent === null;
                   const isSelected = zakres.typ === 'month' && m === mm.iso;
                   return (
-                    <div key={mm.iso} className="flex-1 flex flex-col items-center justify-end h-full relative group">
-                      {!isEmpty && <div className="absolute -top-0 left-1/2 -translate-x-1/2 text-sm font-bold text-fg whitespace-nowrap mb-1">{mm.procent}%</div>}
-                      <div className={`w-full rounded-t-xl transition-all ${isEmpty ? 'bg-surface-3/40 h-1' : isSelected ? 'bg-gradient-to-t from-green-700 to-green-400 shadow-lg ring-2 ring-green-400/60' : 'bg-gradient-to-t from-green-700 to-green-400 shadow-lg'}`} style={isEmpty ? undefined : { height: `${mm.procent}%` }} />
-                      <div className={`absolute bottom-0 text-[10px] font-semibold uppercase tracking-wider ${isSelected ? 'text-ok font-bold' : isEmpty ? 'text-fg-faint' : 'text-fg-muted'}`}>{mm.label}</div>
+                    <div
+                      key={mm.iso}
+                      className={`whitespace-nowrap text-center text-[10px] font-medium leading-none sm:text-xs ${
+                        isSelected
+                          ? 'font-bold text-ok'
+                          : mm.procent === null
+                            ? 'text-fg-faint'
+                            : 'text-fg-muted'
+                      }`}
+                    >
+                      {mm.label}
                     </div>
                   );
                 })}

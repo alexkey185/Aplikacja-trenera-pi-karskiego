@@ -125,7 +125,7 @@ export function BottomNav() {
         aria-label="Nawigacja (dolna)"
         className="fixed inset-x-2 bottom-[calc(0.5rem_+_env(safe-area-inset-bottom))] z-40 rounded-[22px] border border-line bg-surface-1/95 shadow-2xl shadow-black/50 backdrop-blur-xl md:hidden"
       >
-        <ul className="m-0 grid list-none grid-cols-5 gap-1 p-1.5">
+        <ul className="m-0 grid list-none grid-cols-5 gap-1 p-1">
           {[
             ITEMS.dashboard,
             ITEMS.squad,
@@ -141,11 +141,15 @@ export function BottomNav() {
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
                   onPointerDown={() => wybierz(item.href)}
-                  className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-semibold leading-none transition-colors ${
+                  className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1.5 text-[10px] font-semibold leading-tight tracking-tight transition-colors ${
                     active ? 'bg-green-500/15 text-ok' : 'text-fg-muted active:bg-surface-2'
                   }`}
                 >
-                  <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 2} />
+                  <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={active ? 2.4 : 2} />
+                  {/* Pełne nazwy muszą mieścić się przy 360 px — dlatego
+                      mniejszy padding poziomy, `leading-tight` i
+                      `tracking-tight`. `truncate` zostaje wyłącznie jako
+                      bezpiecznik przy skrajnie powiększonym foncie. */}
                   <span className="max-w-full truncate">{item.label}</span>
                 </Link>
               </li>

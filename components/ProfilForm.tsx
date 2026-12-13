@@ -13,10 +13,11 @@ import type { DruzynaRola } from '@/lib/druzyny-types';
  * Trener przekazuje `rola` (także `null` — wtedy pokazujemy „Brak aktywnej
  * drużyny”), rodzic nie przekazuje nic i pola po prostu nie ma.
  *
- * E-mail i rola są tylko do odczytu, więc NIE udają pól formularza: e-mail to
- * wiersz informacyjny, a rola plakietka. Wcześniej oba miały tło i ramkę
- * identyczną jak edytowalne imię/nazwisko, co na telefonie myliło (użytkownik
- * klikał w „pole”, które nic nie robi).
+ * E-mail i rola są tylko do odczytu. E-mail zostaje wierszem informacyjnym
+ * (nie `<input disabled>`), ale dostaje przygaszone tło i `cursor-not-allowed`,
+ * żeby na pierwszy rzut oka odróżnić go od edytowalnych imienia i nazwiska.
+ * Wcześniej oba miały tło i ramkę identyczną jak pola formularza, co na
+ * telefonie myliło (użytkownik klikał w „pole”, które nic nie robi).
  */
 export function ProfilForm({
   initialImie,
@@ -59,7 +60,7 @@ export function ProfilForm({
             type="text"
             defaultValue={initialImie}
             placeholder="np. Jan"
-            className="w-full rounded-xl border border-surface-3 bg-surface-2 px-4 py-2.5 text-fg outline-none transition-colors focus:border-green-400/50"
+            className="w-full rounded-xl border border-line-strong bg-surface-0 px-4 py-2.5 text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-ok focus:ring-2 focus:ring-ok/25"
           />
         </div>
         <div>
@@ -71,19 +72,20 @@ export function ProfilForm({
             type="text"
             defaultValue={initialNazwisko}
             placeholder="np. Kowalski"
-            className="w-full rounded-xl border border-surface-3 bg-surface-2 px-4 py-2.5 text-fg outline-none transition-colors focus:border-green-400/50"
+            className="w-full rounded-xl border border-line-strong bg-surface-0 px-4 py-2.5 text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-ok focus:ring-2 focus:ring-ok/25"
           />
         </div>
       </div>
 
-      {/* Adres e-mail: wiersz informacyjny, nie pole — nie da się go zmienić. */}
+      {/* Adres e-mail: wiersz informacyjny w stylu pola zablokowanego —
+          przygaszone tło, ramka i tekst, żeby nie wyglądał na edytowalny. */}
       <div>
         <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
           Adres E-mail
         </span>
-        <div className="flex items-center gap-2 rounded-xl border border-dashed border-line bg-overlay-1/40 px-4 py-2.5 text-sm text-fg-soft">
-          <Mail className="h-4 w-4 flex-shrink-0 text-fg-muted" aria-hidden />
-          <span className="min-w-0 break-all">{email}</span>
+        <div className="flex cursor-not-allowed items-center gap-2 rounded-xl border border-line/60 bg-surface-3 px-4 py-2.5 text-sm text-fg-muted">
+          <Mail className="h-4 w-4 flex-shrink-0 text-fg-faint" aria-hidden />
+          <span className="min-w-0 select-all break-all">{email}</span>
         </div>
         <p className="mt-1 text-[10px] text-fg-muted">Adresu e-mail nie można zmienić.</p>
       </div>
@@ -111,7 +113,7 @@ export function ProfilForm({
         <button
           type="submit"
           disabled={isPending}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-5 py-2.5 text-sm font-bold text-fg transition-all hover:bg-green-400 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-ok-solid px-5 py-2.5 text-sm font-bold text-on-ok transition-all hover:bg-ok-solid-hover disabled:cursor-wait disabled:opacity-60 sm:w-auto"
         >
           <Save className="w-4 h-4" />
           {isPending ? 'Zapisywanie...' : 'Zapisz profil'}

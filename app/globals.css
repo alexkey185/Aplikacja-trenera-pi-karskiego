@@ -35,6 +35,13 @@
   --color-ok: #4ade80;
   --color-ok-strong: #86efac;
   --color-ok-soft: #bbf7d0;
+
+  /* Wypełnienie głównych przycisków akcji (CTA) i kolor tekstu na nim.
+     Osobne tokeny, bo sam `--color-ok` służy też do tekstu i ikon na
+     powierzchni — na przycisku potrzebujemy pary o kontraście AA. */
+  --color-ok-solid: #22c55e;
+  --color-ok-solid-hover: #4ade80;
+  --color-on-ok: #052e16;
   --color-danger: #f87171;
   --color-danger-strong: #fca5a5;
   --color-danger-soft: #fecaca;
@@ -83,6 +90,13 @@ html.light {
   --color-ok: #15803d;
   --color-ok-strong: #166534;
   --color-ok-soft: #14532d;
+
+  /* Na jasnym tle pastelowa zieleń nie utrzyma białego tekstu, więc
+     przycisk schodzi o dwa stopnie w dół skali — dopiero na #15803d
+     biel ma kontrast AA (5.0:1). Hover jeszcze ciemniejszy. */
+  --color-ok-solid: #15803d;
+  --color-ok-solid-hover: #166534;
+  --color-on-ok: #ffffff;
   --color-danger: #b91c1c;
   --color-danger-strong: #991b1b;
   --color-danger-soft: #7f1d1d;

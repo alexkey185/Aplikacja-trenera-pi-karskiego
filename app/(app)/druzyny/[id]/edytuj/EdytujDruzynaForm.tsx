@@ -125,7 +125,7 @@ export function EdytujDruzynaForm({
           </Link>
           <button
             type="submit"
-            className="group flex-1 flex items-center justify-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-bold py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-green-500/50 hover:-translate-y-0.5 text-sm md:text-base"
+            className="group flex-1 flex items-center justify-center gap-2 bg-gradient-to-br from-ok-solid to-ok-solid-hover hover:from-ok-solid-hover hover:to-ok-solid-hover text-on-ok font-bold py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-green-500/50 hover:-translate-y-0.5 text-sm md:text-base"
           >
             <Save className="w-4 h-4 group-hover:scale-110 transition-transform flex-shrink-0" />
             <span>
