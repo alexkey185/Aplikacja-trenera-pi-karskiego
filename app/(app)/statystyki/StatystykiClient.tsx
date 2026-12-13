@@ -98,7 +98,7 @@ export function StatystykiClient({
               WebKit/Safari nie rozwiąże `height: %` słupka, gdy rodzic ma
               wysokość `auto` — na iPhonie słupki zapadały się do 0 px.
             */}
-            <div className="relative h-48">
+            <div className="relative h-48" data-testid="statystyki-wykres">
               {/* 20 px zapasu nad linią 100% na etykietę wartości (np. 100%). */}
               <div className="absolute inset-x-0 bottom-0 top-5 flex gap-2 sm:gap-3">
                 <div className="relative w-9 shrink-0">
@@ -163,7 +163,7 @@ export function StatystykiClient({
             {/* Wiersz etykiet osi X — fizycznie poza obszarem rysowania. */}
             <div className="mt-2 flex gap-2 sm:gap-3">
               <div className="w-9 shrink-0" aria-hidden />
-              <div className="grid flex-1 grid-cols-6 gap-1.5 sm:gap-3">
+              <div className="grid flex-1 grid-cols-6 gap-1.5 sm:gap-3" data-testid="statystyki-miesiace">
                 {miesiaceWykres.map((mm) => {
                   const isSelected = zakres.typ === 'month' && m === mm.iso;
                   return (

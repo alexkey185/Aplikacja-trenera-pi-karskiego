@@ -66,6 +66,77 @@ test.describe('Widok mobilny (Responsywność)', () => {
   });
 });
 
+/**
+ * Docelowa szerokość z zadania: 360 px (iPhone SE, Androidy 360 dp).
+ * Tu muszą mieścić się pełne nazwy w dolnej nawigacji, a wykres frekwencji musi
+ * zostać dwuwierszowy — nazwy miesięcy pod obszarem rysowania, nigdy pod słupkiem.
+ */
+test.describe('Wąski telefon (360 px)', () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('Dolna nawigacja mieści pełne nazwy bez wielokropka', async ({ page }) => {
+    const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
+    await expect(dolna).toBeVisible();
+
+    const etykiety = dolna.locator('ul a span');
+    await expect(etykiety).toHaveText([
+      'Pulpit',
+      'Kadra',
+      'Kalendarz',
+      'Statystyki',
+      'Ustawienia',
+    ]);
+
+    // `truncate` ucina dopiero wtedy, gdy treść jest szersza niż pudełko.
+    // Przy 360 px żadna nazwa nie może się w to załapać.
+    const przyciete = await etykiety.evaluateAll((els) =>
+      els
+        .filter((el) => el.scrollWidth > el.clientWidth + 1)
+        .map((el) => (el.textContent ?? '').trim()),
+    );
+    expect(przyciete).toEqual([]);
+
+    const pozaEkranem = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pozaEkranem).toBeLessThanOrEqual(1);
+  });
+
+  test('Statystyki: nazwy miesięcy leżą pod obszarem wykresu', async ({ page }) => {
+    await page.goto('/statystyki');
+    await waitForPage(page);
+
+    const wykres = page.getByTestId('statystyki-wykres');
+    const osX = page.getByTestId('statystyki-miesiace');
+    await expect(wykres).toBeVisible();
+    await expect(osX).toBeVisible();
+
+    const ramka = await wykres.boundingBox();
+    expect(ramka).not.toBeNull();
+    const dolnaKrawedz = (ramka?.y ?? 0) + (ramka?.height ?? 0);
+
+    const miesiace = osX.locator('div');
+    await expect(miesiace).toHaveCount(6);
+
+    // W starym układzie etykiety były `absolute bottom-0` w kolumnie słupka,
+    // więc wchodziły w obszar rysowania, a słupki malowały się na nazwach.
+    for (const etykieta of await miesiace.all()) {
+      const pole = await etykieta.boundingBox();
+      expect(pole).not.toBeNull();
+      expect(pole?.y ?? -1).toBeGreaterThanOrEqual(dolnaKrawedz);
+    }
+
+    const pozaEkranem = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pozaEkranem).toBeLessThanOrEqual(1);
+  });
+});
+
 test.describe('Kalendarz na desktopie', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
