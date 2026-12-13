@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Check, Copy, Download, MoreVertical, Plus, Share } from 'lucide-react';
 
 import { useMounted } from '@/lib/use-mounted';
+import { useInstallPrompt } from '@/lib/install-prompt';
 import {
   adresInstalacji,
   czyZainstalowana,
@@ -25,13 +26,10 @@ import {
  *
  * Detekcję platformy czytamy w trakcie renderu (nie w efekcie), bo to zwykły
  * odczyt `navigator`/`matchMedia` — ten sam wzorzec co w `PWAInstallPrompt`.
- * Efekt służy tylko do podpięcia listenerów.
+ * Samo zdarzenie instalacji (także to sprzed hydratacji) obsługuje wspólny
+ * `useInstallPrompt()` — wcześniej każdy ekran podpinał własny listener
+ * i przegrywał wyścig z Chrome.
  */
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
 
 const IKONY_KROKOW: Record<IkonaKroku, typeof Share> = {
   udostepnij: Share,
@@ -42,30 +40,9 @@ const IKONY_KROKOW: Record<IkonaKroku, typeof Share> = {
 
 export function InstalacjaAplikacji() {
   const mounted = useMounted();
-  const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [poInstalacji, setPoInstalacji] = useState(false);
+  const { promptEvent, zainstalowano, zainstaluj } = useInstallPrompt();
   const [anulowano, setAnulowano] = useState(false);
   const [skopiowano, setSkopiowano] = useState(false);
-
-  useEffect(() => {
-    const przechwyc = (event: Event) => {
-      // Bez `preventDefault` Chrome pokazałby własne okienko w losowym
-      // momencie; chcemy je tylko po kliknięciu w nasz przycisk.
-      event.preventDefault();
-      setPrompt(event as BeforeInstallPromptEvent);
-    };
-    const zainstalowano = () => {
-      setPrompt(null);
-      setPoInstalacji(true);
-    };
-
-    window.addEventListener('beforeinstallprompt', przechwyc);
-    window.addEventListener('appinstalled', zainstalowano);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', przechwyc);
-      window.removeEventListener('appinstalled', zainstalowano);
-    };
-  }, []);
 
   // Wartość przed hydratacją nie ma znaczenia: pierwszy render to szkielet,
   // ale typ musi być konkretny, żeby dalej nie ciągnąć `null` przez cały JSX.
@@ -80,17 +57,14 @@ export function InstalacjaAplikacji() {
       (navigator as unknown as { standalone?: boolean }).standalone === true,
     );
 
-  const zainstaluj = useCallback(async () => {
-    if (!prompt) return;
-    await prompt.prompt();
-    const { outcome } = await prompt.userChoice;
-    if (outcome === 'accepted') {
-      setPrompt(null);
-      setPoInstalacji(true);
-    } else {
+  const zainstalujTeraz = useCallback(async () => {
+    // Hook wywołuje systemowe okienko, zeruje jednorazowe zdarzenie i ustawia
+    // `zainstalowano`, gdy użytkownik potwierdzi — stąd brak lokalnego stanu.
+    const wynik = await zainstaluj();
+    if (wynik === 'dismissed') {
       setAnulowano(true);
     }
-  }, [prompt]);
+  }, [zainstaluj]);
 
   const kopiujLink = useCallback(async () => {
     try {
@@ -106,7 +80,7 @@ export function InstalacjaAplikacji() {
     return <div className="h-64 animate-pulse rounded-3xl border border-line bg-surface-1/60" />;
   }
 
-  if (zainstalowana || poInstalacji) {
+  if (zainstalowana || zainstalowano) {
     return (
       <section className="rounded-3xl border border-green-400/30 bg-green-500/10 p-5">
         <div className="flex items-center gap-3">
@@ -159,10 +133,10 @@ export function InstalacjaAplikacji() {
           </div>
         </div>
 
-        {platforma === 'android' && prompt && (
+        {platforma === 'android' && promptEvent && (
           <button
             type="button"
-            onClick={zainstaluj}
+            onClick={zainstalujTeraz}
             className="mb-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-green-500 to-green-600 px-4 py-3 text-sm font-bold text-fg transition-all hover:from-green-400 hover:to-green-500 hover:shadow-lg hover:shadow-green-500/40"
           >
             <Download className="h-4 w-4" />

@@ -75,6 +75,17 @@ export const viewport: Viewport = {
 // Bez niego użytkownik ciemnego motywu zobaczyłby biały błysk na starcie.
 const SKRYPT_MOTYWU = `(function(){try{var s=localStorage.getItem('talent-theme')||'system';var ciemny=window.matchMedia('(prefers-color-scheme: dark)').matches;var d=s==='dark'||(s==='system'&&ciemny);var e=document.documentElement;e.classList.remove('light','dark');e.classList.add(d?'dark':'light');e.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
 
+// Wczesne przechwycenie `beforeinstallprompt`. Chrome na Androidzie potrafi
+// wysłać zdarzenie, zanim React skończy hydratację i zamontuje
+// `components/PWAInstallPrompt.tsx` / `/instalacja` — zdarzenie jest
+// jednorazowe, więc bez tego nasłuchu przycisk „Zainstaluj” nigdy się nie
+// pojawiał. Skrypt stoi obok skryptu motywu (pierwsze dzieci <body>), bo
+// Next nie pozwala ręcznie dodawać <head> w root layoucie; wykonuje się
+// synchronicznie podczas parsowania HTML, czyli przed hydratacją.
+// Kontrakt z `lib/install-prompt.ts`: `__deferredInstallPrompt`,
+// `talent:install-prompt-ready`, `talent:app-installed`.
+const SKRYPT_INSTALACJI = `(function(){window.__deferredInstallPrompt=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__deferredInstallPrompt=e;window.dispatchEvent(new Event('talent:install-prompt-ready'));});window.addEventListener('appinstalled',function(){window.__deferredInstallPrompt=null;window.dispatchEvent(new Event('talent:app-installed'));});})();`;
+
 export default function RootLayout({
   children,
 }: {
@@ -83,6 +94,7 @@ export default function RootLayout({
   return (
     <html lang="pl" suppressHydrationWarning>
       <body className={`${inter.className} bg-surface-0 text-fg antialiased`}>
+        <script dangerouslySetInnerHTML={{ __html: SKRYPT_INSTALACJI }} />
         <script dangerouslySetInnerHTML={{ __html: SKRYPT_MOTYWU }} />
         <ThemeProvider>
           {children}

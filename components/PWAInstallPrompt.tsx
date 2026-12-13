@@ -5,11 +5,7 @@ import Link from 'next/link';
 import { Download, X, Share, Plus } from 'lucide-react';
 
 import { useMounted } from '@/lib/use-mounted';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+import { useInstallPrompt } from '@/lib/install-prompt';
 
 const DISMISS_KEY = 'pwa_install_dismissed_at';
 const VISITS_KEY = 'pwa_visit_count';
@@ -57,70 +53,62 @@ function isIOS(): boolean {
   );
 }
 
-type StanInstalacji = {
-  prompt: BeforeInstallPromptEvent | null;
-  odwiedziny: number;
-};
+type StanOdwiedzin = number;
 
-const STAN_POCZATKOWY: StanInstalacji = { prompt: null, odwiedziny: 0 };
-
-let stanInstalacji: StanInstalacji = STAN_POCZATKOWY;
-let podlaczono = false;
-const subskrybenci = new Set<() => void>();
-
-function emituj() {
-  for (const s of subskrybenci) s();
-}
-
-function zapisz(zmiana: Partial<StanInstalacji>) {
-  stanInstalacji = { ...stanInstalacji, ...zmiana };
-  emituj();
-}
+let liczbaOdwiedzin: StanOdwiedzin = 0;
+let policzonoOdwiedziny = false;
+const subskrybenciOdwiedzin = new Set<() => void>();
 
 /**
- * Licznik odwiedzin i `beforeinstallprompt` to stan zewnętrzny (localStorage +
- * API przeglądarki), więc trzymamy go poza Reactem i wystawiamy przez
- * `useSyncExternalStore` — bez `setState` synchronicznego w efekcie.
+ * Licznik odwiedzin to stan zewnętrzny (localStorage), więc trzymamy go poza
+ * Reactem i wystawiamy przez `useSyncExternalStore` — bez `setState`
+ * synchronicznego w efekcie. Samo `beforeinstallprompt` obsługuje teraz
+ * wspólny `useInstallPrompt()` (patrz `lib/install-prompt.ts`).
  */
-function subskrybuj(cb: () => void) {
-  subskrybenci.add(cb);
+function subskrybujOdwiedziny(cb: () => void) {
+  subskrybenciOdwiedzin.add(cb);
 
-  if (!podlaczono && typeof window !== 'undefined') {
-    podlaczono = true;
-
-    const odwiedziny = getVisitCount() + 1;
+  if (!policzonoOdwiedziny && typeof window !== 'undefined') {
+    policzonoOdwiedziny = true;
+    liczbaOdwiedzin = getVisitCount() + 1;
     try {
-      localStorage.setItem(VISITS_KEY, String(odwiedziny));
+      localStorage.setItem(VISITS_KEY, String(liczbaOdwiedzin));
     } catch {}
-    stanInstalacji = { ...stanInstalacji, odwiedziny };
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      zapisz({ prompt: e as BeforeInstallPromptEvent });
-    });
   }
 
   return () => {
-    subskrybenci.delete(cb);
+    subskrybenciOdwiedzin.delete(cb);
   };
+}
+
+function odwiedzinySnapshot(): StanOdwiedzin {
+  return liczbaOdwiedzin;
+}
+
+function odwiedzinySerwer(): StanOdwiedzin {
+  return 0;
 }
 
 export function PWAInstallPrompt({ wariant = 'trener' }: { wariant?: 'trener' | 'rodzic' }) {
   const mounted = useMounted();
+  const { promptEvent, zainstalowano, zainstaluj } = useInstallPrompt();
+  const odwiedziny = useSyncExternalStore(
+    subskrybujOdwiedziny,
+    odwiedzinySnapshot,
+    odwiedzinySerwer,
+  );
   const [ukryty, setUkryty] = useState(false);
   const [showIOSInstructions, setShowIOSInstructions] = useState(false);
-  const stan = useSyncExternalStore(subskrybuj, () => stanInstalacji, () => STAN_POCZATKOWY);
 
+  // Po instalacji czyścimy też znacznik „Nie teraz” — inaczej po ewentualnym
+  // odinstalowaniu karta wracałaby dopiero po 30 dniach. Reakcję na
+  // `appinstalled` / `talent:app-installed` trzyma wspólny hook.
   useEffect(() => {
-    const handler = () => {
-      setUkryty(true);
-      try {
-        localStorage.removeItem(DISMISS_KEY);
-      } catch {}
-    };
-    window.addEventListener('appinstalled', handler);
-    return () => window.removeEventListener('appinstalled', handler);
-  }, []);
+    if (!zainstalowano) return;
+    try {
+      localStorage.removeItem(DISMISS_KEY);
+    } catch {}
+  }, [zainstalowano]);
 
   const handleDismiss = useCallback(() => {
     try {
@@ -134,26 +122,23 @@ export function PWAInstallPrompt({ wariant = 'trener' }: { wariant?: 'trener' | 
       setShowIOSInstructions(true);
       return;
     }
-    if (!stan.prompt) return;
-    await stan.prompt.prompt();
-    const { outcome } = await stan.prompt.userChoice;
-    if (outcome === 'accepted') {
-      setUkryty(true);
-    } else {
+    const wynik = await zainstaluj();
+    if (wynik === 'dismissed') {
       handleDismiss();
     }
-  }, [stan.prompt, handleDismiss]);
+  }, [zainstaluj, handleDismiss]);
 
   // Wszystkie warunki są odczytywane w trakcie renderu — po hydratacji
   // (`mounted`) i tylko w produkcji, tak jak wcześniej w efekcie.
   const visible =
     mounted &&
     !ukryty &&
+    !zainstalowano &&
     process.env.NODE_ENV === 'production' &&
-    stan.odwiedziny >= PROG_ODWIEDZIN[wariant] &&
+    odwiedziny >= PROG_ODWIEDZIN[wariant] &&
     !isStandaloneMode() &&
     !isDismissedRecently() &&
-    (isIOS() || stan.prompt !== null);
+    (isIOS() || promptEvent !== null);
 
   if (!visible) return null;
 
