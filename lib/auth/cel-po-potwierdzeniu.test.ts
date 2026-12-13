@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   celPoPotwierdzeniu,
+  celZLinkuPotwierdzenia,
   domyslnyCelPoPotwierdzeniu,
   DOZWOLONE_TYPY_OTP,
   odczytajTypOtp,
@@ -43,6 +44,36 @@ describe('domyslnyCelPoPotwierdzeniu', () => {
     expect(domyslnyCelPoPotwierdzeniu('recovery')).toBe('/auth/update-password');
     expect(domyslnyCelPoPotwierdzeniu('email_change')).toBe('/profil');
     expect(domyslnyCelPoPotwierdzeniu('email')).toBe('/profil');
+  });
+});
+
+describe('celZLinkuPotwierdzenia', () => {
+  it('przepuszcza bezpieczną ścieżkę razem z parametrami', () => {
+    expect(celZLinkuPotwierdzenia(ZAPROSZENIE)).toBe(ZAPROSZENIE);
+    expect(celZLinkuPotwierdzenia('/rodzic/kalendarz?m=2026-12')).toBe(
+      '/rodzic/kalendarz?m=2026-12',
+    );
+    expect(celZLinkuPotwierdzenia('https://www.talentapp.pl/rodzic')).toBe('/rodzic');
+  });
+
+  it('brak i śmieci zwracają null, a nie /dashboard', () => {
+    // `null` jest sygnałem „nie dodawaj ukrytego pola next” — dopiero wtedy
+    // `/auth/confirm/verify` sięga po ciasteczko i metadane konta.
+    for (const wartosc of [
+      null,
+      undefined,
+      '',
+      '   ',
+      'https://evil.example.com/konto',
+      '//evil.example.com',
+      'javascript:alert(1)',
+    ]) {
+      expect(celZLinkuPotwierdzenia(wartosc)).toBeNull();
+    }
+  });
+
+  it('jawne /dashboard zostaje jawnym celem', () => {
+    expect(celZLinkuPotwierdzenia('/dashboard')).toBe('/dashboard');
   });
 });
 
@@ -124,5 +155,33 @@ describe('celPoPotwierdzeniu', () => {
         userMetadata: null,
       }),
     ).toBe('/auth/update-password');
+  });
+
+  it('reset hasła ignoruje stary token zaproszenia z metadanych', () => {
+    expect(
+      celPoPotwierdzeniu({
+        next: null,
+        type: 'recovery',
+        userMetadata: { pending_team_invite_token: TOKEN },
+      }),
+    ).toBe('/auth/update-password');
+  });
+
+  it('reset hasła przenosi zaproszenie przez ?next= ekranu nowego hasła', () => {
+    expect(
+      celPoPotwierdzeniu({
+        next: ZAPROSZENIE,
+        type: 'recovery',
+        userMetadata: null,
+      }),
+    ).toBe(`/auth/update-password?next=${encodeURIComponent(ZAPROSZENIE)}`);
+
+    expect(
+      celPoPotwierdzeniu({
+        next: ZAPROSZENIE,
+        type: 'recovery',
+        userMetadata: null,
+      }),
+    ).not.toBe(ZAPROSZENIE);
   });
 });

@@ -208,6 +208,7 @@ function SignUpPageContent() {
           <GoogleSignInButton
             supabase={supabase}
             next={getNextPath()}
+            loginHint={invitedEmail || null}
             disabled={isLoading}
             onError={setErrorMessage}
           />

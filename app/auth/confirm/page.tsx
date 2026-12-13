@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { ArrowLeft, MailCheck, ShieldCheck } from 'lucide-react';
-import { odczytajTypOtp } from '@/lib/auth/cel-po-potwierdzeniu';
-import { safeNext } from '@/lib/auth/safe-redirect';
+import { odczytajTypOtp, celZLinkuPotwierdzenia } from '@/lib/auth/cel-po-potwierdzeniu';
 import { SCIEZKA_WERYFIKACJI } from '@/lib/auth/potwierdzenie-email';
 
 export const dynamic = 'force-dynamic';
@@ -38,14 +37,14 @@ export default async function ConfirmPage({
       ? params.token_hash
       : null;
   const code = typeof params.code === 'string' && params.code.trim() ? params.code : null;
-  const next = safeNext(params.next, '/dashboard');
+  const next = celZLinkuPotwierdzenia(params.next);
 
   const maToken = Boolean(tokenHash && type);
   const maKod = Boolean(code);
   const linkKompletny = maToken || maKod;
 
   const loginHref =
-    next !== '/dashboard'
+    next && next !== '/dashboard'
       ? `/auth/login?next=${encodeURIComponent(next)}`
       : '/auth/login';
 
@@ -86,7 +85,7 @@ export default async function ConfirmPage({
             {tokenHash && <input type="hidden" name="token_hash" value={tokenHash} />}
             {type && <input type="hidden" name="type" value={type} />}
             {code && <input type="hidden" name="code" value={code} />}
-            <input type="hidden" name="next" value={next} />
+            {next && <input type="hidden" name="next" value={next} />}
 
             <button
               type="submit"

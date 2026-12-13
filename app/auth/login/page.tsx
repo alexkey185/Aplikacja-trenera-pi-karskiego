@@ -8,6 +8,7 @@ import { Lock, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/auth/safe-redirect';
+import { zapiszCookieZaproszenia } from '@/lib/auth/ciasteczko-zaproszenia';
 import { zalogujHaslem } from '@/lib/auth/logowanie-haslem';
 import { AuthField } from '@/components/AuthField';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
@@ -67,6 +68,11 @@ function LoginPageContent() {
     setIsLoading(true);
 
     try {
+      // Zapas na wypadek, gdy logowanie odeśle użytkownika do potwierdzenia
+      // e-maila (konto istnieje, ale nie jest potwierdzone): `/auth/confirm`
+      // odtworzy z ciasteczka powrót na zaproszenie, gdy klient poczty obetnie
+      // `?next=`. Dla zwykłego logowania cookie nie powstaje.
+      zapiszCookieZaproszenia(getNextPath());
       // `zalogujHaslem()` sam robi twardą nawigację (`window.location.assign`)
       // i nigdy nie rzuca. Wcześniej stało tu `router.push()` + `router.refresh()`
       // bez `try/catch`: na iPhonie (PWA) odświeżenie anulowało nawigację,
@@ -131,6 +137,7 @@ function LoginPageContent() {
           <GoogleSignInButton
             supabase={supabase}
             next={getNextPath()}
+            loginHint={invitedEmail || null}
             disabled={isLoading}
             onError={(komunikat) =>
               toast.error('Błąd Google', { description: komunikat })

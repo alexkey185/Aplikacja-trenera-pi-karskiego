@@ -45,6 +45,24 @@ export function domyslnyCelPoPotwierdzeniu(type: EmailOtpType | null): string {
 }
 
 /**
+ * `?next=` z linku potwierdzającego → bezpieczna ścieżka albo `null`.
+ *
+ * Pusty i nieprawidłowy parametr traktujemy jak **brak** `next`, a nie jak
+ * `/dashboard`. To rozróżnienie jest istotne: `/auth/confirm` renderuje
+ * ukryte pole tylko wtedy, gdy wynik jest różny od `null`. Gdyby strona
+ * podstawiała `/dashboard`, nadpisywałaby ciasteczko `pending_invite_next`
+ * i token zaproszenia z metadanych konta — czyli dokładnie te fallbacki,
+ * które powstały po incydencie z obciętym query w kliencie poczty.
+ */
+export function celZLinkuPotwierdzenia(
+  raw: string | null | undefined,
+): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const cel = safeNext(raw, '');
+  return cel || null;
+}
+
+/**
  * `next` wskazujący z powrotem na `/auth/confirm` to zapętlenie, nie cel.
  *
  * Szablon „Confirm signup” z `&next={{ .RedirectTo }}` wstawia tam pełny URL
@@ -73,6 +91,25 @@ export function celPoPotwierdzeniu({
   type: EmailOtpType | null;
   userMetadata?: unknown;
 }): string {
+  /**
+   * Reset hasła zawsze kończy się na ekranie ustawiania nowego hasła — nawet
+   * gdy `next` prowadzi na zaproszenie albo do profilu. Kontekst nie ginie:
+   * ląduje w `?next=` ekranu nowego hasła, a formularz przenosi go dalej na
+   * logowanie. Wcześniej `next` był ignorowany, więc rodzic z zaproszenia po
+   * resecie hasła trafiał na ogólne logowanie trenera.
+   *
+   * Świadomie **nie** sięgamy tu po metadane konta: stary
+   * `pending_team_invite_token` mógł zostać na koncie po przyjętym zaproszeniu
+   * i nie ma nic wspólnego z resetem hasła. Cookie zaproszenia jest już
+   * podstawione jako `next` przez `potwierdzEmail()`.
+   */
+  if (type === 'recovery') {
+    const kontekst = safeNext(next, '');
+    return kontekst && kontekst !== '/dashboard' && kontekst !== '/auth/update-password'
+      ? `/auth/update-password?next=${encodeURIComponent(kontekst)}`
+      : '/auth/update-password';
+  }
+
   const zaproszenie = getPendingTeamInvitePath(userMetadata);
   const fallback = zaproszenie ?? domyslnyCelPoPotwierdzeniu(type);
   return bezPetliPotwierdzenia(safeNext(next, fallback), fallback);

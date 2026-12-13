@@ -9,7 +9,12 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { updatePasswordSchema, zodToFieldErrors } from '@/lib/schemas';
 import { getErrorMessage } from '@/lib/errors';
 
-export function UpdatePasswordForm() {
+export function UpdatePasswordForm({
+  nextPath = null,
+}: {
+  /** Bezpieczny `?next=` z maila resetującego — wraca na logowanie z kontekstem. */
+  nextPath?: string | null;
+}) {
   const [password, setPassword] = useState('');
   const [repeatPassword, setRepeatPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -54,8 +59,9 @@ export function UpdatePasswordForm() {
       //   - standard dla operacji logout
       // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
       await supabase.auth.signOut();
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- celowo pełny reload przy wylogowaniu, patrz komentarz wyżej
-      window.location.href = '/auth/login';
+      window.location.href = nextPath
+        ? `/auth/login?next=${encodeURIComponent(nextPath)}`
+        : '/auth/login';
     } catch (err) {
       setError(getErrorMessage(err));
       setIsLoading(false);

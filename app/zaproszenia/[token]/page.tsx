@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { maskujNumer } from '@/lib/zaproszenia';
+import { emailZaproszeniaPasuje } from '@/lib/auth/zaproszenie-przeplyw';
 import { przegladarkaWbudowana } from '@/lib/instalacja';
 import { wylogujDoAuthZaproszenia } from './actions';
 import { AcceptInviteForm } from './AcceptInviteForm';
@@ -77,9 +78,11 @@ export default async function TeamInvitePage({
    * Zaproszenie z e-mailem: dołączyć może tylko konto o tym adresie.
    * Zaproszenie „na numer”: autoryzuje token, więc wystarczy być zalogowanym.
    */
-  const emailMatches = kontaktEmail
-    ? Boolean(user?.email && user.email.toLowerCase() === kontaktEmail.toLowerCase())
-    : Boolean(user);
+  const emailMatches = emailZaproszeniaPasuje({
+    emailZaproszenia: kontaktEmail,
+    emailKonta: user?.email,
+    zalogowany: Boolean(user),
+  });
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface-0 p-4 text-fg">
@@ -87,9 +90,22 @@ export default async function TeamInvitePage({
         <h1 className="text-xl font-bold">Zaproszenie do drużyny</h1>
 
         {!isActive || !teamName ? (
-          <p className="mt-3 text-sm text-fg-muted">
-            Ten link jest nieprawidłowy, został cofnięty albo wygasł.
-          </p>
+          <div className="mt-3 space-y-4">
+            <p
+              role="status"
+              className="rounded-xl border border-warn/40 bg-overlay-1 p-3 text-sm leading-relaxed text-fg-soft"
+            >
+              Ten link jest nieprawidłowy, został cofnięty albo wygasł.
+              Poproś osobę, która Cię zaprosiła, o nowy link — stary nie
+              zadziała ponownie.
+            </p>
+            <Link
+              href={user ? '/dashboard' : '/auth/login'}
+              className="block rounded-xl border border-line px-4 py-3 text-center text-sm font-semibold text-fg-soft hover:bg-overlay-1"
+            >
+              {user ? 'Przejdź do pulpitu' : 'Przejdź do logowania'}
+            </Link>
+          </div>
         ) : (
           <>
             <p className="mt-3 text-sm leading-relaxed text-fg-muted">
@@ -142,7 +158,7 @@ export default async function TeamInvitePage({
               <div className="mt-6 space-y-3">
                 <Link
                   href={loginUrl}
-                  className="block rounded-xl bg-green-500 px-4 py-3 text-center text-sm font-bold text-fg hover:bg-green-400"
+                  className="block rounded-xl bg-ok-solid px-4 py-3 text-center text-sm font-bold text-on-ok hover:bg-ok-solid-hover"
                 >
                   Zaloguj się i dołącz
                 </Link>
@@ -155,8 +171,14 @@ export default async function TeamInvitePage({
               </div>
             ) : !emailMatches ? (
               <div className="mt-6 space-y-3">
-                <p className="text-sm leading-relaxed text-fg-muted">
-                  Zaproszenie wystawiono na adres{' '}
+                <p
+                  role="alert"
+                  className="rounded-xl border border-warn/40 bg-overlay-1 p-3 text-sm leading-relaxed text-fg-soft"
+                >
+                  <strong className="block text-fg">
+                    To zaproszenie jest dla innego konta
+                  </strong>
+                  Wystawiono je na adres{' '}
                   <strong className="text-fg">{kontaktEmail}</strong>
                   {user.email ? (
                     <>
@@ -164,8 +186,8 @@ export default async function TeamInvitePage({
                       <strong className="text-fg">{user.email}</strong>
                     </>
                   ) : null}
-                  . Wyloguj się i zaloguj na właściwe konto — po zalogowaniu
-                  wrócisz prosto tutaj.
+                  . Wyloguj się jednym kliknięciem i wejdź na właściwe konto —
+                  po zalogowaniu wrócisz prosto tutaj.
                 </p>
                 <form
                   action={wylogujDoAuthZaproszenia.bind(
@@ -178,9 +200,9 @@ export default async function TeamInvitePage({
                 >
                   <button
                     type="submit"
-                    className="block w-full rounded-xl bg-green-500 px-4 py-3 text-center text-sm font-bold text-fg hover:bg-green-400"
+                    className="block w-full rounded-xl bg-ok-solid px-4 py-3 text-center text-sm font-bold text-on-ok hover:bg-ok-solid-hover"
                   >
-                    Zaloguj się i dołącz
+                    Wyloguj się i zaloguj na właściwe konto
                   </button>
                 </form>
                 <form
@@ -196,7 +218,7 @@ export default async function TeamInvitePage({
                     type="submit"
                     className="block w-full rounded-xl border border-line px-4 py-3 text-center text-sm font-semibold text-fg-soft hover:bg-overlay-1"
                   >
-                    Utwórz konto
+                    Wyloguj się i utwórz konto na ten adres
                   </button>
                 </form>
                 {/* Najczęstsza przyczyna tego ekranu: trener wziął adres z karty
@@ -222,6 +244,7 @@ export default async function TeamInvitePage({
                   requiresConsent={requiresConsent}
                   autoSubmit={!requiresConsent}
                   isParent={isParentInvite}
+                  invitedEmail={kontaktEmail}
                 />
               </div>
             )}

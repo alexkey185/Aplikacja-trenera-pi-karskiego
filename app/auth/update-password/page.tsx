@@ -1,10 +1,19 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { celZLinkuPotwierdzenia } from '@/lib/auth/cel-po-potwierdzeniu';
 import { UpdatePasswordForm } from '@/components/update-password-form';
 import { ArrowLeft } from 'lucide-react';
 
-export default async function UpdatePasswordPage() {
+export default async function UpdatePasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const params = await searchParams;
+  // Kontekst zaproszenia z maila resetującego hasło. `null` zamiast
+  // `/dashboard`, żeby formularz nie doklejał do logowania zbędnego parametru.
+  const nextPath = celZLinkuPotwierdzenia(params.next);
   const supabase = await createClient();
 
   // Guard: dostęp tylko dla zalogowanego (sesja recovery)
@@ -26,7 +35,7 @@ export default async function UpdatePasswordPage() {
         <ArrowLeft className="w-5 h-5" />
       </Link>
 
-      <UpdatePasswordForm />
+      <UpdatePasswordForm nextPath={nextPath} />
     </>
   );
 }

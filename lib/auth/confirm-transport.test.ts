@@ -44,6 +44,18 @@ describe('/auth/confirm — token zużywa wyłącznie POST', () => {
     }
   });
 
+  it('brak next nie zamienia się w /dashboard — fallback zaproszenia zostaje żywy', () => {
+    const zrodlo = page();
+
+    // Strona nie może podstawiać domyślnego `/dashboard`: ukryte pole z tą
+    // wartością przesłania ciasteczko `pending_invite_next` i token z metadanych
+    // konta w `potwierdzEmail()`. Wtedy rodzic po obciętym query trafia na pusty
+    // pulpit zamiast na `/zaproszenia/<token>`.
+    expect(zrodlo).toContain('celZLinkuPotwierdzenia(params.next)');
+    expect(zrodlo).not.toContain("safeNext(params.next, '/dashboard')");
+    expect(zrodlo).toContain('{next && <input type="hidden" name="next"');
+  });
+
   it('strona nie weryfikuje tokenu — nie dotyka Supabase ani verifyOtp', () => {
     const zrodlo = pageBezKomentarzy();
 

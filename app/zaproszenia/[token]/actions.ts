@@ -7,6 +7,11 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 import { COOKIE_ZAPROSZENIA } from '@/lib/auth/ciasteczko-zaproszenia';
+import {
+  celPoPrzyjeciuZaproszenia,
+  WZOR_TOKENA_ZAPROSZENIA,
+  zbudujAuthUrlZaproszenia,
+} from '@/lib/auth/zaproszenie-przeplyw';
 import { PRIVACY_VERSION, TERMS_VERSION } from '@/lib/consents';
 import { getErrorMessage } from '@/lib/errors';
 
@@ -36,7 +41,7 @@ export async function wylogujDoAuthZaproszenia(
   rola: 'rodzic' | null = null,
   email: string | null = null,
 ): Promise<never> {
-  if (!/^[a-f0-9]{64}$/.test(token)) {
+  if (!WZOR_TOKENA_ZAPROSZENIA.test(token)) {
     redirect('/auth/sign-up');
   }
   if (destination !== 'login' && destination !== 'signup') {
@@ -52,22 +57,17 @@ export async function wylogujDoAuthZaproszenia(
 
   const cookieStore = await cookies();
   cookieStore.delete(ACTIVE_DRUZYNA_COOKIE);
-  const authPath = destination === 'login' ? '/auth/login' : '/auth/sign-up';
-  // `rola=rodzic` przenosi kontekst zaproszenia do formularza logowania
-  // i rejestracji — inaczej rodzic czyta copy dla trenera. `email` prefills
-  // pole właściwym adresem z zaproszenia (po przelogowaniu z niewłaściwego
-  // konta rodzic nie musi go przepisywać).
-  const rolaParam = rola === 'rodzic' ? '&rola=rodzic' : '';
-  const poprawnyEmail =
-    typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
-      ? email.trim().toLowerCase()
-      : null;
-  const emailParam = poprawnyEmail
-    ? `&email=${encodeURIComponent(poprawnyEmail)}`
-    : '';
-  redirect(
-    `${authPath}?next=${encodeURIComponent(`/zaproszenia/${token}`)}${rolaParam}${emailParam}`,
-  );
+  // `next` z zaproszeniem musi przejść przez przelogowanie bez zmian — inaczej
+  // po wejściu na właściwe konto użytkownik trafia na pulpit bez drużyny.
+  // Builder pilnuje też, żeby `email` trafił do formularza tylko jako
+  // poprawny adres (przy zaproszeniu „na numer” nie ma czego podpowiadać).
+  const authUrl = zbudujAuthUrlZaproszenia({
+    token,
+    destination,
+    rola,
+    email,
+  });
+  redirect(authUrl ?? '/auth/sign-up');
 }
 
 export async function acceptTeamInvite(
@@ -75,7 +75,7 @@ export async function acceptTeamInvite(
   _previousState: AcceptInviteState,
   formData: FormData,
 ): Promise<AcceptInviteState> {
-  if (!/^[a-f0-9]{64}$/.test(token)) {
+  if (!WZOR_TOKENA_ZAPROSZENIA.test(token)) {
     return { error: 'Nieprawidłowy link zaproszenia.' };
   }
 
@@ -154,8 +154,9 @@ export async function acceptTeamInvite(
   }
 
   // Rola decyduje o miejscu docelowym: rodzic trafia do swojego panelu,
-  // kadra do pulpitu trenera. Cookie aktywnej drużyny ustawiamy w obu
-  // przypadkach (przydaje się, gdy rodzic jest też trenerem).
+  // kadra (także kierownik `admin`) do pulpitu trenera. Cookie aktywnej
+  // drużyny ustawiamy w obu przypadkach (przydaje się, gdy rodzic jest też
+  // trenerem).
   const { data: membership } = await supabase
     .from('druzyna_czlonkowie')
     .select('rola')
@@ -163,7 +164,7 @@ export async function acceptTeamInvite(
     .eq('user_id', user.id)
     .maybeSingle();
 
-  const destination = membership?.rola === 'rodzic' ? '/rodzic' : '/dashboard';
+  const destination = celPoPrzyjeciuZaproszenia(membership?.rola);
 
   const cookieStore = await cookies();
   cookieStore.set(ACTIVE_DRUZYNA_COOKIE, druzynaId, {
@@ -177,6 +178,17 @@ export async function acceptTeamInvite(
   // odsyłać użytkownika na `/zaproszenia/<token>` przy kolejnym potwierdzeniu
   // e-maila (np. zmiana adresu za miesiąc).
   cookieStore.delete(COOKIE_ZAPROSZENIA);
+
+  // Ten sam powód dla metadanych konta: `pending_team_invite_token` jest
+  // fallbackiem `/auth/confirm` i `/auth/callback`. Po przyjęciu zaproszenia
+  // stary token prowadziłby do ekranu „link już użyty”. Czyszczenie jest
+  // najlepsze-effort — brak wpisu nie może przewrócić udanej akceptacji.
+  const { error: metadataError } = await supabase.auth.updateUser({
+    data: { pending_team_invite_token: null },
+  });
+  if (metadataError) {
+    console.warn('[acceptTeamInvite] nie udało się wyczyścić tokenu zaproszenia z metadanych:', metadataError);
+  }
 
   revalidatePath('/', 'layout');
   redirect(destination);

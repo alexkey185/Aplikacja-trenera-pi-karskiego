@@ -118,6 +118,11 @@ describe('integracja formularzy z ciasteczkiem zaproszenia', () => {
     expect(google).toContain('zapiszCookieZaproszenia(next)');
   });
 
+  it('logowanie hasłem też zapisuje ciasteczko (potwierdzenie e-maila po próbie logowania)', () => {
+    const login = zrodlo('app/auth/login/page.tsx');
+    expect(login).toContain('zapiszCookieZaproszenia(getNextPath())');
+  });
+
   it('przyjęcie zaproszenia kasuje ciasteczko zapasowe', () => {
     const akcje = zrodlo('app/zaproszenia/[token]/actions.ts');
     expect(akcje).toContain('cookieStore.delete(COOKIE_ZAPROSZENIA)');
@@ -129,5 +134,28 @@ describe('integracja formularzy z ciasteczkiem zaproszenia', () => {
 
     const reset = zrodlo('app/auth/forgot-password/page.tsx');
     expect(reset).toContain('nextPath={nextPath}');
+  });
+
+  it('mail resetujący hasło też niesie next i ciasteczko zapasowe', () => {
+    const resetForm = zrodlo('components/forgot-password-form.tsx');
+    expect(resetForm).toContain('zbudujEmailRedirectTo(window.location.origin, nextPath)');
+    expect(resetForm).toContain('zapiszCookieZaproszenia(nextPath)');
+
+    const updatePage = zrodlo('app/auth/update-password/page.tsx');
+    expect(updatePage).toContain('celZLinkuPotwierdzenia(params.next)');
+    expect(updatePage).toContain('nextPath={nextPath}');
+
+    const updateForm = zrodlo('components/update-password-form.tsx');
+    expect(updateForm).toContain("`/auth/login?next=${encodeURIComponent(nextPath)}`");
+  });
+
+  it('Google dostaje podpowiedź adresu z zaproszenia i wybór konta', () => {
+    const google = zrodlo('components/GoogleSignInButton.tsx');
+    expect(google).toContain('login_hint');
+    expect(google).toContain("prompt: 'select_account'");
+
+    for (const sciezka of ['app/auth/login/page.tsx', 'app/auth/sign-up/page.tsx']) {
+      expect(zrodlo(sciezka)).toContain('loginHint={invitedEmail || null}');
+    }
   });
 });

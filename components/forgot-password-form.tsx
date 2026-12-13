@@ -8,6 +8,8 @@ import { AuthField } from '@/components/AuthField';
 import { SubmitButton } from '@/components/SubmitButton';
 import { forgotPasswordSchema, zodToFieldErrors } from '@/lib/schemas';
 import { getErrorMessage } from '@/lib/errors';
+import { zbudujEmailRedirectTo } from '@/lib/auth/safe-redirect';
+import { zapiszCookieZaproszenia } from '@/lib/auth/ciasteczko-zaproszenia';
 
 export function ForgotPasswordForm({
   initialEmail = '',
@@ -45,8 +47,13 @@ export function ForgotPasswordForm({
     setIsLoading(true);
 
     try {
+      // Reset hasła przenosi `next` tak samo jak rejestracja: po potwierdzeniu
+      // maila i ustawieniu nowego hasła użytkownik wraca na logowanie, które
+      // prowadzi go prosto do zaproszenia. Ciasteczko jest zapasem, gdy klient
+      // poczty otworzy link bez query.
+      zapiszCookieZaproszenia(nextPath);
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/confirm`,
+        redirectTo: zbudujEmailRedirectTo(window.location.origin, nextPath),
       });
 
       if (error) throw error;

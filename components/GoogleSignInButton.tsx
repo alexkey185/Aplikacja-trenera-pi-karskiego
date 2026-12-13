@@ -28,12 +28,19 @@ type KlientSupabase = SupabaseClient<Database>;
 export function GoogleSignInButton({
   supabase,
   next,
+  loginHint = null,
   disabled = false,
   onError,
 }: {
   supabase: KlientSupabase;
   /** Ścieżka po powrocie z Google (bezpieczna — po `safeNext`). */
   next: string;
+  /**
+   * Adres z zaproszenia. Google pokaże przy nim właściwe konto zamiast
+   * ostatnio użytego — najczęstsza pomyłka przy zaproszeniu to zalogowanie
+   * się prywatnym kontem zamiast służbowego (albo odwrotnie).
+   */
+  loginHint?: string | null;
   disabled?: boolean;
   onError?: (komunikat: string) => void;
 }) {
@@ -53,6 +60,13 @@ export function GoogleSignInButton({
         provider: 'google',
         options: {
           redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+          queryParams: {
+            // Zawsze pokazuj wybór konta: przy wspólnym komputerze albo
+            // telefonie OAuth potrafi po cichu użyć poprzedniego konta,
+            // a zaproszenie jest przypisane do konkretnego adresu.
+            prompt: 'select_account',
+            ...(loginHint ? { login_hint: loginHint } : {}),
+          },
         },
       });
 
