@@ -278,7 +278,7 @@ export function OpiekunowieManager({
     zaproszenie.email ?? formatujNumer(zaproszenie.telefon) ?? 'opiekun';
 
   return (
-    <section className="rounded-3xl border border-line bg-surface-1/80 p-6 shadow-2xl shadow-black/60 animate-fadeIn">
+    <section className="rounded-3xl border border-line bg-surface-1/80 p-4 shadow-2xl backdrop-blur-md animate-fadeIn sm:p-6">
       <div className="mb-4 flex items-center gap-2">
         <ShieldCheck className="h-3.5 w-3.5 text-ok" />
         <h3 className="text-xs font-bold uppercase tracking-widest text-fg-soft">Opiekunowie</h3>
@@ -296,9 +296,9 @@ export function OpiekunowieManager({
               href={linkWa ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-3 text-sm font-bold text-fg transition-colors hover:bg-green-400"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ok-solid px-4 py-3 text-sm font-bold text-on-ok transition-colors hover:bg-ok-solid-hover"
             >
-              <MessageCircle className="h-4 w-4" />
+              <MessageCircle className="h-4 w-4" aria-hidden />
               Wyślij zaproszenie na WhatsApp
             </a>
           ) : (
@@ -306,12 +306,12 @@ export function OpiekunowieManager({
               type="button"
               onClick={zaprosIWyslij}
               disabled={isPending}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-3 text-sm font-bold text-fg transition-colors hover:bg-green-400 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ok-solid px-4 py-3 text-sm font-bold text-on-ok transition-colors hover:bg-ok-solid-hover disabled:opacity-50"
             >
               {isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               ) : (
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle className="h-4 w-4" aria-hidden />
               )}
               Zaproś i wyślij na WhatsApp
             </button>
@@ -348,7 +348,7 @@ export function OpiekunowieManager({
             onChange={(event) => setEmail(event.target.value)}
             placeholder="adres e-mail rodzica (opcjonalnie)"
             aria-label="Adres e-mail rodzica (opcjonalnie)"
-            className="min-w-0 flex-1 rounded-xl border border-line bg-overlay-1 px-3 py-2.5 text-sm text-fg outline-none focus:border-green-400/60"
+            className="min-w-0 flex-1 rounded-xl border border-line bg-overlay-1 px-3 py-2.5 text-sm text-fg outline-none focus:border-ok"
           />
           <button
             type="submit"
@@ -356,10 +356,10 @@ export function OpiekunowieManager({
             className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm transition-colors disabled:opacity-50 ${
               numer
                 ? 'border-line bg-overlay-1 font-semibold text-fg-soft hover:bg-overlay-2 hover:text-fg'
-                : 'border-green-400/50 bg-green-500 font-bold text-fg hover:bg-green-400'
+                : 'border-ok/50 bg-ok-solid font-bold text-on-ok hover:bg-ok-solid-hover'
             }`}
           >
-            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailPlus className="h-4 w-4" />}
+            {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <MailPlus className="h-4 w-4" aria-hidden />}
             Utwórz link
           </button>
         </form>
@@ -373,31 +373,31 @@ export function OpiekunowieManager({
       </div>
 
       {mailNota && (
-        <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-warn">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+        <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-warn/25 bg-warn/10 px-3 py-2 text-xs text-warn">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>{mailNota}</span>
         </p>
       )}
 
       {inviteUrl && (
-        <div className="mt-4 flex flex-col gap-2 rounded-xl border border-green-400/25 bg-green-500/10 p-3 sm:flex-row">
+        <div className="mt-4 flex flex-col gap-2 rounded-xl border border-ok/25 bg-ok/10 p-3 sm:flex-row">
           <input
             readOnly
             value={inviteUrl}
             aria-label="Link zaproszenia dla rodzica"
             onFocus={(event) => event.currentTarget.select()}
-            className="min-w-0 flex-1 bg-transparent text-xs text-ok-soft outline-none"
+            className="min-w-0 flex-1 bg-transparent text-xs text-ok-strong outline-none"
           />
           <button
             type="button"
             onClick={copyInvite}
             className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
               copied
-                ? 'border-green-400/50 bg-green-500/15 text-ok-soft'
-                : 'border-green-400/30 text-ok-soft hover:bg-green-500/15'
+                ? 'border-ok/50 bg-ok/15 text-ok-strong'
+                : 'border-ok/30 text-ok-strong hover:bg-ok/15'
             }`}
           >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
             {copied ? 'Skopiowano' : 'Kopiuj'}
           </button>
         </div>
@@ -410,11 +410,11 @@ export function OpiekunowieManager({
             onClick={copyMessage}
             className={`mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors ${
               copiedMessage
-                ? 'border-green-400/50 bg-green-500/15 text-ok-soft'
+                ? 'border-ok/50 bg-ok/15 text-ok-strong'
                 : 'border-line bg-overlay-1 text-fg-soft hover:bg-overlay-2 hover:text-fg'
             }`}
           >
-            {copiedMessage ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copiedMessage ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
             {copiedMessage ? 'Wiadomość w schowku' : 'Kopiuj wiadomość z instrukcją instalacji'}
           </button>
           <p className="mt-2 text-xs text-fg-muted">
@@ -444,7 +444,7 @@ export function OpiekunowieManager({
               className="flex items-center justify-between gap-3 rounded-xl bg-overlay-1 px-3 py-2.5"
             >
               <div className="min-w-0">
-                <div className="truncate text-sm text-fg/80">
+                <div className="truncate text-sm text-fg-soft">
                   {opiekun.name || opiekun.email || 'Rodzic'}
                 </div>
                 {/* Data powiązania odróżnia „rodzic jeszcze nie kliknął” od
@@ -461,9 +461,9 @@ export function OpiekunowieManager({
                 disabled={isPending}
                 aria-label={`Odłącz opiekuna ${opiekun.email ?? ''} od zawodnika`}
                 title="Odłącza konto rodzica od tego zawodnika"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-400/20 text-danger-strong hover:bg-red-500/10 disabled:opacity-50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-danger/20 text-danger-strong hover:bg-danger/10 disabled:opacity-50"
               >
-                <UserMinus className="h-4 w-4" />
+                <UserMinus className="h-4 w-4" aria-hidden />
               </button>
             </div>
           ))
@@ -481,7 +481,7 @@ export function OpiekunowieManager({
               className="flex items-center justify-between gap-3 rounded-xl bg-overlay-1 px-3 py-2.5"
             >
               <div className="min-w-0">
-                <div className="truncate text-sm text-fg/80">{etykietaZaproszenia(zaproszenie)}</div>
+                <div className="truncate text-sm text-fg-soft">{etykietaZaproszenia(zaproszenie)}</div>
                 <div className="text-[10px] text-fg-faint">
                   Wygasa {new Date(zaproszenie.expires_at).toLocaleDateString('pl-PL')}
                 </div>
@@ -491,9 +491,9 @@ export function OpiekunowieManager({
                 onClick={() => cofnijZaproszenie(zaproszenie.id)}
                 disabled={isPending}
                 aria-label={`Cofnij zaproszenie dla ${etykietaZaproszenia(zaproszenie)}`}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-fg-muted hover:bg-overlay-2 disabled:opacity-50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-fg-muted hover:bg-overlay-2 disabled:opacity-50"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
           ))}

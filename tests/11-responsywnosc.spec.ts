@@ -151,6 +151,100 @@ test.describe('Wąski telefon (360 px)', () => {
     expect(pozaEkranem).toBeLessThanOrEqual(1);
   });
 
+  test('Karta zawodnika: akcje w górnym pasku, zwarte karty, nazwisko bez łamania', async ({ page }) => {
+    // Pierwsze wejście na trasę w trybie dev kompiluje ją na żądanie — 30 s
+    // domyślnego limitu potrafi nie wystarczyć na zimnym serwerze.
+    test.setTimeout(90_000);
+
+    await page.goto('/kadra');
+    await waitForPage(page);
+
+    // Karta należy do stanu konta testowego — nie tworzymy nowego zawodnika,
+    // bo formularz dodawania ma własne testy (02-kadra, 10-import-csv).
+    const pierwszy = page.locator('li[data-search] a[href^="/zawodnicy/"]').first();
+    if ((await pierwszy.count()) === 0) {
+      test.skip(true, 'Kadra testowa jest pusta — brak karty do sprawdzenia');
+    }
+    await pierwszy.click();
+    await page.waitForURL(/\/zawodnicy\/\d+$/);
+
+    const karta = page.getByTestId('karta-zawodnika');
+    // Najpierw karta — `loading.tsx` wisi do końca zapytań serwerowych.
+    await expect(karta).toBeVisible({ timeout: 60_000 });
+
+    const pasek = page.getByTestId('pasek-karty-zawodnika');
+    await expect(pasek).toBeVisible();
+
+    // Edytuj / Usuń są w pasku (nie w karcie) i mają pełne 44×44 px.
+    const powrot = pasek.getByRole('link', { name: 'Wróć do listy kadry' });
+    const edytuj = pasek.getByRole('link', { name: 'Edytuj zawodnika' });
+    const usun = pasek.getByRole('button', { name: 'Usuń zawodnika' });
+
+    for (const cel of [powrot, edytuj, usun]) {
+      await expect(cel).toBeVisible();
+      const pole = await cel.evaluate((el) => {
+        const ramka = el.getBoundingClientRect();
+        return { szerokosc: ramka.width, wysokosc: ramka.height };
+      });
+      expect(pole.szerokosc).toBeGreaterThanOrEqual(44);
+      expect(pole.wysokosc).toBeGreaterThanOrEqual(44);
+    }
+
+    // Stary wiersz akcji zniknął z karty tożsamości.
+    await expect(karta.locator('[aria-label="Edytuj zawodnika"]')).toHaveCount(0);
+    await expect(karta.locator('[aria-label="Usuń zawodnika"]')).toHaveCount(0);
+
+    // Padding mobilny: 16 px zamiast 20–24 px.
+    const paddingKarty = await karta.evaluate((el) =>
+      parseFloat(getComputedStyle(el).paddingLeft),
+    );
+    expect(paddingKarty).toBeLessThanOrEqual(16);
+
+    const frekwencja = page.getByTestId('karta-frekwencji');
+    await expect(frekwencja).toBeVisible();
+    const paddingFrekwencji = await frekwencja.evaluate((el) =>
+      parseFloat(getComputedStyle(el).paddingLeft),
+    );
+    expect(paddingFrekwencji).toBeLessThanOrEqual(16);
+
+    // Nazwisko łamie się między wyrazami — bez `break-all`/`break-words`.
+    const imieNazwisko = karta.locator('h2').first();
+    await expect(imieNazwisko).toBeVisible();
+    const typografia = await imieNazwisko.evaluate((el) => {
+      const styl = getComputedStyle(el);
+      return {
+        rozmiar: parseFloat(styl.fontSize),
+        zawijanie: styl.overflowWrap,
+        dzielenie: styl.wordBreak,
+      };
+    });
+    expect(typografia.rozmiar).toBeGreaterThanOrEqual(20);
+    expect(typografia.zawijanie).toBe('normal');
+    expect(typografia.dzielenie).toBe('normal');
+
+    // Pigułki pozycji i rocznika stoją w jednym wierszu (ta sama linia).
+    const pigulki = karta.locator('h2 + div > span');
+    if ((await pigulki.count()) >= 2) {
+      const pierwsza = await pigulki.nth(0).boundingBox();
+      const druga = await pigulki.nth(1).boundingBox();
+      expect(Math.abs((pierwsza?.y ?? 0) - (druga?.y ?? 0))).toBeLessThanOrEqual(2);
+    }
+
+    // Potwierdzenie usuwania nadal działa i nie kasuje zawodnika po anulowaniu.
+    await usun.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Usunąć zawodnika?')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Anuluj' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(karta).toBeVisible();
+
+    // Przy 360 px pasek nie wypycha strony w poziomie.
+    const pozaEkranem = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pozaEkranem).toBeLessThanOrEqual(1);
+  });
+
   test('Statystyki: nazwy miesięcy leżą pod obszarem wykresu', async ({ page }) => {
     await page.goto('/statystyki');
     await waitForPage(page);

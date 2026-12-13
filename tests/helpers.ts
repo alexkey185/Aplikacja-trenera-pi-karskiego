@@ -21,7 +21,10 @@ export async function login(page: Page) {
   await page.fill('input[type="email"]', TEST_USER.email);
   await page.fill('input[type="password"]', TEST_USER.password);
   await page.click('button[type="submit"]');
-  await page.waitForURL(/dashboard/, { timeout: 15000 });
+  // `domcontentloaded`, a nie domyślne `load`: pulpit dociąga dane po hydratacji,
+  // a w trybie dev pojedyncze żądanie potrafi trzymać zdarzenie `load` dłużej
+  // niż limit testu, mimo że strona jest już widoczna i gotowa do klikania.
+  await page.waitForURL(/dashboard/, { timeout: 15000, waitUntil: 'domcontentloaded' });
 }
 
 /**

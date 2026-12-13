@@ -34,15 +34,15 @@ export function DeleteButton({
         aria-label="Usuń zawodnika"
         className={
           compact
-            ? 'w-10 h-10 rounded-xl bg-red-500/10 hover:bg-red-500/25 backdrop-blur-md border border-red-400/30 hover:border-red-400/60 flex items-center justify-center text-danger hover:text-danger-strong transition-colors flex-shrink-0 disabled:opacity-70 disabled:cursor-wait'
-            : 'group flex items-center justify-center gap-2 bg-gradient-to-br from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-fg font-bold px-6 py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-red-500/50 hover:-translate-y-0.5 border border-line-strong disabled:opacity-70 disabled:cursor-wait'
+            ? 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-danger/30 bg-danger/10 text-danger backdrop-blur-md transition-colors hover:border-danger/60 hover:bg-danger/20 hover:text-danger-strong disabled:cursor-wait disabled:opacity-70'
+            : 'group flex items-center justify-center gap-2 rounded-2xl border border-line-strong bg-danger px-6 py-3.5 font-bold text-surface-0 transition-all hover:-translate-y-0.5 hover:opacity-90 hover:shadow-xl disabled:cursor-wait disabled:opacity-70'
         }
       >
         <Trash2
           className={
             compact
-              ? 'w-4 h-4'
-              : 'w-4 h-4 group-hover:scale-110 transition-transform'
+              ? 'h-4 w-4'
+              : 'h-4 w-4 transition-transform group-hover:scale-110'
           }
         />
         {!compact && (isPending ? 'Usuwanie...' : 'Usuń')}
