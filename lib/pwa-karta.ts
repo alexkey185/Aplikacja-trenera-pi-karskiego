@@ -1,0 +1,88 @@
+/**
+ * Kontrakt karty instalacji PWA (`components/PWAInstallPrompt.tsx`).
+ *
+ * Logika widoczności i układ karty żyją tutaj, bo komponentu nie da się
+ * wyrenderować w testach jednostkowych (brak jsdom w projekcie), a właśnie te
+ * dwa elementy najłatwiej zepsuć przy okazji „drobnej” zmiany styli:
+ *
+ *  - karta musi być **nieprzezroczysta** i pełnej szerokości na telefonie,
+ *    inaczej statystyki pod nią przebijają przez tło,
+ *  - próg odwiedzin zależy od roli (rodzic instaluje od razu, trener po
+ *    drugim wejściu),
+ *  - karta nie może wrócić po instalacji, w trybie standalone ani przed
+ *    upływem 30 dni od „Nie teraz”.
+ *
+ * Moduł jest czysty (żadnego `window`), więc testy działają w Node.
+ */
+
+export type WariantKartyInstalacji = 'trener' | 'rodzic';
+
+/**
+ * Rodzic dostaje kartę już przy pierwszym wejściu w panel: przychodzi z linku
+ * zaproszenia i właśnie wtedy ma motywację. Na iPhone bez instalacji push
+ * w ogóle nie działa, więc czekanie na drugą wizytę znaczy „może nigdy”.
+ * Trener pracuje w aplikacji codziennie — jemu karta może poczekać.
+ */
+export const PROG_ODWIEDZIN: Record<WariantKartyInstalacji, number> = {
+  trener: 2,
+  rodzic: 1,
+};
+
+/** Po „Nie teraz” karta wraca dopiero po miesiącu. */
+export const DNI_ODROCZENIA = 30;
+
+/**
+ * Pozycja i szerokość karty.
+ *
+ * Na telefonie: pełna szerokość z marginesem 12 px (`inset-x-3`) i odstępem
+ * nad `BottomNav` (5.5rem) powiększonym o safe area iPhone'a. `z-[60]` kładzie
+ * kartę nad FAB-em (`z-40`), więc nie ma już ciasnego pudełka wciśniętego
+ * między ikonę a przyciski. Od `sm` karta wraca do prawego dolnego rogu.
+ *
+ * Świadomie BEZ przeźroczystości (`/80`, `backdrop-blur`) — na jasnym motywie
+ * treść pod kartą prześwitywała i czytała się jak rozmazany cień.
+ */
+export const KLASY_KARTY =
+  'fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[60] sm:left-auto sm:right-6 sm:bottom-6 sm:w-full sm:max-w-sm';
+
+export const TYTUL_KARTY = 'Zainstaluj talent.';
+export const OPIS_KARTY = 'Szybki dostęp z ekranu głównego, działa jak aplikacja.';
+export const ETYKIETA_INSTALUJ = 'Zainstaluj';
+export const ETYKIETA_NIE_TERAZ = 'Nie teraz';
+export const ETYKIETA_PELNEJ_INSTRUKCJI = 'Jak to zrobić krok po kroku →';
+export const ETYKIETA_ROZUMIEM = 'Rozumiem';
+
+export type WarunkiKarty = {
+  /** Po hydratacji — przed nią nie znamy ani odwiedzin, ani trybu standalone. */
+  zamontowany: boolean;
+  /** „Nie teraz” w tej sesji. */
+  ukryty: boolean;
+  /** `appinstalled` / `talent:app-installed`. */
+  zainstalowano: boolean;
+  /** Karta jest zachętą tylko na produkcji — nie zaśmieca dev i testów. */
+  produkcja: boolean;
+  odwiedziny: number;
+  standalone: boolean;
+  /** Znacznik `pwa_install_dismissed_at` młodszy niż 30 dni. */
+  odrzucona: boolean;
+  ios: boolean;
+  maPrompt: boolean;
+  wariant: WariantKartyInstalacji;
+};
+
+/**
+ * Jedno miejsce decyzji „pokazać kartę?”. iOS nie ma `beforeinstallprompt`,
+ * dlatego wystarcza mu sama platforma; Android/desktop czekają na zdarzenie.
+ */
+export function czyPokazacKarteInstalacji(warunki: WarunkiKarty): boolean {
+  return (
+    warunki.zamontowany &&
+    !warunki.ukryty &&
+    !warunki.zainstalowano &&
+    warunki.produkcja &&
+    warunki.odwiedziny >= PROG_ODWIEDZIN[warunki.wariant] &&
+    !warunki.standalone &&
+    !warunki.odrzucona &&
+    (warunki.ios || warunki.maPrompt)
+  );
+}

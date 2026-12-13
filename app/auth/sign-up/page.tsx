@@ -4,6 +4,7 @@
 import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Lock, Mail, UserPlus, UserRound } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { safeNext, zbudujEmailRedirectTo } from '@/lib/auth/safe-redirect';
 import { zapiszCookieZaproszenia } from '@/lib/auth/ciasteczko-zaproszenia';
@@ -11,10 +12,12 @@ import { przekierujTwardo } from '@/lib/auth/logowanie-haslem';
 import { tokenZaproszeniaZPath } from '@/lib/zaproszenia';
 import { rozbijPelneImie } from '@/lib/profil';
 import { PRIVACY_VERSION, TERMS_VERSION } from '@/lib/consents-version';
+import { AuthField } from '@/components/AuthField';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { SubmitButton } from '@/components/SubmitButton';
 
 function SignUpPageContent() {
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -24,7 +27,7 @@ function SignUpPageContent() {
   const searchParams = useSearchParams();
   const invitedEmail = searchParams.get('email')?.trim().toLowerCase() ?? '';
   const effectiveEmail = invitedEmail || email;
-  
+
   // Jeden klient na całe życie ekranu (jak w logowaniu i pozostałych
   // formularzach auth) — `createClient()` w renderze tworzył nowy auth-js przy
   // każdym wpisanym znaku, czyli kilka listenerów i wyścig o ciasteczko.
@@ -41,6 +44,7 @@ function SignUpPageContent() {
   // z formularza, bo „to nie dla mnie”.
   const tokenZaproszenia = tokenZaproszeniaZPath(getNextPath());
   const dlaRodzica = searchParams.get('rola') === 'rodzic';
+  const zZaproszenia = Boolean(tokenZaproszenia || dlaRodzica);
   const rolaParam = dlaRodzica ? '&rola=rodzic' : '';
 
   // Link „Masz już konto?” musi przenieść cały kontekst zaproszenia: `next`
@@ -58,7 +62,15 @@ function SignUpPageContent() {
 
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLoading || isGoogleLoading) return;
+    if (isLoading) return;
+
+    // Zgoda jest wymagana, ale przycisk zostaje w pełnym kolorze marki —
+    // wyłączony `SubmitButton` bladł w jasnym motywie do ~3:1. Zamiast tego
+    // pokazujemy konkretny komunikat, tak jak przy innych błędach formularza.
+    if (!acceptedTerms) {
+      setErrorMessage('Zaakceptuj Regulamin i Politykę prywatności, aby założyć konto.');
+      return;
+    }
 
     setErrorMessage(null);
     setIsLoading(true);
@@ -163,140 +175,118 @@ function SignUpPageContent() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    if (isGoogleLoading || isLoading) return;
-
-    setIsGoogleLoading(true);
-
-    // Ten sam zapas co przy rejestracji e-mailem: jeśli Google zgubi `next`
-    // po drodze, `/auth/callback` odczyta ciasteczko zaproszenia.
-    zapiszCookieZaproszenia(getNextPath());
-
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
-        },
-      });
-
-      if (error) {
-        setErrorMessage(`Błąd logowania Google: ${error.message}`);
-        setIsGoogleLoading(false);
-      }
-    } catch (blad) {
-      // Przy sukcesie przeglądarka wychodzi na Google, więc spinner zostaje.
-      // Wyjątek (sieć, zablokowane okno) musi jednak odblokować przycisk.
-      console.error('[auth/sign-up] Google OAuth nie wystartował', blad);
-      setErrorMessage('Nie udało się połączyć z Google. Spróbuj ponownie.');
-      setIsGoogleLoading(false);
-    }
-  };
-
-  // Style zapisane w obiektach (zabezpieczenie przed brakiem Tailwinda)
-  const styles = {
-    container: { minHeight: '100vh', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--color-surface-0)', padding: '1rem', fontFamily: 'system-ui, sans-serif' },
-    card: { width: '100%', maxWidth: '400px', backgroundColor: 'var(--color-surface-1)', border: '1px solid var(--color-line)', borderRadius: '1.5rem', padding: '2rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)' },
-    heading: { fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-fg)', textAlign: 'center' as const, marginBottom: '0.5rem', marginTop: 0 },
-    subheading: { fontSize: '0.875rem', color: 'var(--color-fg-muted)', textAlign: 'center' as const, marginBottom: '2rem', marginTop: 0 },
-    googleBtn: { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', backgroundColor: '#ffffff', color: '#000000', fontWeight: 'bold', padding: '0.75rem', borderRadius: '0.75rem', border: 'none', cursor: 'pointer', marginBottom: '1.5rem' },
-    dividerWrapper: { position: 'relative' as const, marginBottom: '1.5rem', textAlign: 'center' as const },
-    dividerLine: { position: 'absolute' as const, top: '50%', left: 0, right: 0, borderTop: '1px solid var(--color-line)' },
-    dividerText: { position: 'relative' as const, backgroundColor: 'var(--color-surface-1)', padding: '0 0.5rem', fontSize: '0.75rem', color: 'var(--color-fg-faint)', textTransform: 'uppercase' as const },
-    label: { display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-fg-soft)', textTransform: 'uppercase' as const, marginBottom: '0.375rem' },
-    input: { width: '100%', backgroundColor: 'var(--color-overlay-1)', border: '1px solid var(--color-line-strong)', borderRadius: '0.75rem', padding: '0.5rem 0.75rem', color: 'var(--color-fg)', outline: 'none', boxSizing: 'border-box' as const },
-    submitBtn: { width: '100%', backgroundColor: '#22c55e', color: 'var(--color-fg)', fontWeight: 'bold', padding: '0.75rem', borderRadius: '0.75rem', border: 'none', cursor: 'pointer', marginTop: '0.5rem' },
-    footer: { textAlign: 'center' as const, fontSize: '0.875rem', color: 'var(--color-fg-muted)', marginTop: '1.5rem' },
-    link: { color: 'var(--color-ok)', fontWeight: 600, textDecoration: 'none' },
-  };
-
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <h1 style={styles.heading}>Zarejestruj się</h1>
-        <p style={styles.subheading}>
-          {dlaRodzica ? 'Utwórz konto rodzica' : 'Utwórz nowe konto trenera'}
-        </p>
-        {(invitedEmail || dlaRodzica) && (
-          <p style={{ ...styles.subheading, marginBottom: '1.5rem', color: 'var(--color-ok-strong)' }}>
-            {dlaRodzica
-              ? 'Po założeniu konta automatycznie połączymy je z kartą Twojego dziecka.'
-              : 'Po rejestracji uzyskasz dostęp do zaproszonej drużyny'}
-          </p>
-        )}
-
-        {/* PRZYCISK GOOGLE */}
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          disabled={isGoogleLoading || isLoading}
-          style={styles.googleBtn}
-        >
-          {isGoogleLoading ? (
-            <span style={{ display: 'inline-block', width: '1.25rem', height: '1.25rem', border: '2px solid rgba(0,0,0,0.3)', borderTopColor: '#000', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+    <div className="w-full" data-testid="auth-karta">
+      <div className="rounded-3xl border border-line bg-surface-1 p-5 shadow-2xl sm:p-7">
+        <header className="text-center">
+          <h1 className="text-2xl font-bold text-fg">Załóż konto</h1>
+          {zZaproszenia ? (
+            <>
+              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-ok/40 bg-ok/10 px-3 py-1 text-xs font-semibold text-ok-strong">
+                <UserPlus className="h-3.5 w-3.5" aria-hidden />
+                Zaproszenie do drużyny
+              </span>
+              <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+                {dlaRodzica
+                  ? 'Po założeniu konta automatycznie połączymy je z kartą Twojego dziecka.'
+                  : 'Po założeniu konta od razu wejdziesz do zaproszonej drużyny.'}
+              </p>
+            </>
           ) : (
-            <svg width="20" height="20" viewBox="0 0 24 24">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
-            </svg>
+            <p className="mt-1 text-sm text-fg-muted">
+              Konto trenera — zarządzaj drużyną w jednym miejscu.
+            </p>
           )}
-          <span>Kontynuuj z Google</span>
-        </button>
+          {invitedEmail && (
+            <p className="mt-2 text-xs text-fg-muted">
+              Zaproszenie jest przypisane do <strong className="text-fg-soft">{invitedEmail}</strong>.
+            </p>
+          )}
+        </header>
 
-        <div style={styles.dividerWrapper}>
-          <div style={styles.dividerLine}></div>
-          <span style={styles.dividerText}>lub</span>
+        <div className="mt-6">
+          <GoogleSignInButton
+            supabase={supabase}
+            next={getNextPath()}
+            disabled={isLoading}
+            onError={setErrorMessage}
+          />
         </div>
 
-        {/* FORMULARZ E-MAIL */}
-        <form onSubmit={handleEmailSignUp} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div>
-            <label style={styles.label}>Imię i nazwisko</label>
-            <input
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Jan Kowalski"
-              required
-              style={styles.input}
-            />
+        <div className="relative my-5" aria-hidden>
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-line" />
           </div>
-
-          <div>
-            <label style={styles.label}>E-mail</label>
-            <input
-              type="email"
-              value={invitedEmail || email}
-              onChange={(e) => {
-                if (!invitedEmail) setEmail(e.target.value);
-              }}
-              readOnly={Boolean(invitedEmail)}
-              placeholder={invitedEmail || undefined}
-              required
-              style={styles.input}
-            />
+          <div className="relative flex justify-center">
+            <span className="bg-surface-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-fg-faint">
+              lub e-mailem
+            </span>
           </div>
+        </div>
 
-          <div>
-            <label style={styles.label}>Hasło</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              style={styles.input}
-            />
-          </div>
+        <form onSubmit={handleEmailSignUp} noValidate className="space-y-4">
+          <AuthField
+            icon={UserRound}
+            label="Imię i nazwisko"
+            name="full_name"
+            id="signup-name"
+            autoComplete="name"
+            value={fullName}
+            onChange={setFullName}
+            placeholder="Jan Kowalski"
+          />
 
-          <label className="flex items-start gap-3 text-xs leading-relaxed text-fg-muted">
+          <AuthField
+            icon={Mail}
+            label="E-mail"
+            name="email"
+            id="signup-email"
+            type="email"
+            autoComplete="email"
+            value={invitedEmail || email}
+            onChange={(wartosc) => {
+              if (!invitedEmail) setEmail(wartosc);
+            }}
+            readOnly={Boolean(invitedEmail)}
+            placeholder={invitedEmail || 'trener@example.com'}
+            hint={
+              invitedEmail
+                ? 'Adres z zaproszenia — dostęp przypiszemy właśnie do niego.'
+                : undefined
+            }
+          />
+
+          <AuthField
+            icon={Lock}
+            label="Hasło"
+            name="password"
+            id="signup-password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={setPassword}
+            placeholder="Minimum 8 znaków"
+          />
+
+          {errorMessage && (
+            <p
+              role="alert"
+              className="rounded-xl border border-danger/40 bg-danger/10 p-3 text-xs leading-relaxed text-danger-strong"
+            >
+              {errorMessage}
+            </p>
+          )}
+
+          {/* Zgoda w osobnym, obramowanym bloku: na telefonie checkbox
+              przyklejony do akapitu 10 px czytał się jak przypis, a jego
+              pole dotyku miało szerokość samego kwadratu. */}
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-2 p-3 text-sm leading-relaxed text-fg-soft">
             <input
               type="checkbox"
               checked={acceptedTerms}
               onChange={(event) => setAcceptedTerms(event.target.checked)}
               required
-              className="mt-0.5 h-4 w-4 shrink-0 accent-green-500"
+              className="mt-0.5 h-5 w-5 shrink-0 rounded accent-ok-solid"
             />
             <span>
               Akceptuję{' '}
@@ -316,24 +306,14 @@ function SignUpPageContent() {
             </span>
           </label>
 
-          {errorMessage && (
-            <p role="alert" className="text-sm text-danger-strong">
-              {errorMessage}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={isLoading || isGoogleLoading || !acceptedTerms}
-            style={{ ...styles.submitBtn, opacity: (isLoading || isGoogleLoading) ? 0.5 : 1 }}
-          >
-            {isLoading ? 'Tworzenie konta...' : 'Utwórz konto'}
-          </button>
+          <SubmitButton loading={isLoading} loadingLabel="Tworzenie konta...">
+            Utwórz konto
+          </SubmitButton>
         </form>
 
-        <div style={styles.footer}>
+        <div className="mt-6 border-t border-line pt-5 text-center text-sm text-fg-muted">
           Masz już konto?{' '}
-          <Link href={loginHref} style={styles.link}>
+          <Link href={loginHref} className="font-semibold text-ok hover:text-ok-strong">
             Zaloguj się
           </Link>
         </div>
@@ -349,3 +329,4 @@ export default function SignUpPage() {
     </Suspense>
   );
 }
+

@@ -6,17 +6,21 @@ import { Download, X, Share, Plus } from 'lucide-react';
 
 import { useMounted } from '@/lib/use-mounted';
 import { useInstallPrompt } from '@/lib/install-prompt';
+import {
+  DNI_ODROCZENIA,
+  ETYKIETA_INSTALUJ,
+  ETYKIETA_NIE_TERAZ,
+  ETYKIETA_PELNEJ_INSTRUKCJI,
+  ETYKIETA_ROZUMIEM,
+  KLASY_KARTY,
+  OPIS_KARTY,
+  TYTUL_KARTY,
+  czyPokazacKarteInstalacji,
+  type WariantKartyInstalacji,
+} from '@/lib/pwa-karta';
 
 const DISMISS_KEY = 'pwa_install_dismissed_at';
 const VISITS_KEY = 'pwa_visit_count';
-/**
- * Rodzic dostaje kartę już przy pierwszym wejściu w panel: przychodzi z linku
- * zaproszenia i właśnie wtedy ma motywację. Na iPhone bez instalacji push
- * w ogóle nie działa, więc czekanie na drugą wizytę znaczy „może nigdy”.
- * Trener pracuje w aplikacji codziennie — jemu karta może poczekać.
- */
-const PROG_ODWIEDZIN: Record<'trener' | 'rodzic', number> = { trener: 2, rodzic: 1 };
-const DISMISS_COOLDOWN_DAYS = 30;
 
 function getVisitCount(): number {
   try {
@@ -31,7 +35,7 @@ function isDismissedRecently(): boolean {
     const at = localStorage.getItem(DISMISS_KEY);
     if (!at) return false;
     const days = (Date.now() - parseInt(at, 10)) / (1000 * 60 * 60 * 24);
-    return days < DISMISS_COOLDOWN_DAYS;
+    return days < DNI_ODROCZENIA;
   } catch {
     return false;
   }
@@ -89,7 +93,7 @@ function odwiedzinySerwer(): StanOdwiedzin {
   return 0;
 }
 
-export function PWAInstallPrompt({ wariant = 'trener' }: { wariant?: 'trener' | 'rodzic' }) {
+export function PWAInstallPrompt({ wariant = 'trener' }: { wariant?: WariantKartyInstalacji }) {
   const mounted = useMounted();
   const { promptEvent, zainstalowano, zainstaluj } = useInstallPrompt();
   const odwiedziny = useSyncExternalStore(
@@ -129,100 +133,104 @@ export function PWAInstallPrompt({ wariant = 'trener' }: { wariant?: 'trener' | 
   }, [zainstaluj, handleDismiss]);
 
   // Wszystkie warunki są odczytywane w trakcie renderu — po hydratacji
-  // (`mounted`) i tylko w produkcji, tak jak wcześniej w efekcie.
-  const visible =
-    mounted &&
-    !ukryty &&
-    !zainstalowano &&
-    process.env.NODE_ENV === 'production' &&
-    odwiedziny >= PROG_ODWIEDZIN[wariant] &&
-    !isStandaloneMode() &&
-    !isDismissedRecently() &&
-    (isIOS() || promptEvent !== null);
+  // (`mounted`) i tylko w produkcji. Samą decyzję podejmuje `lib/pwa-karta`,
+  // żeby progi odwiedzin i wyjątki (iOS, standalone) miały testy jednostkowe.
+  const visible = czyPokazacKarteInstalacji({
+    zamontowany: mounted,
+    ukryty,
+    zainstalowano,
+    produkcja: process.env.NODE_ENV === 'production',
+    odwiedziny,
+    standalone: isStandaloneMode(),
+    odrzucona: isDismissedRecently(),
+    ios: isIOS(),
+    maPrompt: promptEvent !== null,
+    wariant,
+  });
 
   if (!visible) return null;
 
-  // Pozycja zależy od layoutu: panel trenera ma sidebar (na desktopie
-  // odsuwamy się od lewej krawędzi), panel rodzica nie ma nic po bokach,
-  // więc karta siada w prawym dolnym rogu. Na telefonie w obu przypadkach
-  // `bottom-24` trzyma ją nad dolną nawigacją.
-  const pozycja =
-    wariant === 'rodzic'
-      ? 'bottom-24 left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-80'
-      : 'bottom-24 left-4 right-20 md:bottom-6 md:left-[16.5rem] md:right-auto md:w-80';
-
   return (
-    <div className={`fixed z-40 ${pozycja} animate-fadeIn`}>
-      <div className="relative bg-surface-1/95 backdrop-blur-xl border border-green-400/40 rounded-2xl p-4 shadow-2xl shadow-black/60">
+    <KartaInstalacji
+      iosKroki={showIOSInstructions}
+      onInstall={handleInstall}
+      onDismiss={handleDismiss}
+    />
+  );
+}
+
+/**
+ * Sam wygląd karty. Wydzielony od logiki, bo to on zbiera wszystkie poprawki
+ * mobilne:
+ *
+ *  - pełna szerokość na telefonie (`inset-x-3`) i odstęp nad `BottomNav`,
+ *  - **nieprzezroczyste** tło `bg-surface-1` — wcześniej `/95` + blur
+ *    przepuszczało wykresy spod spodu,
+ *  - dwa wiersze: ikona + tytuł, a pod nimi przyciski w pełnej szerokości
+ *    (wąska kolumna po prawej łamała „Nie teraz” na 360 px),
+ *  - ten sam układ dla iOS (kroki Safari) i Androida (systemowe okienko).
+ */
+function KartaInstalacji({
+  iosKroki,
+  onInstall,
+  onDismiss,
+}: {
+  iosKroki: boolean;
+  onInstall: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <div
+      role="region"
+      aria-label="Instalacja aplikacji"
+      className={`${KLASY_KARTY} animate-fadeIn`}
+    >
+      <div className="relative rounded-2xl border border-line bg-surface-1 p-4 shadow-2xl">
         <button
-          onClick={handleDismiss}
+          type="button"
+          onClick={onDismiss}
           aria-label="Zamknij"
-          className="absolute top-2 right-2 w-6 h-6 rounded-lg hover:bg-overlay-2 flex items-center justify-center text-fg-faint hover:text-fg transition-colors"
+          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-overlay-1 hover:text-fg"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="h-4 w-4" />
         </button>
 
-        {!showIOSInstructions ? (
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-400 to-green-700 flex items-center justify-center flex-shrink-0 shadow-lg shadow-green-500/30">
-              <Download className="w-5 h-5 text-fg" strokeWidth={2.5} />
-            </div>
-            <div className="flex-1 min-w-0 pr-5">
-              <div className="font-bold text-fg text-sm">Zainstaluj Talent</div>
-              <div className="text-xs text-fg-muted mt-1 leading-relaxed">
-                Szybki dostęp z ekranu głównego. Działa jak natywna aplikacja.
-              </div>
-              <div className="flex gap-2 mt-3">
-                <button
-                  onClick={handleInstall}
-                  className="flex-1 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-bold text-xs py-2 rounded-lg transition-all hover:shadow-lg hover:shadow-green-500/40"
-                >
-                  Zainstaluj
-                </button>
-                <button
-                  onClick={handleDismiss}
-                  className="px-3 bg-overlay-1 hover:bg-overlay-2 border border-line text-fg-soft hover:text-fg text-xs font-semibold py-2 rounded-lg transition-all"
-                >
-                  Nie teraz
-                </button>
-              </div>
-              {/* Pełna instrukcja per platforma — przydaje się, gdy systemowe
-                  okienko nie wyskoczy (np. Firefox albo już zainstalowane). */}
-              <Link
-                href="/instalacja"
-                className="mt-2 inline-block text-[11px] font-semibold text-ok-strong hover:underline"
-              >
-                Jak to zrobić krok po kroku
-              </Link>
-            </div>
+        <div className="flex items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ok-solid text-on-ok shadow-md">
+            <Download className="h-5 w-5" strokeWidth={2.5} />
           </div>
-        ) : (
-          <div>
-            <div className="font-bold text-fg text-sm mb-3 pr-5">
-              Zainstaluj na iPhone
-            </div>
-            <ol className="space-y-2.5 text-xs text-fg-soft">
+          <div className="min-w-0 flex-1 pr-6">
+            <p className="text-sm font-bold leading-tight text-fg">{TYTUL_KARTY}</p>
+            <p className="mt-1 text-xs leading-relaxed text-fg-muted">{OPIS_KARTY}</p>
+          </div>
+        </div>
+
+        {iosKroki ? (
+          <>
+            <p className="mt-4 text-xs font-semibold text-fg">
+              Na iPhone dodasz aplikację w trzech krokach:
+            </p>
+            <ol className="mt-2 space-y-2.5 text-xs text-fg-soft">
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-md bg-overlay-2 flex items-center justify-center text-[10px] font-bold text-fg flex-shrink-0">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-surface-2 text-[10px] font-bold text-fg">
                   1
                 </span>
                 <span>
-                  Kliknij{' '}
-                  <Share className="w-3.5 h-3.5 inline text-ok mx-0.5" />{' '}
+                  Kliknij <Share className="mx-0.5 inline h-3.5 w-3.5 text-ok" />{' '}
                   <strong className="text-fg">Udostępnij</strong> na dole Safari
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-md bg-overlay-2 flex items-center justify-center text-[10px] font-bold text-fg flex-shrink-0">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-surface-2 text-[10px] font-bold text-fg">
                   2
                 </span>
                 <span>
-                  Wybierz <Plus className="w-3.5 h-3.5 inline text-ok mx-0.5" />{' '}
+                  Wybierz <Plus className="mx-0.5 inline h-3.5 w-3.5 text-ok" />{' '}
                   <strong className="text-fg">Dodaj do ekranu początkowego</strong>
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-md bg-overlay-2 flex items-center justify-center text-[10px] font-bold text-fg flex-shrink-0">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-surface-2 text-[10px] font-bold text-fg">
                   3
                 </span>
                 <span>
@@ -230,20 +238,43 @@ export function PWAInstallPrompt({ wariant = 'trener' }: { wariant?: 'trener' | 
                 </span>
               </li>
             </ol>
+            <div className="mt-4 flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onDismiss}
+                className="min-h-[44px] flex-1 whitespace-nowrap rounded-xl bg-ok-solid px-4 text-sm font-bold text-on-ok transition-colors hover:bg-ok-solid-hover"
+              >
+                {ETYKIETA_ROZUMIEM}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="mt-4 flex items-center gap-2.5">
             <button
-              onClick={handleDismiss}
-              className="w-full mt-4 bg-overlay-1 hover:bg-overlay-2 border border-line text-fg-soft hover:text-fg text-xs font-semibold py-2 rounded-lg transition-all"
+              type="button"
+              onClick={onInstall}
+              className="min-h-[44px] flex-1 whitespace-nowrap rounded-xl bg-ok-solid px-4 text-sm font-bold text-on-ok transition-colors hover:bg-ok-solid-hover"
             >
-              Rozumiem
+              {ETYKIETA_INSTALUJ}
             </button>
-            <Link
-              href="/instalacja"
-              className="mt-2 block text-center text-[11px] font-semibold text-ok-strong hover:underline"
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="min-h-[44px] whitespace-nowrap rounded-xl border border-line bg-surface-2 px-4 text-sm font-semibold text-fg-soft transition-colors hover:bg-surface-3 hover:text-fg"
             >
-              Otwórz pełną instrukcję
-            </Link>
+              {ETYKIETA_NIE_TERAZ}
+            </button>
           </div>
         )}
+
+        {/* Pełna instrukcja per platforma — przydaje się, gdy systemowe okienko
+            nie wyskoczy (np. Firefox) albo kroki Safari nie są oczywiste. */}
+        <Link
+          href="/instalacja"
+          className="mt-2.5 block text-center text-xs font-semibold text-ok-strong hover:underline"
+        >
+          {ETYKIETA_PELNEJ_INSTRUKCJI}
+        </Link>
       </div>
     </div>
   );

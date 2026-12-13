@@ -67,10 +67,55 @@ test.describe('Widok mobilny (Responsywność)', () => {
 });
 
 /**
- * Docelowa szerokość z zadania: 360 px (iPhone SE, Androidy 360 dp).
- * Tu muszą mieścić się pełne nazwy w dolnej nawigacji, a wykres frekwencji musi
- * zostać dwuwierszowy — nazwy miesięcy pod obszarem rysowania, nigdy pod słupkiem.
+ * Rejestracja z zaproszenia musi się mieścić na wąskim telefonie: karta ma
+ * pełną szerokość z marginesem 16 px, „Kontynuuj z Google” nie łamie się na
+ * dwie linie, a pola mają 16 px, żeby Safari na iOS nie przybliżał strony przy
+ * fokusie. Ten test nie loguje się — sprawdza publiczny ekran `/auth/sign-up`.
  */
+test.describe('Rejestracja na wąskim telefonie (360 px)', () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test('karta używa pełnej szerokości, Google mieści się w jednej linii', async ({ page }) => {
+    const token = 'a'.repeat(64);
+    await page.goto(
+      `/auth/sign-up?next=${encodeURIComponent(`/zaproszenia/${token}`)}&email=rodzic%40example.com&rola=rodzic`,
+    );
+
+    const karta = page.getByTestId('auth-karta');
+    await expect(karta).toBeVisible();
+
+    const pole = await karta.boundingBox();
+    expect(pole).not.toBeNull();
+    // `px-4` w layoucie oznacza 16 px z każdej strony — bez podwójnego paddingu.
+    expect(Math.abs((pole?.x ?? 0) - 16)).toBeLessThanOrEqual(2);
+    expect(pole?.width ?? 0).toBeGreaterThanOrEqual(360 - 32 - 2);
+
+    // Branding nad kartą i pigułka kontekstu zamiast dwóch luźnych akapitów.
+    await expect(page.locator('svg[role="img"][aria-label^="Talent"]')).toBeVisible();
+    await expect(page.getByText('Zaproszenie do drużyny', { exact: true })).toBeVisible();
+
+    const google = page.getByRole('button', { name: 'Kontynuuj z Google' });
+    await expect(google).toBeVisible();
+    const przyciete = await google.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    expect(przyciete).toBe(false);
+
+    // E-mail z zaproszenia jest tylko do odczytu i ma czytelne odcięcie.
+    const email = page.locator('#signup-email');
+    await expect(email).toHaveAttribute('readonly', '');
+
+    // iOS nie przybliża strony przy fokusie tylko przy font-size >= 16 px.
+    const rozmiary = await page
+      .locator('#signup-name, #signup-email, #signup-password')
+      .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+    expect(rozmiary.every((px) => px >= 16)).toBe(true);
+
+    const pozaEkranem = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pozaEkranem).toBeLessThanOrEqual(1);
+  });
+});
+
 test.describe('Wąski telefon (360 px)', () => {
   test.use({ viewport: { width: 360, height: 800 } });
 
@@ -129,6 +174,51 @@ test.describe('Wąski telefon (360 px)', () => {
       expect(pole).not.toBeNull();
       expect(pole?.y ?? -1).toBeGreaterThanOrEqual(dolnaKrawedz);
     }
+
+    const pozaEkranem = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pozaEkranem).toBeLessThanOrEqual(1);
+  });
+
+  test('Lista drużyn: bez zdublowanej karty, FAB prowadzi do /druzyny/nowa', async ({ page }) => {
+    await page.goto('/druzyny');
+    await waitForPage(page);
+
+    // Karta „+ Dodaj kolejną drużynę” dublowała FAB i zabierała miejsce na
+    // liście — po jej usunięciu dodawanie musi zostać w jednym miejscu.
+    await expect(page.getByText('Dodaj kolejną drużynę')).toHaveCount(0);
+
+    const fab = page.getByRole('link', { name: 'Dodaj nową drużynę' });
+    await expect(fab).toBeVisible();
+    await expect(fab).toHaveAttribute('href', '/druzyny/nowa');
+
+    // FAB siedzi 96 px nad dołem ekranu — lista musi mieć tyle samo odstępu,
+    // inaczej zasłania „Ustaw jako aktywną” i ołówek ostatniej drużyny.
+    const lista = page.getByTestId('lista-druzyn');
+    if ((await lista.count()) > 0) {
+      const odstep = await lista.evaluate((el) =>
+        parseFloat(getComputedStyle(el).paddingBottom),
+      );
+      expect(odstep).toBeGreaterThanOrEqual(96);
+    }
+  });
+});
+
+test.describe('Lista drużyn na desktopie', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('FAB dodawania drużyny jest widoczny także obok sidebara', async ({ page }) => {
+    await page.goto('/druzyny');
+    await waitForPage(page);
+
+    const fab = page.getByRole('link', { name: 'Dodaj nową drużynę' });
+    await expect(fab).toBeVisible();
+    await expect(fab).toHaveAttribute('href', '/druzyny/nowa');
 
     const pozaEkranem = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

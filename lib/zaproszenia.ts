@@ -105,3 +105,97 @@ export function tokenZaproszeniaZPath(next: string | null | undefined): string |
   const dopasowanie = /(?:^|\/)zaproszenia\/([a-f0-9]{64})(?:[?#]|$)/.exec(next.trim());
   return dopasowanie ? dopasowanie[1] : null;
 }
+
+/** Rola, do której zapraszamy członka kadry (ta sama wartość co w bazie). */
+export type RolaKadry = 'trener' | 'admin';
+
+export type DaneMailtoZaproszeniaKadry = {
+  /** Adres osoby zapraszanej — trafia też do treści, bo dostęp jest do niego przypisany. */
+  email: string;
+  /** Nazwa drużyny widoczna w temacie i w pierwszym zdaniu. */
+  druzyna: string;
+  /** Rola zapraszanej osoby: `trener` albo `admin` (kierownik). */
+  rola: RolaKadry;
+  /** Pełny adres zaproszenia (`https://…/zaproszenia/<token>`). */
+  linkZaproszenia: string;
+  /** Imię i nazwisko osoby zapraszającej — opcjonalne, ale buduje zaufanie. */
+  zapraszajacy?: string | null;
+  /** Ile dni link pozostaje ważny; domyślnie 7, jak `INVITE_TTL_MS`. */
+  dniWaznosci?: number;
+};
+
+export type MailtoZaproszeniaKadry = {
+  /** Temat wiadomości — nigdy jednowyrazowy, bo taki wpada do spamu. */
+  temat: string;
+  /** Gotowa treść w czystym tekście (bez HTML-a). */
+  tekst: string;
+  /** Gotowy `href` dla `mailto:` — z zakodowanym tematem i treścią. */
+  href: string;
+};
+
+const ROLA_W_BIERNIKU: Record<RolaKadry, string> = {
+  admin: 'kierownika',
+  trener: 'trenera',
+};
+
+/**
+ * Temat maila do kadry. Konkretna nazwa drużyny i podpis marki (`talent.`)
+ * odróżniają wiadomość od masowych „Zaproszenie” — takie jednowyrazowe tematy
+ * filtry Onetu i WP najczęściej kierują do spamu.
+ */
+export function tematZaproszeniaKadry(druzyna: string): string {
+  const nazwa = druzyna.trim();
+  return nazwa
+    ? `Zaproszenie do drużyny ${nazwa} – talent.`
+    : 'Zaproszenie do drużyny – talent.';
+}
+
+/**
+ * Gotowa wiadomość e-mail z zaproszeniem do kadry (trener/kierownik).
+ *
+ * To odpowiednik `mailZaproszenia()` dla rodzica, ale w wariancie `mailto:` —
+ * trener wysyła ją z własnej skrzynki, więc treść musi być krótka, w czystym
+ * tekście i bez słów, które filtry antyspamowe lubią najbardziej („DARMOWE”,
+ * „kliknij teraz”, ciągi wykrzykników). Dlatego:
+ *  - temat zawsze zawiera nazwę drużyny,
+ *  - w treści jest dokładnie jeden link, wydzielony własną linią,
+ *  - instrukcja ogranicza się do dwóch punktów (przeglądarka + właściwy adres).
+ *
+ * Funkcja jest czysta — korzysta z niej komponent edycji drużyny i testy.
+ */
+export function zbudujMailtoZaproszeniaKadry(
+  dane: DaneMailtoZaproszeniaKadry,
+): MailtoZaproszeniaKadry {
+  const email = dane.email.trim().replace(/[\r\n]/g, '');
+  const druzyna = dane.druzyna.trim();
+  const zapraszajacy = (dane.zapraszajacy ?? '').trim();
+  const rola = ROLA_W_BIERNIKU[dane.rola] ?? ROLA_W_BIERNIKU.trener;
+  const dni = dane.dniWaznosci ?? 7;
+
+  const temat = tematZaproszeniaKadry(druzyna);
+  const gdzie = druzyna ? `drużyny ${druzyna}` : 'naszej drużyny';
+
+  const powitanie = zapraszajacy
+    ? `Cześć! Tu ${zapraszajacy}. Zapraszam Cię do ${gdzie} jako ${rola}.`
+    : `Cześć! Zapraszam Cię do ${gdzie} jako ${rola}.`;
+
+  const waznosc = dni > 0 ? ` (ważny ${dni === 1 ? '1 dzień' : `${dni} dni`})` : '';
+  const wygasa = dni > 0 ? ` Link wygasa po ${dni === 1 ? '1 dniu' : `${dni} dniach`}.` : '';
+
+  const tekst = [
+    powitanie,
+    '',
+    `Link zaproszenia${waznosc}:`,
+    dane.linkZaproszenia.trim(),
+    '',
+    `1. Otwórz link w Chrome (Android) albo Safari (iPhone).`,
+    `2. Załóż konto lub zaloguj się dokładnie na adres ${email} — zaproszenie jest przypisane do tego adresu.${wygasa}`,
+    '',
+    'Do zobaczenia,',
+    'talent.',
+  ].join('\n');
+
+  const href = `mailto:${email}?subject=${encodeURIComponent(temat)}&body=${encodeURIComponent(tekst)}`;
+
+  return { temat, tekst, href };
+}

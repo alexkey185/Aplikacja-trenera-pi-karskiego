@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Check, Copy, Loader2, MailPlus, UserMinus, X } from 'lucide-react';
+import { Check, Copy, Loader2, Mail, MailPlus, UserMinus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Select } from '@/components/Select';
+import { zbudujMailtoZaproszeniaKadry } from '@/lib/zaproszenia';
 import type { DruzynaRola } from '@/lib/druzyny-types';
 import {
   createTeamInvite,
@@ -33,11 +34,17 @@ export type { TeamMember, Invitation };
 
 export function DruzynaMembersManager({
   druzynaId,
+  druzynaNazwa,
+  zapraszajacy,
   members,
   invitations,
   canInviteManagers,
 }: {
   druzynaId: string;
+  /** Nazwa drużyny — trafia do tematu i treści maila z zaproszeniem. */
+  druzynaNazwa: string;
+  /** Imię i nazwisko osoby wysyłającej zaproszenie (może być `null`). */
+  zapraszajacy?: string | null;
   members: TeamMember[];
   invitations: Invitation[];
   canInviteManagers: boolean;
@@ -45,15 +52,34 @@ export function DruzynaMembersManager({
   const [email, setEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<DruzynaRola>('trener');
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  // Po utworzeniu linku pole `email` jest czyszczone, ale do maila i kopiowanej
+  // wiadomości nadal potrzebujemy adresu i roli — trzymamy je osobno.
+  const [ostatnieZaproszenie, setOstatnieZaproszenie] = useState<{
+    email: string;
+    rola: DruzynaRola;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedMessage, setCopiedMessage] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const zaproszenieMailto = inviteUrl && ostatnieZaproszenie
+    ? zbudujMailtoZaproszeniaKadry({
+        email: ostatnieZaproszenie.email,
+        druzyna: druzynaNazwa,
+        rola: ostatnieZaproszenie.rola === 'admin' ? 'admin' : 'trener',
+        linkZaproszenia: inviteUrl,
+        zapraszajacy,
+      })
+    : null;
 
   const invite = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     setInviteUrl(null);
+    setOstatnieZaproszenie(null);
     setCopied(false);
+    setCopiedMessage(false);
 
     startTransition(async () => {
       try {
@@ -67,6 +93,7 @@ export function DruzynaMembersManager({
           return;
         }
         setInviteUrl(new URL(result.url, window.location.origin).toString());
+        setOstatnieZaproszenie({ email: email.trim().toLowerCase(), rola: inviteRole });
         setEmail('');
         toast.success('Link zaproszenia został utworzony');
       } catch (caught) {
@@ -80,8 +107,27 @@ export function DruzynaMembersManager({
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
+      setCopiedMessage(false);
     } catch {
       setError('Nie udało się skopiować linku. Zaznacz go i skopiuj ręcznie.');
+    }
+  };
+
+  /**
+   * Kopiuje **całą wiadomość** (temat + treść), a nie sam URL. Goły adres
+   * wklejony do czatu albo maila wygląda dla filtrów jak podejrzany skrót;
+   * gotowa wiadomość ma powitanie, kontekst drużyny i instrukcję.
+   */
+  const copyMessage = async () => {
+    if (!zaproszenieMailto) return;
+    try {
+      await navigator.clipboard.writeText(
+        `${zaproszenieMailto.temat}\n\n${zaproszenieMailto.tekst}`,
+      );
+      setCopiedMessage(true);
+      setCopied(false);
+    } catch {
+      setError('Nie udało się skopiować wiadomości. Zaznacz ją i skopiuj ręcznie.');
     }
   };
 
@@ -165,34 +211,69 @@ export function DruzynaMembersManager({
       </form>
 
       <p className="mt-2 text-xs text-fg-muted">
-        Link jest ważny 7 dni. Skopiuj go i wyślij zapraszanej osobie własnym kanałem.
+        Link jest ważny 7 dni. Wyślij go e-mailem albo skopiuj gotową wiadomość —
+        sam adres URL bywa oznaczany jako spam.
         {!canInviteManagers && ' Kierownika może zaprosić tylko właściciel drużyny.'}
       </p>
 
       {inviteUrl && (
-        <div className="mt-4 flex flex-col gap-2 rounded-xl border border-green-400/25 bg-green-500/10 p-3 sm:flex-row">
-          <input
-            readOnly
-            value={inviteUrl}
-            aria-label="Link zaproszenia"
-            onFocus={(event) => event.currentTarget.select()}
-            className="min-w-0 flex-1 bg-transparent text-xs text-ok-soft outline-none"
-          />
-          <button
-            type="button"
-            onClick={copyInvite}
-            className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-              copied
-                ? 'border-green-400/50 bg-green-500/15 text-ok-soft'
-                : 'border-green-400/30 text-ok-soft hover:bg-green-500/15'
-            }`}
-          >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? 'Skopiowano' : 'Kopiuj'}
-          </button>
+        <div className="mt-4 rounded-xl border border-green-400/25 bg-green-500/10 p-3">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              readOnly
+              value={inviteUrl}
+              aria-label="Link zaproszenia"
+              onFocus={(event) => event.currentTarget.select()}
+              className="min-w-0 flex-1 bg-transparent text-xs text-ok-soft outline-none"
+            />
+            <button
+              type="button"
+              onClick={copyInvite}
+              className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                copied
+                  ? 'border-green-400/50 bg-green-500/15 text-ok-soft'
+                  : 'border-green-400/30 text-ok-soft hover:bg-green-500/15'
+              }`}
+            >
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? 'Skopiowano' : 'Kopiuj link'}
+            </button>
+          </div>
+
+          {/* Mailto + kopiowanie całej wiadomości. Bez `target="_blank"`:
+              `mailto:` ma otworzyć klienta poczty, a nie kolejną kartę. */}
+          {zaproszenieMailto && (
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <a
+                href={zaproszenieMailto.href}
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-ok-solid px-3 py-2 text-xs font-bold text-on-ok transition-colors hover:bg-ok-solid-hover"
+              >
+                <Mail className="h-3.5 w-3.5" aria-hidden />
+                Wyślij e-mailem
+              </a>
+              <button
+                type="button"
+                onClick={copyMessage}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-3 hover:text-fg"
+              >
+                {copiedMessage ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedMessage ? 'Skopiowano wiadomość' : 'Kopiuj treść'}
+              </button>
+            </div>
+          )}
+
+          <p className="mt-2 text-[11px] leading-relaxed text-ok-soft">
+            Wiadomość ma temat z nazwą drużyny i jeden wydzielony link — trafia
+            do skrzynki rzadziej niż sam adres.
+          </p>
         </div>
       )}
-      {copied && (
+      {copiedMessage && (
+        <p role="status" aria-live="polite" className="mt-2 text-xs text-ok-strong">
+          Gotowa wiadomość (temat + treść) jest w schowku — wklej ją w mailu.
+        </p>
+      )}
+      {copied && !copiedMessage && (
         <p role="status" aria-live="polite" className="mt-2 text-xs text-ok-strong">
           Link skopiowano do schowka.
         </p>

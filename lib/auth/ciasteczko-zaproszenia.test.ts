@@ -110,8 +110,12 @@ describe('integracja formularzy z ciasteczkiem zaproszenia', () => {
 
   it('rejestracja zapisuje ciasteczko przed signUp (e-mail i Google)', () => {
     const rejestracja = zrodlo('app/auth/sign-up/page.tsx');
-    // Dwa wystąpienia: formularz e-mail i przycisk Google.
-    expect(rejestracja.match(/zapiszCookieZaproszenia\(getNextPath\(\)\)/g)).toHaveLength(2);
+    // Formularz e-mail zapisuje ciasteczko w `handleEmailSignUp`…
+    expect(rejestracja.match(/zapiszCookieZaproszenia\(getNextPath\(\)\)/g)).toHaveLength(1);
+
+    // …a Google robi to we wspólnym przycisku, zanim wystartuje OAuth.
+    const google = zrodlo('components/GoogleSignInButton.tsx');
+    expect(google).toContain('zapiszCookieZaproszenia(next)');
   });
 
   it('przyjęcie zaproszenia kasuje ciasteczko zapasowe', () => {

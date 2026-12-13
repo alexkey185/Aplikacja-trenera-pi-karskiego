@@ -36,13 +36,20 @@ export const VIEWBOX_WORDMARKA = '0 0 672.8 250';
 export const KROPKA_WORDMARKA = { cx: 624.8, cy: 167, r: 23 };
 /* <<< SCIEZKA-WORDMARKA */
 
-export function WordmarkTalent({ className = '' }: { className?: string }) {
+export function WordmarkTalent({
+  className = '',
+  kompakt = false,
+}: {
+  className?: string;
+  /** Mniejsza wersja do nagłówka karty logowania/rejestracji (≈112 px). */
+  kompakt?: boolean;
+}) {
   return (
     <svg
       viewBox={VIEWBOX_WORDMARKA}
       role="img"
       aria-label="Talent — aplikacja trenera"
-      className={`h-auto w-[min(70vw,260px)] ${className}`}
+      className={`h-auto ${kompakt ? 'w-28' : 'w-[min(70vw,260px)]'} ${className}`}
     >
       <path d={SCIEZKA_WORDMARKA} fill="var(--color-fg)" />
       <circle

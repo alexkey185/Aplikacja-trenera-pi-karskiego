@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getDruzyny } from '@/lib/druzyny';
 import { getAuthUserId } from '@/lib/auth';
+import { daneProfilu } from '@/lib/profil';
 import { DruzynaDangerZone, EdytujDruzynaForm } from './EdytujDruzynaForm';
 import { DruzynaMembersManager } from './DruzynaMembersManager';
 import type { Invitation, TeamMember } from './DruzynaMembersManager';
@@ -28,6 +29,17 @@ export default async function EdytujDruzyna({
   // Sesję weryfikuje proxy (getClaims), a dostęp do drużyny — getDruzyny() powyżej.
   const userId = await getAuthUserId();
   const supabase = await createClient();
+
+  // Imię i nazwisko zapraszającego trafia do treści maila („Tu Adam Pilny.
+  // Zapraszam Cię…”) — zaproszenie z imieniem wygląda jak wiadomość od
+  // człowieka, a nie anonimowa wysyłka. Gdy metadanych brak, mail zostaje
+  // bez tego zdania, a nie z „null”.
+  const { data: { user: zapraszajacyUser } } = await supabase.auth.getUser();
+  const profilZapraszajacego = daneProfilu(zapraszajacyUser?.user_metadata ?? null);
+  const zapraszajacy =
+    [profilZapraszajacego.imie, profilZapraszajacego.nazwisko].filter(Boolean).join(' ') ||
+    zapraszajacyUser?.email ||
+    null;
 
   const { data: druzyna, error } = await supabase
     .from('druzyny')
@@ -146,6 +158,8 @@ export default async function EdytujDruzyna({
         <EdytujDruzynaForm druzyna={druzyna} />
         <DruzynaMembersManager
           druzynaId={druzyna.id}
+          druzynaNazwa={druzyna.nazwa}
+          zapraszajacy={zapraszajacy}
           canInviteManagers={userId === druzyna.user_id}
           members={membersDoWidoku}
           invitations={zaproszeniaDoWidoku}

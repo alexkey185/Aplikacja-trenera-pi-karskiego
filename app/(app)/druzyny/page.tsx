@@ -75,14 +75,22 @@ export default async function DruzynyPage() {
             <p className="text-sm text-fg-muted mb-6 max-w-xs mx-auto">
               Utwórz pierwszą drużynę, żeby zarządzać zawodnikami i planować treningi.
             </p>
-            <Link href="/druzyny/nowa" className="group inline-flex items-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-semibold px-5 py-3 rounded-2xl text-sm transition-all hover:shadow-lg hover:shadow-green-500/40 hover:-translate-y-0.5">
+            <Link href="/druzyny/nowa" className="group inline-flex items-center gap-2 bg-ok-solid hover:bg-ok-solid-hover text-on-ok font-semibold px-5 py-3 rounded-2xl text-sm transition-all hover:shadow-lg hover:shadow-green-500/40 hover:-translate-y-0.5">
               <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
               Utwórz pierwszą drużynę
             </Link>
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        /* `pb-28` na telefonie: zielony FAB (`NewTeamFAB`) siedzi 96 px nad
+           dołem ekranu i bez tego odstępu zasłaniał „Ustaw jako aktywną”
+           oraz ołówek na ostatniej drużynie z listy. Karty
+           „+ Dodaj kolejną drużynę” już nie ma — dublowała FAB i na
+           desktopie wyglądała jak brakujący kafelek siatki. */
+        <div
+          data-testid="lista-druzyn"
+          className="grid grid-cols-1 gap-3 pb-28 md:grid-cols-2 md:pb-6"
+        >
             {druzyny.map((d) => {
               const isActive = d.id === activeId;
               const gradient = KOLORY[d.kolor] ?? KOLORY.green;
@@ -128,14 +136,6 @@ export default async function DruzynyPage() {
                 </div>
               );
             })}
-
-          <Link
-            href="/druzyny/nowa"
-            className="group flex min-h-[88px] items-center justify-center gap-2 rounded-2xl border border-dashed border-line-strong bg-surface-1/40 px-4 py-4 text-sm font-medium text-fg-soft transition-all hover:border-green-400/40 hover:bg-green-500/5 hover:text-ok-strong"
-          >
-            <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
-            Dodaj kolejną drużynę
-          </Link>
         </div>
       )}
       <NewTeamFAB />
