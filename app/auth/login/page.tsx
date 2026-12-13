@@ -3,7 +3,7 @@
 
 import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import { safeNext } from '@/lib/auth/safe-redirect';
@@ -14,7 +14,6 @@ function LoginPageContent() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const router = useRouter();
   const searchParams = useSearchParams();
   const invitedEmail = searchParams.get('email')?.trim().toLowerCase() ?? '';
   const effectiveEmail = invitedEmail || email;
@@ -26,10 +25,16 @@ function LoginPageContent() {
   // rodzic czytał „Wróć do zarządzania drużyną” i nie wiedział, po co ma się
   // logować.
   const dlaRodzica = searchParams.get('rola') === 'rodzic';
-  const rolaParam = dlaRodzica ? '&rola=rodzic' : '';
-  const resetUrl = `/auth/forgot-password${
-    invitedEmail ? `?email=${encodeURIComponent(invitedEmail)}` : ''
-  }`;
+  // Reset hasła też przenosi kontekst zaproszenia: po ustawieniu nowego hasła
+  // użytkownik wraca na logowanie, a stamtąd prosto na `/zaproszenia/<token>`.
+  const resetUrl = (() => {
+    const next = safeNext(searchParams.get('next'), '/dashboard');
+    const params = new URLSearchParams();
+    if (invitedEmail) params.set('email', invitedEmail);
+    if (next !== '/dashboard') params.set('next', next);
+    const query = params.toString();
+    return query ? `/auth/forgot-password?${query}` : '/auth/forgot-password';
+  })();
   
   // Jeden klient na całe życie ekranu (jak w pozostałych formularzach auth).
   // Tworzony w każdym renderze oznaczał nowy auth-js przy każdym znaku
@@ -38,6 +43,19 @@ function LoginPageContent() {
 
   const getNextPath = () =>
     safeNext(searchParams.get('next'), '/dashboard');
+
+  // Link „Nie masz konta?” przenosi kontekst zaproszenia: `next` (po
+  // `safeNext`), adres z zaproszenia i `rola=rodzic`. Wcześniej `email`
+  // zostawał w adresie logowania, a rejestracja pokazywała puste pole.
+  const signupHref = (() => {
+    const next = getNextPath();
+    const params = new URLSearchParams();
+    if (next !== '/dashboard') params.set('next', next);
+    if (invitedEmail) params.set('email', invitedEmail);
+    if (dlaRodzica) params.set('rola', 'rodzic');
+    const query = params.toString();
+    return query ? `/auth/sign-up?${query}` : '/auth/sign-up';
+  })();
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,17 +225,7 @@ function LoginPageContent() {
 
         <div style={styles.footer}>
           Nie masz konta?{' '}
-          <Link
-            href="/auth/sign-up"
-            onClick={(event) => {
-              const next = getNextPath();
-              if (next !== '/dashboard') {
-                event.preventDefault();
-                router.push(`/auth/sign-up?next=${encodeURIComponent(next)}${rolaParam}`);
-              }
-            }}
-            style={styles.link}
-          >
+          <Link href={signupHref} style={styles.link}>
             Zarejestruj się
           </Link>
         </div>

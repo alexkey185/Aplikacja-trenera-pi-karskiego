@@ -5,7 +5,8 @@ import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { safeNext } from '@/lib/auth/safe-redirect';
+import { safeNext, zbudujEmailRedirectTo } from '@/lib/auth/safe-redirect';
+import { zapiszCookieZaproszenia } from '@/lib/auth/ciasteczko-zaproszenia';
 import { przekierujTwardo } from '@/lib/auth/logowanie-haslem';
 import { tokenZaproszeniaZPath } from '@/lib/zaproszenia';
 import { rozbijPelneImie } from '@/lib/profil';
@@ -42,12 +43,31 @@ function SignUpPageContent() {
   const dlaRodzica = searchParams.get('rola') === 'rodzic';
   const rolaParam = dlaRodzica ? '&rola=rodzic' : '';
 
+  // Link „Masz już konto?” musi przenieść cały kontekst zaproszenia: `next`
+  // (po `safeNext`), adres z zaproszenia i `rola=rodzic`. Bez tego rodzic
+  // z maila zaproszenia trafiał na ogólne logowanie trenera.
+  const loginHref = (() => {
+    const next = getNextPath();
+    const params = new URLSearchParams();
+    if (next !== '/dashboard') params.set('next', next);
+    if (invitedEmail) params.set('email', invitedEmail);
+    if (dlaRodzica) params.set('rola', 'rodzic');
+    const query = params.toString();
+    return query ? `/auth/login?${query}` : '/auth/login';
+  })();
+
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isLoading || isGoogleLoading) return;
 
     setErrorMessage(null);
     setIsLoading(true);
+
+    // Ciasteczko zapasowe: jeśli `next` prowadzi na zaproszenie, zapisujemy
+    // ścieżkę na 30 min. Klient poczty (WP Poczta, Onet) potrafi otworzyć
+    // link potwierdzający bez query, a wtedy `/auth/confirm` odtworzy cel
+    // właśnie z tego ciasteczka — zamiast pustego pulpitu trenera.
+    zapiszCookieZaproszenia(getNextPath());
 
     const acceptedAt = new Date().toISOString();
     // Formularz ma jedno pole „Imię i nazwisko”, ale profil (i powitania)
@@ -61,7 +81,10 @@ function SignUpPageContent() {
         email: effectiveEmail,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNextPath())}`,
+          emailRedirectTo: zbudujEmailRedirectTo(
+            window.location.origin,
+            getNextPath(),
+          ),
           data: {
             full_name: fullName.trim(),
             imie,
@@ -144,6 +167,10 @@ function SignUpPageContent() {
     if (isGoogleLoading || isLoading) return;
 
     setIsGoogleLoading(true);
+
+    // Ten sam zapas co przy rejestracji e-mailem: jeśli Google zgubi `next`
+    // po drodze, `/auth/callback` odczyta ciasteczko zaproszenia.
+    zapiszCookieZaproszenia(getNextPath());
 
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -306,17 +333,7 @@ function SignUpPageContent() {
 
         <div style={styles.footer}>
           Masz już konto?{' '}
-          <Link
-            href="/auth/login"
-            onClick={(event) => {
-              const next = getNextPath();
-              if (next !== '/dashboard') {
-                event.preventDefault();
-                router.push(`/auth/login?next=${encodeURIComponent(next)}${rolaParam}`);
-              }
-            }}
-            style={styles.link}
-          >
+          <Link href={loginHref} style={styles.link}>
             Zaloguj się
           </Link>
         </div>

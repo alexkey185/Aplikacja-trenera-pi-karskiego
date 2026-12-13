@@ -1,7 +1,14 @@
+// v16: trasy `/auth/*` i `/zaproszenia/*` są całkowicie wyłączone z workera
+// (patrz `fetch`). Bez tego nawigacja po kliknięciu linku z maila mogła
+// przejść przez Navigation Preload i drugi raz odpalić stronę potwierdzenia —
+// a jednorazowy token OTP w Supabase Auth kończył się `403 One-time token
+// not found` (dwa `POST /verify` w tej samej sekundzie). Podbicie nazwy
+// cache kasuje też wpisy z v15 przy aktywacji nowego workera.
+//
 // v15: cache v14 bywał zatruty payloadem RSC pod kluczem '/start' — iPhone PWA
 // po kliknięciu ikony pokazywał surowy lot RSC (`:HL[...]`) zamiast splashu.
 // Podbicie nazwy kasuje tamten wpis przy aktywacji nowego workera.
-const CACHE_NAME = 'talent-static-v15';
+const CACHE_NAME = 'talent-static-v16';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
@@ -156,6 +163,22 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+
+  // TWARDY BYPASS tras autoryzacji i zaproszeń.
+  //
+  // `/auth/confirm` renderuje formularz zużywający jednorazowy token dopiero
+  // po POST, a `/zaproszenia/<token>` zależy od ciasteczek i sesji. Gdy
+  // przechodziły przez workera, Navigation Preload potrafił wyprzedzić
+  // nawigację i drugi raz odpalić żądanie — w logach Supabase kończyło się to
+  // parą `POST /verify` (`200`, potem `403 One-time token not found`).
+  // `return` bez `respondWith` oznacza: przeglądarka obsługuje żądanie
+  // dokładnie tak, jakby workera nie było (bez cache, bez preload).
+  if (
+    url.pathname.startsWith('/auth/') ||
+    url.pathname.startsWith('/zaproszenia/')
+  ) {
+    return;
+  }
 
   // Tylko własne zasoby (Supabase, Google Fonts itd. zostawiamy przeglądarce)
   if (url.origin !== self.location.origin) return;

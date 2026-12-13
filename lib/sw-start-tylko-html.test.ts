@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
  * Test pilnuje trzech warunków naprawy:
  *  1. blok `/start` obsługuje wyłącznie nawigacje dokumentu,
  *  2. do cache trafia wyłącznie odpowiedź `text/html`,
- *  3. `CACHE_NAME` jest podbite (v15), więc zatruty cache v14 znika
+ *  3. `CACHE_NAME` jest podbite (v16), więc stary, zatruty cache znika
  *     w `activate` — plus wpis RSC nigdy nie jest serwowany z cache.
  */
 
@@ -106,11 +106,11 @@ describe('service worker: cache shella /start tylko dla dokumentu HTML', () => {
     expect(odczyt.indexOf('if (!czyHtml(cached))')).toBeLessThan(odczyt.indexOf('return cached'));
   });
 
-  it('CACHE_NAME podbite do v15, więc zatruty cache v14 znika w activate', () => {
+  it('CACHE_NAME podbite do v16, więc cache v15 znika w activate', () => {
     const zrodlo = sw();
 
-    expect(zrodlo).toMatch(/CACHE_NAME = 'talent-static-v15'/);
+    expect(zrodlo).toMatch(/CACHE_NAME = 'talent-static-v16'/);
     const wersja = Number(zrodlo.match(/CACHE_NAME = 'talent-static-v(\d+)'/)?.[1]);
-    expect(wersja).toBeGreaterThanOrEqual(15);
+    expect(wersja).toBeGreaterThanOrEqual(16);
   });
 });

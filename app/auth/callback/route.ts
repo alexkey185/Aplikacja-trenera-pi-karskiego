@@ -3,6 +3,10 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { ensureConsentRecord } from '@/lib/consents';
 import { getPendingTeamInvitePath, safeNext } from '@/lib/auth/safe-redirect';
+import {
+  COOKIE_ZAPROSZENIA,
+  odczytajCookieZaproszenia,
+} from '@/lib/auth/ciasteczko-zaproszenia';
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -46,7 +50,16 @@ export async function GET(request: NextRequest) {
   // P1.1: Zapisujemy zgodę RODO dla użytkowników OAuth
   await ensureConsentRecord();
 
-  const fallback = getPendingTeamInvitePath(user.user_metadata) ?? '/dashboard';
+  const fallback =
+    getPendingTeamInvitePath(user.user_metadata) ??
+    odczytajCookieZaproszenia(
+      request.cookies.get(COOKIE_ZAPROSZENIA)?.value,
+    ) ??
+    '/dashboard';
   const next = safeNext(rawNext, fallback);
-  return NextResponse.redirect(`${baseUrl}${next}`);
+  const odpowiedz = NextResponse.redirect(`${baseUrl}${next}`);
+  // Po udanym logowaniu Google kontekst zaproszenia jest już w `next` —
+  // ciasteczko nie może odsyłać na nie przy kolejnym potwierdzeniu e-maila.
+  odpowiedz.cookies.delete(COOKIE_ZAPROSZENIA);
+  return odpowiedz;
 }

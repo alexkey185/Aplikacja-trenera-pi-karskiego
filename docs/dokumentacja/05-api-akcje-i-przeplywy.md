@@ -83,8 +83,8 @@ trenera jako „Nieobecny · Choroba”), wydarzenie musi dotyczyć drużyny dzi
 | `lib/konto-akcje.ts` | `usunKonto()` | zalogowany, nie demo | usunięcie konta: logo ze Storage + `auth.admin.deleteUser`, czyści cookie drużyny, redirect `/` |
 | `app/(app)/profil/logo-actions.ts` | `uploadLogo(druzynaId, formData)` | `requireTeamRole(['admin'])`; 10/h | 2 MB, PNG/JPG/WEBP, Storage + `logo_url?t=` |
 | `app/(app)/sezon/actions.ts` | `zapiszWynikMeczu(id, gosp, gosc)` | członek | UPDATE wyniku |
-| `app/zaproszenia/[token]/actions.ts` | `acceptTeamInvite(token, state, formData)` | zalogowany | zgoda RODO (jeśli brak), RPC `accept_team_invite`, redirect wg roli |
-| j.w. | `wylogujDoAuthZaproszenia(token, destination)` | — | wylogowanie i redirect na login/rejestrację z `next` |
+| `app/zaproszenia/[token]/actions.ts` | `acceptTeamInvite(token, state, formData)` | zalogowany | zgoda RODO (jeśli brak), RPC `accept_team_invite`, kasuje `pending_invite_next` i ustawia cookie drużyny, redirect wg roli |
+| j.w. | `wylogujDoAuthZaproszenia(token, destination, rola, email)` | — | wylogowanie i redirect na login/rejestrację z `next`, `rola` i adresem z zaproszenia |
 | `app/demo/actions.ts` | `loginAsDemo(formData)` | publiczny | `ensureDemoSeeded`, magic link, cookie drużyny |
 | `lib/powiadomienia-akcje.ts` | `zapiszSubskrypcje`, `usunSubskrypcje`, `wyslijPowiadomienieTestowe` | zalogowany, nie demo; 20/h i 5/h | `push_subscriptions`, test push |
 
@@ -97,7 +97,7 @@ trenera jako „Nieobecny · Choroba”), wydarzenie musi dotyczyć drużyny dzi
 | `GET /api/push/klucz` | `app/api/push/klucz/route.ts` | publiczny | `{publicKey}` lub 503 `{publicKey:null}`; `Cache-Control: no-store` |
 | `POST /api/push/subskrypcja` | `app/api/push/subskrypcja/route.ts` | sesja | `{subskrypcja, userAgent}` → ten sam kod co `zapiszSubskrypcje`; 401/400/200 |
 | `GET /auth/callback` | `app/auth/callback/route.ts` | publiczny | `code`, `next` → sesja → redirect |
-| `GET /auth/confirm` | `app/auth/confirm/route.ts` | publiczny | `token_hash`, `type`, `next` → sesja → redirect |
+| `POST /auth/confirm/verify` | `app/auth/confirm/verify/route.ts` | publiczny | `token_hash` + `type` **albo** `code`; opcjonalnie `next` + ciasteczko `pending_invite_next` → sesja → redirect 303 (`celPoPotwierdzeniu`); błąd OTP przy istniejącej sesji = sukces |
 
 `export const dynamic = 'force-dynamic'` mają endpointy push (klucz nie może
 być cache'owany, subskrypcja zależy od sesji).

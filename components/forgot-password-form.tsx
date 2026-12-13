@@ -9,7 +9,20 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { forgotPasswordSchema, zodToFieldErrors } from '@/lib/schemas';
 import { getErrorMessage } from '@/lib/errors';
 
-export function ForgotPasswordForm({ initialEmail = '' }: { initialEmail?: string }) {
+export function ForgotPasswordForm({
+  initialEmail = '',
+  nextPath = '/dashboard',
+}: {
+  initialEmail?: string;
+  nextPath?: string;
+}) {
+  // Reset hasła nie może zgubić kontekstu zaproszenia: oba powroty prowadzą
+  // na logowanie z tym samym `next`, które użytkownik przyniósł z linku.
+  const loginHref =
+    nextPath !== '/dashboard'
+      ? `/auth/login?next=${encodeURIComponent(nextPath)}`
+      : '/auth/login';
+
   const [email, setEmail] = useState(initialEmail);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string }>({});
@@ -62,7 +75,7 @@ export function ForgotPasswordForm({ initialEmail = '' }: { initialEmail?: strin
           Nie widzisz maila? Sprawdź folder spam.
         </p>
         <Link
-          href="/auth/login"
+          href={loginHref}
           className="inline-flex items-center justify-center gap-2 w-full bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-bold py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-green-500/50 hover:-translate-y-0.5"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -121,7 +134,7 @@ export function ForgotPasswordForm({ initialEmail = '' }: { initialEmail?: strin
           <p className="text-xs text-fg-muted">
             Pamiętasz hasło?{' '}
             <Link
-              href="/auth/login"
+              href={loginHref}
               className="text-ok hover:text-ok-strong font-semibold transition-colors"
             >
               Wróć do logowania

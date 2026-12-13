@@ -43,7 +43,7 @@ const ERROR_MAP: Array<{ match: string[]; pl: string }> = [
   // ── Potwierdzenie / linki ──
   { match: ['token has expired', 'otp_expired'], pl: 'Link wygasł. Poproś o nowy' },
   { match: ['invalid otp', 'otp_disabled'], pl: 'Nieprawidłowy kod weryfikacji' },
-  { match: ['email link is invalid', 'otp_already_used'], pl: 'Link został już użyty lub jest nieprawidłowy' },
+  { match: ['email link is invalid', 'otp_already_used', 'one-time token not found'], pl: 'Link został już użyty lub jest nieprawidłowy' },
 
   // ── Uprawnienia ──
   { match: ['not authorized', 'permission denied', 'rls'], pl: 'Brak dostępu do tego zasobu' },
@@ -136,6 +136,7 @@ const URL_ERROR_MAP: Record<string, string> = {
   'invalid_token': 'Link weryfikacyjny jest nieprawidłowy lub wygasł',
   'expired_token': 'Link weryfikacyjny wygasł. Poproś o nowy',
   'otp_expired': 'Kod weryfikacyjny wygasł. Poproś o nowy',
+  'one-time token not found': 'Ten link był już użyty lub wygasł',
   'access_denied': 'Dostęp został zablokowany',
   'email_not_confirmed': 'Email nie został jeszcze potwierdzony',
   'user_not_found': 'Nie znaleziono konta',

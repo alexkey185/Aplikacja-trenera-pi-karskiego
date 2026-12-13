@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Mail, ArrowLeft } from 'lucide-react';
 import { safeNext } from '@/lib/auth/safe-redirect';
+import { tokenZaproszeniaZPath } from '@/lib/zaproszenia';
 
 export default async function SignUpSuccessPage({
   searchParams,
@@ -9,6 +10,9 @@ export default async function SignUpSuccessPage({
 }) {
   const params = await searchParams;
   const nextPath = safeNext(params.next, '/dashboard');
+  // Rejestracja z linku zaproszenia: po kliknięciu w mailu użytkownik ma
+  // wrócić prosto do akceptacji drużyny, a nie na pusty pulpit trenera.
+  const zaproszenie = tokenZaproszeniaZPath(nextPath);
 
   return (
     <div className="bg-surface-1/80 backdrop-blur-md border border-green-400/30 rounded-3xl p-6 shadow-2xl shadow-black/60 text-center">
@@ -22,6 +26,19 @@ export default async function SignUpSuccessPage({
         Link potwierdzający został wysłany na podany adres e-mail. Sprawdź
         skrzynkę i kliknij link, aby aktywować konto.
       </p>
+      {zaproszenie && (
+        <div className="mb-6 rounded-2xl border border-ok/40 bg-overlay-1 p-4 text-left">
+          <p className="text-sm font-semibold text-fg">
+            Masz zaproszenie do drużyny
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-fg-muted">
+            Otwórz link potwierdzający w <strong className="text-fg-soft">tej
+            samej przeglądarce</strong>, w której zakładasz konto (najlepiej
+            Chrome lub Safari, nie w okienku WhatsAppa). Po potwierdzeniu
+            wrócisz prosto do akceptacji zaproszenia.
+          </p>
+        </div>
+      )}
       <p className="text-xs text-fg-faint mb-6">
         Nie widzisz maila? Sprawdź folder spam. Jeśli masz już konto z tym
         adresem, mail nie zostanie wysłany — wróć do logowania i użyj swojego

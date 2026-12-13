@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowLeft, Users } from 'lucide-react';
+import { ArrowLeft, Mail, Users } from 'lucide-react';
 
 import { getPendingTeamInvitePath } from '@/lib/auth/safe-redirect';
 import { getAuthUser } from '@/lib/auth';
@@ -39,6 +39,19 @@ export default async function NowaDruzyna() {
           </div>
         </div>
       </header>
+
+      {/* Pusty pulpit trenera to też miejsce, w którym ląduje rodzic po
+          zgubionym `next` z maila potwierdzającego. Zamiast tworzyć drugą
+          drużynę, powinien wrócić do linku zaproszenia w tej samej
+          przeglądarce — ten boks mówi to wprost. */}
+      <div className="mb-6 flex items-start gap-3 rounded-2xl border border-line bg-overlay-1 p-4 text-sm leading-relaxed text-fg-muted">
+        <Mail className="mt-0.5 h-4 w-4 flex-shrink-0 text-info" />
+        <p>
+          Dostałeś link z zaproszeniem od trenera (jako rodzic lub kierownik)?
+          Nie twórz nowej drużyny — kliknij ponownie link zaproszenia w tej
+          samej przeglądarce.
+        </p>
+      </div>
 
       <NowaDruzynaForm />
     </div>

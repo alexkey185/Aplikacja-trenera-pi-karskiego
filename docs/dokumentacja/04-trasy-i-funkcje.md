@@ -12,7 +12,7 @@ wymienia kolumna „Dostęp”. Egzekwowanie ról opisuje [01 §7](01-architektu
 | `/prywatnosc` | `app/prywatnosc/page.tsx` | publiczny | polityka prywatności |
 | `/regulamin` | `app/regulamin/page.tsx` | publiczny | regulamin usługi |
 | `/demo` | `app/demo/page.tsx` | publiczny | wejście na wspólne konto demo (magic link po stronie serwera) |
-| `/zaproszenia/[token]` | `app/zaproszenia/[token]/page.tsx` | publiczny (przyjęcie wymaga logowania) | podgląd zaproszenia, akceptacja, logowanie/rejestracja z `?next=` |
+| `/zaproszenia/[token]` | `app/zaproszenia/[token]/page.tsx` | publiczny (przyjęcie wymaga logowania) | podgląd zaproszenia, akceptacja, logowanie/rejestracja z `?next=`; baner „otwórz w Chrome/Safari" w przeglądarce wbudowanej, jasny komunikat przy niezgodnym adresie z przelogowaniem |
 | `/instalacja` | `app/instalacja/page.tsx` | publiczny | instrukcja dodania ikony na ekran główny: platforma z `userAgent`, natywny prompt na Androidzie, ostrzeżenie o przeglądarce wbudowanej w WhatsAppa |
 | `/auth/login` | `app/auth/login/page.tsx` | publiczny | logowanie e-mail/hasło + Google |
 | `/auth/sign-up` | `app/auth/sign-up/page.tsx` | publiczny | rejestracja z akceptacją regulaminu i polityki |
@@ -21,7 +21,8 @@ wymienia kolumna „Dostęp”. Egzekwowanie ról opisuje [01 §7](01-architektu
 | `/auth/update-password` | `app/auth/update-password/page.tsx` | publiczny (z tokenem) | ustawienie nowego hasła |
 | `/auth/error` | `app/auth/error/page.tsx` | publiczny | tłumaczenie błędu weryfikacji z `?error=` |
 | `/auth/callback` | `app/auth/callback/route.ts` | publiczny | PKCE: `code` → sesja, zapis zgody, redirect na `next` |
-| `/auth/confirm` | `app/auth/confirm/route.ts` | publiczny | OTP: `token_hash` + `type` → sesja, redirect |
+| `/auth/confirm` | `app/auth/confirm/page.tsx` | publiczny | ekran „Potwierdź konto" — link z maila **nie zużywa** tokenu przy GET |
+| `/auth/confirm/verify` | `app/auth/confirm/verify/route.ts` | publiczny | `POST`: `token_hash` + `type` albo `code` → sesja → redirect 303 |
 
 ## 2. Panel trenera `(app)`
 
@@ -281,7 +282,7 @@ Zasady kalendarza:
 | Trasa | Co robi |
 | --- | --- |
 | `/druzyny` | lista drużyn, liczba zawodników, rola (Kierownik/Trener), aktywacja, edycja tylko dla admina |
-| `/druzyny/nowa` | tworzy drużynę, ustawia cookie aktywnej drużyny, redirect na `/dashboard` |
+| `/druzyny/nowa` | tworzy drużynę, ustawia cookie aktywnej drużyny, redirect na `/dashboard`; boks „dostałeś link z zaproszeniem? nie twórz drużyny" dla pustego konta i redirect na `pending_team_invite_token` |
 | `/druzyny/[id]/edytuj` | nazwa/rocznik/kolor, logo, skład kadry, zaproszenia, usunięcie drużyny (tylko właściciel/admin) |
 
 Zaproszenia do kadry: jednorazowy link ważny 7 dni, `token_hash` w bazie,
@@ -366,10 +367,34 @@ Zasady panelu rodzica:
 
 ```
 /auth/sign-up → Supabase signUp (email, password, accepted_terms)
+   emailRedirectTo = /auth/confirm?next=<safeNext(next)>
    → /auth/sign-up-success (jeśli wymagane potwierdzenie)
-   → link w mailu → /auth/confirm?token_hash=…&type=signup
-   → sesja + ensureConsentRecord() → /dashboard (lub /zaproszenia/[token])
+   → link w mailu → /auth/confirm?token_hash=…&type=signup (szablon własny)
+                    albo /auth/confirm?code=… (domyślny {{ .ConfirmationURL }})
+   → ekran z przyciskiem (GET nie zużywa tokenu)
+   → POST /auth/confirm/verify → sesja + ensureConsentRecord() (303)
+   → celPoPotwierdzeniu(): next → pending_invite_next → pending_team_invite_token → /dashboard
 ```
+
+Kontekst zaproszenia jest przenoszony **trzema niezależnymi kanałami**,
+bo szablon maila w panelu Supabase bywa inny niż zakłada aplikacja:
+
+1. `emailRedirectTo` z `next` (np. `/zaproszenia/<token>`). Działa, gdy szablon
+   używa `{{ .ConfirmationURL }}` albo dokleja `{{ .RedirectTo }}`.
+2. Ciasteczko `pending_invite_next` (30 min, `Path=/`, `SameSite=Lax`)
+   zapisywane przez formularz rejestracji, gdy `next` prowadzi na zaproszenie;
+   kasowane po przyjęciu zaproszenia.
+3. `pending_team_invite_token` w metadanych konta (zapisywany przy rejestracji).
+   Ratuje sytuację, gdy klient poczty (WP Poczta w Safari) otworzy link bez
+   query — `/auth/confirm` odbuduje `/zaproszenia/<token>` z metadanych.
+
+Dlatego `/auth/confirm` przyjmuje zarówno `token_hash` + `type`, jak i `code`
+(PKCE) — wcześniej wariant z `code` kończył się „Brak tokenu”, a rodzic lądował
+na `/dashboard` z „Wybierz drużynę”. Drugi strzał `POST /verify` (skaner poczty,
+podwójne kliknięcie) nie kończy się już błędem: po nieudanej weryfikacji trasa
+sprawdza `getUser()` i przy istniejącej sesji przekierowuje na cel. Wymagania
+wobec panelu Supabase (Email Templates + Redirect URLs) opisuje
+[`docs/notatka-2026-12-13-mail-zaproszenia.md`](../notatka-2026-12-13-mail-zaproszenia.md).
 
 Google: `/auth/login` → provider → `/auth/callback?code=…` → sesja →
 `ensureConsentRecord()` → `safeNext(next, pendingTeamInvite ?? '/dashboard')`.

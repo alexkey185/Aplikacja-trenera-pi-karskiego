@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { createHash } from 'node:crypto';
+import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { maskujNumer } from '@/lib/zaproszenia';
+import { przegladarkaWbudowana } from '@/lib/instalacja';
 import { wylogujDoAuthZaproszenia } from './actions';
 import { AcceptInviteForm } from './AcceptInviteForm';
 
@@ -12,6 +14,12 @@ export default async function TeamInvitePage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
+  const userAgent = (await headers()).get('user-agent') ?? '';
+  // Link zaproszenia najczęściej przychodzi WhatsAppem albo mailem, więc
+  // otwiera się w przeglądarce wbudowanej (WhatsApp, Messenger, aplikacja
+  // pocztowa). Tam logowanie Google potrafi się nie dokończyć — baner mówi
+  // wprost, jak przejść do Chrome/Safari, zanim użytkownik straci czas.
+  const aplikacjaWbudowana = przegladarkaWbudowana(userAgent);
   const validToken = /^[a-f0-9]{64}$/.test(token);
   const admin = createAdminClient();
   const tokenHash = validToken
@@ -112,6 +120,24 @@ export default async function TeamInvitePage({
               )}
             </p>
 
+            {aplikacjaWbudowana && !emailMatches && (
+              <div
+                role="status"
+                className="mt-5 rounded-2xl border border-warn/40 bg-overlay-1 p-4 text-left"
+              >
+                <p className="text-sm font-semibold text-fg">
+                  Otwórz ten link w Chrome lub Safari
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-fg-muted">
+                  Wykryto przeglądarkę w aplikacji {aplikacjaWbudowana}.
+                  Kliknij <strong className="text-fg-soft">⋯ → „Otwórz
+                  w przeglądarce”</strong> — inaczej logowanie Google może nie
+                  zadziałać lub będzie trzeba logować się dwa razy.
+                </p>
+              </div>
+            )}
+
+
             {!user ? (
               <div className="mt-6 space-y-3">
                 <Link
@@ -129,8 +155,17 @@ export default async function TeamInvitePage({
               </div>
             ) : !emailMatches ? (
               <div className="mt-6 space-y-3">
-                <p className="text-sm text-fg-muted">
-                  Wybierz konto przypisane do zaproszenia: <strong className="text-fg">{kontaktEmail}</strong>.
+                <p className="text-sm leading-relaxed text-fg-muted">
+                  Zaproszenie wystawiono na adres{' '}
+                  <strong className="text-fg">{kontaktEmail}</strong>
+                  {user.email ? (
+                    <>
+                      , a jesteś zalogowany jako{' '}
+                      <strong className="text-fg">{user.email}</strong>
+                    </>
+                  ) : null}
+                  . Wyloguj się i zaloguj na właściwe konto — po zalogowaniu
+                  wrócisz prosto tutaj.
                 </p>
                 <form
                   action={wylogujDoAuthZaproszenia.bind(
@@ -138,6 +173,7 @@ export default async function TeamInvitePage({
                     token,
                     'login',
                     isParentInvite ? 'rodzic' : null,
+                    kontaktEmail,
                   )}
                 >
                   <button
@@ -153,6 +189,7 @@ export default async function TeamInvitePage({
                     token,
                     'signup',
                     isParentInvite ? 'rodzic' : null,
+                    kontaktEmail,
                   )}
                 >
                   <button

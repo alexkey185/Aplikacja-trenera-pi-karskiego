@@ -78,3 +78,27 @@ export function getPendingTeamInvitePath(userMetadata: unknown): string | null {
     ? `/zaproszenia/${token}`
     : null;
 }
+
+/** Trasa, która konsumuje `token_hash`/`code` z maila potwierdzającego. */
+export const SCIEZKA_POTWIERDZENIA = '/auth/confirm';
+
+/**
+ * `emailRedirectTo` dla `supabase.auth.signUp()`.
+ *
+ * Incydent (rodzic z linku `/zaproszenia/<token>`, mail otwarty w WP Poczcie
+ * w Safari): gołe `/auth/callback` (albo `/auth/confirm` bez `next`) gubiło
+ * kontekst zaproszenia — po potwierdzeniu e-maila rodzic lądował na pustym
+ * pulpicie trenera („Wybierz drużynę”) zamiast wrócić na zaproszenie.
+ *
+ * Dlatego `next` jedzie w `emailRedirectTo` **zawsze** — także domyślne
+ * `/dashboard`, żeby adres w mailu był jednoznaczny. Wartość przechodzi przez
+ * `safeNext()`, więc obcy host albo `javascript:` nie trafi do maila.
+ */
+export function zbudujEmailRedirectTo(
+  origin: string,
+  rawNext: string | null | undefined,
+): string {
+  const baza = origin.replace(/\/+$/, '');
+  const next = safeNext(rawNext, '/dashboard');
+  return `${baza}${SCIEZKA_POTWIERDZENIA}?next=${encodeURIComponent(next)}`;
+}

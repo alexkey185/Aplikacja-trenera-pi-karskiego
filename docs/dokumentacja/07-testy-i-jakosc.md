@@ -9,8 +9,9 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-13 (pulpit desktopowy): **58 plików / 666 testów jednostkowych,
-wszystkie zielone** (`npm test`, ~1,5 s) oraz 17 specyfikacji Playwright.
+Stan na 2026-12-13 (utwardzenie potwierdzania e-maila i podwójnego `POST /verify`):
+**65 plików / 735 testów jednostkowych, wszystkie zielone** (`npm test`,
+~1,8 s) oraz 17 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
 
@@ -69,6 +70,13 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `rodzic-pulpit.test.ts` | 4 | powitanie bez imienia („Cześć, tata!” brzmiało jak pomyłka), powody nieobecności tylko przy widocznej nieobecności |
 | `auth-utils.test.ts` | 3 | `requireTeamRole` bez trzech round-tripów: jedno `getUser()` i jedno zapytanie o rolę |
 | `auth/logowanie-haslem.test.ts` | 13 | logowanie e-mailem i hasłem po incydencie z iPhone PWA (200 z `/auth/v1/token` i formularz wiszący na „Logowanie...”): po sukcesie **twarda** nawigacja `window.location.assign` na `?next=` (a nie `router.push` + `router.refresh`), obcy host w `next` → `/dashboard`, brak nawigacji przy błędzie i przy wyjątku (także synchronicznym) z `signInWithPassword`, wyjątek z samej nawigacji kończy się komunikatem „odśwież stronę”, domyślnym `assign` jest `window.location.assign`; `przekierujTwardo()` (wspólne z rejestracją) woła `assign` i zwraca `false` zamiast rzucać, gdy przeglądarka odrzuci nawigację |
+| `auth/safe-redirect.test.ts` | 11 | `safeNext()`: ścieżki relatywne i pełne URL-e z białej listy, blokada obcego hosta, `//`, `/\`, `javascript:`, `data:`, `vbscript:`; `getPendingTeamInvitePath()` odbudowuje zaproszenie tylko z 64-hex tokenu; `zbudujEmailRedirectTo()` dokleja `next` do `/auth/confirm` i sprowadza niebezpieczne wartości do `/dashboard` |
+| `auth/cel-po-potwierdzeniu.test.ts` | 10 | wybór celu w `/auth/confirm` (incydent: rodzic po potwierdzeniu maila lądował na pustym pulpicie): biała lista typów OTP, domyślne cele (`recovery` → nowe hasło, `email_change`/`email` → profil), priorytet `?next=` → `pending_team_invite_token` → `/dashboard`, brak open redirectu i brak pętli na sam `/auth/confirm` |
+| `auth/ciasteczko-zaproszenia.test.ts` | 11 | ciasteczko `pending_invite_next`: kanoniczna ścieżka `/zaproszenia/<64 hex>` (query/hash obcinane), TTL 30 min + `Path=/` + `SameSite=Lax`, `Secure` tylko na HTTPS, odrzucanie obcego hosta i `javascript:`, uszkodzone kodowanie procentowe = brak wartości; strażnik integracji: rejestracja (e-mail i Google) zapisuje ciasteczko, akceptacja je kasuje, login/reset przenoszą `next` |
+| `auth/potwierdzenie-email.test.ts` | 18 | orkiestracja `/auth/confirm`: `next` z linku, fallback ciasteczka, odbudowa z metadanych, `code` (PKCE), błąd `verifyOtp` przy istniejącej sesji = sukces (podwójny `POST /verify`), retry `getUser()` po 200 ms, błąd bez sesji → `/auth/error` z zachowanym `next` i `powod=link`, brak open redirectu, typ spoza białej listy nie leci do Supabase, wyjątek sieci nie wywala trasy |
+| `auth/confirm-transport.test.ts` | 5 | strażnik transportu: brak route handlera w `/auth/confirm`, strona renderuje `method="post"` na `/auth/confirm/verify` i nie dotyka Supabase/`verifyOtp`, endpoint eksportuje POST (nie GET), redirect 303, czyta ciasteczko zaproszenia |
+| `sw-auth-bez-cache.test.ts` | 4 | `public/sw.js`: twardy bypass `/auth/*` i `/zaproszenia/*` przed `/start` i jakimkolwiek `respondWith`/cache, brak pre-cache tras auth, `CACHE_NAME` v16 |
+| `install-prompt.test.ts` | 10 | wyścig `beforeinstallprompt` z hydratacją: odczyt `window.__deferredInstallPrompt` sprzed hydratacji, reakcja na `talent:install-prompt-ready`, przechwycenie spóźnionego zdarzenia z `preventDefault`, zerowanie po `prompt()` (akceptacja i anulowanie), `appinstalled`/`talent:app-installed`, obecność early listenera i kolejność skryptów w `app/layout.tsx`, wspólny hook w karcie i na `/instalacja` (bez lokalnych nasłuchów) |
 | `ids.test.ts` | 2 | `czyUuid` przepuszcza wyłącznie poprawny UUID (żadnego `1 OR 1=1`) |
 
 Zasady pisania testów:
@@ -124,7 +132,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 58 plików / 666 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 65 plików / 735 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

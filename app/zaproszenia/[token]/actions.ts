@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
+import { COOKIE_ZAPROSZENIA } from '@/lib/auth/ciasteczko-zaproszenia';
 import { PRIVACY_VERSION, TERMS_VERSION } from '@/lib/consents';
 import { getErrorMessage } from '@/lib/errors';
 
@@ -33,6 +34,7 @@ export async function wylogujDoAuthZaproszenia(
   token: string,
   destination: 'login' | 'signup',
   rola: 'rodzic' | null = null,
+  email: string | null = null,
 ): Promise<never> {
   if (!/^[a-f0-9]{64}$/.test(token)) {
     redirect('/auth/sign-up');
@@ -52,10 +54,19 @@ export async function wylogujDoAuthZaproszenia(
   cookieStore.delete(ACTIVE_DRUZYNA_COOKIE);
   const authPath = destination === 'login' ? '/auth/login' : '/auth/sign-up';
   // `rola=rodzic` przenosi kontekst zaproszenia do formularza logowania
-  // i rejestracji — inaczej rodzic czyta copy dla trenera.
+  // i rejestracji — inaczej rodzic czyta copy dla trenera. `email` prefills
+  // pole właściwym adresem z zaproszenia (po przelogowaniu z niewłaściwego
+  // konta rodzic nie musi go przepisywać).
   const rolaParam = rola === 'rodzic' ? '&rola=rodzic' : '';
+  const poprawnyEmail =
+    typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
+      ? email.trim().toLowerCase()
+      : null;
+  const emailParam = poprawnyEmail
+    ? `&email=${encodeURIComponent(poprawnyEmail)}`
+    : '';
   redirect(
-    `${authPath}?next=${encodeURIComponent(`/zaproszenia/${token}`)}${rolaParam}`,
+    `${authPath}?next=${encodeURIComponent(`/zaproszenia/${token}`)}${rolaParam}${emailParam}`,
   );
 }
 
@@ -162,6 +173,10 @@ export async function acceptTeamInvite(
     maxAge: 60 * 60 * 24 * 365,
     secure: process.env.NODE_ENV === 'production',
   });
+  // Kontekst zaproszenia jest już zużyty — ciasteczko zapasowe nie może
+  // odsyłać użytkownika na `/zaproszenia/<token>` przy kolejnym potwierdzeniu
+  // e-maila (np. zmiana adresu za miesiąc).
+  cookieStore.delete(COOKIE_ZAPROSZENIA);
 
   revalidatePath('/', 'layout');
   redirect(destination);

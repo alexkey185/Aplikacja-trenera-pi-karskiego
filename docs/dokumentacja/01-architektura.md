@@ -162,8 +162,28 @@ Dzięki temu wersja mobilna nie wysyła do przeglądarki kodu desktopowego.
 
 - Supabase Auth: e-mail + hasło; dodatkowo logowanie Google przez
   `/auth/callback` (PKCE, `exchangeCodeForSession`).
-- Potwierdzenia e-mail i reset hasła przechodzą przez `/auth/confirm`
-  (`verifyOtp` z `token_hash`), z białą listą dozwolonych typów OTP.
+- Potwierdzenia e-mail i reset hasła przechodzą przez `/auth/confirm`.
+  Link z maila otwiera **lekki ekran z przyciskiem** (`app/auth/confirm/page.tsx`),
+  a jednorazowy token zużywa dopiero `POST /auth/confirm/verify`
+  (`verifyOtp` dla `token_hash` + `type` albo `exchangeCodeForSession` dla
+  `code`, parytet z `/auth/callback`). Przy linkach `token_hash` (wariant B
+  szablonu) automatyczny GET skanera poczty (WP Poczta, Onet, Outlook, Apple
+  Mail) nie pali tokenu; wariant `code` z `{{ .ConfirmationURL }}` zużywa token
+  jeszcze po stronie Supabase, więc ekran błędu prowadzi wtedy do logowania.
+  Biała lista typów OTP siedzi w `lib/auth/cel-po-potwierdzeniu.ts`, a
+  orkiestracja (sesja po błędzie `verifyOtp`, wybór celu, zgoda RODO) w
+  `lib/auth/potwierdzenie-email.ts`.
+- Rejestracja wysyła `emailRedirectTo` = `${origin}/auth/confirm?next=…`
+  (`zbudujEmailRedirectTo()`), więc kontekst zaproszenia jedzie w linku z maila.
+  Gdy szablon maila obetnie `?next=`, `/auth/confirm` odbudowuje powrót
+  trzema kanałami: `pending_invite_next` (ciasteczko 30 min zapisane przy
+  starcie rejestracji z `/zaproszenia/<token>`), `pending_team_invite_token`
+  w metadanych konta (`getPendingTeamInvitePath()`), a dopiero potem
+  `/dashboard`.
+- Podwójny `POST /verify` (skaner, podwójne kliknięcie) nie pokazuje błędu:
+  po `verifyOtp`/`exchangeCodeForSession` z błędem trasa sprawdza `getUser()`
+  (3 próby po 200 ms). Jeśli pierwszy strzał zdążył zapisać sesję, kończy
+  sukcesem; bez sesji kieruje na `/auth/error` z zachowanym `next`.
 - Ochrona przed open redirect: `safeNext()` w `lib/auth/safe-redirect.ts`
   (tylko ścieżki relatywne lub hosty z białej listy).
 - Po zalogowaniu `ensureConsentRecord()` dopisuje zgodę RODO do `user_consents`
@@ -218,7 +238,7 @@ Reguły egzekwowane w kodzie **i** w RLS:
 | Manifest | `public/manifest.json` | nazwa, ikony, `start_url: /start`, kolory motywu |
 | Splash | `app/start/page.tsx` | statyczny HTML, potem **inline skrypt** przechodzi na `/dashboard` (bez czekania na hydratację: na LTE ~330 ms szybciej) |
 | Rejestracja SW | `components/ServiceWorkerRegister.tsx` | tylko produkcja; w dev rejestracje są wyrejestrowywane |
-| Service worker | `public/sw.js` | cache statyków (`talent-static-v15`), `/start` w trybie stale-while-revalidate **tylko dla nawigacji dokumentu** i **tylko dla odpowiedzi `text/html`** (payloady RSC z `?_rsc` / `RSC` / `Next-Router-Prefetch` idą prosto do sieci — inaczej ikona PWA otwierała surowy lot RSC), `Navigation Preload` dla nawigacji (`preloadResponse`; pochodne 3xx wracają do przeglądarki jako prawdziwe przekierowanie), obsługa `push`, `notificationclick`, `pushsubscriptionchange` |
+| Service worker | `public/sw.js` | cache statyków (`talent-static-v16`), twardy bypass `/auth/*` i `/zaproszenia/*` (bez `respondWith`, cache i Navigation Preload — inaczej drugi `POST /verify` palił token), `/start` w trybie stale-while-revalidate **tylko dla nawigacji dokumentu** i **tylko dla odpowiedzi `text/html`** (payloady RSC z `?_rsc` / `RSC` / `Next-Router-Prefetch` idą prosto do sieci — inaczej ikona PWA otwierała surowy lot RSC), `Navigation Preload` dla pozostałych nawigacji (`preloadResponse`; pochodne 3xx wracają do przeglądarki jako prawdziwe przekierowanie), obsługa `push`, `notificationclick`, `pushsubscriptionchange` |
 | Aktualizacja | toast „Dostępna nowa wersja” | `SKIP_WAITING` dopiero po kliknięciu „Odśwież” — aplikacja nie przeładowuje się w środku pracy |
 | Instalacja | `components/PWAInstallPrompt.tsx` | zachęta na Androidzie i instrukcja na iOS (push wymaga instalacji od iOS 16.4) |
 
