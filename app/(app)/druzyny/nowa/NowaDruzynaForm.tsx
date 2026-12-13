@@ -1,9 +1,11 @@
 'use client';
 
+import { useActionState } from 'react';
 import Link from 'next/link';
 import { dodajDruzyna } from './actions';
-import { Check, Hash, Palette, Save, Users, X } from 'lucide-react';
+import { AlertCircle, Check, Hash, Palette, Save, Users, X } from 'lucide-react';
 import { SubmitButton } from '@/components/SubmitButton';
+import type { FormState } from '@/lib/action-result';
 
 const KOLORY = [
   { value: 'green', bg: 'bg-green-500', ring: 'peer-checked:ring-green-400' },
@@ -21,11 +23,20 @@ export function NowaDruzynaForm({
 }: {
   onCancel?: () => void;
 }) {
+  const [state, formAction] = useActionState<FormState, FormData>(dodajDruzyna, null);
+  const err = state?.fieldErrors ?? {};
+
   return (
     <form
-      action={dodajDruzyna}
+      action={formAction}
       className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60"
     >
+      {state?.error && (
+        <div className="bg-red-500/15 border border-red-400/40 rounded-xl p-3 flex items-start gap-2 text-xs text-danger-soft">
+          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <span>{state.error}</span>
+        </div>
+      )}
       <label className="block group">
         <div className="flex items-center gap-2 mb-1.5">
           <Users className="w-3.5 h-3.5 text-fg-muted group-focus-within:text-ok transition-colors" />
@@ -40,9 +51,10 @@ export function NowaDruzynaForm({
             required
             maxLength={80}
             placeholder="np. Orły 2012"
-            className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2"
+            className={`w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 ${err.nazwa ? 'text-danger' : ''}`}
           />
         </div>
+        {err.nazwa && <p className="text-[10px] text-danger mt-1">{err.nazwa}</p>}
       </label>
 
       <label className="block group">
@@ -59,9 +71,10 @@ export function NowaDruzynaForm({
             min={1900}
             max={2100}
             placeholder="np. 2012"
-            className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2"
+            className={`w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 ${err.rocznik ? 'text-danger' : ''}`}
           />
         </div>
+        {err.rocznik && <p className="text-[10px] text-danger mt-1">{err.rocznik}</p>}
       </label>
 
       <fieldset>

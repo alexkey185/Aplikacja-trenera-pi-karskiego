@@ -6,19 +6,45 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 import { enforceRateLimit } from '@/lib/rate-limit';
-import { dodajDruzynaSchema, parseFormData } from '@/lib/schemas';
+import { dodajDruzynaSchema } from '@/lib/schemas';
+import { getErrorMessage } from '@/lib/errors';
+import type { FormState } from '@/lib/action-result';
 
-export async function dodajDruzyna(formData: FormData) {
+export async function dodajDruzyna(
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Musisz być zalogowany.');
+  if (!user) return { error: 'Musisz być zalogowany.' };
 
-  await enforceRateLimit(`user:${user.id}`, 'dodajDruzyna', 10, 3600);
+  try {
+    await enforceRateLimit(`user:${user.id}`, 'dodajDruzyna', 10, 3600);
+  } catch (err) {
+    return { error: getErrorMessage(err) };
+  }
 
-  const parsed = parseFormData(dodajDruzynaSchema, formData);
-  const { nazwa, rocznik, kolor } = parsed;
+  const raw: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) {
+    if (typeof value === 'string') raw[key] = value;
+  }
 
+  const parsed = dodajDruzynaSchema.safeParse(raw);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    parsed.error.issues.forEach((issue) => {
+      const key = String(issue.path[0]);
+      if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
+    });
+    return { fieldErrors };
+  }
+
+  const { nazwa, rocznik, kolor } = parsed.data;
+
+  // `user_id` przekazujemy jawnie, mimo triggera `set_user_id`: polityka
+  // `teams_insert_owner` sprawdza je w WITH CHECK, a jawna wartość nie zależy
+  // od tego, czy trigger jest podpięty na danym środowisku.
   const { data: nowa, error } = await supabase
     .from('druzyny')
     .insert({ user_id: user.id, nazwa, rocznik, kolor })
@@ -27,7 +53,7 @@ export async function dodajDruzyna(formData: FormData) {
 
   if (error || !nowa) {
     console.error('[dodajDruzyna] Supabase error:', error);
-    throw new Error('Nie udało się utworzyć drużyny.');
+    return { error: getErrorMessage(error) };
   }
 
   const cookieStore = await cookies();

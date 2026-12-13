@@ -283,7 +283,7 @@ Wszystkie tabele aplikacyjne mają `ENABLE ROW LEVEL SECURITY`. Skrót polityk
 
 | Tabela | Polityki | Efekt |
 | --- | --- | --- |
-| `druzyny` | `druzyny_*_own`, `teams_select_member`, `teams_insert_owner`, `teams_update_admin`, `teams_delete_admin`, `teams_select_parent` | właściciel ma pełny dostęp; członek widzi drużynę; admin edytuje; rodzic widzi drużynę dzieci |
+| `druzyny` | `teams_select_member`, `teams_select_owner`, `teams_insert_owner`, `teams_update_admin`, `teams_delete_admin`, `teams_select_parent` | właściciel ma pełny dostęp (SELECT także dla `INSERT ... RETURNING`); członek widzi drużynę; admin edytuje; rodzic widzi drużynę dzieci |
 | `zawodnicy` | `trener_*` (baseline), `players_*_member`, `players_select_parent` | kadra CRUD w swoich drużynach; rodzic tylko własne dzieci |
 | `treningi` | `trener_*`, `training_*_member`, `training_select_parent` | kadra CRUD; rodzic tylko odczyt wydarzeń drużyn dzieci |
 | `obecnosc` | `Trener *`, `attendance_*_member`, `attendance_select_parent` | kadra CRUD; rodzic tylko odczyt frekwencji własnych dzieci |
@@ -355,6 +355,7 @@ startera Supabase — nie odtwarzamy jej; po `db reset` po prostu ich nie będzi
 | `20261208180000_utwardzenie_rpc.sql` | utwardzenie produkcji: `search_path = ''` + `EXECUTE` tylko dla `authenticated`, jawne RLS na `audit_log` |
 | `20261208200000_zaproszenia_numer_jako_kanal.sql` | zaproszenie „na numer”: `email` NULL-owalny + `telefon`, `accept_team_invite` porównuje e-mail tylko gdy jest |
 | `20261210120000_obecnosc_updated_at.sql` | `obecnosc.updated_at` + trigger `obecnosc_znacznik_zapisu` — „ostatni zapis wygrywa” (backfill z `created_at`) |
+| `20261213120000_druzyny_select_owner.sql` | `teams_select_owner` na `druzyny` — naprawa `42501` przy `INSERT ... RETURNING`; trigger `set_user_id` na `druzyny` |
 
 Zasady (skrót z [`supabase/README.md`](../../supabase/README.md)):
 
