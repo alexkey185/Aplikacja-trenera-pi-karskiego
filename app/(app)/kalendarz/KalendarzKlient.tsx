@@ -2,7 +2,16 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronLeft, ChevronRight, Palmtree, Plus, Printer } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  MoreHorizontal,
+  Palmtree,
+  Plus,
+  Printer,
+} from 'lucide-react';
 import { ModalDnia } from '@/components/ModalDnia';
 import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
 import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
@@ -169,6 +178,7 @@ export function KalendarzKlient({
   function pokazMiesiac(rokDocelowy: number, idxDocelowy: number) {
     if (rokDocelowy < rokMin || rokDocelowy > rokMax) return;
     setWyborOtwarty(false);
+    setMenuOtwarty(false);
     setRok(rokDocelowy);
     setMiesiacIdx(idxDocelowy);
     // Po zmianie miesiąca zaznaczamy dzień, który ma treść — inaczej panel
@@ -182,6 +192,10 @@ export function KalendarzKlient({
   };
 
   const wBiezacymMiesiacu = rok === rokBiezacy && miesiacIdx === biezacyMiesiacIdx;
+  const [menuOtwarty, setMenuOtwarty] = useState(false);
+
+  /** Menu „…” na telefonie — zamyka się po akcji, Escape i kliknięciu tła. */
+  const zamknijMenu = () => setMenuOtwarty(false);
 
   return (
     // Siatka obejmuje cały ekran, bo belka miesiąca ma się kończyć tam, gdzie
@@ -189,20 +203,24 @@ export function KalendarzKlient({
     // (razem z prawą kolumną panelu dnia) i wyglądała jak osobny pasek.
     <div className="grid w-full grid-cols-1 items-start gap-3 pb-24 md:gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:pb-8">
       <section
-        className="rounded-2xl border border-line bg-surface-1/80 p-2 xl:col-start-1 xl:row-start-1"
+        className="rounded-2xl border border-line bg-surface-1/80 p-[6px] sm:p-2 xl:col-start-1 xl:row-start-1"
         aria-label="Wybór miesiąca"
       >
-        {/* `gap-1.5` i mniejszy tytuł na telefonie: po dodaniu przycisku
-            okresów wolnych pełne „Grudzień 2026” nie mieściło się w 360 px
-            (na prodzie ucinało się do „Grudzień 20…”). Telefon dostaje 13 px
-            i ciaśniejsze odstępy, od `sm` wraca `text-sm` i `gap-2`. */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* Pasek miesiąca na telefonie ma stałe wymiary w `px`: przy root font
+            24 px (150% tekstu) rem-owe `h-9`, `gap-1.5` i padding rozdymały
+            pasek, a tytuł ucinał rok. Zostają cztery elementy w jednym rzędzie
+            (poprzedni, tytuł, następny, „…”), a „Dziś”, okresy wolne i eksport
+            PDF mieszkają w lekkim menu pod „…”. Od `sm` wraca pełny układ. */}
+        <div
+          data-testid="pasek-miesiaca"
+          className="relative flex items-center gap-1 sm:gap-2"
+        >
           <button
             type="button"
             onClick={() => przesun(-1)}
             disabled={rok === rokMin && miesiacIdx === 0}
             aria-label="Poprzedni miesiąc"
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 disabled:opacity-30"
+            className="flex h-[44px] w-[44px] flex-shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 disabled:opacity-30 sm:h-9 sm:w-9"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -212,17 +230,20 @@ export function KalendarzKlient({
               type="button"
               onClick={() => setWyborOtwarty((otwarty) => !otwarty)}
               onKeyDown={(zdarzenie) => {
-                if (zdarzenie.key === 'Escape') setWyborOtwarty(false);
+                if (zdarzenie.key === 'Escape') {
+                  setWyborOtwarty(false);
+                  setMenuOtwarty(false);
+                }
               }}
               aria-expanded={wyborOtwarty}
               aria-label={`Wybór miesiąca: ${MONTHS_PL[miesiacIdx]} ${rok}`}
-              className={`flex h-9 w-full max-w-[420px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-1 text-[13px] font-bold capitalize transition-colors sm:px-2 sm:text-sm ${
+              className={`flex h-[44px] min-h-[44px] w-full max-w-[420px] min-w-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl border px-1 text-[13px] font-bold capitalize transition-colors sm:h-9 sm:px-2 sm:text-sm ${
                 wyborOtwarty
                   ? 'border-green-500/50 bg-green-500/15 text-fg'
                   : 'border-line bg-surface-2/70 text-fg hover:bg-surface-2'
               }`}
             >
-              <span className="truncate">
+              <span className="min-w-0 text-center leading-tight">
                 {MONTHS_PL[miesiacIdx]} {rok}
               </span>
               <ChevronDown
@@ -238,7 +259,7 @@ export function KalendarzKlient({
             <button
               type="button"
               onClick={() => pokazMiesiac(rokBiezacy, biezacyMiesiacIdx)}
-              className="flex-shrink-0 px-1 text-[11px] font-semibold text-ok transition-colors hover:text-green-400"
+              className="hidden flex-shrink-0 px-1 text-[11px] font-semibold text-ok transition-colors hover:text-green-400 sm:inline-flex"
             >
               Dziś
             </button>
@@ -249,9 +270,19 @@ export function KalendarzKlient({
             onClick={() => przesun(1)}
             disabled={rok === rokMax && miesiacIdx === 11}
             aria-label="Następny miesiąc"
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 disabled:opacity-30"
+            className="flex h-[44px] w-[44px] flex-shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 disabled:opacity-30 sm:h-9 sm:w-9"
           >
             <ChevronRight className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMenuOtwarty((otwarty) => !otwarty)}
+            aria-expanded={menuOtwarty}
+            aria-label="Więcej akcji kalendarza"
+            className="flex h-[44px] w-[44px] flex-shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg sm:hidden"
+          >
+            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
           </button>
 
           {/* Wejście do okresów wolnych. Wcześniej stała tu karta z pełną listą
@@ -269,38 +300,79 @@ export function KalendarzKlient({
                 ? `Okresy wolne — ${liczbaPrzerw} ${liczbaPrzerw === 1 ? 'przerwa' : 'przerwy'}`
                 : 'Okresy wolne — brak wpisanych przerw'
             }
-            className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg sm:w-auto sm:justify-start sm:gap-1.5 sm:px-2"
+            className="relative hidden h-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg sm:flex sm:w-auto sm:justify-start sm:gap-1.5 sm:px-2"
           >
             <Palmtree className="h-4 w-4 flex-shrink-0 text-warn" aria-hidden="true" />
             <span className="hidden text-[11px] font-semibold sm:inline">Okresy wolne</span>
             {liczbaPrzerw > 0 && (
-              <>
-                {/* Liczba jak złoty badge numeru w kadrze: bursztynowe tło
-                    z `text-slate-900` czyta się w obu motywach (ten sam wyjątek
-                    od tokenów w `lib/theme-literals.test.ts`). */}
-                <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold tabular-nums text-slate-900 sm:hidden">
-                  {liczbaPrzerw}
-                </span>
-                <span className="hidden text-[11px] font-semibold tabular-nums sm:inline">
-                  ({liczbaPrzerw})
-                </span>
-              </>
+              <span className="hidden text-[11px] font-semibold tabular-nums sm:inline">
+                ({liczbaPrzerw})
+              </span>
             )}
           </Link>
 
           {/* Ekran `/kalendarz/eksport` istniał, ale nie prowadził do niego żaden
               link — trener musiał znać adres z pamięci, choć „eksport planu
-              tygodnia do PDF” obiecuje Regulamin i landing. Na telefonie
-              zostaje sama ikona (36 px, jak strzałki miesiąca), od `sm` dochodzi
-              podpis. */}
+              tygodnia do PDF” obiecuje Regulamin i landing. Na telefonie oba
+              skróty są w menu „…”, od `sm` wracają do paska. */}
           <Link
             href="/kalendarz/eksport"
             aria-label="Eksport planu tygodnia do PDF"
-            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-2/70 px-2 text-[11px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg"
+            className="hidden h-9 flex-shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-2/70 px-2 text-[11px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg sm:flex"
           >
             <Printer className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">Eksport PDF</span>
           </Link>
+
+          {menuOtwarty && (
+            <>
+              {/* Tło zamyka menu tapnięciem gdziekolwiek — bez zewnętrznych
+                  paczek i bez nasłuchiwania `document`. */}
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={zamknijMenu}
+                className="fixed inset-0 z-40 cursor-default sm:hidden"
+              />
+              <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-[220px] rounded-xl border border-line bg-surface-1 p-1 shadow-2xl shadow-black/50 sm:hidden">
+                {!wBiezacymMiesiacu && (
+                  <button
+                    type="button"
+                    onClick={() => pokazMiesiac(rokBiezacy, biezacyMiesiacIdx)}
+                    className="flex min-h-[44px] w-full touch-manipulation items-center gap-2 rounded-lg px-3 text-left text-[13px] font-semibold text-ok transition-colors hover:bg-surface-2"
+                  >
+                    <CalendarDays className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                    Dziś
+                    <span className="ml-auto text-[11px] font-medium text-fg-muted">
+                      {MONTHS_PL[biezacyMiesiacIdx]} {rokBiezacy}
+                    </span>
+                  </button>
+                )}
+                <Link
+                  href="/kalendarz/okresy-wolne"
+                  onClick={zamknijMenu}
+                  className="flex min-h-[44px] touch-manipulation items-center gap-2 rounded-lg px-3 text-[13px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg"
+                >
+                  <Palmtree className="h-4 w-4 flex-shrink-0 text-warn" aria-hidden="true" />
+                  Okresy wolne
+                  {liczbaPrzerw > 0 && (
+                    <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-bold tabular-nums text-slate-900">
+                      {liczbaPrzerw}
+                    </span>
+                  )}
+                </Link>
+                <Link
+                  href="/kalendarz/eksport"
+                  onClick={zamknijMenu}
+                  className="flex min-h-[44px] touch-manipulation items-center gap-2 rounded-lg px-3 text-[13px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg"
+                >
+                  <Printer className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                  Eksport PDF
+                </Link>
+              </div>
+            </>
+          )}
         </div>
 
         {wyborOtwarty && (
@@ -339,7 +411,7 @@ export function KalendarzKlient({
 
       <section
         aria-label="Kalendarz miesiąca"
-        className="rounded-2xl border border-line bg-surface-1/90 p-2.5 shadow-lg md:p-4 xl:col-start-1 xl:row-start-2"
+        className="-mx-1 rounded-2xl border border-line bg-surface-1/90 p-1 shadow-lg sm:mx-0 sm:p-2.5 md:p-4 xl:col-start-1 xl:row-start-2"
       >
         <StatystykiMiesiaca
           wydarzenia={wydarzeniaMiesiacaWidoczne}
@@ -389,7 +461,7 @@ export function KalendarzKlient({
       <Link
         href={`/kalendarz/nowy?data=${wybrany}`}
         aria-label="Dodaj wydarzenie"
-        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-fg shadow-[0_0_30px_rgba(34,197,94,0.4)] transition-all hover:bg-green-400 hover:scale-105 active:scale-95 md:right-8 xl:bottom-8"
+        className="fixed bottom-[calc(6rem_+_var(--safe-bottom))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-fg shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:bg-green-400 hover:scale-105 active:scale-95 md:right-8 xl:bottom-8"
       >
         <Plus className="h-6 w-6" strokeWidth={3} />
       </Link>

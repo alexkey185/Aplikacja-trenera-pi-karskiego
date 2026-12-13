@@ -197,8 +197,8 @@ export function StatystykiClient({
                 <div className="relative flex-shrink-0">
                   <svg width="160" height="160" viewBox="0 0 160 160">
                     <circle cx="80" cy="80" r="65" fill="none" stroke="var(--color-line)" strokeWidth="22" />
-                    <circle cx="80" cy="80" r="65" fill="none" stroke="#22c55e" strokeWidth="22" strokeDasharray={`${(obecniRazem / totalWpisy) * 408} 408`} transform="rotate(-90 80 80)" />
-                    <circle cx="80" cy="80" r="65" fill="none" stroke="#ef4444" strokeWidth="22" strokeDasharray={`${(nieobecniRazem / totalWpisy) * 408} 408`} strokeDashoffset={-((obecniRazem / totalWpisy) * 408)} transform="rotate(-90 80 80)" />
+                    <circle cx="80" cy="80" r="65" fill="none" stroke="var(--color-ok-solid)" strokeWidth="22" strokeDasharray={`${(obecniRazem / totalWpisy) * 408} 408`} transform="rotate(-90 80 80)" />
+                    <circle cx="80" cy="80" r="65" fill="none" stroke="var(--color-danger)" strokeWidth="22" strokeDasharray={`${(nieobecniRazem / totalWpisy) * 408} 408`} strokeDashoffset={-((obecniRazem / totalWpisy) * 408)} transform="rotate(-90 80 80)" />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <div className="text-3xl font-black text-fg leading-none">{procentOgolem}%</div>

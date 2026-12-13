@@ -63,6 +63,13 @@ export const metadata: Metadata = {
 // Pasek adresu w PWA przeglądarka koloruje na podstawie theme-color,
 // więc podajemy osobny odcień dla jasnego i ciemnego motywu systemowego.
 export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  // `viewport-fit=cover` jest warunkiem, żeby `env(safe-area-inset-*)`
+  // w ogóle zwracało niezerowe wartości w PWA na iPhone'ie. Bez tego
+  // dolna nawigacja i karta instalacji stały pod Home Indicatorem.
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f1f5f9' },
     { media: '(prefers-color-scheme: dark)', color: '#020617' },

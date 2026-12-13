@@ -40,7 +40,7 @@ export function RodzicBottomNav() {
   return (
     <nav
       aria-label="Nawigacja rodzica (dolna)"
-      className="fixed inset-x-2 bottom-[calc(0.5rem_+_env(safe-area-inset-bottom))] z-40 rounded-[22px] border border-line bg-surface-1/95 shadow-2xl shadow-black/50 backdrop-blur-xl md:hidden"
+      className="fixed inset-x-2 bottom-[calc(0.5rem_+_var(--safe-bottom))] z-40 rounded-[22px] border border-line bg-surface-1/95 shadow-2xl shadow-black/50 backdrop-blur-xl md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-3 gap-1 p-1.5">
         {ITEMS.map((item) => {
@@ -52,7 +52,7 @@ export function RodzicBottomNav() {
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
                 onPointerDown={() => setWybor({ href: item.href, sciezka: pathname })}
-                className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-semibold leading-none transition-colors ${
+                className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-semibold leading-tight transition-colors ${
                   isActive ? 'bg-green-500/15 text-ok' : 'text-fg-muted active:bg-surface-2'
                 }`}
               >

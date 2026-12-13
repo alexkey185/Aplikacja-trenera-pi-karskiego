@@ -37,7 +37,7 @@ test.describe('Kadra', () => {
     await page.goto('/kadra');
     await waitForPage(page);
 
-    const wyszukiwarka = page.getByPlaceholder('Szukaj zawodnika...');
+    const wyszukiwarka = page.getByPlaceholder('Szukaj...');
     await expect(wyszukiwarka).toBeVisible();
 
     // Zapytanie bez trafień pokazuje komunikat o braku wyników

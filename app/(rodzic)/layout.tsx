@@ -45,7 +45,7 @@ export default async function RodzicLayout({
         w prawym górnym rogu stała obok logo na wyciągnięcie palca i kończyła
         sesję przy przypadkowym dotknięciu.
       */}
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 pt-5 md:px-6">
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 pt-[calc(1.25rem_+_var(--safe-top))] md:px-6">
         <Link href="/rodzic" className="text-3xl font-black tracking-tighter text-fg">
           talent<span className="text-ok">.</span>
         </Link>
@@ -76,7 +76,7 @@ export default async function RodzicLayout({
       </header>
 
       {/* `pb-24` robi na telefonie miejsce na dolną nawigację (56 px + safe area). */}
-      <main className="relative z-10 w-full flex-1 pb-24 md:pb-10">
+      <main className="relative z-10 w-full flex-1 pb-[calc(6rem_+_var(--safe-bottom))] md:pb-10">
         <div className="mx-auto w-full max-w-4xl p-4 md:p-6">{children}</div>
       </main>
 

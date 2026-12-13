@@ -20,11 +20,12 @@ test.describe('Widok mobilny (Responsywność)', () => {
     const bottomNav = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
     await expect(bottomNav).toBeVisible();
 
-    // Sprawdźmy, czy możemy nawigować z dolnego paska
-    await bottomNav.locator('text="Kadra"').click();
+    // Sprawdźmy, czy możemy nawigować z dolnego paska. Pełna nazwa pozycji
+    // siedzi w `aria-label`, bo na 360 px widać skrót („Stat.”).
+    await bottomNav.getByRole('link', { name: 'Kadra' }).click();
     await page.waitForURL('/kadra');
 
-    await bottomNav.locator('text="Statystyki"').click();
+    await bottomNav.getByRole('link', { name: 'Statystyki' }).click();
     await page.waitForURL('/statystyki');
   });
 
@@ -57,7 +58,9 @@ test.describe('Widok mobilny (Responsywność)', () => {
     expect(pozaEkranem).toBeLessThanOrEqual(1);
 
     // Wybór miesiąca działa na wąskim ekranie i mieści się w szerokości.
-    await page.locator('section[aria-label="Wybór miesiąca"] button[aria-expanded]').click();
+    await page
+      .locator('section[aria-label="Wybór miesiąca"] button[aria-expanded][aria-label^="Wybór"]')
+      .click();
     const kafelki = page.locator('section[aria-label="Wybór miesiąca"] button[aria-pressed]');
     await expect(kafelki).toHaveCount(12);
 
@@ -123,12 +126,25 @@ test.describe('Wąski telefon (360 px)', () => {
     await login(page);
   });
 
-  test('Dolna nawigacja mieści pełne nazwy bez wielokropka', async ({ page }) => {
+  test('Dolna nawigacja mieści kompaktowe etykiety bez wielokropka', async ({ page }) => {
     const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
     await expect(dolna).toBeVisible();
 
     const etykiety = dolna.locator('ul a span');
     await expect(etykiety).toHaveText([
+      'Pulpit',
+      'Kadra',
+      'Plan',
+      'Stat.',
+      'Opcje',
+    ]);
+
+    // Skrót jest tylko wizualny. Czytnik ekranu i test `getByRole` dostają
+    // pełną nazwę, więc skracanie nie łamie dostępności.
+    const nazwy = await dolna
+      .locator('ul a')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+    expect(nazwy).toEqual([
       'Pulpit',
       'Kadra',
       'Kalendarz',
@@ -353,5 +369,199 @@ test.describe('Kalendarz na desktopie', () => {
 
     // I nie wchodzi w kolumnę panelu dnia.
     expect((belka?.x ?? 0) + (belka?.width ?? 0)).toBeLessThanOrEqual(dzien?.x ?? 0);
+  });
+});
+
+/**
+ * Telefony 360–412 px to najwęższy realny zakres Androida. Sprawdzamy cztery
+ * szerokości, bo 360 px (Galaxy A-series) łamie układy, które przy 390 px
+ * (iPhone) jeszcze się mieszczą. `scrollWidth` elementu, a nie całej strony,
+ * łapie przycięty tytuł miesiąca i nazwę drużyny, zanim zrobią poziomy scroll.
+ */
+test.describe('Kalendarz 360–412 px', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('pasek miesiąca, TopBar i kratki dni mieszczą się na każdej szerokości', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+
+    for (const szerokosc of [360, 384, 390, 412]) {
+      await page.setViewportSize({ width: szerokosc, height: 844 });
+      await page.goto('/kalendarz');
+      await page.locator('[data-dzien]').first().waitFor({ state: 'visible' });
+
+      const pozaEkranem = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(pozaEkranem, `poziomy scroll strony przy ${szerokosc} px`).toBeLessThanOrEqual(1);
+
+      // Pasek miesiąca: cztery kontrolki w jednym rzędzie, nic nie wychodzi
+      // poza kartę i poza ekran.
+      const pasek = page.getByTestId('pasek-miesiaca');
+      await expect(pasek).toBeVisible();
+      const ramkaPaska = await pasek.boundingBox();
+      expect(ramkaPaska).not.toBeNull();
+      expect(ramkaPaska?.x ?? -1, `lewa krawędź paska @${szerokosc}`).toBeGreaterThanOrEqual(0);
+      expect(
+        (ramkaPaska?.x ?? 0) + (ramkaPaska?.width ?? 0),
+        `prawa krawędź paska @${szerokosc}`,
+      ).toBeLessThanOrEqual(szerokosc + 1);
+      expect(
+        await pasek.evaluate((el) => el.scrollWidth - el.clientWidth),
+        `pasek miesiąca przycina treść @${szerokosc}`,
+      ).toBeLessThanOrEqual(1);
+
+      // Strzałki i „…” mają pełne 44×44 px — poniżej tego Apple HIG uznaje
+      // cel dotyku za zbyt mały.
+      for (const nazwa of ['Poprzedni miesiąc', 'Następny miesiąc', 'Więcej akcji kalendarza']) {
+        const przycisk = pasek.getByRole('button', { name: nazwa });
+        const pole = await przycisk.boundingBox();
+        expect(pole?.width ?? 0, `${nazwa} szerokość @${szerokosc}`).toBeGreaterThanOrEqual(44);
+        expect(pole?.height ?? 0, `${nazwa} wysokość @${szerokosc}`).toBeGreaterThanOrEqual(44);
+      }
+
+      // Tytuł miesiąca nie może być przycięty do „Grudzień…”.
+      const tytulMiesiaca = pasek
+        .locator('button[aria-expanded][aria-label^="Wybór"]')
+        .locator('span')
+        .first();
+      expect(
+        await tytulMiesiaca.evaluate((el) => el.scrollWidth - el.clientWidth),
+        `tytuł miesiąca przycięty @${szerokosc}`,
+      ).toBeLessThanOrEqual(1);
+
+      // Nazwa aktywnej drużyny w TopBarze ma własny limit `max-w`, ale pełna
+      // nazwa „KS Wielopole 2014” musi się zmieścić bez wielokropka.
+      const topbar = page.getByTestId('topbar-druzyna');
+      await expect(topbar).toBeVisible();
+      const poleTopbara = await topbar.boundingBox();
+      expect(poleTopbara?.height ?? 0, `TopBar wysokość @${szerokosc}`).toBeGreaterThanOrEqual(44);
+      const nazwaDruzyny = topbar.locator('span').first();
+      expect(
+        await nazwaDruzyny.evaluate((el) => el.scrollWidth - el.clientWidth),
+        `nazwa drużyny przycięta @${szerokosc}`,
+      ).toBeLessThanOrEqual(1);
+
+      // Kratka dnia to podstawowy cel dotyku w kalendarzu.
+      const zaMale = await page.locator('[data-dzien]').evaluateAll((els) =>
+        els
+          .filter((el) => {
+            const ramka = el.getBoundingClientRect();
+            return ramka.width < 44 || ramka.height < 44;
+          })
+          .map((el) => ({
+            dzien: el.getAttribute('data-dzien'),
+            szerokosc: Math.round(el.getBoundingClientRect().width),
+            wysokosc: Math.round(el.getBoundingClientRect().height),
+          })),
+      );
+      expect(zaMale, `kratki dnia mniejsze niż 44×44 @${szerokosc}`).toEqual([]);
+    }
+  });
+});
+
+
+test.describe('Kalendarz przy 150% tekstu (360 px)', () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('pasek miesiąca, TopBar i dolna nawigacja nie przewijają się w poziomie', async ({
+    page,
+  }) => {
+    await page.goto('/kalendarz');
+    await page.locator('[data-dzien]').first().waitFor({ state: 'visible' });
+
+    // Android „Duży tekst” / iOS „Większy tekst” podnoszą root font. Nasze
+    // paski mają wtedy stałe `px` i muszą nadal mieścić treść.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '24px';
+    });
+    await page.waitForTimeout(150);
+
+    const pozaEkranem = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pozaEkranem).toBeLessThanOrEqual(1);
+
+    const pasek = page.getByTestId('pasek-miesiaca');
+    expect(
+      await pasek.evaluate((el) => el.scrollWidth - el.clientWidth),
+      'pasek miesiąca przewija się w poziomie przy 150%',
+    ).toBeLessThanOrEqual(1);
+
+    const topbar = page.getByTestId('topbar-druzyna');
+    const nazwaDruzyny = topbar.locator('span').first();
+    expect(
+      await nazwaDruzyny.evaluate((el) => el.scrollWidth - el.clientWidth),
+      'nazwa drużyny przycięta przy 150%',
+    ).toBeLessThanOrEqual(1);
+
+    const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
+    expect(
+      await dolna.evaluate((el) => el.scrollWidth - el.clientWidth),
+      'dolna nawigacja przewija się w poziomie przy 150%',
+    ).toBeLessThanOrEqual(1);
+
+    const przycieteEtykiety = await dolna.locator('ul a span').evaluateAll((els) =>
+      els
+        .filter((el) => el.scrollWidth > el.clientWidth + 1)
+        .map((el) => (el.textContent ?? '').trim()),
+    );
+    expect(przycieteEtykiety).toEqual([]);
+  });
+});
+
+/**
+ * iPhone 390×844 z Home Indicatorem (safe area 34 px). Chromium poza trybem
+ * PWA nie raportuje `env()`, więc podstawiamy tę samą zmienną, której używa CSS.
+ */
+test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('dolna nawigacja, FAB i panel dnia nie wchodzą pod Home Indicator', async ({ page }) => {
+    await page.goto('/kalendarz');
+    await page.locator('[data-dzien]').first().waitFor({ state: 'visible' });
+
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--safe-bottom', '34px');
+    });
+    await page.waitForTimeout(100);
+
+    const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
+    const ramkaNawigacji = await dolna.boundingBox();
+    expect(ramkaNawigacji).not.toBeNull();
+    const odstepDolu = 844 - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
+    expect(odstepDolu).toBeGreaterThanOrEqual(34);
+
+    // FAB ma stać nad paskiem, a nie nachodzić na jego górną krawędź.
+    const fab = page.getByRole('link', { name: 'Dodaj wydarzenie', exact: true });
+    const ramkaFaba = await fab.boundingBox();
+    expect((ramkaFaba?.y ?? 0) + (ramkaFaba?.height ?? 0)).toBeLessThanOrEqual(
+      ramkaNawigacji?.y ?? 0,
+    );
+
+    // Główne `pb` rezerwuje 6rem + 34 px, więc ostatnia karta nie chowa się
+    // pod nawigacją po przewinięciu na sam dół.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(50);
+
+    const panel = page.getByTestId('panel-dnia');
+    const ramkaPanelu = await panel.boundingBox();
+    const ramkaNawigacjiPoScrollu = await dolna.boundingBox();
+    expect((ramkaPanelu?.y ?? 0) + (ramkaPanelu?.height ?? 0)).toBeLessThanOrEqual(
+      ramkaNawigacjiPoScrollu?.y ?? 0,
+    );
   });
 });

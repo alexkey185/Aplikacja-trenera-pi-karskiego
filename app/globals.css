@@ -42,6 +42,11 @@
   --color-ok-solid: #22c55e;
   --color-ok-solid-hover: #4ade80;
   --color-on-ok: #052e16;
+  /* Poświata pod pływającym FAB-em — wcześniej surowe `rgba(34,197,94,0.4)`
+     w klasie Tailwinda, które nie reagowało na jasny motyw. */
+  --color-ok-glow: rgba(34, 197, 94, 0.4);
+  /* Cień pływających menu — na jasnym motywie czarny 80% wygląda jak smuga. */
+  --color-shadow: rgba(0, 0, 0, 0.8);
   --color-danger: #f87171;
   --color-danger-strong: #fca5a5;
   --color-danger-soft: #fecaca;
@@ -60,6 +65,12 @@
 
   /* Pierścień fokusu klawiatury — WCAG 2.4.11 wymaga min. 3:1. */
   --color-focus: #4ade80;
+
+  /* Safe area w jednym miejscu. `env()` zostaje źródłem prawdy na iOS
+     (Home Indicator ma ~34 px), a zmienna pozwala też zasymulować inset
+     w testach Playwrighta — Chromium nie raportuje `env()` poza PWA. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* ============================================================
@@ -97,6 +108,8 @@ html.light {
   --color-ok-solid: #15803d;
   --color-ok-solid-hover: #166534;
   --color-on-ok: #ffffff;
+  --color-ok-glow: rgba(21, 128, 61, 0.35);
+  --color-shadow: rgba(15, 23, 42, 0.28);
   --color-danger: #b91c1c;
   --color-danger-strong: #991b1b;
   --color-danger-soft: #7f1d1d;

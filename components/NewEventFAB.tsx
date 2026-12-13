@@ -13,7 +13,7 @@ export function NewEventFAB({ desktopOnly = false }: { desktopOnly?: boolean }) 
   const [today] = useState(() => new Date().toLocaleDateString('sv-SE'));
   const placement = desktopOnly
     ? 'bottom-8 right-8 hidden md:flex'
-    : 'bottom-24 right-5 flex md:bottom-8 md:right-8';
+    : 'bottom-[calc(6rem_+_var(--safe-bottom))] right-5 flex md:bottom-8 md:right-8';
 
   useEffect(() => {
     if (!open) return;

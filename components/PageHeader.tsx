@@ -21,13 +21,13 @@ export function PageHeader({
   className = '',
 }: PageHeaderProps) {
   return (
-    <div className={`flex w-full min-w-0 items-center gap-3 animate-fadeIn ${className}`}>
+    <div className={`flex w-full min-w-0 items-center gap-[12px] animate-fadeIn ${className}`}>
       <PageHeaderLogo icon={icon} logoUrl={logoUrl} color={color} size="large" />
       <h1 className="hidden min-w-0 flex-1 truncate text-xl font-bold leading-tight text-fg drop-shadow-lg md:block md:text-2xl">
         {title}
       </h1>
       {actions && (
-        <div className="ml-auto flex flex-shrink-0 items-center gap-3 md:ml-0">{actions}</div>
+        <div className="ml-auto flex flex-shrink-0 items-center gap-[12px] md:ml-0">{actions}</div>
       )}
     </div>
   );

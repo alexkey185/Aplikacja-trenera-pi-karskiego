@@ -118,23 +118,23 @@ export default async function RodzicKalendarzPage({
       </header>
 
       <section
-        className="mb-5 rounded-3xl border border-line bg-surface-1/80 p-3 shadow-2xl shadow-black/60 animate-fadeIn md:p-4"
+        className="mb-5 -mx-1 rounded-3xl border border-line bg-surface-1/80 p-1 shadow-2xl shadow-black/60 animate-fadeIn sm:mx-0 sm:p-3 md:p-4"
         aria-label="Kalendarz miesiąca"
       >
         <div className="mb-2 flex items-center gap-2">
           <Link
             href={linkMiesiaca(poprzedni.rok, poprzedni.idx)}
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+            className="flex h-[44px] w-[44px] flex-shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:h-9 sm:w-9"
             aria-label="Poprzedni miesiąc"
           >
             <ChevronLeft className="h-4 w-4" />
           </Link>
-          <div className="min-w-0 flex-1 truncate text-center text-sm font-bold capitalize text-fg">
+          <div className="min-w-0 flex-1 text-center text-[13px] font-bold capitalize leading-tight text-fg sm:text-sm">
             {MONTHS_PL[miesiacIdx]} {rok}
           </div>
           <Link
             href={linkMiesiaca(nastepny.rok, nastepny.idx)}
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+            className="flex h-[44px] w-[44px] flex-shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:h-9 sm:w-9"
             aria-label="Następny miesiąc"
           >
             <ChevronRight className="h-4 w-4" />

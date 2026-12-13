@@ -21,6 +21,12 @@ const POMIJANE_KATALOGI = new Set(['node_modules', '.next', '.git', 'test-result
 const WYJATKI_PLIKOW = [
   // Wgrane logo klubu leży na białej ramce w obu motywach.
   'components/PageHeaderLogo.tsx',
+  // Oficjalne kolory „G” Google'a są częścią znaku marki, nie motywu.
+  'components/GoogleSignInButton.tsx',
+  // `themeColor` trafia do <meta>, zanim powstanie DOM i zmienne CSS.
+  'app/layout.tsx',
+  // Wyłącznie komentarze z przykładami odcieni pigułki frekwencji.
+  'components/dashboard/PigulkaFrekwencji.tsx',
 ];
 
 /** Fragmenty klas, które są świadomą decyzją produktową, nie przeoczeniem. */
@@ -43,6 +49,16 @@ const ZAKAZANE = [
   {
     wzor: /\b(?:bg|text|border|ring|fill|stroke)-\[#/g,
     opis: 'arbitralny hex w klasie',
+  },
+  {
+    // `style={{ color: '#22c55e' }}`, `stroke="#22c55e"` — ta sama pułapka,
+    // tylko poza klasami Tailwinda.
+    wzor: /#[0-9a-fA-F]{3,8}\b/g,
+    opis: 'literalny hex w stylu lub SVG',
+  },
+  {
+    wzor: /\brgba?\(/g,
+    opis: 'literalny rgba() zamiast tokenu',
   },
 ];
 
@@ -86,5 +102,18 @@ describe('literalne kolory w komponentach', () => {
   it('każdy kolor pochodzi z tokenów motywu', () => {
     const znalezione = naruszenia();
     expect(znalezione, `Użyj tokenu z app/globals.css zamiast literału:\n${znalezione.join('\n')}`).toEqual([]);
+  });
+
+  it('wykres frekwencji i przycisk drużyny biorą kolor z tokenów', () => {
+    // SVG nie przyjmuje klas Tailwinda tak jak div, więc stroke musi wskazać
+    // zmienną wprost. Wcześniej był tu `#22c55e` / `#ef4444`, które nie
+    // reagowały na jasny motyw.
+    const statystyki = readFileSync('app/(app)/statystyki/StatystykiClient.tsx', 'utf8');
+    expect(statystyki).toContain('stroke="var(--color-ok-solid)"');
+    expect(statystyki).not.toContain('#22c55e');
+
+    const topBar = readFileSync('components/TopBar.tsx', 'utf8');
+    expect(topBar).toContain("backgroundColor: 'var(--color-ok-solid)'");
+    expect(topBar).not.toContain('#22c55e');
   });
 });

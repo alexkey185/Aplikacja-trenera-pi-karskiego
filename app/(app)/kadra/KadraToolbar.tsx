@@ -1,6 +1,6 @@
 'use client';
 
-import { useDeferredValue, useEffect, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search, ArrowUpDown, Users, Upload } from 'lucide-react';
 
@@ -17,6 +17,35 @@ export function KadraToolbar() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<SortKey>('alpha');
   const deferredQ = useDeferredValue(q);
+  const pasekSortowania = useRef<HTMLDivElement>(null);
+  const [moznaPrzewinac, setMoznaPrzewinac] = useState(false);
+
+  /**
+   * Cztery chipy sortowania mają zmieścić się w jednym rzędzie na 360 px.
+   * `overflow-x-auto` zostaje bezpiecznikiem (np. przy skrajnie dużym foncie),
+   * ale wtedy prawa krawędź dostaje delikatny gradient — inaczej trener nie
+   * wie, że „Numer” czeka za krawędzią. Gradient znika po przewinięciu do końca.
+   */
+  useEffect(() => {
+    const el = pasekSortowania.current;
+    if (!el) return;
+
+    const sprawdz = () => {
+      const jestZapas = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setMoznaPrzewinac(el.scrollWidth > el.clientWidth + 1 && jestZapas);
+    };
+
+    sprawdz();
+    const obserwator = new ResizeObserver(sprawdz);
+    obserwator.observe(el);
+    el.addEventListener('scroll', sprawdz, { passive: true });
+    window.addEventListener('resize', sprawdz);
+    return () => {
+      obserwator.disconnect();
+      el.removeEventListener('scroll', sprawdz);
+      window.removeEventListener('resize', sprawdz);
+    };
+  }, []);
 
   useEffect(() => {
     const list = document.getElementById('kadra-list');
@@ -84,10 +113,10 @@ export function KadraToolbar() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Szukaj zawodnika..."
+            placeholder="Szukaj..."
             autoComplete="off"
             inputMode="search"
-            className="w-full bg-surface-1/70 border border-line rounded-lg md:rounded-2xl pl-8 md:pl-11 pr-3 md:pr-4 py-2 md:py-3 text-fg placeholder:text-fg-faint outline-none focus:border-green-400/50 transition-colors text-base md:text-sm"
+            className="min-h-[44px] w-full bg-surface-1/70 border border-line rounded-lg md:rounded-2xl pl-8 md:pl-11 pr-3 md:pr-4 py-2 md:py-3 text-fg placeholder:text-fg-faint outline-none focus:border-green-400/50 transition-colors text-base md:text-sm md:min-h-0"
           />
         </div>
         <div className="flex flex-shrink-0 gap-2">
@@ -110,7 +139,7 @@ export function KadraToolbar() {
               głównej akcji aplikacji, nie miejsce na hierarchię odwrotną. */}
           <Link
             href="/zawodnicy/import"
-            className="inline-flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-2xl bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg text-xs md:text-sm font-semibold transition-colors"
+            className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-2 rounded-lg border border-line bg-overlay-1 px-2.5 text-xs font-semibold text-fg-soft transition-colors hover:border-line-strong hover:bg-overlay-2 hover:text-fg sm:px-3 md:min-h-0 md:min-w-0 md:rounded-2xl md:px-4 md:py-3 md:text-sm"
             title="Import zawodników"
             aria-label="Import zawodników z CSV"
           >
@@ -127,24 +156,35 @@ export function KadraToolbar() {
             Sortuj
           </span>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
-          {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => {
-            const active = sort === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setSort(key)}
-                className={`flex-shrink-0 px-3 md:px-4 py-1.5 md:py-2 rounded-full border text-[11px] md:text-xs font-semibold transition-colors ${
-                  active
-                    ? 'bg-green-500/15 border-green-400/50 text-ok'
-                    : 'bg-overlay-1 border-line text-fg-soft hover:bg-overlay-2 hover:border-line-strong'
-                }`}
-              >
-                {SORT_LABELS[key]}
-              </button>
-            );
-          })}
+        <div className="relative">
+          <div
+            ref={pasekSortowania}
+            className="flex gap-1 overflow-x-auto pb-1 -mx-3 px-3 sm:gap-1.5 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
+          >
+            {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => {
+              const active = sort === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSort(key)}
+                  className={`flex min-h-[40px] flex-shrink-0 touch-manipulation items-center rounded-full border px-2.5 text-[11px] font-semibold transition-colors sm:px-3 md:min-h-0 md:px-4 md:py-2 md:text-xs ${
+                    active
+                      ? 'bg-green-500/15 border-green-400/50 text-ok'
+                      : 'bg-overlay-1 border-line text-fg-soft hover:bg-overlay-2 hover:border-line-strong'
+                  }`}
+                >
+                  {SORT_LABELS[key]}
+                </button>
+              );
+            })}
+          </div>
+          {moznaPrzewinac && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-surface-0 via-surface-0/80 to-transparent md:hidden"
+            />
+          )}
         </div>
       </div>
     </>

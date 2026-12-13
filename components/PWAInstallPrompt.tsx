@@ -13,6 +13,8 @@ import {
   ETYKIETA_PELNEJ_INSTRUKCJI,
   ETYKIETA_ROZUMIEM,
   KLASY_KARTY,
+  KLASY_RZEDU_PRZYCISKOW,
+  KLASY_ZAMKNIECIA,
   OPIS_KARTY,
   TYTUL_KARTY,
   czyPokazacKarteInstalacji,
@@ -190,7 +192,7 @@ function KartaInstalacji({
           type="button"
           onClick={onDismiss}
           aria-label="Zamknij"
-          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-overlay-1 hover:text-fg"
+          className={KLASY_ZAMKNIECIA}
         >
           <X className="h-4 w-4" />
         </button>
@@ -199,7 +201,7 @@ function KartaInstalacji({
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ok-solid text-on-ok shadow-md">
             <Download className="h-5 w-5" strokeWidth={2.5} />
           </div>
-          <div className="min-w-0 flex-1 pr-6">
+          <div className="min-w-0 flex-1 pr-12">
             <p className="text-sm font-bold leading-tight text-fg">{TYTUL_KARTY}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-muted">{OPIS_KARTY}</p>
           </div>
@@ -249,7 +251,7 @@ function KartaInstalacji({
             </div>
           </>
         ) : (
-          <div className="mt-4 flex items-center gap-2.5">
+          <div className={KLASY_RZEDU_PRZYCISKOW}>
             <button
               type="button"
               onClick={onInstall}

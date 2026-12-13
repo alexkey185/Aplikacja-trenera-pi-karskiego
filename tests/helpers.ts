@@ -167,8 +167,11 @@ export async function otworzModalDniaZKalendarza(page: Page): Promise<boolean> {
   if ((await wiersz.count()) === 0) return false;
 
   await wiersz.click();
+  // `role=dialog` ma nazwę dostępną z nagłówka daty („Niedziela, 13 grudnia”),
+  // a „Zaplanowane wydarzenia” jest tylko opisem. Dlatego szukamy po treści,
+  // nie po nazwie — inaczej test łamie się przy każdej zmianie nagłówka.
   await expect(
-    page.getByRole('dialog', { name: 'Zaplanowane wydarzenia' }),
+    page.getByRole('dialog').filter({ hasText: 'Zaplanowane wydarzenia' }),
   ).toBeVisible({ timeout: 10000 });
 
   return true;

@@ -56,6 +56,7 @@ export function PanelDnia({
 
   return (
     <section
+      data-testid="panel-dnia"
       aria-label="Wydarzenia wybranego dnia"
       className="rounded-2xl border border-line bg-surface-1/90 p-3 md:p-4 shadow-lg"
     >

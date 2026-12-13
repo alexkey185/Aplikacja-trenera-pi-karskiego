@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   DNI_ODROCZENIA,
   KLASY_KARTY,
+  KLASY_RZEDU_PRZYCISKOW,
+  KLASY_ZAMKNIECIA,
   OPIS_KARTY,
   PROG_ODWIEDZIN,
   TYTUL_KARTY,
@@ -71,9 +73,18 @@ describe('układ karty instalacji', () => {
 
   it('na telefonie zajmuje pełną szerokość z czystym marginesem nad dolną nawigacją', () => {
     expect(KLASY_KARTY).toContain('inset-x-3');
-    expect(KLASY_KARTY).toContain('bottom-[calc(5.5rem+env(safe-area-inset-bottom))]');
+    expect(KLASY_KARTY).toContain('bottom-[calc(5.5rem_+_var(--safe-bottom))]');
     // Ponad FAB-em (`z-40`), żeby karta przykrywała go czysto, a nie stała obok.
     expect(KLASY_KARTY).toContain('z-[60]');
+  });
+
+  it('składa przyciski w kolumnę na 360 px i zostawia 44×44 px na „X”', () => {
+    // Poniżej 380 px „Zainstaluj” i „Nie teraz” nie mieszczą się obok siebie
+    // przy 150% tekstu — rząd przechodzi w kolumnę, od 380 px wraca `1fr auto`.
+    expect(KLASY_RZEDU_PRZYCISKOW).toContain('grid-cols-1');
+    expect(KLASY_RZEDU_PRZYCISKOW).toContain('min-[380px]:grid-cols-[1fr_auto]');
+    // Apple HIG: 44×44 px także dla zamknięcia, nie 32 px.
+    expect(KLASY_ZAMKNIECIA).toContain('h-11 w-11');
   });
 
   it('na desktopie wraca do prawego dolnego rogu z rozsądną szerokością', () => {

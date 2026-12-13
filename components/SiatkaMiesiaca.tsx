@@ -48,7 +48,11 @@ export function SiatkaMiesiaca({
 
   return (
     <div>
-      <div className="grid grid-cols-7 gap-1 mb-1">
+      {/* `gap-0.5` na telefonie, a nie `gap-1`: przy 360 px karta kalendarza ma
+          306 px treści, więc 6 odstępów po 4 px zjadało 24 px i każde pole dnia
+          miało ~40,3 px — poniżej 44 px z Apple HIG. 2 px odstępu oddaje
+          siatce 12 px, a od `sm` (tablet/desktop) wraca dawny, luźniejszy rytm. */}
+      <div className="grid grid-cols-7 gap-0.5 sm:gap-1 mb-1">
         {DAYS_SHORT.map((dzien) => (
           <div
             key={dzien}
@@ -59,7 +63,7 @@ export function SiatkaMiesiaca({
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
         {komorki.map((iso, indeks) => {
           if (!iso) return <div key={`puste-${indeks}`} aria-hidden="true" />;
 
@@ -141,6 +145,7 @@ export function SiatkaMiesiaca({
               aria-label={opis}
               aria-pressed={jestWybrany}
               title={opis}
+              data-dzien={iso}
               className={klasaKomorki}
             >
               {zawartosc}

@@ -28,8 +28,8 @@ export default async function AppLayout({
         pb-24 - na telefonie robi miejsce na dolny pasek, żeby nie zasłaniał treści.
         w-full - wymusza pełną szerokość.
       */}
-      <main className="relative z-10 w-full flex-1 md:pl-64 pb-24 md:pb-0">
-        <div className="w-full p-4 md:p-6">
+      <main className="relative z-10 w-full flex-1 md:pl-64 pb-[calc(6rem_+_var(--safe-bottom))] md:pb-0">
+        <div className="w-full px-4 pb-4 pt-[max(1rem,var(--safe-top))] md:p-6">
           {children}
         </div>
       </main>

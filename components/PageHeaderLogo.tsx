@@ -19,7 +19,7 @@ export function PageHeaderLogo({
   return (
     <div className="relative group cursor-pointer flex-shrink-0">
       <div className={`absolute inset-0 ${isLarge ? 'rounded-2xl' : 'rounded-xl'} blur-md opacity-40 group-hover:opacity-80 transition-all duration-500 ${logoUrl ? 'bg-white/40 group-hover:bg-white/60' : `bg-gradient-to-br ${gradient}`}`} />
-      <div className={`relative ${isLarge ? 'h-14 w-14 lg:h-16 lg:w-16 rounded-2xl' : 'h-10 w-10 lg:h-12 lg:w-12 rounded-xl'} flex items-center justify-center overflow-hidden transition-all duration-300 shadow-lg group-hover:shadow-xl group-hover:-translate-y-0.5 ${logoUrl ? 'bg-white ring-1 ring-black/10 p-1.5' : `bg-gradient-to-br ${gradient}`}`}>
+      <div className={`relative ${isLarge ? 'h-[56px] w-[56px] rounded-2xl lg:h-16 lg:w-16' : 'h-[40px] w-[40px] rounded-xl lg:h-12 lg:w-12'} flex items-center justify-center overflow-hidden transition-all duration-300 shadow-lg group-hover:shadow-xl group-hover:-translate-y-0.5 ${logoUrl ? 'bg-white ring-1 ring-black/10 p-1.5' : `bg-gradient-to-br ${gradient}`}`}>
         {logoUrl ? (
           <Image src={logoUrl} alt="Logo klubu" width={isLarge ? 64 : 48} height={isLarge ? 64 : 48} className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-110" />
         ) : (

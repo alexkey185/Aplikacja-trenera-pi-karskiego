@@ -18,8 +18,9 @@ test.describe('Statystyki', () => {
     await expect(page.locator('text="Treningi"').first()).toBeVisible();
     await expect(page.locator('text="Zawodnicy"').first()).toBeVisible();
 
-    // Sprawdzamy czy sekcja wykresu jest widoczna
-    await expect(page.locator('text="Frekwencja - ostatnie 6 miesięcy"')).toBeVisible();
+    // Sprawdzamy czy sekcja wykresu jest widoczna (na telefonie skrót
+    // „Frekwencja · 6 mies.”, od `sm` pełna wersja z pauzą, nie dywizem).
+    await expect(page.getByText(/Frekwencja.*6 miesi/).first()).toBeVisible();
     
     // Sprawdzamy czy ranking się wyrenderował
     await expect(page.locator('text="Ranking zawodników"')).toBeVisible();

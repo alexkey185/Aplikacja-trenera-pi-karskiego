@@ -23,7 +23,9 @@ test.describe('Kalendarz', () => {
 
     // Tytuł miesiąca jest przyciskiem otwierającym wybór, więc zmienia się jego
     // nazwa dostępna — łapiemy go po atrybucie, nie po treści.
-    const tytul = page.locator('section[aria-label="Wybór miesiąca"] button[aria-expanded]');
+    const tytul = page.locator(
+      'section[aria-label="Wybór miesiąca"] button[aria-expanded][aria-label^="Wybór"]',
+    );
     const przed = (await tytul.innerText()).replace(/\s+/g, ' ').trim();
 
     await page.getByRole('button', { name: 'Następny miesiąc' }).click();
@@ -43,7 +45,7 @@ test.describe('Kalendarz', () => {
     await waitForPage(page);
 
     const sekcja = page.locator('section[aria-label="Wybór miesiąca"]');
-    const tytul = sekcja.locator('button[aria-expanded]');
+    const tytul = sekcja.locator('button[aria-expanded][aria-label^="Wybór"]');
     const kafelki = sekcja.locator('button[aria-pressed]');
 
     // Domyślnie widać tylko jeden wiersz: strzałki i tytuł.
@@ -103,7 +105,7 @@ test.describe('Kalendarz', () => {
     const otwarte = await otworzModalDniaZKalendarza(page);
     expect(otwarte).toBe(true);
 
-    const modal = page.getByRole('dialog', { name: 'Zaplanowane wydarzenia' });
+    const modal = page.getByRole('dialog').filter({ hasText: 'Zaplanowane wydarzenia' });
 
     // W środku jest to samo, co na pulpicie: edycja i przejście do obecności.
     await expect(modal.locator('a[href$="/edytuj"]').first()).toBeVisible();

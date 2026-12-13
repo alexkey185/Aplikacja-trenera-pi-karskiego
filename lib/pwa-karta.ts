@@ -43,7 +43,20 @@ export const DNI_ODROCZENIA = 30;
  * treść pod kartą prześwitywała i czytała się jak rozmazany cień.
  */
 export const KLASY_KARTY =
-  'fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[60] sm:left-auto sm:right-6 sm:bottom-6 sm:w-full sm:max-w-sm';
+  'fixed inset-x-3 bottom-[calc(5.5rem_+_var(--safe-bottom))] z-[60] sm:left-auto sm:right-6 sm:bottom-6 sm:w-full sm:max-w-sm';
+
+/**
+ * Rząd akcji karty. Poniżej 380 px przyciski idą w kolumnę — przy 150% tekstu
+ * „Zainstaluj” i „Nie teraz” walczyły wtedy o każdy piksel i „Nie teraz”
+ * wychodziło za kartę. Od 380 px wracają obok siebie, a `1fr auto` daje
+ * głównej akcji całą wolną szerokość.
+ */
+export const KLASY_RZEDU_PRZYCISKOW =
+  'mt-4 grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-[1fr_auto]';
+
+/** Cel dotyku 44×44 px (Apple HIG) — także dla „X” w rogu karty. */
+export const KLASY_ZAMKNIECIA =
+  'absolute right-1 top-1 flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-overlay-1 hover:text-fg';
 
 export const TYTUL_KARTY = 'Zainstaluj talent.';
 export const OPIS_KARTY = 'Szybki dostęp z ekranu głównego, działa jak aplikacja.';

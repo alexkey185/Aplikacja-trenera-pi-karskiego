@@ -9,13 +9,13 @@ import {
 import { czyPozycjaAktywna } from '@/lib/nawigacja';
 
 const ITEMS = {
-  dashboard: { href: '/dashboard', label: 'Pulpit', icon: LayoutDashboard },
-  teams: { href: '/druzyny', label: 'Drużyny', icon: Shield },
-  squad: { href: '/kadra', label: 'Kadra', icon: Users },
-  calendar: { href: '/kalendarz', label: 'Kalendarz', icon: Calendar },
-  season: { href: '/sezon', label: 'Sezon', icon: Trophy },
-  stats: { href: '/statystyki', label: 'Statystyki', icon: BarChart3 },
-  settings: { href: '/ustawienia', label: 'Ustawienia', icon: Settings },
+  dashboard: { href: '/dashboard', label: 'Pulpit', short: 'Pulpit', icon: LayoutDashboard },
+  teams: { href: '/druzyny', label: 'Drużyny', short: 'Drużyny', icon: Shield },
+  squad: { href: '/kadra', label: 'Kadra', short: 'Kadra', icon: Users },
+  calendar: { href: '/kalendarz', label: 'Kalendarz', short: 'Plan', icon: Calendar },
+  season: { href: '/sezon', label: 'Sezon', short: 'Sezon', icon: Trophy },
+  stats: { href: '/statystyki', label: 'Statystyki', short: 'Stat.', icon: BarChart3 },
+  settings: { href: '/ustawienia', label: 'Ustawienia', short: 'Opcje', icon: Settings },
 };
 
 const NAV_GROUPS = [
@@ -123,7 +123,7 @@ export function BottomNav() {
           i opóźnienie ~300 ms, które na iOS zjadało pierwszy dotyk. */}
       <nav
         aria-label="Nawigacja (dolna)"
-        className="fixed inset-x-2 bottom-[calc(0.5rem_+_env(safe-area-inset-bottom))] z-40 rounded-[22px] border border-line bg-surface-1/95 shadow-2xl shadow-black/50 backdrop-blur-xl md:hidden"
+        className="fixed inset-x-2 bottom-[calc(0.5rem_+_var(--safe-bottom))] z-40 rounded-[22px] border border-line bg-surface-1/95 shadow-2xl shadow-black/50 backdrop-blur-xl md:hidden"
       >
         <ul className="m-0 grid list-none grid-cols-5 gap-1 p-1">
           {[
@@ -139,6 +139,7 @@ export function BottomNav() {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
                   onPointerDown={() => wybierz(item.href)}
                   className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1.5 text-[10px] font-semibold leading-tight tracking-tight transition-colors ${
@@ -146,11 +147,12 @@ export function BottomNav() {
                   }`}
                 >
                   <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={active ? 2.4 : 2} />
-                  {/* Pełne nazwy muszą mieścić się przy 360 px — dlatego
-                      mniejszy padding poziomy, `leading-tight` i
-                      `tracking-tight`. `truncate` zostaje wyłącznie jako
-                      bezpiecznik przy skrajnie powiększonym foncie. */}
-                  <span className="max-w-full truncate">{item.label}</span>
+                  {/* Kompaktowe etykiety (Plan / Stat. / Opcje) mieszczą się
+                      w pięciu kolumnach przy 360 px nawet z powiększonym
+                      tekstem. Pełna nazwa zostaje w `aria-label`, więc
+                      czytnik ekranu nadal mówi „Kalendarz”, „Statystyki”,
+                      „Ustawienia”. */}
+                  <span className="max-w-full truncate">{item.short}</span>
                 </Link>
               </li>
             );
