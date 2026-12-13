@@ -9,8 +9,8 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-13: **57 plików / 651 testów jednostkowych, wszystkie zielone**
-(`npm test`, ~1,4 s) oraz 17 specyfikacji Playwright.
+Stan na 2026-12-13 (pulpit desktopowy): **58 plików / 666 testów jednostkowych,
+wszystkie zielone** (`npm test`, ~1,5 s) oraz 17 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
 
@@ -21,7 +21,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | --- | --- | --- |
 | `schemas.test.ts` | 30 | walidacja formularzy, daty, godziny, numery, hasła, zgody |
 | `dashboard-prezentacja.test.ts` | 34 | kolory drużyn, odmiana „wydarzeń”, powitanie trenera po imieniu, typ wydarzenia, nadchodzące, frekwencja, dni listy mobilnej od dzisiaj, 3 dni mobile |
-| `dates.test.ts` | 27 | strefa Europe/Warsaw, `isEventStartPassed`, formaty (też `Wtorek, 8 grudnia` i miesiąc z małej litery w `formatDataKrotka`), tydzień |
+| `dates.test.ts` | 32 | strefa Europe/Warsaw, `isEventStartPassed`, formaty (też `Wtorek, 8 grudnia` i miesiąc z małej litery w `formatDataKrotka`), tydzień, `oknoSiedmiuDni` (`−3..+3`: środek, granice miesiąca/roku, luty przestępny, zmiana czasu, rozłączność kolejnych okien) |
 | `inicjaly.test.ts` | 4 | inicjały do awatara bez numeru („Jan Nowak” → „JN”), wielkie litery, polskie znaki, puste nazwisko i spacje z formularza |
 | `import-parser.test.ts` | 21 | separatory, nagłówki, błędy wierszy, normalizacja pozycji, CSV injection |
 | `powiadomienia-tresci.test.ts` | 35 | treść push (nieobecność i obecność), tag per zawodnik / per wydarzenie, licznik zgłoszeń, okno deduplikacji 2 min (tylko obecność), adres obecności |
@@ -41,6 +41,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `okresy-wolne.test.ts` | 14 | zakresy, `okresDlaDnia`, sortowanie, opis, grupowanie „po jednym wierszu na drużynę”, etykieta drużyn |
 | `pulpit-liczniki.test.ts` | 14 | jedna pigułka frekwencji bez ikon (deklaracje + obecności), pomijanie zer, lista dni mobilnych od dzisiaj, rewalidacja po zapisie trenera i rodzica |
 | `karta-dzis.test.ts` | 7 | karta „Dziś” na pulpicie mobilnym: ramka akcentowa i cień z tokenów, nagłówek na gradiencie z tekstem czytelnym w obu motywach, liczba wydarzeń z odmianą, dzień wolny zamykający kartę w nagłówku, separator zamiast kafelka w kafelku, cel dotyku 44 px z `truncate` tylko na tytule, jedna pigułka frekwencji, pozostałe dni bez akcentu |
+| `pulpit-desktop-okno.test.ts` | 10 | pulpit desktopowy: okno 7 dni wyśrodkowane na dniu (`oknoSiedmiuDni`, `?w=` przesuwa środek), zakres RPC zależny od urządzenia (desktop = 7 dni, mobile = pon–niedz), przygaszone minione dni i akcent „DZIŚ” na tokenach, „Wróć do dziś” poza bieżącym oknem, karta „DZISIAJ” tylko z wydarzeniami i między siatką a dolnymi kartami, „Nadchodzące” od jutra (bez dublowania), brak zmian w `dashboard/mobile/` |
 | `rodzic-czas.test.ts` | 7 | „trwa / dziś / jutro / za N dni” w Warszawie |
 | `swieta.test.ts` | 6 | święta stałe i ruchome, Wigilia od 2025 |
 | `obecnosc-naglowek.test.ts` | 5 | spójność nagłówka listy obecności |
@@ -123,7 +124,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 57 plików / 651 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 58 plików / 666 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

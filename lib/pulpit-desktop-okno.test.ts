@@ -1,0 +1,148 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Strażnik pulpitu desktopowego po przebudowie (grudzień 2026).
+ *
+ * Ustalenia z trenerem:
+ *  • siatka 7 dni jest WYŚRODKOWANA na dniu — „DZIŚ” stoi zawsze na środku,
+ *    dni po lewej są przygaszone, a strzałki przesuwają okno o tydzień,
+ *  • gdy oglądane okno nie jest bieżące, nagłówek daje link „Wróć do dziś”,
+ *  • dzisiejsze wydarzenia mają własną kartę „DZISIAJ” (Opcja B) z linkiem
+ *    „Obecność”, a „Nadchodzące” startują od jutra (bez dublowania),
+ *  • widok mobilny (`dashboard/mobile/`) zostaje bez zmian.
+ *
+ * Test czyta źródła, bo vitest chodzi w środowisku `node` bez DOM — tak samo
+ * jak `karta-dzis.test.ts` dla widoku telefonu.
+ */
+
+const pulpitPage = readFileSync(join('app', '(app)', 'dashboard', 'page.tsx'), 'utf8');
+const dashboardClient = readFileSync(
+  join('app', '(app)', 'dashboard', 'dashboardClient.tsx'),
+  'utf8',
+);
+const siatka = readFileSync(
+  join('app', '(app)', 'dashboard', 'desktop', 'SiatkaTygodnia.tsx'),
+  'utf8',
+);
+const karta = readFileSync(
+  join('app', '(app)', 'dashboard', 'desktop', 'KartaDzisiaj.tsx'),
+  'utf8',
+);
+const panelBoczny = readFileSync(
+  join('app', '(app)', 'dashboard', 'desktop', 'PanelBocznyDesktop.tsx'),
+  'utf8',
+);
+const tydzienMobile = readFileSync(
+  join('app', '(app)', 'dashboard', 'mobile', 'TydzienMobile.tsx'),
+  'utf8',
+);
+
+describe('karta „DZISIAJ” i brak dublowania wydarzeń', () => {
+  it('karta renderuje się tylko w dzień z wydarzeniami', () => {
+    expect(karta).toMatch(/if \(wydarzenia\.length === 0\) return null/);
+    expect(karta).toMatch(/<section/);
+    expect(karta).toMatch(/aria-label="Dzisiaj"/);
+  });
+
+  it('nagłówek stoi na akcencie, a wnętrze na `surface-1`', () => {
+    // Zielony gradient + biały tekst pigułki brałyby `fg`, który na zieleni
+    // jasnego motywu ma ~3:1 — dlatego etykiety używają `surface-1`.
+    expect(karta).toContain('bg-gradient-to-br from-ok to-ok-strong');
+    expect(karta).toContain('text-surface-1');
+    expect(karta).toContain('border-ok/50');
+    expect(karta).toContain('bg-surface-1');
+    expect(karta).toContain('shadow-ok/15');
+    expect(karta).toMatch(/formatLiczbeWydarzen\(liczba\)/);
+  });
+
+  it('wiersz ma godzinę, nazwę, pigułkę frekwencji i link „Obecność”', () => {
+    expect(karta).toContain('divide-y divide-line');
+    expect(karta).toContain('tabular-nums');
+    expect(karta).toContain('min-w-0 flex-1');
+    expect(karta).toContain('formatTypWydarzenia(trening.typ)');
+    expect(karta).toMatch(/<PigulkaFrekwencji podsumowanie=\{pigulki\[trening\.id\]\} \/>/);
+    expect(karta).toContain("linkObecnosci(trening.id, 'pulpit')");
+    expect(karta).toMatch(/>\s*Obecność\s*</);
+    // Nazwa drużyny tylko przy kilku drużynach — przy jednej to szum.
+    expect(karta).toMatch(/grafikWszystkichDruzyn && trening\.druzyna_nazwa/);
+  });
+
+  it('stoi między siatką a dolnymi kartami pulpitu', () => {
+    const siatkaIdx = dashboardClient.indexOf('<SiatkaTygodnia');
+    const kartaIdx = dashboardClient.indexOf('<KartaDzisiaj');
+    const panelIdx = dashboardClient.indexOf('<PanelBocznyDesktop');
+    expect(siatkaIdx).toBeGreaterThan(-1);
+    expect(kartaIdx).toBeGreaterThan(siatkaIdx);
+    expect(panelIdx).toBeGreaterThan(kartaIdx);
+    expect(dashboardClient).toMatch(/<KartaDzisiaj[\s\S]*?pigulki=\{pigulki\}/);
+  });
+
+  it('„Nadchodzące” startują od jutra, bo dziś jest już w karcie wyżej', () => {
+    expect(panelBoczny).toMatch(/const jutroISO = toISO\(addDays\(parseISO\(dzisISO\), 1\)\)/);
+    expect(panelBoczny).toMatch(/wybierzNadchodzace\([\s\S]*?jutroISO,/);
+  });
+
+  it('widok mobilny zostaje bez zmian', () => {
+    // Ta przebudowa dotyczy wyłącznie `dashboard/desktop/` i `page.tsx`.
+    expect(tydzienMobile).toMatch(/dniOdDzisiaj\(dniISO, dzisISO\)/);
+    expect(tydzienMobile).not.toMatch(/oknoSiedmiuDni|srodekOknaISO/);
+  });
+});
+
+describe('ruchome okno 7 dni na desktopie', () => {
+  it('strona liczy okno wyśrodkowane na dniu, a nie poniedziałek–niedziela', () => {
+    // `oknoSiedmiuDni` ma własne testy jednostkowe w `dates.test.ts`; tutaj
+    // pilnujemy, że pulpit faktycznie z niego korzysta i że `?w=` przesuwa
+    // ŚRODEK okna, a nie początek tygodnia.
+    expect(pulpitPage).toContain('oknoSiedmiuDni');
+    expect(pulpitPage).toMatch(/let srodekOkna = dzisStr/);
+    expect(pulpitPage).toMatch(/srodekOkna = params\.w/);
+    expect(pulpitPage).toMatch(/const dniOkna = oknoSiedmiuDni\(srodekOkna\)/);
+    expect(pulpitPage).toMatch(/dniISO=\{dniOkna\}/);
+    expect(pulpitPage).toMatch(/pierwszyDzienISO=\{odOkna\}/);
+    expect(pulpitPage).toMatch(/ostatniDzienISO=\{doOkna\}/);
+  });
+
+  it('desktop pobiera dokładnie wyświetlane 7 dni, mobile dalej cały tydzień', () => {
+    // Zakres RPC wybiera urządzenie: bez tego siatka desktopu pokazywałaby
+    // dni bez wydarzeń (zapytanie szło tylko za poniedziałek–niedzielę).
+    expect(pulpitPage).toMatch(/widokMobilny = device === 'mobile'/);
+    expect(pulpitPage).toMatch(/const odWidoku = widokMobilny \? odTygodnia : odOkna/);
+    expect(pulpitPage).toMatch(/const doWidoku = widokMobilny \? doTygodnia : doOkna/);
+    expect(pulpitPage).toMatch(/p_od: odWidoku/);
+    expect(pulpitPage).toMatch(/p_do: doWidoku/);
+    // „Nadchodzące” zaczynają się dzień po ostatnim dniu widoku.
+    expect(pulpitPage).toMatch(/p_od: toISO\(addDays\(parseISO\(doWidoku\), 1\)\)/);
+    // Lista mobilna zostaje poniedziałek–niedziela.
+    expect(pulpitPage).toMatch(/<DashboardMobile[\s\S]*?dniISO=\{dni\}/);
+  });
+
+  it('siatka przygasza minione dni i akcentuje dzisiejszy kafelek', () => {
+    expect(siatka).toMatch(/dataISO < dzisISO/);
+    expect(siatka).toMatch(/opacity-75/);
+    expect(siatka).toMatch(/aria-current=\{czyDzis \? 'date' : undefined\}/);
+    // Akcent wyłącznie na tokenach motywu — te same co karta „DZISIAJ”.
+    expect(siatka).toContain('border-ok/60');
+    expect(siatka).toContain('ring-ok/20');
+    expect(siatka).not.toMatch(/green-\d{3}/);
+    expect(siatka).not.toMatch(/blue-\d{3}/);
+    // Etykieta DZIŚ na środkowym kafelku.
+    expect(siatka).toMatch(/<EtykietaDzis/);
+    expect(siatka).toMatch(/Dziś/);
+  });
+
+  it('nagłówek pokazuje realny zakres i link „Wróć do dziś” poza bieżącym oknem', () => {
+    expect(siatka).toMatch(/formatDataKrotka\(pierwszyDzienISO\)/);
+    expect(siatka).toMatch(/formatDataKrotka\(ostatniDzienISO\)/);
+    expect(siatka).toMatch(/const oknoBiezace = srodekOknaISO === dzisISO/);
+    expect(siatka).toMatch(/href="\/dashboard"/);
+    expect(siatka).toMatch(/Wróć do dziś/);
+    // Strzałki przeskakują o pełne okno (7 dni) i mają etykiety dla czytnika.
+    expect(siatka).toMatch(/href=\{`\/dashboard\?w=\$\{prevOkno\}`\}/);
+    expect(siatka).toMatch(/href=\{`\/dashboard\?w=\$\{nextOkno\}`\}/);
+    expect(siatka).toMatch(/aria-label="Poprzednie 7 dni"/);
+    expect(siatka).toMatch(/aria-label="Następne 7 dni"/);
+  });
+});

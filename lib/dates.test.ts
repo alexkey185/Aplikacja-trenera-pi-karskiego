@@ -14,6 +14,7 @@ import {
   getMonday,
   isEventStartPassed,
   isValidISO,
+  oknoSiedmiuDni,
   pad2,
   parseISO,
   toISO,
@@ -128,6 +129,71 @@ describe('arytmetyka kalendarza', () => {
     expect(toISO(addDays(new Date(2026, 0, 31), 1))).toBe('2026-02-01');
     expect(toISO(addDays(new Date(2026, 11, 31), 1))).toBe('2027-01-01');
     expect(toISO(addDays(new Date(2026, 0, 1), -1))).toBe('2025-12-31');
+  });
+});
+
+describe('oknoSiedmiuDni', () => {
+  it('trzyma środek okna na podanej dacie i zwraca 7 kolejnych dni', () => {
+    // 10 grudnia 2026 to czwartek — w każdym dniu tygodnia środek ma wypaść
+    // na „dziś”, więc kafelek DZIŚ stoi zawsze czwarty od lewej.
+    expect(oknoSiedmiuDni('2026-12-10')).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+      '2026-12-13',
+    ]);
+  });
+
+  it('przechodzi przez granicę miesiąca w obie strony', () => {
+    expect(oknoSiedmiuDni('2026-03-01')).toEqual([
+      '2026-02-26',
+      '2026-02-27',
+      '2026-02-28',
+      '2026-03-01',
+      '2026-03-02',
+      '2026-03-03',
+      '2026-03-04',
+    ]);
+    expect(oknoSiedmiuDni('2026-01-02')[0]).toBe('2025-12-30');
+  });
+
+  it('zna luty w roku przestępnym i koniec roku', () => {
+    expect(oknoSiedmiuDni('2028-02-29')).toContain('2028-02-28');
+    expect(oknoSiedmiuDni('2028-03-01')[0]).toBe('2028-02-27');
+    expect(oknoSiedmiuDni('2026-12-31')).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+    ]);
+  });
+
+  it('nie gubi dnia przy zmianie czasu (marzec i październik)', () => {
+    // W Polsce czas letni zaczyna się 29.03.2026 i kończy 25.10.2026.
+    // Gdyby okno liczyło milisekundy, jeden z dni wypadłby podwójnie.
+    for (const srodek of ['2026-03-29', '2026-10-25']) {
+      const okno = oknoSiedmiuDni(srodek);
+      expect(okno).toHaveLength(7);
+      expect(new Set(okno).size).toBe(7);
+      expect(okno[3]).toBe(srodek);
+      expect(okno[0] < okno[3]).toBe(true);
+      expect(okno[6] > okno[3]).toBe(true);
+    }
+  });
+
+  it('każde przesunięcie o 7 dni daje rozłączne okna', () => {
+    // Strzałki ‹ › przeskakują o pełne okno — sąsiednie zakresy nie mogą
+    // nachodzić na siebie, inaczej „następny tydzień” pokazywałby 4 znane dni.
+    const biezace = oknoSiedmiuDni('2026-12-10');
+    const nastepne = oknoSiedmiuDni('2026-12-17');
+    expect(nastepne[0]).toBe('2026-12-14');
+    expect(nastepne.filter((dzien) => biezace.includes(dzien))).toEqual([]);
   });
 });
 

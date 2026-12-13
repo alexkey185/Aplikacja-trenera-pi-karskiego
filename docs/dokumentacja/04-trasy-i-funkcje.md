@@ -31,13 +31,33 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
 
 ### 2.1 `/dashboard` — pulpit
 
-- Zakres: tydzień poniedziałek–niedziela, parametr `?w=YYYY-MM-DD` wybiera
-  tydzień (dowolny dzień w tygodniu jest normalizowany do poniedziałku).
-- Dane: RPC `get_treningi_z_frekwencja` dla tygodnia, kolejnych 120 dni
-  („Nadchodzące”, max 5) i okna 30 dni wstecz do końca miesiąca;
-  plus `getWpisyFrekwencji` (deklaracje rodziców + lista obecności) dla pigułek.
-- Kafle: podsumowanie dnia, siatka tygodnia, frekwencja miesiąca (tylko odbyte
-  treningi), „do sprawdzenia” (zajęcia po starcie bez wpisów), „Nadchodzące”.
+- Dwa widoki, dwa zakresy. **Desktop**: 7-dniowe okno **wyśrodkowane na
+  dniu** (`oknoSiedmiuDni` w `lib/dates.ts`) — domyślnie `[dziś − 3, dziś + 3]`,
+  więc kafelek „DZIŚ” stoi zawsze czwarty od lewej. Parametr `?w=YYYY-MM-DD`
+  przesuwa **środek** okna o tydzień (strzałki ‹ › `aria-label="Poprzednie /
+  Następne 7 dni"`), a gdy oglądane okno nie jest bieżące, nagłówek siatki
+  pokazuje link „Wróć do dziś” (`/dashboard`). Minione dni są przygaszone
+  (`opacity-75`), dzisiejszy kafelek ma zieloną ramkę, pierścień i etykietę
+  „DZIŚ” (`aria-current="date"`). Nagłówek pokazuje realny zakres okna
+  („10 grudnia – 16 grudnia”). **Mobile** ogląda tydzień kalendarzowy
+  poniedziałek–niedziela (bez zmian).
+- Dane: RPC `get_treningi_z_frekwencja` dla dokładnie wyświetlanego zakresu
+  (desktop: 7 dni okna, mobile: pon–niedz), kolejnych 120 dni od dnia po
+  ostatnim dniu widoku („Nadchodzące”, max 5) i okna 30 dni wstecz do końca
+  miesiąca; plus `getWpisyFrekwencji` (deklaracje rodziców + lista obecności)
+  dla pigułek.
+- Kafle: podsumowanie dnia, siatka okna, karta „DZISIAJ” (Opcja B), frekwencja
+  miesiąca (tylko odbyte treningi), „do sprawdzenia” (zajęcia po starcie bez
+  wpisów), „Nadchodzące” (startują od **jutra** — dzisiejsze wydarzenia są już
+  w karcie „DZISIAJ”, więc nic się nie dubluje).
+- Karta „DZISIAJ” renderuje się tylko w dzień z ≥1 wydarzeniem (wolny dzień nie
+  zajmuje miejsca): pasek nagłówka na gradiencie `ok → ok-strong` z etykietą
+  „Dzisiaj”, datą i pigułką odmienionej liczby wydarzeń
+  (`formatLiczbeWydarzen`), wnętrze na `bg-surface-1` z separatorem
+  `divide-line`. Wiersz: pasek koloru drużyny (nazwa tylko przy >1 drużynie),
+  godzina `tabular-nums`, typ + rywal (`truncate`), miejsce,
+  `PigulkaFrekwencji` i bezpośredni link „Obecność” do
+  `/kalendarz/[id]/obecnosc?powrot=pulpit` (`linkObecnosci`).
 - Karta powitania jest kompaktowa (od `lg` data i pigułki w jednym rzędzie):
   data (`formatDzienMiesiacPL` → „Wtorek, 8 grudnia”), plakietka aktywnej
   drużyny, licznik dzisiejszych wydarzeń i wielkość kadry (link do `/kadra`).

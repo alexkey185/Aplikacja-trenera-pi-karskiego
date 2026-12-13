@@ -1,7 +1,7 @@
 ﻿import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
-import { getDzisISO, getMonday, addDays, toISO, isEventStartPassed } from '@/lib/dates';
+import { getDzisISO, getMonday, addDays, toISO, isEventStartPassed, oknoSiedmiuDni, isValidISO, parseISO } from '@/lib/dates';
 import { getAuthUser } from '@/lib/auth';
 import { daneProfilu } from '@/lib/profil';
 import { DashboardClient } from './dashboardClient';
@@ -21,7 +21,7 @@ import type {
 
 export const dynamic = 'force-dynamic';
 
-/** Jak daleko w przód pulpitu szuka „nadchodzących” wydarzeń (dni po niedzieli). */
+/** Jak daleko w przód pulpitu szuka „nadchodzących” (dni po ostatnim dniu widoku). */
 const OKNO_NADCHODZACYCH_DNI = 120;
 
 /** Wiersz z tabeli `treningi` albo z RPC `get_treningi_z_frekwencja`.
@@ -73,24 +73,41 @@ export default async function Dashboard({
   const teraz = new Date();
   const dzisStr = getDzisISO();
 
+  // Dwa widoki, dwa różne zakresy:
+  //  • mobile ogląda tydzień kalendarzowy (poniedziałek–niedziela) i listę
+  //    od dzisiaj w przód — bez zmian,
+  //  • desktop ogląda 7-dniowe okno WYŚRODKOWANE na dniu (`oknoSiedmiuDni`),
+  //    domyślnie na dzisiaj, więc „DZIŚ” stoi zawsze czwartym kafelkiem.
+  //    `?w=` przesuwa środek okna o tydzień w tył/w przód.
   let poniedzialek = getMonday(teraz);
-  if (params.w) {
-    const parsed = new Date(params.w + 'T00:00:00');
-    if (!isNaN(parsed.getTime())) poniedzialek = getMonday(parsed);
+  let srodekOkna = dzisStr;
+  if (params.w && isValidISO(params.w)) {
+    poniedzialek = getMonday(parseISO(params.w));
+    srodekOkna = params.w;
   }
 
   const niedziela = addDays(poniedzialek, 6);
   const odTygodnia = toISO(poniedzialek);
   const doTygodnia = toISO(niedziela);
 
+  const dniOkna = oknoSiedmiuDni(srodekOkna);
+  const odOkna = dniOkna[0];
+  const doOkna = dniOkna[dniOkna.length - 1];
+
   const supabase = await createClient();
   const druzynaId = await getActiveDruzynaIdFast();
   if (!druzynaId) redirect('/druzyny/nowa');
 
-  const [activeDruzyna, druzyny, device, authUser] = await Promise.all([
+  // Urządzenie decyduje o zakresie zapytania: desktop pobiera dokładnie
+  // wyświetlane 7 dni, mobile — cały tydzień pon–niedz.
+  const device = await getDevice();
+  const widokMobilny = device === 'mobile';
+  const odWidoku = widokMobilny ? odTygodnia : odOkna;
+  const doWidoku = widokMobilny ? doTygodnia : doOkna;
+
+  const [activeDruzyna, druzyny, authUser] = await Promise.all([
     getActiveDruzyna(),
     getDruzyny(),
-    getDevice(),
     // Imię do powitania („Cześć, Adam!”). To samo źródło metadanych, którego
     // używa formularz profilu w Ustawieniach; `getAuthUser()` weryfikuje JWT
     // lokalnie i jest cache'owane per request, więc nie dokłada round-tripu.
@@ -107,21 +124,26 @@ export default async function Dashboard({
   const startOknaPrzypomnien = toISO(
     addDays(new Date(dzisStr + 'T00:00:00'), -30),
   );
-  const koniecOknaNadchodzacych = toISO(addDays(niedziela, OKNO_NADCHODZACYCH_DNI));
+  // Okno „Nadchodzących” liczy się od dnia PO ostatnim dniu widoku, więc
+  // desktowowe okno [dziś-3, dziś+3] nie gubi wydarzeń z końca zakresu.
+  const koniecOknaNadchodzacych = toISO(
+    addDays(parseISO(doWidoku), OKNO_NADCHODZACYCH_DNI),
+  );
 
   const [tydzienRes, nadchodzaceRes, miesiacRes, frekwencjaRes, druzynyWydarzenRes, zawodnicyRes] =
     await Promise.all([
       supabase.rpc('get_treningi_z_frekwencja', {
         p_druzyna_ids: teamIds,
-        p_od: odTygodnia,
-        p_do: doTygodnia,
+        p_od: odWidoku,
+        p_do: doWidoku,
       }),
-      // „Nadchodzące” po bieżącym tygodniu również przez RPC: tylko on dokłada
-      // `druzyna_nazwa` i `druzyna_kolor`, a kolor decyduje o oznaczeniu karty.
+      // „Nadchodzące” po wyświetlanym zakresie również przez RPC: tylko on
+      // dokłada `druzyna_nazwa` i `druzyna_kolor`, a kolor decyduje o oznaczeniu
+      // karty.
       supabase
         .rpc('get_treningi_z_frekwencja', {
           p_druzyna_ids: teamIds,
-          p_od: toISO(addDays(niedziela, 1)),
+          p_od: toISO(addDays(parseISO(doWidoku), 1)),
           p_do: koniecOknaNadchodzacych,
         })
         .select(
@@ -147,7 +169,7 @@ export default async function Dashboard({
       supabase
         .from('treningi')
         .select('id, druzyna_id')
-        .gte('data', odTygodnia)
+        .gte('data', odWidoku)
         .lte('data', koniecOknaNadchodzacych),
       // Kadra per drużyna: jedno wąskie zapytanie (id + `druzyna_id`) zamiast
       // `count` na każdą drużynę. Zasila pigułkę „Kadra: N” w karcie powitania
@@ -289,6 +311,9 @@ export default async function Dashboard({
       a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina),
   );
 
+  // Lista mobilna to cały tydzień kalendarzowy (pon–niedz), jak dotąd —
+  // desktop dostaje gotowe 7-dniowe okno wyśrodkowane na `srodekOkna`
+  // (domyślnie dzisiejszym dniu).
   const dni = Array.from({ length: 7 }, (_, i) =>
     toISO(addDays(poniedzialek, i)),
   );
@@ -311,7 +336,7 @@ export default async function Dashboard({
         />
       </header>
 
-      {device === 'mobile' ? (
+      {widokMobilny ? (
         <DashboardMobile
           dniISO={dni}
           niedzielaISO={doTygodnia}
@@ -330,12 +355,12 @@ export default async function Dashboard({
       ) : (
         <>
           <DashboardClient
-            initialDni={dni}
-            poniedzialekISO={odTygodnia}
-            niedzielaISO={doTygodnia}
-            prevWeek={toISO(addDays(poniedzialek, -7))}
-            nextWeek={toISO(addDays(poniedzialek, 7))}
-            jestWTygodniu={jestWTygodniu}
+            dniISO={dniOkna}
+            pierwszyDzienISO={odOkna}
+            ostatniDzienISO={doOkna}
+            srodekOknaISO={srodekOkna}
+            prevOkno={toISO(addDays(parseISO(srodekOkna), -7))}
+            nextOkno={toISO(addDays(parseISO(srodekOkna), 7))}
             eventMap={eventMap}
             frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
             attendanceToCheck={attendanceToCheck}

@@ -69,6 +69,30 @@ export function addDays(date: Date, days: number): Date {
   return d;
 }
 
+/** Ile dni z każdej strony środka ma okno pulpitu desktopowego. */
+export const PROMIEN_OKNA_DNI = 3;
+
+/**
+ * Siedmiodniowe okno wyśrodkowane na podanym dniu: `[dzień - 3, …, dzień, …, dzień + 3]`.
+ *
+ * Pulpit desktopowy pokazywał tydzień poniedziałek–niedziela, więc w środę
+ * „DZIŚ” stało na trzecim kafelku, w niedzielę na ostatnim, a w poniedziałek
+ * na pierwszym — wzrok musiał za każdym razem szukać dzisiejszej daty.
+ * Wyśrodkowane okno trzyma dzisiejszy dzień zawsze na środku, a dni, które
+ * minęły, zostają po lewej jako kontekst (przygaszone w `SiatkaTygodnia`).
+ *
+ * Zwraca dokładnie 7 dat ISO posortowanych rosnąco. Liczymy na `Date`
+ * lokalnym (`parseISO`/`addDays`/`toISO`), tak jak reszta pliku — zmiana
+ * czasu letniego/zimowego nie gubi dnia, bo przesuwamy datę, nie milisekundy.
+ */
+export function oknoSiedmiuDni(dzienISO: string): string[] {
+  const srodek = parseISO(dzienISO);
+  const dlugosc = PROMIEN_OKNA_DNI * 2 + 1;
+  return Array.from({ length: dlugosc }, (_, indeks) =>
+    toISO(addDays(srodek, indeks - PROMIEN_OKNA_DNI)),
+  );
+}
+
 export function daysInMonth(y: number, m: number): number {
   return new Date(y, m + 1, 0).getDate();
 }

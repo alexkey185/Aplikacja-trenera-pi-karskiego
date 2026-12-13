@@ -12,6 +12,7 @@ import type {
 } from '@/lib/dashboard-types';
 import { PodsumowanieDniaDesktop } from './desktop/PodsumowanieDniaDesktop';
 import { SiatkaTygodnia } from './desktop/SiatkaTygodnia';
+import { KartaDzisiaj } from './desktop/KartaDzisiaj';
 import { PanelBocznyDesktop } from './desktop/PanelBocznyDesktop';
 import { ModalDnia } from '@/components/ModalDnia';
 
@@ -21,14 +22,19 @@ import { ModalDnia } from '@/components/ModalDnia';
  * Po podziale ten plik odpowiada już tylko za stan (wybrany dzień, otwarty
  * modal) i złożenie sekcji. Logika obliczeń siedzi w
  * `lib/dashboard-prezentacja.ts` (z testami), a kawałki widoku w `./desktop/*`.
+ *
+ * Okno 7 dni jest wyśrodkowane na `srodekOknaISO` (domyślnie dziś), więc
+ * dzisiejszy dzień stoi zawsze na środku siatki. Gdy trener przewinie okno
+ * strzałkami, powitanie i karta „DZISIAJ” znikają — opisują wyłącznie dziś,
+ * a nagłówek siatki pokazuje wtedy link „Wróć do dziś”.
  */
 export function DashboardClient({
-  initialDni,
-  poniedzialekISO,
-  niedzielaISO,
-  prevWeek,
-  nextWeek,
-  jestWTygodniu,
+  dniISO,
+  pierwszyDzienISO,
+  ostatniDzienISO,
+  srodekOknaISO,
+  prevOkno,
+  nextOkno,
   eventMap,
   frekwencjaMiesiaca,
   attendanceToCheck,
@@ -38,12 +44,15 @@ export function DashboardClient({
   imieTrenera = null,
   grafikWszystkichDruzyn = false,
 }: {
-  initialDni: string[];
-  poniedzialekISO: string;
-  niedzielaISO: string;
-  prevWeek: string;
-  nextWeek: string;
-  jestWTygodniu: boolean;
+  /** Dokładnie 7 dni wyświetlanego okna (od `pierwszyDzienISO` do `ostatniDzienISO`). */
+  dniISO: string[];
+  pierwszyDzienISO: string;
+  ostatniDzienISO: string;
+  /** Dzień na środku okna — `?w=` zmienia go o tydzień. */
+  srodekOknaISO: string;
+  /** Wartości `?w=` dla strzałek ‹ ›. */
+  prevOkno: string;
+  nextOkno: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
   frekwencjaMiesiaca: { obecni: number; total: number };
   attendanceToCheck: AttendanceToCheck[];
@@ -57,19 +66,19 @@ export function DashboardClient({
   grafikWszystkichDruzyn?: boolean;
 }) {
   const dzisStr = getDzisISO();
-  const dzisWTygodniu = dzisStr >= poniedzialekISO && dzisStr <= niedzielaISO;
+  const dzisWOknie = dzisStr >= pierwszyDzienISO && dzisStr <= ostatniDzienISO;
   const [wybranyDzien, setWybranyDzien] = useState<string>(() =>
-    dzisWTygodniu ? dzisStr : poniedzialekISO,
+    dzisWOknie ? dzisStr : srodekOknaISO,
   );
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Wybór dnia trzymamy „surowy”, a dzień spoza aktualnego tygodnia korygujemy
+  // Wybór dnia trzymamy „surowy”, a dzień spoza aktualnego okna korygujemy
   // w trakcie renderu — bez efektu, który wcześniej dublował render.
   const selectedDate =
-    wybranyDzien < poniedzialekISO || wybranyDzien > niedzielaISO
-      ? dzisWTygodniu
+    wybranyDzien < pierwszyDzienISO || wybranyDzien > ostatniDzienISO
+      ? dzisWOknie
         ? dzisStr
-        : poniedzialekISO
+        : srodekOknaISO
       : wybranyDzien;
 
   const wydarzeniaDzis = sortujPoGodzinie(eventMap[dzisStr] ?? []);
@@ -83,7 +92,7 @@ export function DashboardClient({
     <div>
       <ObecnoscDoSprawdzenia wydarzenia={attendanceToCheck} wariant="desktop" />
 
-      {jestWTygodniu && (
+      {dzisWOknie && (
         <PodsumowanieDniaDesktop
           dzisISO={dzisStr}
           wydarzeniaDzis={wydarzeniaDzis}
@@ -94,18 +103,30 @@ export function DashboardClient({
       )}
 
       <SiatkaTygodnia
-        dniISO={initialDni}
-        poniedzialekISO={poniedzialekISO}
-        niedzielaISO={niedzielaISO}
-        prevWeek={prevWeek}
-        nextWeek={nextWeek}
-        jestWTygodniu={jestWTygodniu}
+        dniISO={dniISO}
+        pierwszyDzienISO={pierwszyDzienISO}
+        ostatniDzienISO={ostatniDzienISO}
+        srodekOknaISO={srodekOknaISO}
+        prevOkno={prevOkno}
+        nextOkno={nextOkno}
         dzisISO={dzisStr}
         selectedDate={selectedDate}
         eventMap={eventMap}
         onWybierzDzien={handleDayClick}
         grafikWszystkichDruzyn={grafikWszystkichDruzyn}
       />
+
+      {/* Karta „DZISIAJ” tylko dla bieżącego okna: po przewinięciu siatki
+          o tydzień dzisiejsze wydarzenia i tak nie są pobierane, a karta nad
+          siatką przyszłego tygodnia myliłaby, czego dotyczy. */}
+      {dzisWOknie && (
+        <KartaDzisiaj
+          dzisISO={dzisStr}
+          wydarzenia={wydarzeniaDzis}
+          pigulki={pigulki}
+          grafikWszystkichDruzyn={grafikWszystkichDruzyn}
+        />
+      )}
 
       <PanelBocznyDesktop
         eventMap={eventMap}

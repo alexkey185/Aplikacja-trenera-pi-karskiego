@@ -12,7 +12,7 @@ import {
   wybierzNadchodzace,
 } from '@/lib/dashboard-prezentacja';
 import { PigulkaFrekwencji } from '@/components/dashboard/PigulkaFrekwencji';
-import { isEventStartPassed } from '@/lib/dates';
+import { addDays, isEventStartPassed, parseISO, toISO } from '@/lib/dates';
 import { linkObecnosci } from '@/lib/obecnosc-powrot';
 import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
 import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
@@ -52,17 +52,18 @@ export function PanelBocznyDesktop({
   /** Lista pokazuje wydarzenia wszystkich drużyn trenera, nie tylko aktywnej. */
   grafikWszystkichDruzyn?: boolean;
 }) {
-  // Liczy się także dzisiejszy dzień — „Nadchodzące” to najbliższe zajęcia,
-  // a lista jest teraz jedynym miejscem na pulpicie, gdzie widać ich licznik
-  // deklaracji (karta powitania nie dubluje już dzisiejszych wydarzeń).
-  // Zajęcia, które już się rozpoczęły, odpadają — inaczej poranne treningi
-  // spychałyby wieczorny mecz z trzech widocznych miejsc.
+  // Lista startuje od JUTRA: dzisiejsze zajęcia mają własną kartę „DZISIAJ”
+  // między siatką a listami (Opcja B), więc powtarzanie ich tutaj dublowałoby
+  // ten sam wiersz dwa razy na jednym ekranie. Zajęcia, które już się
+  // rozpoczęły, odpadają — inaczej poranne treningi spychałyby wieczorny mecz
+  // z trzech widocznych miejsc.
   const teraz = new Date();
+  const jutroISO = toISO(addDays(parseISO(dzisISO), 1));
   const nadchodzace = wybierzNadchodzace(
     Object.values(eventMap)
       .flat()
       .filter((wydarzenie) => !isEventStartPassed(wydarzenie.data, wydarzenie.godzina, teraz)),
-    dzisISO,
+    jutroISO,
   );
   const procent = obliczProcentFrekwencji(frekwencjaMiesiaca);
 

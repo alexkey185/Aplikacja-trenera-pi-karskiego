@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { formatDataKrotka, toISO } from '@/lib/dates';
 import { formatDzienTyg, getKolorDruzyny, wybierzDniMobile } from '@/lib/dashboard-prezentacja';
 import type { TreningZObecnoscia } from '@/lib/dashboard-types';
@@ -11,21 +11,26 @@ import type { TreningZObecnoscia } from '@/lib/dashboard-types';
  * Obliczenia (okno dni mobilnych, kolory) przeniesione do
  * `lib/dashboard-prezentacja.ts` — tu zostaje sam widok.
  *
- * Kafelki mają `min-h-[104px]` (wcześniej 160 px): przy pustym dniu zostawało
- * w nich ~60 px martwej przestrzeni, a „Nadchodzące” spadało pod zgięcie
- * ekranu. Godzina i kropki drużyn mieszczą się w nowej wysokości.
+ * Okno 7 dni jest WYŚRODKOWANE na dniu (`oknoSiedmiuDni` w `lib/dates.ts`):
+ * domyślnie środkiem jest dzisiaj, więc kafelek „DZIŚ” stoi zawsze czwarty od
+ * lewej, a wzrok nie musi go szukać na początku/końcu siatki. Dni po lewej już
+ * minęły i są przygaszone (`opacity-75`) — czytanie idzie od środka w prawo.
  *
- * `grafikWszystkichDruzyn` dopisuje pod zakresem tygodnia adnotację, że siatka
- * pokazuje zajęcia WSZYSTKICH drużyn trenera — bez tego wybrana w nagłówku
- * drużyna (np. 2019) i kropki innego rocznika wyglądały na błąd filtra.
+ * Strzałki przesuwają środek okna o 7 dni (`?w=YYYY-MM-DD`). Gdy oglądane okno
+ * nie jest bieżącym (środek ≠ dziś), w nagłówku pojawia się kompaktowy link
+ * „Wróć do dziś” prowadzący do `/dashboard`.
+ *
+ * `grafikWszystkichDruzyn` dopisuje pod zakresem adnotację, że siatka pokazuje
+ * zajęcia WSZYSTKICH drużyn trenera — bez tego wybrana w nagłówku drużyna
+ * (np. 2019) i kropki innego rocznika wyglądały na błąd filtra.
  */
 export function SiatkaTygodnia({
   dniISO,
-  poniedzialekISO,
-  niedzielaISO,
-  prevWeek,
-  nextWeek,
-  jestWTygodniu,
+  pierwszyDzienISO,
+  ostatniDzienISO,
+  prevOkno,
+  nextOkno,
+  srodekOknaISO,
   dzisISO,
   selectedDate,
   eventMap,
@@ -33,11 +38,15 @@ export function SiatkaTygodnia({
   grafikWszystkichDruzyn = false,
 }: {
   dniISO: string[];
-  poniedzialekISO: string;
-  niedzielaISO: string;
-  prevWeek: string;
-  nextWeek: string;
-  jestWTygodniu: boolean;
+  /** Pierwszy dzień wyświetlanego okna (dziś − 3 w widoku domyślnym). */
+  pierwszyDzienISO: string;
+  /** Ostatni dzień wyświetlanego okna (dziś + 3 w widoku domyślnym). */
+  ostatniDzienISO: string;
+  /** Środek poprzedniego/następnego okna — wartości `?w=` dla strzałek. */
+  prevOkno: string;
+  nextOkno: string;
+  /** Dzień na środku okna; równy dzisiejszemu, gdy oglądamy bieżący zakres. */
+  srodekOknaISO: string;
   dzisISO: string;
   selectedDate: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
@@ -47,31 +56,44 @@ export function SiatkaTygodnia({
 }) {
   const dni = dniISO.map((iso) => new Date(iso + 'T00:00:00'));
   const dniMobile = wybierzDniMobile(dniISO, dzisISO);
+  const oknoBiezace = srodekOknaISO === dzisISO;
 
+  // Akcent wyłącznie na tokenach motywu (`ok`, `info`): ten sam zielony co
+  // karta „DZISIAJ” i pigułki frekwencji, a w jasnym motywie przyciemniony
+  // odpowiednik zamiast jasnego odcienia z palety Tailwinda.
   const klasaKafelka = (czyDzis: boolean, czyWybrany: boolean) =>
     czyDzis
-      ? 'bg-gradient-to-b from-green-500/20 to-green-700/5 border-2 border-green-400/50 shadow-lg shadow-green-500/20'
+      ? 'border-2 border-ok/60 bg-gradient-to-b from-ok/15 to-ok/5 ring-2 ring-ok/20 shadow-lg shadow-ok/20'
       : czyWybrany
-        ? 'bg-gradient-to-b from-blue-500/25 to-blue-700/10 border-2 border-blue-400/60 ring-2 ring-blue-400/20 shadow-lg shadow-blue-500/20'
+        ? 'border-2 border-info/60 bg-gradient-to-b from-info/20 to-info/5 ring-2 ring-info/15 shadow-lg shadow-info/15'
         : '';
 
   return (
     <div className="mb-4 animate-fadeIn rounded-3xl border border-surface-2 bg-surface-1/90 p-3 shadow-2xl shadow-black/60 md:p-4">
       <div className="mb-3 flex items-center justify-between md:mb-4">
         <Link
-          href={`/dashboard?w=${prevWeek}`}
+          href={`/dashboard?w=${prevOkno}`}
+          aria-label="Poprzednie 7 dni"
           className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg transition-colors hover:bg-overlay-3"
         >
           <ChevronLeft className="h-4 w-4" />
         </Link>
         <div className="px-2 text-center">
           <div className="text-sm font-bold text-fg">
-            {formatDataKrotka(poniedzialekISO)} – {formatDataKrotka(niedzielaISO)}
+            {formatDataKrotka(pierwszyDzienISO)} – {formatDataKrotka(ostatniDzienISO)}
           </div>
-          {jestWTygodniu && (
+          {oknoBiezace ? (
             <div className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-ok">
-              Bieżący tydzień
+              Bieżące 7 dni
             </div>
+          ) : (
+            <Link
+              href="/dashboard"
+              className="mt-0.5 inline-flex items-center gap-1 rounded-full border border-ok/40 bg-ok/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ok-strong transition-colors hover:bg-ok/20"
+            >
+              <RotateCcw className="h-2.5 w-2.5" aria-hidden />
+              Wróć do dziś
+            </Link>
           )}
           {grafikWszystkichDruzyn && (
             <div className="mt-0.5 text-[10px] font-semibold text-fg-faint">
@@ -80,7 +102,8 @@ export function SiatkaTygodnia({
           )}
         </div>
         <Link
-          href={`/dashboard?w=${nextWeek}`}
+          href={`/dashboard?w=${nextOkno}`}
+          aria-label="Następne 7 dni"
           className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg transition-colors hover:bg-overlay-3"
         >
           <ChevronRight className="h-4 w-4" />
@@ -93,15 +116,18 @@ export function SiatkaTygodnia({
           const eventy = eventMap[dataISO] ?? [];
           const czyDzis = dataISO === dzisISO;
           const czyWybrany = dataISO === selectedDate;
+          const miniony = dataISO < dzisISO;
           return (
             <button
               key={dataISO}
               onClick={() => onWybierzDzien(dataISO)}
+              aria-current={czyDzis ? 'date' : undefined}
               className={`relative flex min-h-[88px] flex-col items-center justify-center rounded-2xl p-2 text-left transition-all ${
                 klasaKafelka(czyDzis, czyWybrany) ||
                 'border border-line bg-surface-2/60 hover:border-line-strong'
-              }`}
+              } ${miniony && !czyDzis ? 'opacity-75' : ''}`}
             >
+              {czyDzis && <EtykietaDzis className="absolute right-1.5 top-1.5" />}
               <div
                 className={`mb-1 text-[10px] font-bold uppercase tracking-widest ${
                   czyDzis ? 'text-ok-strong' : czyWybrany ? 'text-info-strong' : 'text-fg-faint'
@@ -137,15 +163,18 @@ export function SiatkaTygodnia({
           const eventy = eventMap[dataISO] ?? [];
           const czyDzis = dataISO === dzisISO;
           const czyWybrany = dataISO === selectedDate;
+          const miniony = dataISO < dzisISO;
           return (
             <button
               key={dataISO}
               onClick={() => onWybierzDzien(dataISO)}
+              aria-current={czyDzis ? 'date' : undefined}
               className={`group relative flex min-h-[104px] flex-col rounded-2xl p-3 text-left transition-all hover:-translate-y-0.5 ${
                 klasaKafelka(czyDzis, czyWybrany) ||
                 'border border-line-soft bg-surface-2/50 hover:border-line-strong hover:bg-surface-2'
-              }`}
+              } ${miniony && !czyDzis ? 'opacity-75' : ''}`}
             >
+              {czyDzis && <EtykietaDzis className="absolute right-2 top-2" />}
               <div className="mb-2 w-full flex-shrink-0">
                 <div
                   className={`text-[10px] font-bold uppercase tracking-widest ${
@@ -173,18 +202,26 @@ export function SiatkaTygodnia({
                   ))}
                 </div>
               )}
-
-              {czyDzis && (
-                <div className="absolute -top-1 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full bg-green-400 shadow-lg shadow-green-400/60" />
-              )}
-              {czyWybrany && !czyDzis && (
-                <div className="absolute -top-1 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full bg-blue-400 shadow-lg shadow-blue-400/60" />
-              )}
             </button>
           );
         })}
       </div>
     </div>
+  );
+}
+
+/**
+ * Etykieta „DZIŚ” na środkowym kafelku. Zielona ramka i pierścień mówią to
+ * samym kolorem; napis jest dla tych, którzy kolorów nie rozróżniają i dla
+ * trenera, który po przesunięciu okna ma od razu wiedzieć, gdzie jest dziś.
+ */
+function EtykietaDzis({ className = '' }: { className?: string }) {
+  return (
+    <span
+      className={`rounded-full border border-ok/50 bg-ok/15 px-1.5 py-0.5 text-[9px] font-black uppercase leading-none tracking-widest text-ok-strong ${className}`}
+    >
+      Dziś
+    </span>
   );
 }
 
