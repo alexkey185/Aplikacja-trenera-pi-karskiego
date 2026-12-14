@@ -1,13 +1,19 @@
 import { test, expect } from '@playwright/test';
 import { TEST_USER } from './helpers';
+import {
+  posprzatajDaneRodzica,
+  przygotujDaneRodzica,
+  type DaneRodzica,
+} from './rodzic-dane';
 
 /**
- * Splash PWA (`/start`, manifest `start_url`).
+ * Start PWA: manifest wskazuje `start_url: /dashboard`, a `/start` zostaje
+ * statycznym fallbackiem (stare ikony, linki i cache Service Workera).
  *
- * Ten ekran nie ma już komponentu klienckiego: przejście na Pulpit robi inline
- * skrypt zaraz po pierwszym malowaniu (patrz `app/start/page.tsx`). Test pilnuje
- * samego zachowania — że użytkownik faktycznie ląduje na pulpicie i że brama
- * logowania nadal działa, gdy sesji nie ma.
+ * Fallback nie ma komponentu klienckiego: przejście na Pulpit robi inline
+ * skrypt zaraz po pierwszym malowaniu (patrz `app/start/page.tsx`). Testy
+ * pilnują zachowania obu wejść — że użytkownik faktycznie ląduje na pulpicie,
+ * bez sesji trafia na logowanie, a rodzic na swój panel.
  */
 
 test.describe('Splash PWA (/start)', () => {
@@ -42,5 +48,48 @@ test.describe('Splash PWA (/start) bez sesji', () => {
     // na napisie „Talent” bez wyjścia.
     await expect(page).toHaveURL(/\/auth\/login/, { timeout: 15000 });
     await expect(page.getByRole('heading', { name: 'Zaloguj się' })).toBeVisible();
+  });
+
+  test('start_url /dashboard bez sesji przekierowuje czysto na logowanie', async ({ page }) => {
+    const odpowiedz = await page.request.get('/dashboard', { maxRedirects: 0 });
+    expect(odpowiedz.status()).toBe(307);
+    expect(odpowiedz.headers()['location']).toContain('/auth/login');
+
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/auth\/login$/, { timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Zaloguj się' })).toBeVisible();
+  });
+});
+
+test.describe('Start PWA (/dashboard) z rolą rodzica', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  let dane: DaneRodzica;
+
+  test.beforeAll(async () => {
+    dane = await przygotujDaneRodzica();
+  });
+
+  test.afterAll(async () => {
+    if (dane) await posprzatajDaneRodzica(dane);
+  });
+
+  test('rodzic trafia na swój panel /rodzic', async ({ page }) => {
+    test.setTimeout(120_000);
+
+    await page.goto('/auth/login');
+    await page.fill('input[type="email"]', dane.email);
+    await page.fill('input[type="password"]', dane.haslo);
+    await page.click('button[type="submit"]');
+    await page.waitForURL(/rodzic/, { timeout: 20000 });
+
+    await page.goto('/dashboard');
+
+    // Manifest startuje z /dashboard, ale layout (app) kieruje wyłącznie
+    // rodzica na jego panel — zamiast pustego ekranu trenera.
+    await expect(page).toHaveURL(/\/rodzic$/, { timeout: 15000 });
+    await expect(
+      page.getByRole('navigation', { name: 'Nawigacja rodzica (dolna)' }),
+    ).toBeVisible({ timeout: 15000 });
   });
 });

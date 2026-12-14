@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -35,6 +35,7 @@ const plikBrandu = () => czytaj('public', 'wordmark-bold.svg');
 const css = () => czytaj('app', 'globals.css');
 const sw = () => czytaj('public', 'sw.js');
 const manifest = () => czytaj('public', 'manifest.json');
+const ikonaTarczy = () => czytaj('public', 'icons', 'icon.svg');
 
 /**
  * Źródło bez komentarzy. Komentarz w komponencie tłumaczy, czego w nim NIE ma
@@ -131,7 +132,7 @@ describe('ekran startowy /start', () => {
     expect(zrodlo).not.toMatch(/url\('\/wordmark-on-/);
   });
 
-  it('manifest startuje z /start, rozdziela role ikon i ma jasne tło splashu', () => {
+  it('manifest startuje z /dashboard, ma standardowe ikony tarczy T. i ciemne tło splashu', () => {
     const dane = JSON.parse(manifest()) as {
       start_url?: string;
       background_color?: string;
@@ -141,43 +142,53 @@ describe('ekran startowy /start', () => {
     const jasneTlo = css().match(
       /html\.light\s*\{[^}]*--color-surface-0:\s*(#[0-9a-fA-F]{6})/,
     )?.[1];
+    const ciemneTloTarczy = ikonaTarczy().match(
+      /<rect[^>]*fill="(#[0-9a-fA-F]{6})"/,
+    )?.[1];
 
-    expect(dane.start_url).toBe('/start');
+    expect(dane.start_url).toBe('/dashboard');
     expect(jasneTlo, 'brak --color-surface-0 w html.light').toBeTruthy();
-    expect(dane.background_color?.toLowerCase()).toBe(jasneTlo?.toLowerCase());
+    expect(ciemneTloTarczy, 'brak tła tarczy w public/icons/icon.svg').toBe('#101728');
+    // Tło systemowego splashu Androida jest zawsze ciemne i zlewa się z tarczą T.,
+    // niezależnie od motywu wybranego w aplikacji (domyślny pozostaje jasny).
+    expect(dane.background_color?.toLowerCase()).toBe(ciemneTloTarczy?.toLowerCase());
     expect(dane.theme_color?.toLowerCase()).toBe(jasneTlo?.toLowerCase());
 
-    // Ikona startowa Androida to sam napis `talent.` (`purpose: "any"`).
-    // Tarcza `T.` zostaje wyłącznie jako ikona maskowalna (ekran główny).
-    expect(dane.icons?.map((ikona) => ikona.src)).toEqual([
-      '/icons/splash-talent-512.png',
-      '/icons/icon-192.png',
-      '/icons/icon-512.png',
-      '/icons/icon-maskable-192.png',
-      '/icons/icon-maskable-512.png',
+    // Standardowe ikony z tarczą T.: `any` dla pulpitu/ekranu startowego i
+    // `maskable` dla ekranu głównego.
+    expect(dane.icons).toEqual([
+      {
+        src: '/icons/icon-192.png',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: '/icons/icon-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: '/icons/icon-maskable-192.png',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+      {
+        src: '/icons/icon-maskable-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
     ]);
-    expect(dane.icons?.[0]).toMatchObject({
-      src: '/icons/splash-talent-512.png',
-      sizes: '512x512',
-      type: 'image/png',
-      purpose: 'any',
-    });
-    for (const ikona of dane.icons?.slice(1) ?? []) {
-      expect(ikona.purpose, `ikona ${ikona.src}`).toBe('maskable');
-    }
   });
 
-  it('ikona splashu Androida istnieje jako nieprzezroczysty PNG 512×512', () => {
-    const plik = readFileSync(
-      join(KORZEN, 'public', 'icons', 'splash-talent-512.png'),
-    );
-
-    // Sygnatura PNG i wymiary z nagłówka IHDR.
-    expect(plik.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    expect(plik.readUInt32BE(16)).toBe(512);
-    expect(plik.readUInt32BE(20)).toBe(512);
-    // Typ koloru 2 = RGB bez kanału alfa, czyli pełne, nieprzezroczyste tło.
-    expect(plik[25]).toBe(2);
+  it('nie zostawia nieużywanego pliku splashu z samym napisem talent.', () => {
+    expect(
+      existsSync(join(KORZEN, 'public', 'icons', 'splash-talent-512.png')),
+    ).toBe(false);
+    expect(manifest()).not.toContain('splash-talent');
   });
 
   it('nie dodaje apple-touch-startup-image z tarczą dla iOS', () => {

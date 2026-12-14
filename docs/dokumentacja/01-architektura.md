@@ -61,7 +61,7 @@ app/            routing, strony (RSC), Server Actions, route handlery
   zaproszenia/    przyjmowanie zaproszeń do drużyny (publiczne)
   instalacja/     instrukcja dodania ikony na ekran główny (publiczna)
   demo/           wejście do wspólnego konta demo
-  start/          statyczny splash PWA
+  start/          statyczny fallback startu PWA (/start)
 components/     komponenty współdzielone (nawigacja, formularze, push, PWA)
   dashboard/      klocki pulpitu (liczniki, ikony, „do sprawdzenia”)
 lib/            logika domenowa, dostęp do bazy, schematy, czyste funkcje
@@ -123,7 +123,7 @@ Kluczowe konsekwencje:
 | `app/api/` | — | zależy od endpointu | cron, backup, push |
 | `app/zaproszenia/[token]/` | własna strona | publiczny (przyjęcie wymaga logowania) | zaproszenia do drużyny |
 | `app/demo/` | własna strona | publiczny | wejście na wspólne konto demo |
-| `app/start/` | własna strona | publiczny | splash PWA → `/dashboard` |
+| `app/start/` | własna strona | publiczny | fallback splashu PWA (manifest startuje z `/dashboard`) → `/dashboard` |
 | `app/prywatnosc/`, `app/regulamin/` | własne strony | publiczny | dokumenty prawne |
 
 Uwagi:
@@ -143,7 +143,7 @@ Uwagi:
 | Server Components (domyślnie) | prawie wszystkie `page.tsx` | dane z Supabase bez przeciekania kluczy do przeglądarki |
 | `'use client'` | komponenty interaktywne (nawigacja, formularze, przełączniki, modale) | stan, efekty, `usePathname`, `createPortal` |
 | `force-dynamic` | `/dashboard`, `/kalendarz`, `/kadra` | dane zależą od sesji i „teraz”, cache między użytkownikami byłby błędem |
-| `force-static` | `/start` | splash ma malować się natychmiast z CDN, zanim obudzi się funkcja |
+| `force-static` | `/start` | fallback startu PWA ma malować się natychmiast z CDN, zanim obudzi się funkcja |
 | `cache()` (React) | `getAuthUser`, `getDruzyny`, `getRodzicPanel`, `getDzieckoSzczegoly`… | deduplikacja w obrębie jednego żądania |
 | `revalidatePath` | po każdej mutacji | odświeżenie RSC bez pełnego reloadu |
 | `redirect()` | po zapisie | wzorzec POST → redirect (zachowanie historii i odświeżania) |
@@ -240,8 +240,8 @@ Reguły egzekwowane w kodzie **i** w RLS:
 
 | Element | Plik | Zachowanie |
 | --- | --- | --- |
-| Manifest | `public/manifest.json` | nazwa, ikony, `start_url: /start`, kolory motywu |
-| Splash | `app/start/page.tsx` | statyczny HTML, potem **inline skrypt** przechodzi na `/dashboard` (bez czekania na hydratację: na LTE ~330 ms szybciej) |
+| Manifest | `public/manifest.json` | nazwa, standardowe ikony tarczy `T.` (`any` + `maskable`), `start_url: /dashboard`, `background_color: #101728` (ciemne tło splashu Androida), `theme_color: #f1f5f9` (jasny motyw aplikacji) |
+| Splash (fallback) | `app/start/page.tsx` | statyczny HTML, potem **inline skrypt** przechodzi na `/dashboard` (bez czekania na hydratację: na LTE ~330 ms szybciej); używany przy wejściu na `/start`, bo manifest startuje bezpośrednio z `/dashboard` |
 | Rejestracja SW | `components/ServiceWorkerRegister.tsx` | tylko produkcja; w dev rejestracje są wyrejestrowywane |
 | Service worker | `public/sw.js` | cache statyków (`talent-static-v17`), twardy bypass `/auth/*` i `/zaproszenia/*` (bez `respondWith`, cache i Navigation Preload — inaczej drugi `POST /verify` palił token), `/start` w trybie stale-while-revalidate **tylko dla nawigacji dokumentu** i **tylko dla odpowiedzi `text/html`** (payloady RSC z `?_rsc` / `RSC` / `Next-Router-Prefetch` idą prosto do sieci — inaczej ikona PWA otwierała surowy lot RSC), `Navigation Preload` dla pozostałych nawigacji (`preloadResponse`; pochodne 3xx wracają do przeglądarki jako prawdziwe przekierowanie), a przy braku sieci nawigacja dostaje statyczną `/offline` zamiast `chrome-error`; obsługa `push`, `notificationclick`, `pushsubscriptionchange` |
 | Aktualizacja | toast „Dostępna nowa wersja” | `SKIP_WAITING` dopiero po kliknięciu „Odśwież” — aplikacja nie przeładowuje się w środku pracy |
@@ -268,7 +268,8 @@ a `/` ma `max-age=300, s-maxage=3600`.
 - **Budżet bundla**: chunk ≤ 550 KB, cały JS klienta ≤ 3000 KB
   (`scripts/check-bundle-budget.mjs`, po `npm run build`).
 - **Start na wolnym łączu** (pomiar Playwright + CDP `Network.emulateNetworkConditions`,
-  `/start` → nagłówek pulpitu, 390×844):
+  ścieżka przez fallback `/start` → nagłówek pulpitu, 390×844; manifest PWA startuje
+  obecnie bezpośrednio z `/dashboard`):
 
   | Profil | przed 2026-12-08 | po (Sentry leniwie + inline redirect w `/start`) |
   | --- | --- | --- |
@@ -280,11 +281,11 @@ a `/` ma `max-age=300, s-maxage=3600`.
   a `/start` nie pobiera już chunków potrzebnych tylko do hydratacji shellu.
   Kliknięcia w dolną nawigację: ~60–70 ms (prefetch `<Link>` + router cache).
 - **Wybudzanie PWA** (`npm run perf:start` — ten sam profil telefonu, mierzy
-  `/start` → widoczny nagłówek, FCP/LCP, liczbę DOCUMENTÓW i stan workera):
+  ścieżkę fallbacku `/start` → widoczny nagłówek, FCP/LCP, liczbę DOCUMENTÓW i stan workera):
 
   | Co mierzymy | Wynik |
   | --- | --- |
-  | Dokumenty po drodze | 2 — `/start` (cache SW) → `/dashboard` |
+  | Dokumenty po drodze (przez `/start`) | 2 — `/start` (cache SW) → `/dashboard` |
   | Navigation Preload | włączony (`navigationPreload.enable()` w `activate`) |
   | FCP / LCP (build lokalny, trener) | 164–204 ms / 164–212 ms |
   | Czas do nagłówka (build lokalny) | 549–618 ms |
@@ -296,10 +297,13 @@ a `/` ma `max-age=300, s-maxage=3600`.
   `/auth/login`. Bez tego pod adresem `/dashboard` wyrenderowałaby się treść
   `/rodzic` (zły URL, zły stan routera i historii).
 
-  Produkcja, ścieżka bez sesji (LTE 8/2 Mb/s + 60 ms): **1844 ms** do
-  formularza logowania, FCP 352 ms, **3** dokumenty
+  Produkcja, ścieżka fallbacku `/start` bez sesji (LTE 8/2 Mb/s + 60 ms):
+  **1844 ms** do formularza logowania, FCP 352 ms, **3** dokumenty
   (`/start` → `307 /dashboard` → `/auth/login`) — to cena dwóch przeskoków
-  splash → Pulpit → logowanie, widoczna wyłącznie u wylogowanych.
+  splash → Pulpit → logowanie, widoczna wyłącznie u wylogowanych. Sam start
+  z manifestu (`/dashboard`) idzie prosto przez bramę sesji: `/dashboard` →
+  `307 /auth/login` bez sesji albo `/dashboard` → `307 /rodzic` dla konta
+  z rolą wyłącznie `rodzic`.
 - **Wejście rodzica** (`/rodzic`): trzy rundy do bazy zamiast czterech — pierwsza
   bierze opiekę, zawodnika i drużynę jednym JOIN-em PostgREST-a, druga (jeden
   `Promise.all`) frekwencję i najbliższe wydarzenia, trzecia deklaracje i listę

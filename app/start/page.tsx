@@ -29,12 +29,17 @@ import { WordmarkTalent } from '@/components/WordmarkTalent';
 const PRZEKIEROWANIE_DO_PULPITU = `(function(){function idz(){if(location.pathname!==('/start'))return;location.replace('/dashboard');}function start(){requestAnimationFrame(function(){requestAnimationFrame(idz);});}if(document.readyState==='complete'){start();}else{document.addEventListener('DOMContentLoaded',start,{once:true});}})();`;
 
 /**
- * Statyczny "app shell" dla ikony PWA (manifest: start_url = /start).
+ * Statyczny "app shell" fallbacku startu PWA (/start).
  *
- * Dlaczego: /dashboard jest trasą dynamiczną (force-dynamic + Supabase), więc po
- * dłuższym uśpieniu telefonu pierwsze wejście musi obudzić funkcję na Vercelu,
- * odświeżyć wygasły token i wykonać zapytania do bazy — do pierwszego bajtu
- * mijało kilka sekund, a użytkownik widział tylko ciemny splash.
+ * Manifest startuje bezpośrednio z /dashboard (Opcja A), więc ta trasa nie jest
+ * już pierwszym ekranem instalowanej aplikacji. Zostaje jako lekki, statyczny
+ * fallback dla starych ikon, linków i cache Service Workera — nadal maluje się
+ * natychmiast z CDN i przechodzi dalej inline skryptem.
+ *
+ * Dlaczego była potrzebna: /dashboard jest trasą dynamiczną (force-dynamic +
+ * Supabase), więc po dłuższym uśpieniu telefonu pierwsze wejście musi obudzić
+ * funkcję na Vercelu, odświeżyć wygasły token i wykonać zapytania do bazy — do
+ * pierwszego bajtu mijało kilka sekund, a użytkownik widział tylko ciemny splash.
  *
  * Ta trasa jest prerenderowana do statycznego HTML (CDN + cache Service Workera),
  * więc maluje się natychmiast, a dopiero potem przechodzimy do /dashboard.

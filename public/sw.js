@@ -25,8 +25,9 @@ const PRECACHE_ASSETS = [
   // w @media (min-width: 768px), więc na telefonie nie jest nigdy wyświetlany.
   // Przeglądarka pobierze go sama (i tak trafi do cache) dopiero na desktopie.
   //
-  // Statyczny shell startowy PWA (manifest: start_url). Trzymamy go w cache,
-  // żeby ikona otwierała aplikację natychmiast, także przy słabym zasięgu.
+  // Statyczny fallback startu PWA (/start; manifest startuje z /dashboard).
+  // Trzymamy go w cache, żeby stare ikony i linki otwierały aplikację
+  // natychmiast, także przy słabym zasięgu.
   // Wordmark nie potrzebuje osobnych plików: `WordmarkTalent` rysuje napis
   // jako SVG w HTML, więc cache'owany `/start` ma go w środku. v12: napis
   // dostał pogrubione krzywe (Inter 900), więc stary HTML z cache musiał

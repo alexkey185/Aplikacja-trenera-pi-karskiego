@@ -8,7 +8,7 @@ wymienia kolumna „Dostęp”. Egzekwowanie ról opisuje [01 §7](01-architektu
 | Trasa | Plik | Dostęp | Co robi |
 | --- | --- | --- | --- |
 | `/` | rewrite → `public/talent-landing-v10-intro.html` | publiczny | statyczny landing (SEO, `og:image`, cache CDN) |
-| `/start` | `app/start/page.tsx` | publiczny | splash PWA (`force-static`) → `/dashboard` inline skryptem (bez hydratacji) |
+| `/start` | `app/start/page.tsx` | publiczny | fallback splashu PWA (`force-static`) → `/dashboard` inline skryptem (bez hydratacji); manifest startuje z `/dashboard` |
 | `/prywatnosc` | `app/prywatnosc/page.tsx` | publiczny | polityka prywatności |
 | `/regulamin` | `app/regulamin/page.tsx` | publiczny | regulamin usługi |
 | `/demo` | `app/demo/page.tsx` | publiczny | wejście na wspólne konto demo (magic link po stronie serwera) |
@@ -29,6 +29,10 @@ wymienia kolumna „Dostęp”. Egzekwowanie ról opisuje [01 §7](01-architektu
 Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie był
 „wyłącznie rodzicem”. Layout zapewnia sidebar (desktop) i dolną nawigację
 (mobile): Pulpit, Kadra, Kalendarz, Statystyki, Ustawienia.
+
+Manifest PWA wskazuje jako `start_url` właśnie `/dashboard`. Bez sesji proxy
+przekierowuje go na `/auth/login`, a konto z rolą wyłącznie `rodzic` layout
+`(app)` kieruje na `/rodzic`. `/start` zostaje publicznym fallbackiem splashu.
 
 ### 2.1 `/dashboard` — pulpit
 

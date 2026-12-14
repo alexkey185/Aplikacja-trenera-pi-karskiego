@@ -268,6 +268,31 @@ describe('szkielety tras z własnym loading.tsx', () => {
   });
 });
 
+describe('ikony PWA marki Talent.', () => {
+  it('manifest używa standardowych ikon z tarczą T. w rolach any i maskable', () => {
+    const dane = JSON.parse(czytaj('public', 'manifest.json')) as {
+      icons?: { src?: string; sizes?: string; type?: string; purpose?: string }[];
+    };
+    const ikony = dane.icons ?? [];
+
+    expect(ikony.filter((ikona) => ikona.purpose === 'any').map((ikona) => ikona.src)).toEqual([
+      '/icons/icon-192.png',
+      '/icons/icon-512.png',
+    ]);
+    expect(
+      ikony.filter((ikona) => ikona.purpose === 'maskable').map((ikona) => ikona.src),
+    ).toEqual(['/icons/icon-maskable-192.png', '/icons/icon-maskable-512.png']);
+
+    // Każdy plik z manifestu musi istnieć i mieć wymiary zadeklarowane w `sizes`.
+    for (const ikona of ikony) {
+      const plik = readFileSync(join(KORZEN, 'public', ikona.src!.replace(/^\//, '')));
+      expect(plik.subarray(0, 8).toString('hex'), ikona.src).toBe('89504e470d0a1a0a');
+      expect(`${plik.readUInt32BE(16)}x${plik.readUInt32BE(20)}`).toBe(ikona.sizes);
+      expect(ikona.type).toBe('image/png');
+    }
+  });
+});
+
 describe('powitanie trenera z imieniem', () => {
   it('telefon i desktop korzystają ze wspólnego powitania, nie ze stałej', () => {
     for (const czytajPlik of [powitanieMobile, powitanieDesktop]) {

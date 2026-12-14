@@ -2,31 +2,25 @@
   "name": "Talent.",
   "short_name": "Talent.",
   "description": "Twoja drużyna, Twoje zasady",
-  "start_url": "/start",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f1f5f9",
+  "background_color": "#101728",
   "theme_color": "#f1f5f9",
   "lang": "pl",
   "icons": [
     {
-      "src": "/icons/splash-talent-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
       "src": "/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any"
     },
     {
       "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any"
     },
     {
       "src": "/icons/icon-maskable-192.png",
