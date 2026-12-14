@@ -193,22 +193,19 @@ export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawiga
         </div>
       </aside>
 
-      {/* Dolna nawigacja dokowana do dolnej krawędzi ekranu: pełna szerokość,
-          górna linia `border-line` i rozmyte tło, które dochodzi do samego
-          dołu iPhone'a pod Home Indicatorem (tło pod paskiem = tło paska, nie
-          prześwit treści). Wcześniej pasek „pływał” nad treścią (margines od
-          krawędzi, zaokrąglone rogi, odstęp od dołu) i pod nim prześwitywał
-          scrollowany ekran — na Androidzie wyglądało to jak urwany pasek.
-          `pb-[var(--safe-bottom)]` to ten sam `env(safe-area-inset-bottom, 0px)`
-          co w `app/globals.css` (i w `RodzicBottomNav`), więc przyciski siedzą
-          nad Home Indicatorem, a tło dochodzi do krawędzi.
+      {/* Dolna nawigacja jako pływająca kapsuła (styl Flashscore): pełne
+          zaokrąglenie, margines od krawędzi ekranu i od dolnej krawędzi,
+          rozmyte tło i cień. `bottom-[calc(...+var(--safe-bottom))]` unosi
+          kapsułę nad Home Indicatorem iPhone'a (`--safe-bottom` =
+          `env(safe-area-inset-bottom, 0px)` z `app/globals.css`), a przy
+          gestach Androida zostawia widoczny prześwit pod spodem.
           `touch-manipulation` zdejmuje z linków podwójne tapnięcie do zoomu
           i opóźnienie ~300 ms, które na iOS zjadało pierwszy dotyk. */}
       <nav
         aria-label="Nawigacja (dolna)"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-1/95 backdrop-blur-md pb-[var(--safe-bottom)] md:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.625rem_+_var(--safe-bottom))] z-40 rounded-full border border-line bg-surface-1/90 shadow-xl backdrop-blur-xl md:hidden"
       >
-        <ul className="m-0 grid list-none grid-cols-5 gap-1 p-1">
+        <ul className="m-0 grid list-none grid-cols-5 items-center px-1.5 py-1">
           {[
             ITEMS.dashboard,
             ITEMS.squad,
@@ -219,23 +216,34 @@ export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawiga
             const Icon = item.icon;
             const active = aktywnaPozycja(item.href);
             return (
-              <li key={item.href}>
+              <li key={item.href} className="min-w-0">
                 <Link
                   href={item.href}
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
                   onPointerDown={() => wybierz(item.href)}
-                  className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1.5 text-[10px] font-semibold leading-tight tracking-tight transition-colors ${
-                    active ? 'bg-green-500/15 text-ok' : 'text-fg-muted active:bg-surface-2'
+                  className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[11px] font-semibold leading-none transition-colors ${
+                    active ? 'text-ok' : 'text-fg-muted hover:text-fg active:text-fg'
                   }`}
                 >
-                  <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={active ? 2.4 : 2} />
+                  {/* Poświata siedzi tylko wokół ikony (`h-8 w-8`), a nie na
+                      całej kolumnie — aktywna zakładka nie ma już klocka tła.
+                      Ikona jest w `div`, żeby etykieta została jedynym
+                      `span` w linku (testy i czytniki widzą treść podpisu). */}
+                  <div
+                    aria-hidden="true"
+                    className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                      active ? 'bg-ok/15' : ''
+                    }`}
+                  >
+                    <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={active ? 2.4 : 2} />
+                  </div>
                   {/* Kompaktowe etykiety (Plan / Dane / Opcje) mieszczą się
                       w pięciu kolumnach przy 360 px nawet z powiększonym
                       tekstem. Pełna nazwa zostaje w `aria-label`, więc
                       czytnik ekranu nadal mówi „Kalendarz”, „Dane”,
                       „Ustawienia”. */}
-                  <span className="max-w-full truncate">{item.short}</span>
+                  <span className="whitespace-nowrap">{item.short}</span>
                 </Link>
               </li>
             );

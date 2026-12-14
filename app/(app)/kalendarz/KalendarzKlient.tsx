@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   CalendarDays,
@@ -259,6 +259,28 @@ export function KalendarzKlient({
 
   const wBiezacymMiesiacu = rok === rokBiezacy && miesiacIdx === biezacyMiesiacIdx;
   const [menuOtwarty, setMenuOtwarty] = useState(false);
+  const panelDniaRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Wybór dnia w siatce: najpierw panel dnia, a jeśli przy 360 px wystaje
+   * poniżej dolnej krawędzi ekranu (siatka + belka + podsumowanie), delikatnie
+   * domykamy przewinięcie do panelu. `block: 'nearest'` nie rusza strony,
+   * gdy panel już widać, a `prefers-reduced-motion` wyłącza animację.
+   */
+  function wybierzDzien(iso: string) {
+    setWybrany(iso);
+    requestAnimationFrame(() => {
+      const panel = panelDniaRef.current;
+      if (!panel) return;
+      const ramka = panel.getBoundingClientRect();
+      if (ramka.bottom <= window.innerHeight) return;
+      const ograniczonyRuch = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      panel.scrollIntoView({
+        behavior: ograniczonyRuch ? 'auto' : 'smooth',
+        block: 'nearest',
+      });
+    });
+  }
 
   // Oba menu (wybór miesiąca i „…”) są warstwami historii: na Androidzie
   // „wstecz” zamyka otwarte menu, zamiast wychodzić z kalendarza.
@@ -272,7 +294,7 @@ export function KalendarzKlient({
     // Siatka obejmuje cały ekran, bo belka miesiąca ma się kończyć tam, gdzie
     // karta kalendarza — wcześniej stała nad siatką na całą szerokość strony
     // (razem z prawą kolumną panelu dnia) i wyglądała jak osobny pasek.
-    <div className="grid w-full grid-cols-1 items-start gap-3 pb-24 md:gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:pb-8">
+    <div className="grid w-full grid-cols-1 items-start gap-2 pb-2 md:gap-4 md:pb-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:pb-8">
       <section
         className="rounded-2xl border border-line bg-surface-1/80 p-[6px] sm:p-2 xl:col-start-1 xl:row-start-1"
         aria-label="Wybór miesiąca"
@@ -296,14 +318,12 @@ export function KalendarzKlient({
             <ChevronLeft className="h-4 w-4" />
           </button>
 
-          {/* Nazwa miesiąca + pigułka podsumowania (Opcja C). Oba elementy
-              dzielą jeden wiersz z trzema przyciskami 44 px, więc przy 360 px
-              paddigi są zwarte (`px-1` / `px-2`), a chevron wyboru miesiąca
-              chowa się na telefonie. Nazwa i rok układają się wtedy w dwie
-              linie („Grudzień” / „2026”) — w jednej linii „Grudzień 2026”
-              (95 px) + „13 wydarzeń” (90 px) nie mieściły się w 186 px między
-              strzałkami i rok był ucinany. Od `sm` wraca jedna linia. */}
-          <div className="flex min-w-0 flex-1 items-center justify-center gap-1 sm:gap-1.5">
+          {/* Nazwa miesiąca i rok w JEDNEJ linii (`whitespace-nowrap`) — po
+              wydzieleniu podsumowania do osobnego wiersza między belką a
+              siatką „Grudzień 2026” mieści się przy 360 px między strzałkami
+              i „…”. Chevron wyboru miesiąca chowa się na telefonie, od `sm`
+              wraca razem z pełnym układem. */}
+          <div className="flex min-w-0 flex-1 items-center justify-center">
             <button
               type="button"
               onClick={() => setWyborOtwarty((otwarty) => !otwarty)}
@@ -315,41 +335,20 @@ export function KalendarzKlient({
               }}
               aria-expanded={wyborOtwarty}
               aria-label={`Wybór miesiąca: ${MONTHS_PL[miesiacIdx]} ${rok}`}
-              className={`flex h-[44px] min-h-[44px] min-w-0 touch-manipulation items-center justify-center gap-1 rounded-xl border px-1.5 text-[13px] font-bold capitalize transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-sm ${
+              className={`flex h-[44px] min-h-[44px] min-w-0 touch-manipulation items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-2 text-[13px] font-bold capitalize transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-sm ${
                 wyborOtwarty
                   ? 'border-green-500/50 bg-green-500/15 text-fg'
                   : 'border-line bg-surface-2/70 text-fg hover:bg-surface-2'
               }`}
             >
-              <span className="flex min-w-0 flex-col items-center justify-center text-center leading-tight sm:flex-row sm:items-baseline sm:gap-1">
-                <span className="whitespace-nowrap">{MONTHS_PL[miesiacIdx]}</span>
-                <span className="whitespace-nowrap tabular-nums">{rok}</span>
-              </span>
+              <span className="whitespace-nowrap">{MONTHS_PL[miesiacIdx]}</span>
+              <span className="whitespace-nowrap tabular-nums">{rok}</span>
               <ChevronDown
                 className={`hidden h-3.5 w-3.5 shrink-0 text-fg-muted transition-transform sm:block ${
                   wyborOtwarty ? 'rotate-180' : ''
                 }`}
                 aria-hidden="true"
               />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setWyborPodsumowania(!podsumowanieOtwarte)}
-              aria-expanded={podsumowanieOtwarte}
-              aria-controls="podsumowanie-miesiaca"
-              aria-label={`Podsumowanie miesiąca: ${liczbaWydarzenMiesiaca} ${formatLiczbeWydarzen(liczbaWydarzenMiesiaca)}`}
-              className="group flex h-[44px] min-h-[44px] shrink-0 touch-manipulation items-center justify-center sm:h-9"
-            >
-              <span
-                className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums transition-colors sm:px-2.5 sm:text-[11px] ${
-                  podsumowanieOtwarte
-                    ? 'border-green-500/50 bg-green-500/15 text-ok'
-                    : 'border-line bg-surface-2/70 text-fg-soft group-hover:bg-surface-2 group-hover:text-fg'
-                }`}
-              >
-                {liczbaWydarzenMiesiaca} {formatLiczbeWydarzen(liczbaWydarzenMiesiaca)}
-              </span>
             </button>
           </div>
 
@@ -473,29 +472,6 @@ export function KalendarzKlient({
           )}
         </div>
 
-        {/* Rozwinięte podsumowanie miesiąca — bezpośrednio pod belką miesiąca.
-            Zawsze cztery kategorie (także zera), po filtrze drużyn z legendy.
-            Na telefonie `grid-cols-2` mieści 4 pozycje bez łamania wyrazów,
-            od `sm` wracają cztery kolumny w jednym rzędzie. */}
-        {podsumowanieOtwarte && (
-          <div
-            id="podsumowanie-miesiaca"
-            className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
-            aria-label="Wydarzenia miesiąca w podziale na kategorie"
-          >
-            {licznikiMiesiaca.map(({ typ, etykieta, formy, ile }) => (
-              <div key={typ} className="rounded-xl border border-line bg-surface-2/50 px-2.5 py-2">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
-                  {etykieta}
-                </div>
-                <div className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-fg">
-                  {ile} {odmienPoLiczbie(ile, formy)}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
         {wyborOtwarty && (
           <div className="mx-auto mt-2 grid max-w-[520px] grid-cols-3 gap-1.5 md:grid-cols-4">
             {MIESIACE_SKROT.map((skrot, idx) => {
@@ -530,9 +506,60 @@ export function KalendarzKlient({
         )}
       </section>
 
+      {/* Osobny, pełnoszerokościowy wiersz podsumowania między belką miesiąca a
+          kartą kalendarza. Nagłówek i cztery kategorie liczą się z
+          przefiltrowanych wydarzeń miesiąca (pigułki drużyn w legendzie), więc
+          przełączanie drużyn przelicza wszystko lokalnie. Na telefonie
+          startuje zwinięty, od `md` otwarty; kliknięcie użytkownika ma
+          pierwszeństwo (`wyborPodsumowania`). */}
+      <div className="-mx-1 sm:mx-0 xl:col-start-1 xl:row-start-2">
+        <button
+          type="button"
+          data-testid="pasek-podsumowania"
+          onClick={() => setWyborPodsumowania(!podsumowanieOtwarte)}
+          aria-expanded={podsumowanieOtwarte}
+          aria-controls="podsumowanie-miesiaca"
+          aria-label={`Podsumowanie miesiąca: ${liczbaWydarzenMiesiaca} ${formatLiczbeWydarzen(liczbaWydarzenMiesiaca)}`}
+          className={`flex min-h-[44px] w-full touch-manipulation items-center justify-between gap-2 rounded-xl border bg-surface-1/80 px-3 py-2 text-left text-[13px] font-semibold transition-colors ${
+            podsumowanieOtwarte
+              ? 'border-green-500/40 text-ok'
+              : 'border-line text-fg-soft hover:bg-surface-1 hover:text-fg'
+          }`}
+        >
+          <span className="whitespace-nowrap tabular-nums">
+            {liczbaWydarzenMiesiaca} {formatLiczbeWydarzen(liczbaWydarzenMiesiaca)}
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-fg-muted transition-transform ${
+              podsumowanieOtwarte ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {podsumowanieOtwarte && (
+          <div
+            id="podsumowanie-miesiaca"
+            className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
+            aria-label="Wydarzenia miesiąca w podziale na kategorie"
+          >
+            {licznikiMiesiaca.map(({ typ, etykieta, formy, ile }) => (
+              <div key={typ} className="rounded-xl border border-line bg-surface-2/50 px-2.5 py-2">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+                  {etykieta}
+                </div>
+                <div className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-fg">
+                  {ile} {odmienPoLiczbie(ile, formy)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <section
         aria-label="Kalendarz miesiąca"
-        className="-mx-1 rounded-2xl border border-line bg-surface-1/90 p-1 shadow-lg sm:mx-0 sm:p-2.5 md:p-4 xl:col-start-1 xl:row-start-2"
+        className="-mx-1 rounded-2xl border border-line bg-surface-1/90 p-1 shadow-lg sm:mx-0 sm:p-2.5 md:p-4 xl:col-start-1 xl:row-start-3"
       >
         {/* Karta zaczyna się bezpośrednio od dni tygodnia — podsumowanie
             miesiąca mieszka w belce miesiąca (pigułka + rozwijany panel). */}
@@ -543,7 +570,7 @@ export function KalendarzKlient({
           wybrany={wybrany}
           dzis={dzis}
           okresyWolne={okresyAktywne}
-          onWybierz={setWybrany}
+          onWybierz={wybierzDzien}
         />
 
         <Legenda
@@ -557,7 +584,7 @@ export function KalendarzKlient({
       {/* Prawa kolumna ma tylko panel dnia: karta „Okresy wolne” przeniosła się
           na własną trasę, więc kolumna nie rośnie w dół, gdy w dniu są 2–3
           wydarzenia, a na telefonie nic nie ląduje pod siatką. */}
-      <div className="xl:col-start-2 xl:row-start-2">
+      <div ref={panelDniaRef} className="xl:col-start-2 xl:row-start-3">
         <PanelDnia
           iso={wybrany}
           wydarzenia={wydarzeniaDnia}
@@ -579,7 +606,7 @@ export function KalendarzKlient({
       <Link
         href={`/kalendarz/nowy?data=${wybrany}`}
         aria-label="Dodaj wydarzenie"
-        className="fixed bottom-[calc(6rem_+_var(--safe-bottom))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-fg shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:bg-green-400 hover:scale-105 active:scale-95 md:right-8 xl:bottom-8"
+        className="fixed bottom-[calc(5rem_+_var(--safe-bottom))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-fg shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:bg-green-400 hover:scale-105 active:scale-95 md:bottom-8 md:right-8"
       >
         <Plus className="h-6 w-6" strokeWidth={3} />
       </Link>

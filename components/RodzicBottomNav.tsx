@@ -15,11 +15,12 @@ const ITEMS = [
  * Dolna nawigacja rodzica — odpowiednik `BottomNav` trenera, ale bez pozycji
  * z danymi drużyny (RLS ich nie wpuści).
  *
- * Wygląd jest **taki sam jak u trenera**: pasek dokowany do dolnej krawędzi
- * ekranu — pełna szerokość, górna linia `border-line`, rozmyte tło i padding
- * safe-area (`--safe-bottom` = `env(safe-area-inset-bottom, 0px)`), żeby tło
- * dochodziło do samego dołu iPhone'a pod Home Indicatorem. Aktywna pozycja ma
- * własną jasną pigułkę w kolorze marki, więc oba panele mają jeden charakter
+ * Wygląd jest **taki sam jak u trenera**: pływająca kapsuła odsunięta od
+ * krawędzi ekranu (`inset-x-3`), z pełnym zaokrągleniem, rozmytym tłem i
+ * cieniem. `bottom-[calc(...+var(--safe-bottom))]` unosi ją nad Home
+ * Indicatorem iPhone'a (`--safe-bottom` = `env(safe-area-inset-bottom, 0px)`).
+ * Aktywna pozycja świeci wyłącznie ikoną i podpisem w kolorze `text-ok`
+ * (delikatna poświata tylko wokół ikony), więc oba panele mają jeden charakter
  * nawigacji.
  *
  * Trzy pozycje (Panel / Kalendarz / Ustawienia) mają min. 54 px wysokości,
@@ -41,24 +42,31 @@ export function RodzicBottomNav() {
   return (
     <nav
       aria-label="Nawigacja rodzica (dolna)"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-1/95 backdrop-blur-md pb-[var(--safe-bottom)] md:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.625rem_+_var(--safe-bottom))] z-40 rounded-full border border-line bg-surface-1/90 shadow-xl backdrop-blur-xl md:hidden"
     >
-      <ul className="m-0 grid list-none grid-cols-3 gap-1 p-1.5">
+      <ul className="m-0 grid list-none grid-cols-3 items-center px-1.5 py-1">
         {ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = czyAktywna(item.href);
           return (
-            <li key={item.href}>
+            <li key={item.href} className="min-w-0">
               <Link
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
                 onPointerDown={() => setWybor({ href: item.href, sciezka: pathname })}
-                className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-semibold leading-tight transition-colors ${
-                  isActive ? 'bg-green-500/15 text-ok' : 'text-fg-muted active:bg-surface-2'
+                className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[11px] font-semibold leading-none transition-colors ${
+                  isActive ? 'text-ok' : 'text-fg-muted hover:text-fg active:text-fg'
                 }`}
               >
-                <Icon className="h-5 w-5" strokeWidth={isActive ? 2.4 : 2} />
-                <span className="max-w-full truncate">{item.label}</span>
+                <div
+                  aria-hidden="true"
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                    isActive ? 'bg-ok/15' : ''
+                  }`}
+                >
+                  <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={isActive ? 2.4 : 2} />
+                </div>
+                <span className="whitespace-nowrap">{item.label}</span>
               </Link>
             </li>
           );

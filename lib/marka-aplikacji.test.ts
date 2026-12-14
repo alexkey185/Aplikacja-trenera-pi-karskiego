@@ -96,26 +96,32 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).toContain("aria-current={active ? 'page' : undefined}");
   });
 
-  it('jest dokowany do dolnej krawędzi ekranu z wyróżnioną aktywną pozycją', () => {
+  it('jest pływającą kapsułą z wyróżnioną aktywną pozycją', () => {
     const zrodlo = nawigacja();
 
-    // Pełna szerokość + górna linia + rozmyte tło: tło paska dochodzi do
-    // samego dołu ekranu (pod Home Indicatorem), a przyciski siedzą nad
-    // safe-area (`--safe-bottom` = env(safe-area-inset-bottom, 0px)).
-    expect(zrodlo).toContain('fixed inset-x-0 bottom-0');
-    expect(zrodlo).toContain('border-t border-line');
-    expect(zrodlo).toContain('bg-surface-1/95');
-    expect(zrodlo).toContain('backdrop-blur-md');
-    expect(zrodlo).toContain('pb-[var(--safe-bottom)]');
+    // Pływająca kapsuła: margines od krawędzi ekranu, pełne zaokrąglenie,
+    // rozmyte tło, cień i pozycja nad safe-area (`--safe-bottom` =
+    // env(safe-area-inset-bottom, 0px) z `app/globals.css`).
+    expect(zrodlo).toContain(
+      'fixed inset-x-3 bottom-[calc(0.625rem_+_var(--safe-bottom))]',
+    );
+    expect(zrodlo).toContain(
+      'rounded-full border border-line bg-surface-1/90 shadow-xl backdrop-blur-xl md:hidden',
+    );
 
-    // Aktywna pozycja ma własne tło, nie tylko kolor tekstu.
-    expect(zrodlo).toContain('bg-green-500/15 text-ok');
+    // Aktywna zakładka: tylko kolor akcentu + poświata wokół samej ikony.
+    // Prostokątny klocek tła na całej kolumnie nie może wrócić.
+    expect(zrodlo).toContain("active ? 'text-ok' : 'text-fg-muted hover:text-fg active:text-fg'");
+    expect(zrodlo).toContain("active ? 'bg-ok/15' : ''");
+    expect(zrodlo).not.toContain('bg-green-500/15 text-ok');
 
-    // Pięć pozycji i cel dotyku ≥ 54 px — pasek ma być wygodny dla palca.
-    expect(zrodlo).toContain('grid-cols-5');
+    // Pięć pozycji, podpisy w jednej linii i cel dotyku ≥ 54 px.
+    expect(zrodlo).toContain('grid-cols-5 items-center px-1.5 py-1');
     expect(zrodlo).toContain('min-h-[54px]');
+    expect(zrodlo).toContain('<span className="whitespace-nowrap">{item.short}</span>');
 
-    // Pływający wariant nie może wrócić.
+    // Stary dokowany prostokąt i poprzednie warianty pływające nie mogą wrócić.
+    expect(zrodlo).not.toContain('fixed inset-x-0 bottom-0');
     expect(zrodlo).not.toContain('inset-x-2');
     expect(zrodlo).not.toContain('rounded-[22px]');
     expect(zrodlo).not.toContain('bottom-[calc(0.5rem');

@@ -109,7 +109,7 @@ export function KadraToolbar() {
 
   return (
     <>
-      <div className="flex gap-2">
+      <div className="flex min-w-0 gap-2">
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-2.5 md:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 md:w-4 md:h-4 text-fg-faint" />
           <input

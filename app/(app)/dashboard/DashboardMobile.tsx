@@ -80,10 +80,10 @@ export function DashboardMobile({
   );
 
   return (
-    // pb-36, nie pb-28: FAB „+” stoi na `bottom-24` (96 px) i ma 56 px
-    // wysokości, więc sięga 152 px od dołu ekranu. Przy mniejszym paddingu
-    // ostatnie wiersze (np. niedzielne „wolne”) kończyły się dokładnie pod
-    // przyciskiem i nie dało się ich przewinąć nad niego.
+    // pb-36: FAB „+” stoi na `bottom-[calc(5rem+var(--safe-bottom))]` (80 px
+    // + safe area) i ma 56 px wysokości, więc sięga 136 px od dołu ekranu.
+    // Przy mniejszym paddingu ostatnie wiersze (np. niedzielne „wolne”)
+    // kończyły się pod przyciskiem i nie dało się ich przewinąć nad niego.
     <div className="pb-36">
       <ObecnoscDoSprawdzenia wydarzenia={attendanceToCheck} wariant="mobile" />
 

@@ -195,7 +195,7 @@ function OknoDniaTresc({ data, wydarzenia, dzieci, okresyWolne, onZamknij }: Wla
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-[calc(1.5rem_+_var(--safe-bottom))] sm:px-5 sm:py-4">
           {(swieto || wolne) && (
             <div className="mb-3 flex flex-wrap items-center gap-1.5">
               {swieto && (

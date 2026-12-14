@@ -125,8 +125,9 @@ export default async function Kadra() {
       </header>
 
       {/* pb-36 na telefonie: FAB „+” (tylko mobile, patrz `NewPlayerFAB`) stoi
-          na `bottom-24` i ma 56 px, więc ostatnie wiersze listy muszą dać się
-          przewinąć nad przycisk — ten sam powód co w `DashboardMobile`. */}
+          na `bottom-[calc(5rem+var(--safe-bottom))]` i ma 56 px, więc ostatnie
+          wiersze listy muszą dać się przewinąć nad przycisk — ten sam powód
+          co w `DashboardMobile`. */}
       <div className="max-w-3xl pb-36 md:max-w-5xl md:pb-0">
         {!isEmpty && (
           <div className="mb-3 md:mb-6">

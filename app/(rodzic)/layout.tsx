@@ -31,7 +31,7 @@ export default async function RodzicLayout({
   if (!userId) redirect('/auth/login');
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-surface-0">
+    <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-surface-0">
       <AppBackground />
 
       {/*
@@ -75,9 +75,11 @@ export default async function RodzicLayout({
         </div>
       </header>
 
-      {/* Dokowany dolny pasek zajmuje ~4rem (62 px + safe area) — padding
-          `<main>` zostawia ~10 px zapasu nad jego górną krawędzią. */}
-      <main className="relative z-10 w-full flex-1 pb-[calc(4.5rem_+_var(--safe-bottom))] md:pb-10">
+      {/* Pływająca kapsuła nawigacji zajmuje 10 px marginesu + ~62 px
+          wysokości + safe area — padding `<main>` zostawia ~20 px prześwitu
+          nad jej górną krawędzią. `overflow-x-clip` na wrapperze wyżej
+          blokuje poziome „pływanie” strony. */}
+      <main className="relative z-10 w-full flex-1 pb-[calc(5.75rem_+_var(--safe-bottom))] md:pb-10">
         <div className="mx-auto w-full max-w-4xl p-4 md:p-6">{children}</div>
       </main>
 

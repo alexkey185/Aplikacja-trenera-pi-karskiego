@@ -52,11 +52,11 @@ export function SiatkaMiesiaca({
           306 px treści, więc 6 odstępów po 4 px zjadało 24 px i każde pole dnia
           miało ~40,3 px — poniżej 44 px z Apple HIG. 2 px odstępu oddaje
           siatce 12 px, a od `sm` (tablet/desktop) wraca dawny, luźniejszy rytm. */}
-      <div className="grid grid-cols-7 gap-0.5 sm:gap-1 mb-1">
+      <div className="mb-0.5 grid grid-cols-7 gap-0.5 sm:mb-1 sm:gap-1">
         {DAYS_SHORT.map((dzien) => (
           <div
             key={dzien}
-            className="text-center text-[10px] font-bold uppercase tracking-wider text-fg-muted py-1"
+            className="py-0.5 text-center text-[10px] font-bold uppercase tracking-wider text-fg-muted sm:py-1"
           >
             {dzien}
           </div>
@@ -77,7 +77,7 @@ export function SiatkaMiesiaca({
           const nadmiar = wydarzenia.length - MAX_KROPEK;
 
           const klasaKomorki = [
-            'relative flex flex-col items-center justify-center gap-1 rounded-xl border py-1 min-h-[46px] md:min-h-[62px] transition-colors',
+            'relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border py-0.5 transition-colors md:min-h-[62px] md:gap-1 md:py-1',
             jestWybrany
               ? 'border-green-500/60 bg-green-500/15'
               : wolne

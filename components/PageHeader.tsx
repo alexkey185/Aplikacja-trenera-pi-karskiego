@@ -27,7 +27,9 @@ export function PageHeader({
         {title}
       </h1>
       {actions && (
-        <div className="ml-auto flex flex-shrink-0 items-center gap-[12px] md:ml-0">{actions}</div>
+        <div className="ml-auto flex min-w-0 max-w-full flex-shrink-0 items-center gap-[12px] md:ml-0">
+          {actions}
+        </div>
       )}
     </div>
   );

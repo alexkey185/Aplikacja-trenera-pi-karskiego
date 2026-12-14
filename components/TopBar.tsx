@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useTransition } from 'react';
+import { useState, useRef, useEffect, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation'; // <-- DODANY IMPORT
@@ -33,8 +33,34 @@ export function TopBar({
   useModalBack({ otwarty: isOpen, onZamknij: () => setIsOpen(false) });
   const [isPending, startTransition] = useTransition();
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState({ top: 0, right: 0 });
-  
+
+  // Kliknięcie/tapnięcie poza menu zamyka je, ale wyłącznie wtedy, gdy cel
+  // leży POZA przyciskiem i POZA portalem menu. Wcześniej zewnętrzny handler
+  // mógł odmontować menu, zanim Link zdążył wykonać nawigację.
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const pozaMenu = (zdarzenie: PointerEvent) => {
+      const cel = zdarzenie.target as Node | null;
+      if (!cel) return;
+      if (buttonRef.current?.contains(cel)) return;
+      if (dropdownRef.current?.contains(cel)) return;
+      setIsOpen(false);
+    };
+    const escape = (zdarzenie: KeyboardEvent) => {
+      if (zdarzenie.key === 'Escape') setIsOpen(false);
+    };
+
+    document.addEventListener('pointerdown', pozaMenu, true);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', pozaMenu, true);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [isOpen]);
+
   const router = useRouter(); // <-- INICJALIZACJA ROUTERA
   const activeDruzyna = druzyny.find(d => d.id === activeId);
   // Pusty stan ma jedną sensowną akcję: utworzenie pierwszej drużyny.
@@ -72,26 +98,26 @@ export function TopBar({
   };
 
   const menuContent = isOpen && (
-    <>
-      <div 
-        style={{ position: 'fixed', inset: 0, zIndex: 9998 }} 
-        onClick={() => setIsOpen(false)} 
-      />
-      
-      <div 
-        style={{
-          position: 'fixed',
-          top: `${coords.top}px`,
-          right: `${coords.right}px`,
-          width: '260px',
-          backgroundColor: 'var(--color-surface-1)',
-          border: '1px solid var(--color-surface-3)',
-          borderRadius: '12px',
-          boxShadow: '0 25px 50px -12px var(--color-shadow)',
-          zIndex: 9999,
-          overflow: 'hidden'
-        }}
-      >
+    <div
+      ref={dropdownRef}
+      role="menu"
+      aria-label="Wybór drużyny"
+      data-testid="topbar-menu"
+      style={{
+        position: 'fixed',
+        top: `${coords.top}px`,
+        right: `${coords.right}px`,
+        width: '260px',
+        maxWidth: 'calc(100vw - 24px)',
+        backgroundColor: 'var(--color-surface-1)',
+        border: '1px solid var(--color-surface-3)',
+        borderRadius: '12px',
+        boxShadow: '0 25px 50px -12px var(--color-shadow)',
+        zIndex: 9999,
+        overflow: 'hidden',
+        pointerEvents: 'auto',
+      }}
+    >
         <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
           {brakDruzyn ? (
             <div style={{ padding: '16px', textAlign: 'center', color: 'var(--color-fg-muted)', fontSize: '14px' }}>
@@ -137,19 +163,22 @@ export function TopBar({
           <Link
             href={brakDruzyn ? '/druzyny/nowa' : '/druzyny'}
             onClick={() => setIsOpen(false)}
+            data-testid="topbar-zarzadzaj"
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: '8px',
               width: '100%',
+              minHeight: '44px',
               padding: '10px',
               backgroundColor: 'var(--color-ok-solid)',
-              color: 'var(--color-fg)',
+              color: 'var(--color-on-ok)',
               fontSize: '14px',
               fontWeight: 'bold',
               borderRadius: '8px',
-              textDecoration: 'none'
+              textDecoration: 'none',
+              touchAction: 'manipulation',
             }}
           >
             {brakDruzyn ? (
@@ -163,21 +192,22 @@ export function TopBar({
             )}
           </Link>
         </div>
-      </div>
-    </>
+    </div>
   );
 
   return (
-    <div className="relative z-[9999] flex items-center gap-[6px]">
+    <div className="relative z-[9999] flex min-w-0 max-w-full items-center gap-[6px]">
       <button 
         ref={buttonRef}
         onClick={toggleMenu}
         disabled={isPending}
         data-testid="topbar-druzyna"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
         title={
           activeDruzyna ? `Aktywna drużyna: ${activeDruzyna.nazwa}` : 'Wybierz drużynę'
         }
-        className="flex min-h-[44px] touch-manipulation items-center gap-[6px] rounded-xl border border-surface-3 bg-surface-2 px-[10px] py-[8px] text-[13px] text-fg transition-colors hover:bg-surface-3 disabled:opacity-50 md:min-h-0 md:gap-2 md:px-4 md:py-2 md:text-sm"
+        className="flex min-h-[44px] min-w-0 max-w-full touch-manipulation items-center gap-[6px] rounded-xl border border-surface-3 bg-surface-2 px-[10px] py-[8px] text-[13px] text-fg transition-colors hover:bg-surface-3 disabled:opacity-50 md:min-h-0 md:gap-2 md:px-4 md:py-2 md:text-sm"
       >
         <Users className="w-4 h-4 text-ok flex-shrink-0" />
         {/* Szerokość liczona z viewportu, nie ze sztywnego limitu: przy 120px
@@ -185,7 +215,7 @@ export function TopBar({
             było miejsce (logo 56 px + odstęp). Rezerwa 176 px jest w `px`, więc
             root font 24 px nie zwęża nazwy do 96 px; sam tekst też ma stałe
             13 px na telefonie i mieści pełną nazwę przy 360 px. */}
-        <span className="max-w-[calc(100vw_-_176px)] truncate font-semibold leading-tight md:max-w-[280px] md:text-sm">
+        <span className="min-w-0 max-w-[calc(100vw_-_176px)] truncate font-semibold leading-tight md:max-w-[280px] md:text-sm">
             {isPending ? 'Zmienianie...' : (activeDruzyna?.nazwa ?? 'Wybierz drużynę')}
         </span>
         <ChevronDown className={`w-4 h-4 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`} />

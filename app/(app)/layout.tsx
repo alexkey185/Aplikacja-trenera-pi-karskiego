@@ -28,7 +28,7 @@ export default async function AppLayout({
   const { imie, nazwisko } = daneProfilu(user?.user_metadata);
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-surface-0">
+    <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-surface-0">
       <AppBackground />
       <BottomNav
         uzytkownik={{
@@ -41,11 +41,13 @@ export default async function AppLayout({
 
       {/* 
         md:pl-64 - tylko na desktopie robi miejsce na menu boczne.
-        pb - na telefonie robi miejsce na dokowany dolny pasek (62 px + safe
-        area = ~4rem), żeby nie zasłaniał treści; zapas ~10 px nad paskiem.
+        pb - na telefonie robi miejsce na pływającą kapsułę nawigacji
+        (10 px marginesu + ~62 px wysokości + safe area) i zostawia ~20 px
+        prześwitu pod ostatnią kartą, żeby treść nie chowała się pod nią.
+        overflow-x-clip - żaden ekran nie może „pływać” w poziomie.
         w-full - wymusza pełną szerokość.
       */}
-      <main className="relative z-10 w-full flex-1 md:pl-64 pb-[calc(4.5rem_+_var(--safe-bottom))] md:pb-0">
+      <main className="relative z-10 w-full flex-1 md:pl-64 pb-[calc(5.75rem_+_var(--safe-bottom))] md:pb-8">
         <div className="w-full px-4 pb-4 pt-[max(1rem,var(--safe-top))] md:p-6">
           {children}
         </div>

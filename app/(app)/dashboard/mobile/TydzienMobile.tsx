@@ -161,22 +161,24 @@ export function TydzienMobile({
                       <Link
                         key={trening.id}
                         href={linkObecnosci(trening.id, 'pulpit')}
-                        className="flex min-h-11 items-center gap-2 px-3 py-2 active:bg-surface-2"
+                        className="flex min-h-11 items-center gap-2 px-3 py-2 flex-wrap gap-y-1 active:bg-surface-2"
                       >
                         <span className="w-11 flex-shrink-0 text-[13px] font-bold tabular-nums text-fg">
                           {trening.godzina}
                         </span>
                         <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
-                        {/* Tytuł jest jedynym elementem, który się ucina —
-                            długa nazwa rywala nie może wypchnąć pigułki
-                            frekwencji ani strzałki. */}
-                        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-fg">
+                        {/* Tytuł dostaje pełną szerokość z `basis`, a plakietki
+                            schodzą do drugiego rzędu zamiast ucinać nazwę
+                            rywala do „Mecz vs. Górnik…”. */}
+                        <span className="min-w-0 flex-1 truncate basis-40 text-[13px] font-semibold text-fg">
                           {formatTypWydarzenia(trening.typ)}
                           {trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''}
                         </span>
-                        <PlakietkaRocznika trening={trening} />
-                        <PigulkaFrekwencji podsumowanie={pigulki[trening.id]} />
-                        <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
+                        <span className="ml-auto flex flex-shrink-0 items-center gap-2">
+                          <PlakietkaRocznika trening={trening} />
+                          <PigulkaFrekwencji podsumowanie={pigulki[trening.id]} />
+                          <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
+                        </span>
                       </Link>
                     ))}
                   </div>

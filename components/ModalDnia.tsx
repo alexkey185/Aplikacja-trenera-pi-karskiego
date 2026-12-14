@@ -125,7 +125,7 @@ function OknoWydarzen({ dataISO, wydarzenia, onZamknij }: WlasciwosciOkna) {
           )}
         </div>
 
-        <div className="border-t border-surface-2 bg-surface-2/30 p-5">
+        <div className="border-t border-surface-2 bg-surface-2/30 p-5 pb-[calc(1.5rem_+_var(--safe-bottom))]">
           <Link
             href={`/kalendarz/nowy?data=${dataISO}`}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-500 py-3.5 text-sm font-bold text-fg shadow-lg shadow-green-500/20 transition-colors hover:bg-green-400"

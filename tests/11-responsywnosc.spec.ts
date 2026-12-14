@@ -29,37 +29,66 @@ test.describe('Widok mobilny (Responsywność)', () => {
     await page.waitForURL('/statystyki');
   });
 
-  test('Kalendarz: podsumowanie miesiąca w belce, karta bez paska nad dniami', async ({ page }) => {
+  test('Kalendarz: podsumowanie miesiąca w osobnym wierszu między belką a siatką', async ({ page }) => {
     await page.goto('/kalendarz');
     await waitForPage(page);
 
     const naglowek = page.locator('section[aria-label="Wybór miesiąca"]');
     await expect(naglowek).toBeVisible();
 
-    // Nagłówek to jeden wiersz (strzałki + miesiąc + pigułka podsumowania).
-    // Pilnujemy wysokości, żeby nie wrócił pasek dwunastu kafelków (~96 px).
+    // Belka miesiąca to jeden wiersz (strzałki + miesiąc + „…”). Pilnujemy
+    // wysokości, żeby nie wrócił pasek dwunastu kafelków (~96 px).
     const wysokoscNaglowka = (await naglowek.boundingBox())?.height ?? 0;
     expect(wysokoscNaglowka).toBeLessThan(64);
 
-    // Stary pasek `StatystykiMiesiaca` nad dniami tygodnia zniknął.
+    // Pigułka podsumowania zniknęła z belki; stary pasek nad dniami też nie wrócił.
+    await expect(naglowek.getByRole('button', { name: /Podsumowanie miesiąca/ })).toHaveCount(0);
     await expect(page.locator('section[aria-label="Podsumowanie miesiąca"]')).toHaveCount(0);
 
-    // Pigułka z odmienioną liczbą wydarzeń siedzi w belce miesiąca i na
-    // telefonie startuje zwinięta (panel dnia ma być widoczny od razu).
-    const pigulka = page.getByRole('button', { name: /Podsumowanie miesiąca/ });
-    await expect(pigulka).toBeVisible();
-    await expect(pigulka).toHaveAttribute('aria-expanded', 'false');
-    await expect(pigulka).toContainText(/\d+ (wydarzenie|wydarzenia|wydarzeń)/);
+    // Nazwa miesiąca i rok w jednej linii — rok nie spada do drugiej linii.
+    const czesciTytulu = naglowek
+      .locator('button[aria-expanded][aria-label^="Wybór"]')
+      .locator('span');
+    await expect(czesciTytulu).toHaveCount(2);
+    const [miesiacBox, rokBox] = await Promise.all([
+      czesciTytulu.nth(0).boundingBox(),
+      czesciTytulu.nth(1).boundingBox(),
+    ]);
+    expect(Math.abs((miesiacBox?.y ?? 0) - (rokBox?.y ?? 0))).toBeLessThanOrEqual(2);
+    expect(rokBox?.x ?? 0).toBeGreaterThan(miesiacBox?.x ?? 0);
+
+    // Osobny, pełnoszerokościowy wiersz podsumowania leży między belką miesiąca
+    // a kartą kalendarza i startuje zwinięty (panel dnia widoczny od razu).
+    const pasekPodsumowania = page.getByTestId('pasek-podsumowania');
+    await expect(pasekPodsumowania).toBeVisible();
+    await expect(pasekPodsumowania).toHaveAttribute('aria-expanded', 'false');
+    await expect(pasekPodsumowania).toContainText(/\d+ (wydarzenie|wydarzenia|wydarzeń)/);
     await expect(page.locator('#podsumowanie-miesiaca')).toHaveCount(0);
 
+    const ramkaBelki = await naglowek.boundingBox();
+    const ramkaPaska = await pasekPodsumowania.boundingBox();
+    const kartaKalendarza = await page.locator('section[aria-label="Kalendarz miesiąca"]').boundingBox();
     // Nagłówki dni są w DOM pisane „Pn” — wersaliki robi dopiero CSS.
-    const goraPigulki = (await pigulka.boundingBox())?.y ?? 0;
     const goraSiatki = (await page.getByText(/^pn$/i).first().boundingBox())?.y ?? 0;
-    expect(goraPigulki).toBeLessThan(goraSiatki);
 
-    // Kliknięcie rozwija panel z czterema kategoriami bezpośrednio pod belką.
-    await pigulka.click();
-    await expect(pigulka).toHaveAttribute('aria-expanded', 'true');
+    expect(ramkaPaska?.y ?? 0).toBeGreaterThanOrEqual(
+      (ramkaBelki?.y ?? 0) + (ramkaBelki?.height ?? 0) - 1,
+    );
+    expect(ramkaPaska?.y ?? 0).toBeLessThan(goraSiatki);
+
+    // Wiersz rozciąga się na całą szerokość karty kalendarza.
+    expect(Math.abs((ramkaPaska?.x ?? 0) - (kartaKalendarza?.x ?? 0))).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(
+        (ramkaPaska?.x ?? 0) +
+          (ramkaPaska?.width ?? 0) -
+          ((kartaKalendarza?.x ?? 0) + (kartaKalendarza?.width ?? 0)),
+      ),
+    ).toBeLessThanOrEqual(1);
+
+    // Kliknięcie rozwija panel z czterema kategoriami pod wierszem, nad siatką.
+    await pasekPodsumowania.click();
+    await expect(pasekPodsumowania).toHaveAttribute('aria-expanded', 'true');
 
     const panel = page.locator('#podsumowanie-miesiaca');
     await expect(panel).toBeVisible();
@@ -69,12 +98,17 @@ test.describe('Widok mobilny (Responsywność)', () => {
     await expect(panel.locator(':scope > div')).toHaveCount(4);
 
     const ramkaPanelu = await panel.boundingBox();
-    expect(ramkaPanelu?.y ?? 0).toBeGreaterThan(goraPigulki);
-    expect(ramkaPanelu?.y ?? 0).toBeLessThan(goraSiatki);
+    const goraPaska = (await pasekPodsumowania.boundingBox())?.y ?? 0;
+    const goraSiatkiPoRozwinieciu =
+      (await page.getByText(/^pn$/i).first().boundingBox())?.y ?? 0;
+    expect(ramkaPanelu?.y ?? 0).toBeGreaterThan(goraPaska);
+    expect((ramkaPanelu?.y ?? 0) + (ramkaPanelu?.height ?? 0)).toBeLessThanOrEqual(
+      goraSiatkiPoRozwinieciu,
+    );
 
     // Drugie kliknięcie zwija panel.
-    await pigulka.click();
-    await expect(pigulka).toHaveAttribute('aria-expanded', 'false');
+    await pasekPodsumowania.click();
+    await expect(pasekPodsumowania).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#podsumowanie-miesiaca')).toHaveCount(0);
 
     // Nic nie wystaje poza ekran.
@@ -155,6 +189,12 @@ test.describe('Wąski telefon (360 px)', () => {
   test('Dolna nawigacja mieści kompaktowe etykiety bez wielokropka', async ({ page }) => {
     const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
     await expect(dolna).toBeVisible();
+
+    // Pływająca kapsuła: margines 12 px od krawędzi ekranu, pełne zaokrąglenie.
+    const ramkaKapsuly = await dolna.boundingBox();
+    expect(ramkaKapsuly?.x ?? 0).toBeGreaterThanOrEqual(11);
+    expect((ramkaKapsuly?.x ?? 0) + (ramkaKapsuly?.width ?? 0)).toBeLessThanOrEqual(360 - 11);
+    expect(await dolna.evaluate((el) => getComputedStyle(el).borderRadius)).not.toBe('0px');
 
     const etykiety = dolna.locator('ul a span');
     await expect(etykiety).toHaveText([
@@ -636,9 +676,14 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const ramkaNawigacji = await dolna.boundingBox();
     expect(ramkaNawigacji).not.toBeNull();
 
-    // Pasek jest dokowany: tło dochodzi do samej dolnej krawędzi ekranu
-    // (pod Home Indicatorem), a przyciski kończą się NAD strefą safe-area.
-    expect((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0)).toBeGreaterThanOrEqual(843);
+    // Kapsuła jest pływająca: 10 px marginesu + 34 px safe-area od dolnej
+    // krawędzi ekranu, z zachowanym marginesem 12 px po bokach.
+    const odstepKapsulyOdDolu =
+      844 - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
+    expect(odstepKapsulyOdDolu).toBeGreaterThanOrEqual(34 + 10 - 1);
+    expect(odstepKapsulyOdDolu).toBeLessThanOrEqual(34 + 10 + 2);
+    expect(ramkaNawigacji?.x ?? 0).toBeGreaterThanOrEqual(11);
+    expect((ramkaNawigacji?.x ?? 0) + (ramkaNawigacji?.width ?? 0)).toBeLessThanOrEqual(390 - 11);
 
     const lista = dolna.locator('ul');
     const ramkaListy = await lista.boundingBox();
@@ -664,4 +709,98 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
       ramkaNawigacjiPoScrollu?.y ?? 0,
     );
   });
+});
+
+/**
+ * Najczęstsze ekrany Androida i iPhone'a. Dla każdego sprawdzamy:
+ *  • brak poziomego przewijania strony,
+ *  • kapsuła nawigacji z pięcioma podpisami mieści się w ekranie i nic nie
+ *    jest ucięte,
+ *  • FAB i ostatni element treści po przewinięciu na dół są nad kapsułą
+ *    (padding `<main>` rezerwuje miejsce na nawigację).
+ */
+// Serwer wybiera widok mobilny pulpitu po User-Agencie (`lib/device.ts`),
+// a nie po szerokości okna — bez mobilnego UA Playwright dostaje desktopowy
+// `DashboardClient` bez FAB-a mobilnego (`BottomNav` i tak jest widoczny,
+// bo chowa go dopiero `md:hidden`).
+const MOBILE_UA =
+  'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+
+test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
+  test.use({ userAgent: MOBILE_UA, hasTouch: true });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  const EKRANY = [
+    { nazwa: 'Android 360×740', width: 360, height: 740 },
+    { nazwa: 'Android 412×915', width: 412, height: 915 },
+    { nazwa: 'iPhone 390×844', width: 390, height: 844 },
+  ] as const;
+
+  for (const ekran of EKRANY) {
+    test(`${ekran.nazwa}: brak poziomego scrolla, pełne etykiety i treść nad kapsułą`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: ekran.width, height: ekran.height });
+      await page.goto('/dashboard');
+      await waitForPage(page);
+
+      const pozaEkranem = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(pozaEkranem, `poziomy scroll @${ekran.nazwa}`).toBeLessThanOrEqual(1);
+
+      const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
+      await expect(dolna).toBeVisible();
+      const ramkaNawigacji = await dolna.boundingBox();
+      expect(ramkaNawigacji).not.toBeNull();
+      expect(ramkaNawigacji?.x ?? 0, `lewy margines @${ekran.nazwa}`).toBeGreaterThanOrEqual(11);
+      expect(
+        (ramkaNawigacji?.x ?? 0) + (ramkaNawigacji?.width ?? 0),
+        `prawy margines @${ekran.nazwa}`,
+      ).toBeLessThanOrEqual(ekran.width - 11);
+      expect(
+        (ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0),
+        `dolny margines @${ekran.nazwa}`,
+      ).toBeLessThanOrEqual(ekran.height - 9);
+
+      const etykiety = dolna.locator('ul a span');
+      await expect(etykiety).toHaveCount(5);
+      const przyciete = await etykiety.evaluateAll((els) =>
+        els
+          .filter((el) => el.scrollWidth > el.clientWidth + 1)
+          .map((el) => (el.textContent ?? '').trim()),
+      );
+      expect(przyciete, `ucięte etykiety @${ekran.nazwa}`).toEqual([]);
+
+      // FAB („+”) stoi nad kapsułą, a nie na niej.
+      const fab = page.locator('a[aria-label="Dodaj wydarzenie"]:visible').first();
+      await expect(fab).toBeVisible();
+      const ramkaFaba = await fab.boundingBox();
+      expect(
+        (ramkaFaba?.y ?? 0) + (ramkaFaba?.height ?? 0),
+        `FAB nachodzi na kapsułę @${ekran.nazwa}`,
+      ).toBeLessThanOrEqual(ramkaNawigacji?.y ?? 0);
+
+      // Po przewinięciu na sam dół ostatnia akcja w treści jest nad kapsułą.
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page.waitForTimeout(80);
+      const paddingMain = await page
+        .locator('main')
+        .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+      expect(paddingMain, `padding <main> @${ekran.nazwa}`).toBeGreaterThanOrEqual(80);
+
+      const ostatniaAkcja = page.locator('main a[href="/kadra"]:visible').last();
+      await expect(ostatniaAkcja).toBeVisible();
+      const ramkaAkcji = await ostatniaAkcja.boundingBox();
+      const ramkaNawigacjiPoScrollu = await dolna.boundingBox();
+      expect(
+        (ramkaAkcji?.y ?? 0) + (ramkaAkcji?.height ?? 0),
+        `treść chowa się pod kapsułą @${ekran.nazwa}`,
+      ).toBeLessThanOrEqual(ramkaNawigacjiPoScrollu?.y ?? 0);
+    });
+  }
 });
