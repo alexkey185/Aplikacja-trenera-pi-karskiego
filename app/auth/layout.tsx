@@ -1,4 +1,10 @@
+import type { Metadata } from 'next';
 import { WordmarkTalent } from '@/components/WordmarkTalent';
+
+export const metadata: Metadata = {
+  title: 'Talent.',
+  description: 'Twoja drużyna, Twoje zasady',
+};
 
 export default function AuthLayout({
   children,

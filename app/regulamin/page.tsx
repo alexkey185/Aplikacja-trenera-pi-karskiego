@@ -1,9 +1,8 @@
 import { BackButton } from '@/components/BackButton';
 
 export const metadata = {
-  title: 'Regulamin - Talent',
-  description:
-    'Regulamin korzystania z aplikacji Talent - zarządzanie drużyną piłkarską, zaproszenia dla opiekunów i ewidencja obecności',
+  title: 'Talent.',
+  description: 'Twoja drużyna, Twoje zasady',
 };
 
 export default function Regulamin() {

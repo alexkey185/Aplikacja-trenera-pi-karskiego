@@ -1,7 +1,7 @@
 {
-  "name": "Talent — Aplikacja Trenera",
-  "short_name": "Talent",
-  "description": "Aplikacja dla trenerów piłki nożnej",
+  "name": "Talent.",
+  "short_name": "Talent.",
+  "description": "Twoja drużyna, Twoje zasady",
   "start_url": "/start",
   "scope": "/",
   "display": "standalone",

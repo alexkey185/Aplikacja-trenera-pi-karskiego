@@ -1,9 +1,8 @@
 import { BackButton } from '@/components/BackButton';
 
 export const metadata = {
-  title: 'Polityka prywatności - Talent',
-  description:
-    'Polityka prywatności aplikacji Talent - dane trenerów, opiekunów i zawodników oraz zaproszenia do drużyny',
+  title: 'Talent.',
+  description: 'Twoja drużyna, Twoje zasady',
 };
 
 export default function PolitykaPrywatnosci() {

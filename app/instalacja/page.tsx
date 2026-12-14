@@ -14,9 +14,8 @@ import { InstalacjaAplikacji } from './InstalacjaAplikacji';
  */
 
 export const metadata: Metadata = {
-  title: 'Zainstaluj Talent na telefonie - Talent',
-  description:
-    'Trzy kroki, żeby Talent działał jak aplikacja na ekranie głównym i wysyłał powiadomienia o treningach.',
+  title: 'Talent.',
+  description: 'Twoja drużyna, Twoje zasady',
 };
 
 export default function InstalacjaPage() {

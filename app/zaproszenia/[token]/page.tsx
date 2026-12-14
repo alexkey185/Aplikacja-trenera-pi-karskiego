@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createHash } from 'node:crypto';
 import { headers } from 'next/headers';
@@ -8,6 +9,11 @@ import { emailZaproszeniaPasuje } from '@/lib/auth/zaproszenie-przeplyw';
 import { przegladarkaWbudowana } from '@/lib/instalacja';
 import { wylogujDoAuthZaproszenia } from './actions';
 import { AcceptInviteForm } from './AcceptInviteForm';
+
+export const metadata: Metadata = {
+  title: 'Talent.',
+  description: 'Twoja drużyna, Twoje zasady',
+};
 
 export default async function TeamInvitePage({
   params,

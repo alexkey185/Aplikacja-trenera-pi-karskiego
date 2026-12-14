@@ -20,8 +20,8 @@ const inter = Inter({ subsets: ['latin', 'latin-ext'] });
  * Zmienna jest opcjonalna: produkcja i preview działają bez niej.
  */
 const ADRES_SERWISU = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.talentapp.pl';
-const TYTUL = 'Talent - Aplikacja Trenera';
-const OPIS = 'Zarządzaj drużyną i obecnością';
+const TYTUL = 'Talent.';
+const OPIS = 'Twoja drużyna, Twoje zasady';
 
 export const metadata: Metadata = {
   metadataBase: new URL(ADRES_SERWISU),
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'pl_PL',
-    siteName: 'talent.',
+    siteName: TYTUL,
     // Bez `url`: w layoucie dotyczyłby KAŻDEJ trasy, więc podstrona
     // `/regulamin` ogłaszałaby się jako strona główna. Next nie wyśle wtedy
     // `og:url` wcale — a WhatsApp czy Facebook i tak biorą tytuł, opis i obraz.
@@ -44,7 +44,20 @@ export const metadata: Metadata = {
         url: '/opengraph-image.png',
         width: 1200,
         height: 600,
-        alt: 'talent. — aplikacja trenera: kadra, kalendarz i frekwencja',
+        alt: 'Talent. — Twoja drużyna, Twoje zasady',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: TYTUL,
+    description: OPIS,
+    images: [
+      {
+        url: '/twitter-image.png',
+        width: 1200,
+        height: 600,
+        alt: 'Talent. — Twoja drużyna, Twoje zasady',
       },
     ],
   },
@@ -55,7 +68,7 @@ export const metadata: Metadata = {
   // ale te trzy linie nic nie kosztują i zamykają starsze telefony.
   appleWebApp: {
     capable: true,
-    title: 'Talent',
+    title: TYTUL,
     statusBarStyle: 'default',
   },
 };

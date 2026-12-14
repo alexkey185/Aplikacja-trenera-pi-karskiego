@@ -47,7 +47,8 @@ const PRZEKIEROWANIE_DO_PULPITU = `(function(){function idz(){if(location.pathna
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'Talent - Aplikacja Trenera',
+  title: 'Talent.',
+  description: 'Twoja drużyna, Twoje zasady',
   robots: { index: false, follow: false },
 };
 

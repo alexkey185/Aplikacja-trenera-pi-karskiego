@@ -180,7 +180,8 @@ async function offlineFallback() {
   return new Response(
     `<!doctype html><html lang="pl"><head><meta charset="utf-8">` +
       `<meta name="viewport" content="width=device-width,initial-scale=1">` +
-      `<title>Brak połączenia — Talent</title>` +
+      `<meta name="description" content="Twoja drużyna, Twoje zasady">` +
+      `<title>Talent.</title>` +
       `<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;` +
       `background:#020617;color:#fff;font:16px/1.5 system-ui,sans-serif;padding:24px}` +
       `main{max-width:380px;text-align:center}a{display:block;margin-top:20px;padding:14px;` +

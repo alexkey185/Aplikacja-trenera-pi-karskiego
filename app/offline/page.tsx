@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { WifiOff } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Brak połączenia — Talent',
-  description: 'Aplikacja nie ma teraz dostępu do internetu.',
+  title: 'Talent.',
+  description: 'Twoja drużyna, Twoje zasady',
 };
 
 /**
