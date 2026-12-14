@@ -34,6 +34,7 @@ const komponent = () => czytaj('components', 'WordmarkTalent.tsx');
 const plikBrandu = () => czytaj('public', 'wordmark-bold.svg');
 const css = () => czytaj('app', 'globals.css');
 const sw = () => czytaj('public', 'sw.js');
+const manifest = () => czytaj('public', 'manifest.json');
 
 /**
  * Źródło bez komentarzy. Komentarz w komponencie tłumaczy, czego w nim NIE ma
@@ -128,6 +129,36 @@ describe('ekran startowy /start', () => {
     // napis nie może wrócić do bycia plikiem pobieranym osobnym żądaniem.
     expect(zrodlo).not.toMatch(/\.splash-wordmark\s*\{/);
     expect(zrodlo).not.toMatch(/url\('\/wordmark-on-/);
+  });
+
+  it('manifest startuje z /start, zachowuje ikony i ma jasne tło splashu', () => {
+    const dane = JSON.parse(manifest()) as {
+      start_url?: string;
+      background_color?: string;
+      icons?: { src?: string }[];
+    };
+    const jasneTlo = css().match(
+      /html\.light\s*\{[^}]*--color-surface-0:\s*(#[0-9a-fA-F]{6})/,
+    )?.[1];
+
+    expect(dane.start_url).toBe('/start');
+    expect(jasneTlo, 'brak --color-surface-0 w html.light').toBeTruthy();
+    expect(dane.background_color?.toLowerCase()).toBe(jasneTlo?.toLowerCase());
+
+    // Ikony pulpitu zostają te same — zmieniamy tylko tło systemowego splashu.
+    expect(dane.icons?.map((ikona) => ikona.src)).toEqual([
+      '/icons/icon-192.png',
+      '/icons/icon-512.png',
+      '/icons/icon-maskable-192.png',
+      '/icons/icon-maskable-512.png',
+    ]);
+  });
+
+  it('nie dodaje apple-touch-startup-image z tarczą dla iOS', () => {
+    for (const zrodlo of [czytaj('app', 'layout.tsx'), strona()]) {
+      expect(zrodlo).not.toContain('apple-touch-startup-image');
+      expect(zrodlo).not.toContain('appleTouchStartupImage');
+    }
   });
 
   it("service worker cache'uje /start, a nie osobne pliki wordmarka", () => {

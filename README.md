@@ -208,7 +208,7 @@ Zasady przy dodawaniu nowych ekranów:
 3. Zmiany w tokenach i kontrastach sprawdza `lib/theme-tokens.test.ts` (`npm test`): pilnuje parytetu nazw oraz kontrastu WCAG (AAA dla tekstu głównego, AA dla przygaszonego i kolorów semantycznych).
 4. Przełącznik i zapamiętywanie wyboru pokrywa `tests/12-motyw.spec.ts`.
 
-Świadome wyjątki (zostają literalne): biały przycisk Google, gradientowe przyciski akcentowe, kolory wykresów SVG w statystykach oraz `theme_color`/`background_color` w `public/manifest.json` (ekran startowy PWA).
+Świadome wyjątki (zostają literalne): biały przycisk Google, gradientowe przyciski akcentowe, kolory wykresów SVG w statystykach oraz `theme_color`/`background_color` w `public/manifest.json` (ekran startowy PWA). `background_color` to `#f1f5f9` — jasny `--color-surface-0` z `html.light` — żeby systemowy splash Androida nie mignął ciemnością przed napisem `talent.` na `/start`.
 
 ## Deklaracje obecności i powiadomienia
 
