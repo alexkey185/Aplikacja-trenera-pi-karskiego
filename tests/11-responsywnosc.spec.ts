@@ -384,7 +384,7 @@ test.describe('Wąski telefon (360 px)', () => {
     await expect(fab).toBeVisible();
     await expect(fab).toHaveAttribute('href', '/druzyny/nowa');
 
-    // Nowy FAB sięga 122 px od dołu ekranu — `pb-32` (128 px) listy musi dać
+    // Nowy FAB sięga 124 px od dołu ekranu — `pb-32` (128 px) listy musi dać
     // zapas nad przyciskiem, inaczej zasłania „Ustaw jako aktywną” i ołówek
     // ostatniej drużyny.
     const lista = page.getByTestId('lista-druzyn');
@@ -719,13 +719,13 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
       ramkaNawigacji?.y ?? 0,
     );
 
-    // Główne `pb` rezerwuje 6rem + 34 px (96 + 34 = 130 px), a wewnętrzny
+    // Główne `pb` rezerwuje 7.5rem + 34 px (120 + 34 = 154 px), a wewnętrzny
     // kontener dokłada pb-4, więc ostatnia karta nie chowa się pod kapsułą
     // po przewinięciu na sam dół.
     const paddingMain = await page
       .locator('main')
       .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
-    expect(paddingMain).toBeGreaterThanOrEqual(128);
+    expect(paddingMain).toBeGreaterThanOrEqual(154);
 
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(50);
@@ -837,7 +837,7 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
       const paddingMain = await page
         .locator('main')
         .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
-      expect(paddingMain, `padding <main> @${ekran.nazwa}`).toBeGreaterThanOrEqual(96);
+      expect(paddingMain, `padding <main> @${ekran.nazwa}`).toBeGreaterThanOrEqual(120);
 
       const ostatniaAkcja = page.locator('main a[href="/kadra"]:visible').last();
       await expect(ostatniaAkcja).toBeVisible();
@@ -858,7 +858,7 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
     await login(page);
   });
 
-  test('360 px i 390×844: 44 px pozycje, 18 px ikony, FAB 48 px i 12 px nad paskiem', async ({
+  test('360 px i 390×844: 46 px pozycje, 18 px ikony, FAB 48 px i 12 px nad paskiem', async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -900,8 +900,8 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
           }),
         );
         expect(
-          pozycje.every((p) => p.wysokosc >= 44),
-          `cel dotyku < 44 px ${motyw} @${ekran.nazwa}`,
+          pozycje.every((p) => p.wysokosc >= 46),
+          `cel dotyku < 46 px ${motyw} @${ekran.nazwa}`,
         ).toBe(true);
 
         const ikony = await dolna.locator('ul a svg').evaluateAll((els) =>
@@ -938,7 +938,18 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
         expect(
           paddingMain,
           `padding <main> ${motyw} @${ekran.nazwa}`,
-        ).toBeGreaterThanOrEqual(128);
+        ).toBeGreaterThanOrEqual(120);
+
+        // Po przewinięciu na sam dół karta wybranego dnia kończy się nad FAB-em.
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.waitForTimeout(50);
+        const panel = page.getByTestId('panel-dnia');
+        const ramkaPanelu = await panel.boundingBox();
+        const ramkaFabaPoScrollu = await fab.boundingBox();
+        expect(
+          (ramkaPanelu?.y ?? 0) + (ramkaPanelu?.height ?? 0),
+          `panel dnia pod FAB-em ${motyw} @${ekran.nazwa}`,
+        ).toBeLessThanOrEqual(ramkaFabaPoScrollu?.y ?? 0);
 
         const pozaEkranem = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

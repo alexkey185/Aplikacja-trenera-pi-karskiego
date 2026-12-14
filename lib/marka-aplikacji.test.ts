@@ -109,7 +109,7 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     }
   });
 
-  it('wariant Android ma kompaktową kapsułę z pełnym celem dotyku 44 px', () => {
+  it('wariant Android ma kompaktową kapsułę z pełnym celem dotyku 46 px', () => {
     const zrodlo = nawigacjeMobilne()[0];
 
     // Kapsuła odklejona od krawędzi: 16 px marginesu bocznego, `max-w-md`,
@@ -124,13 +124,14 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).toContain("'text-fg-muted hover:text-fg active:text-fg'");
     expect(zrodlo).not.toContain('bg-green-500/15 text-ok');
 
-    // Pięć pozycji, ikona 18 px nad etykietą 10 px i cel dotyku ≥ 44 px.
+    // Pięć pozycji, ikona 18 px nad etykietą 10 px i cel dotyku ≥ 46 px.
     expect(zrodlo).toContain('grid-cols-5 items-center gap-0.5');
-    expect(zrodlo).toContain('min-h-[44px]');
+    expect(zrodlo).toContain('min-h-[46px]');
     expect(zrodlo).toContain('gap-0.5 rounded-full px-0.5 py-1');
     expect(zrodlo).toContain('text-[10px] font-medium leading-tight');
     expect(zrodlo).toContain('h-[18px] w-[18px]');
     expect(zrodlo).toContain('<span className="whitespace-nowrap">{item.short}</span>');
+    expect(zrodlo).not.toContain('min-h-[44px]');
     expect(zrodlo).not.toContain('min-h-[48px]');
     expect(zrodlo).not.toContain('h-5 w-5');
     expect(zrodlo).not.toContain('text-[11px] font-medium');
@@ -173,7 +174,7 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
       expect(zrodlo, `${nazwa}: średnica FAB`).toContain('h-12 w-12');
       expect(zrodlo, `${nazwa}: ikona FAB`).toContain('h-5 w-5');
       expect(zrodlo, `${nazwa}: pozycja nad paskiem`).toContain(
-        'bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))_+_66px)]',
+        'bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))_+_68px)]',
       );
       expect(zrodlo, `${nazwa}: stary rozmiar FAB`).not.toContain('h-14 w-14');
       expect(zrodlo, `${nazwa}: stara pozycja FAB`).not.toContain('bottom-[calc(88px');
@@ -182,7 +183,7 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
 
   it('layout rezerwuje dolne miejsce na pasek i FAB', () => {
     expect(czytaj('app', '(app)', 'layout.tsx')).toContain(
-      'pb-[calc(8rem_+var(--safe-bottom))]',
+      'pb-[calc(7.5rem_+var(--safe-bottom))]',
     );
   });
 

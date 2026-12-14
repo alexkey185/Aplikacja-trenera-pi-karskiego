@@ -83,8 +83,8 @@ export default async function DruzynyPage() {
         </div>
       ) : (
         /* `pb-32` na telefonie: zielony FAB (`NewTeamFAB`) stoi na
-           `bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+66px)]`
-           i ma 48 px wysokości, więc bez safe area sięga 122 px od dołu
+           `bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+68px)]`
+           i ma 48 px wysokości, więc bez safe area sięga 124 px od dołu
            ekranu. Bez tego odstępu zasłaniał „Ustaw jako aktywną” oraz
            ołówek na ostatniej drużynie z listy. Karty „+ Dodaj kolejną
            drużynę” już nie ma — dublowała FAB i na desktopie wyglądała

@@ -14,7 +14,7 @@ import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
  * zaokrąglenie. `touch-manipulation` zdejmuje podwójne tapnięcie do zoomu
  * i opóźnienie ~300 ms. `md:hidden` chowa ją na desktopie, gdzie działa sidebar.
  *
- * Wariant Android jest kompaktowy: pozycja ma `min-h-[44px]` (pełny cel
+ * Wariant Android jest kompaktowy: pozycja ma `min-h-[46px]` (pełny cel
  * dotyku), kontener `p-1`, ikonę 18 px i etykietę 10 px. Dzięki temu pasek
  * nie wisi wysoko nad dolną krawędzią ekranu.
  */
@@ -39,7 +39,7 @@ export function MobilnaNawigacjaAndroid({
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
                 onPointerDown={() => wybierz(item.href)}
-                className={`flex min-h-[44px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[10px] font-medium leading-tight transition-colors ${
+                className={`flex min-h-[46px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[10px] font-medium leading-tight transition-colors ${
                   active
                     ? 'bg-ok/15 text-ok'
                     : 'text-fg-muted hover:text-fg active:text-fg'
