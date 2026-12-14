@@ -7,8 +7,8 @@
  *
  *  - karta musi być **nieprzezroczysta** i pełnej szerokości na telefonie,
  *    inaczej statystyki pod nią przebijają przez tło,
- *  - próg odwiedzin zależy od roli (rodzic instaluje od razu, trener po
- *    drugim wejściu),
+ *  - próg odwiedzin zależy od roli (i trener, i rodzic widzą kartę już od
+ *    pierwszego wejścia),
  *  - karta nie może wrócić po instalacji, w trybie standalone ani przed
  *    upływem 30 dni od „Nie teraz”.
  *
@@ -18,13 +18,14 @@
 export type WariantKartyInstalacji = 'trener' | 'rodzic';
 
 /**
- * Rodzic dostaje kartę już przy pierwszym wejściu w panel: przychodzi z linku
- * zaproszenia i właśnie wtedy ma motywację. Na iPhone bez instalacji push
- * w ogóle nie działa, więc czekanie na drugą wizytę znaczy „może nigdy”.
- * Trener pracuje w aplikacji codziennie — jemu karta może poczekać.
+ * Karta pojawia się już przy pierwszym wejściu w panel — zarówno u rodzica,
+ * jak i u trenera/kierownika. Rodzic przychodzi z linku zaproszenia i właśnie
+ * wtedy ma motywację, a na iPhone bez instalacji push w ogóle nie działa, więc
+ * czekanie na kolejną wizytę znaczy „może nigdy”. Trener też powinien zobaczyć
+ * zachętę od razu po pierwszym zalogowaniu, zamiast odkładać instalację.
  */
 export const PROG_ODWIEDZIN: Record<WariantKartyInstalacji, number> = {
-  trener: 2,
+  trener: 1,
   rodzic: 1,
 };
 

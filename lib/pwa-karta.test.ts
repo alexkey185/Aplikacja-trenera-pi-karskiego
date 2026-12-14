@@ -32,13 +32,18 @@ const warunki: WarunkiKarty = {
 };
 
 describe('czyPokazacKarteInstalacji', () => {
-  it('pokazuje kartę trenerowi od drugiej wizyty, a rodzicowi już od pierwszej', () => {
-    expect(czyPokazacKarteInstalacji({ ...warunki, odwiedziny: 1 })).toBe(false);
-    expect(czyPokazacKarteInstalacji({ ...warunki, odwiedziny: 2 })).toBe(true);
+  it('pokazuje kartę trenerowi i rodzicowi już od pierwszej wizyty', () => {
+    expect(
+      czyPokazacKarteInstalacji({ ...warunki, wariant: 'trener', odwiedziny: 1 }),
+    ).toBe(true);
     expect(
       czyPokazacKarteInstalacji({ ...warunki, wariant: 'rodzic', odwiedziny: 1 }),
     ).toBe(true);
-    expect(PROG_ODWIEDZIN).toEqual({ trener: 2, rodzic: 1 });
+    // Próg to 1 wizyta — dopiero brak jakiejkolwiek wizyty blokuje kartę.
+    expect(
+      czyPokazacKarteInstalacji({ ...warunki, wariant: 'trener', odwiedziny: 0 }),
+    ).toBe(false);
+    expect(PROG_ODWIEDZIN).toEqual({ trener: 1, rodzic: 1 });
   });
 
   it('pokazuje kartę na iOS bez beforeinstallprompt', () => {
