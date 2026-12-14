@@ -123,11 +123,16 @@ describe('mobilna lista dni', () => {
     expect(tydzienMobile).not.toMatch(/poniedzialekISO/);
   });
 
-  it('karta powitania nie dubluje dzisiejszych wydarzen', () => {
+  it('karta powitania nie dubluje dzisiejszych wydarzen ani licznikow', () => {
     // Lista wydarzen zniknela z karty razem z pierwszym wierszem tygodnia,
     // ktory jest dzisiaj — inaczej te same zajecia staly w dwoch miejscach.
+    // Licznik dnia i pigułka tygodnia tez zniknely: liczba wydarzen dnia stoi
+    // w zielonej karcie „Dziś”, a plan tygodnia widać w liście dni.
     expect(podsumowanieDnia).not.toMatch(/\.map\(/);
-    expect(podsumowanieDnia).toMatch(/formatLiczbeWydarzen\(dzisiajEvents\.length\)/);
+    expect(podsumowanieDnia).not.toMatch(/formatLiczbeWydarzen/);
+    expect(podsumowanieDnia).not.toContain('dzisiajEvents');
+    expect(podsumowanieDnia).not.toContain('liczbaWydarzenWTygodniu');
+    expect(podsumowanieDnia).toMatch(/Dzisiaj · \{dataDzis\}/);
   });
 });
 

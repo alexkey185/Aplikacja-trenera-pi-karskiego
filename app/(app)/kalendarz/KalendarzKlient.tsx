@@ -606,7 +606,7 @@ export function KalendarzKlient({
       <Link
         href={`/kalendarz/nowy?data=${wybrany}`}
         aria-label="Dodaj wydarzenie"
-        className="fixed bottom-[calc(4.5rem_+_var(--safe-bottom))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-fg shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:bg-green-400 hover:scale-105 active:scale-95 md:bottom-8 md:right-8"
+        className="fixed bottom-[calc(4rem_+_var(--safe-bottom))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-fg shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:bg-green-400 hover:scale-105 active:scale-95 md:bottom-8 md:right-8"
       >
         <Plus className="h-6 w-6" strokeWidth={3} />
       </Link>

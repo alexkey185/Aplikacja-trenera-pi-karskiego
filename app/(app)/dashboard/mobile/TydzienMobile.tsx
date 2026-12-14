@@ -44,7 +44,6 @@ export function TydzienMobile({
   dzisISO,
   eventMap,
   pigulki = {},
-  grafikWszystkichDruzyn = false,
 }: {
   dniISO: string[];
   prevWeek: string;
@@ -54,8 +53,6 @@ export function TydzienMobile({
   eventMap: Record<string, TreningZObecnoscia[]>;
   /** Pigułki frekwencji per id wydarzenia — deklaracje rodziców + wpisy trenera. */
   pigulki?: Record<number, PodsumowanieFrekwencji>;
-  /** Trener ma więcej niż jedną drużynę — lista dni jest wspólna dla wszystkich. */
-  grafikWszystkichDruzyn?: boolean;
 }) {
   const dniWidoczne = dniOdDzisiaj(dniISO, dzisISO);
   const pierwszyDzien = new Date((dniWidoczne[0] ?? dzisISO) + 'T00:00:00');
@@ -74,25 +71,16 @@ export function TydzienMobile({
           <ChevronLeft className="h-5 w-5" />
         </Link>
 
-        <div className="flex-1 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center text-center">
           <div className="text-sm font-bold leading-tight text-fg">
             {pierwszyDzien.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })}
             {' — '}
             {ostatniDzien.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })}
           </div>
-          {jestWTygodniu ? (
-            <div className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-ok">
-              Bieżący tydzień
-            </div>
-          ) : (
+          {!jestWTygodniu && (
             <Link href="/dashboard" className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ok">
               Wróć do bieżącego
             </Link>
-          )}
-          {grafikWszystkichDruzyn && (
-            <div className="mt-0.5 text-[10px] font-semibold text-fg-faint">
-              grafik wszystkich drużyn
-            </div>
           )}
         </div>
 
@@ -161,20 +149,22 @@ export function TydzienMobile({
                       <Link
                         key={trening.id}
                         href={linkObecnosci(trening.id, 'pulpit')}
-                        className="flex min-h-11 items-center gap-2 px-3 py-2 flex-wrap gap-y-1 active:bg-surface-2"
+                        className="flex min-h-11 items-center justify-between gap-2 px-3 py-1.5 active:bg-surface-2"
                       >
-                        <span className="w-11 flex-shrink-0 text-[13px] font-bold tabular-nums text-fg">
-                          {trening.godzina}
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                          <span className="w-11 flex-shrink-0 text-[13px] font-bold tabular-nums text-fg">
+                            {trening.godzina}
+                          </span>
+                          <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
+                          {/* Tytuł jest jedynym skracanym elementem — rocznik
+                              i pigułka frekwencji muszą zostać w tej samej
+                              linii po prawej, bez zawijania do drugiego wiersza. */}
+                          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-fg">
+                            {formatTypWydarzenia(trening.typ)}
+                            {trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''}
+                          </span>
                         </span>
-                        <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
-                        {/* Tytuł dostaje pełną szerokość z `basis`, a plakietki
-                            schodzą do drugiego rzędu zamiast ucinać nazwę
-                            rywala do „Mecz vs. Górnik…”. */}
-                        <span className="min-w-0 flex-1 truncate basis-40 text-[13px] font-semibold text-fg">
-                          {formatTypWydarzenia(trening.typ)}
-                          {trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''}
-                        </span>
-                        <span className="ml-auto flex flex-shrink-0 items-center gap-2">
+                        <span className="flex shrink-0 items-center gap-1.5">
                           <PlakietkaRocznika trening={trening} />
                           <PigulkaFrekwencji podsumowanie={pigulki[trening.id]} />
                           <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />

@@ -82,15 +82,15 @@ export default async function DruzynyPage() {
           </div>
         </div>
       ) : (
-        /* `pb-36` na telefonie: zielony FAB (`NewTeamFAB`) stoi na
-           `bottom-[calc(4.5rem+var(--safe-bottom))]` i ma 56 px wysokości,
-           więc sięga 128 px od dołu ekranu. Bez tego odstępu zasłaniał
+        /* `pb-32` na telefonie: zielony FAB (`NewTeamFAB`) stoi na
+           `bottom-[calc(4rem+var(--safe-bottom))]` i ma 56 px wysokości,
+           więc sięga 120 px od dołu ekranu. Bez tego odstępu zasłaniał
            „Ustaw jako aktywną” oraz ołówek na ostatniej drużynie z listy.
            Karty „+ Dodaj kolejną drużynę” już nie ma — dublowała FAB i na
            desktopie wyglądała jak brakujący kafelek siatki. */
         <div
           data-testid="lista-druzyn"
-          className="grid grid-cols-1 gap-3 pb-36 md:grid-cols-2 md:pb-6"
+          className="grid grid-cols-1 gap-3 pb-32 md:grid-cols-2 md:pb-6"
         >
             {druzyny.map((d) => {
               const isActive = d.id === activeId;

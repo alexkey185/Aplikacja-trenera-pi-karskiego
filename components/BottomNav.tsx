@@ -208,7 +208,7 @@ export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawiga
         aria-label="Nawigacja (dolna)"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-1/95 pb-[var(--safe-bottom)] backdrop-blur-md md:hidden"
       >
-        <ul className="m-0 grid list-none grid-cols-5 items-center px-1.5 py-1">
+        <ul className="m-0 grid list-none grid-cols-5 items-center px-1.5 py-0.5">
           {[
             ITEMS.dashboard,
             ITEMS.squad,
@@ -225,17 +225,17 @@ export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawiga
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
                   onPointerDown={() => wybierz(item.href)}
-                  className={`flex min-h-[54px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[11px] font-semibold leading-none transition-colors ${
+                  className={`flex min-h-[48px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 px-0.5 py-0.5 text-[11px] font-semibold leading-none transition-colors ${
                     active ? 'text-ok' : 'text-fg-muted hover:text-fg active:text-fg'
                   }`}
                 >
-                  {/* Poświata siedzi tylko wokół ikony (`h-8 w-8`), a nie na
+                  {/* Poświata siedzi tylko wokół ikony (`h-7 w-7`), a nie na
                       całej kolumnie — aktywna zakładka nie ma już klocka tła.
                       Ikona jest w `div`, żeby etykieta została jedynym
                       `span` w linku (testy i czytniki widzą treść podpisu). */}
                   <div
                     aria-hidden="true"
-                    className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                    className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
                       active ? 'bg-ok/15' : ''
                     }`}
                   >

@@ -124,11 +124,11 @@ export default async function Kadra() {
         />
       </header>
 
-      {/* pb-36 na telefonie: FAB „+” (tylko mobile, patrz `NewPlayerFAB`) stoi
-          na `bottom-[calc(4.5rem+var(--safe-bottom))]` i ma 56 px, więc ostatnie
+      {/* pb-32 na telefonie: FAB „+” (tylko mobile, patrz `NewPlayerFAB`) stoi
+          na `bottom-[calc(4rem+var(--safe-bottom))]` i ma 56 px, więc ostatnie
           wiersze listy muszą dać się przewinąć nad przycisk — ten sam powód
           co w `DashboardMobile`. */}
-      <div className="max-w-3xl pb-36 md:max-w-5xl md:pb-0">
+      <div className="max-w-3xl pb-32 md:max-w-5xl md:pb-0">
         {!isEmpty && (
           <div className="mb-3 md:mb-6">
             {/* Pigułka z liczbą kadry: nagłówek „Kadra” nie mówił, ile osób

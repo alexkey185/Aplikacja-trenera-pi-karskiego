@@ -1,11 +1,6 @@
 import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdzenia';
 import { addDays, parseISO, toISO } from '@/lib/dates';
-import {
-  dniOdDzisiaj,
-  policzWydarzeniaWDniach,
-  sortujPoGodzinie,
-  wybierzNadchodzace,
-} from '@/lib/dashboard-prezentacja';
+import { wybierzNadchodzace } from '@/lib/dashboard-prezentacja';
 import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
@@ -25,8 +20,8 @@ import { TydzienMobile } from './mobile/TydzienMobile';
  * w `./mobile/*`. Wcześniej było tu ~500 linii zmieszanego markapu, obliczeń
  * i mapowania kolorów.
  *
- * Układ od góry: zajęcia do sprawdzenia, powitanie (samo powitanie z licznikiem
- * wydarzeń — bez listy, bo dzisiejszy dzień otwiera tydzień poniżej), lista dni
+ * Układ od góry: zajęcia do sprawdzenia, powitanie (samo powitanie z datą —
+ * bez licznika i listy, bo dzisiejszy dzień otwiera tydzień poniżej), lista dni
  * od dzisiaj w przód (`dniOdDzisiaj`), frekwencja miesiąca, „Nadchodzące”
  * i skróty.
  */
@@ -62,16 +57,7 @@ export function DashboardMobile({
   /** Lista dni i „Nadchodzące” obejmują wydarzenia wszystkich drużyn trenera. */
   grafikWszystkichDruzyn?: boolean;
 }) {
-  const dzisiajEvents = sortujPoGodzinie(eventMap[dzisISO] ?? []);
   const wszystkieWydarzenia = Object.values(eventMap).flat();
-  // Licznik w karcie powitania liczy dokładnie te dni, które widać w liście
-  // poniżej (`dniOdDzisiaj`): w czwartek lista startuje od czwartku, więc
-  // wydarzenia z poniedziałku–środy nie mogą się w nim pojawiać. `eventMap`
-  // zawiera też „Nadchodzące” z okna 120 dni — stąd zawężenie do dni listy.
-  const liczbaWydarzenWTygodniu = policzWydarzeniaWDniach(
-    eventMap,
-    dniOdDzisiaj(dniISO, dzisISO),
-  );
   // Na mobile widoczny tydzień mają już dni w siatce, więc „Nadchodzące”
   // startują od dnia PO niedzieli — inaczej niedziela dublowałaby się na liście.
   const nadchodzace = wybierzNadchodzace(
@@ -80,19 +66,16 @@ export function DashboardMobile({
   );
 
   return (
-    // pb-36: FAB „+” stoi na `bottom-[calc(4.5rem+var(--safe-bottom))]` (72 px
-    // + safe area) i ma 56 px wysokości, więc sięga 128 px od dołu ekranu.
+    // pb-32: FAB „+” stoi na `bottom-[calc(4rem+var(--safe-bottom))]` (64 px
+    // + safe area) i ma 56 px wysokości, więc sięga 120 px od dołu ekranu.
     // Przy mniejszym paddingu ostatnie wiersze (np. niedzielne „wolne”)
     // kończyły się pod przyciskiem i nie dało się ich przewinąć nad niego.
-    <div className="pb-36">
+    <div className="pb-32">
       <ObecnoscDoSprawdzenia wydarzenia={attendanceToCheck} wariant="mobile" />
 
       {jestWTygodniu && (
         <PodsumowanieDniaMobile
           dzisISO={dzisISO}
-          dzisiajEvents={dzisiajEvents}
-          liczbaWydarzenWTygodniu={liczbaWydarzenWTygodniu}
-          jestWTygodniu={jestWTygodniu}
           imieTrenera={imieTrenera}
         />
       )}
@@ -105,7 +88,6 @@ export function DashboardMobile({
         dzisISO={dzisISO}
         eventMap={eventMap}
         pigulki={pigulki}
-        grafikWszystkichDruzyn={grafikWszystkichDruzyn}
       />
 
       <StopkaMobile

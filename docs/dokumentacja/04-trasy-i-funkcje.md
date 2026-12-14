@@ -67,8 +67,8 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   przewijania.
 - Zakres drużyn: siatka tygodnia i „Nadchodzące” pokazują wydarzenia
   **wszystkich** drużyn trenera (aktywna drużyna rządzi tylko statystykami
-  i resztą aplikacji), więc przy >1 drużynie oba kafle podpisują się
-  „wszystkie drużyny” / „grafik wszystkich drużyn”.
+  i resztą aplikacji), więc przy >1 drużynie desktop podpisuje siatkę
+  „grafik wszystkich drużyn”, a lista „Nadchodzące” — „wszystkie drużyny”.
 - Jedna pigułka przy wydarzeniu łączy **oba źródła**: odpowiedzi rodziców
   (`deklaracje_obecnosci`) i wpisy z listy obecności (`obecnosc`)
   (`dashboard/PigulkaFrekwencji`, same liczby: „9 │ 2 │ 5”). Zielona liczba =
@@ -85,17 +85,16 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   powitanie, lista dni, frekwencja miesiąca, „Nadchodzące”, skróty i FAB.
   Lista dni **startuje od dzisiaj** (`dniOdDzisiaj` w `lib/dashboard-prezentacja`),
   a nie od poniedziałku: w środę pierwsze dwa wiersze były dniami, które minęły,
-  a dzisiejszy plan trzeba było wypatrywać w środku ekranu. Zakres w nagłówku
-  liczy się z dni faktycznie pokazanych (np. „09 gru — 13 gru”). Karta powitania
-  straciła listę dzisiejszych wydarzeń (powtarzała pierwszy wiersz tygodnia
-  i wypychała plan pod zgięcie ekranu) — został licznik
-  „Dzisiaj · 9 grudnia · 1 wydarzenie”. Plakietki aktywnej drużyny w niej nie ma:
+  a dzisiejszy plan trzeba było wypatrywać w środku ekranu. Nagłówek tygodnia
+  pokazuje między strzałkami sam zakres faktycznie widocznych dni
+  (np. „09 gru — 13 gru”) — bez etykiety „Bieżący tydzień” i podpisu o grafiku
+  wszystkich drużyn; poza bieżącym tygodniem pod zakresem zostaje link
+  „Wróć do bieżącego”. Karta powitania to powitanie i „Dzisiaj · <data>” —
+  bez licznika wydarzeń dnia (liczba stoi w zielonej karcie „Dziś”) i bez
+  pigułki „X wydarzeń do końca tygodnia”. Plakietki aktywnej drużyny w niej nie ma:
   ta sama nazwa stoi w przełączniku w nagłówku, a plakietka „KS Wielopole 2014”
   sugerowała, że cały grafik dotyczy jednego rocznika, choć lista dni pokazuje
-  wydarzenia wszystkich drużyn trenera. Na jej miejscu jest licznik tygodnia
-  („2 wydarzenia do końca tygodnia”) — liczy **te same dni, które widać w liście**
-  (`policzWydarzeniaWDniach` + `dniOdDzisiaj`), więc nie mówi o zajęciach
-  z poniedziałku–środy, których lista już nie pokazuje.
+  wydarzenia wszystkich drużyn trenera.
 - Wiersz wydarzenia w liście dni i w „Nadchodzące”: tytuł („Mecz vs. Górnik
   Zabrze”) ma całą szerokość, a plakietka rocznika przeniosła się do linii
   metadanych, między godzinę i miejsce („18:00 · 2014 · Boisko Podleśna 21b”).
@@ -116,8 +115,10 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
 - Przełącznik drużyny w nagłówku nie ma już sztywnego limitu 120 px na nazwę —
   szerokość liczy z viewportu (`max-w-[calc(100vw-11rem)]`), więc „KS Wielopole
   2014” mieści się w całości, a pełna nazwa jest też w `title` przycisku.
-- Lista mobilna ma `pb-36`: FAB „+” stoi na `bottom-24` i ma 56 px, więc sięga
-  152 px od dołu — mniejszy padding zostawiał ostatnie wiersze pod przyciskiem.
+- Lista mobilna ma `pb-32`: FAB „+” stoi na `bottom-[calc(4rem+var(--safe-bottom))]`
+  i ma 56 px, więc sięga 120 px od dołu — mniejszy padding zostawiał ostatnie
+  wiersze pod przyciskiem. Dolny pasek nawigacji ma 48 px pozycji + `py-0.5`
+  kontenera (52 px treści), a `<main>` rezerwuje `4rem` + safe area.
 - Karta powitania wita trenera **po imieniu** („Cześć, Adam!”), gdy konto ma
   imię w `user_metadata.imie`; bez niego zostaje „Cześć trenerze!”. Zdanie
   składa jedna funkcja `powitanieTrenera` w `lib/dashboard-prezentacja`, więc

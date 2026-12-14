@@ -74,12 +74,14 @@ describe('karta „Dziś” na pulpicie mobilnym', () => {
     expect(kartaDzis).not.toMatch(/bg-surface-0/);
   });
 
-  it('wiersz ma cel dotyku 44 px i nie ścina pigułki frekwencji', () => {
-    expect(kartaDzis).toMatch(/flex min-h-11 items-center gap-2 px-3/);
+  it('wiersz ma cel dotyku 44 px, jedną linię i nie ścina pigułki frekwencji', () => {
+    expect(kartaDzis).toMatch(/flex min-h-11 items-center justify-between gap-2 px-3 py-1\.5/);
+    expect(kartaDzis).not.toContain('flex-wrap');
     // Tytuł jest jedynym elementem, który się ucina — reszta wiersza jest
-    // `flex-shrink-0`, więc długa nazwa rywala nie wypycha liczb.
+    // `shrink-0`, więc długa nazwa rywala nie wypycha liczb.
     expect(kartaDzis).toMatch(/min-w-0 flex-1 truncate/);
     expect(kartaDzis).toMatch(/w-11 flex-shrink-0 text-\[13px\] font-bold tabular-nums/);
+    expect(kartaDzis).toMatch(/flex shrink-0 items-center gap-1\.5/);
     expect((kartaDzis.match(/flex-shrink-0/g) ?? []).length).toBeGreaterThanOrEqual(3);
     // Plakietka drużyny bez rocznika podpisuje się nazwą — bez limitu
     // szerokości wypchnęłaby pigułkę frekwencji za krawędź karty.

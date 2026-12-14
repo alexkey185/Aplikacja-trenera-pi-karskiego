@@ -115,9 +115,9 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).toContain("active ? 'bg-ok/15' : ''");
     expect(zrodlo).not.toContain('bg-green-500/15 text-ok');
 
-    // Pięć pozycji, podpisy w jednej linii i cel dotyku ≥ 54 px.
-    expect(zrodlo).toContain('grid-cols-5 items-center px-1.5 py-1');
-    expect(zrodlo).toContain('min-h-[54px]');
+    // Pięć pozycji, podpisy w jednej linii i cel dotyku ≥ 48 px.
+    expect(zrodlo).toContain('grid-cols-5 items-center px-1.5 py-0.5');
+    expect(zrodlo).toContain('min-h-[48px]');
     expect(zrodlo).toContain('<span className="whitespace-nowrap">{item.short}</span>');
 
     // Pływająca kapsuła i starsze warianty nie mogą wrócić.

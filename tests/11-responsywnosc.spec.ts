@@ -707,7 +707,7 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
       ramkaNawigacji?.y ?? 0,
     );
 
-    // Główne `pb` rezerwuje 5rem + 34 px (80 + 34), więc ostatnia karta nie
+    // Główne `pb` rezerwuje 4rem + 34 px (64 + 34), więc ostatnia karta nie
     // chowa się pod nawigacją po przewinięciu na sam dół.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(50);
@@ -805,7 +805,7 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
       const paddingMain = await page
         .locator('main')
         .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
-      expect(paddingMain, `padding <main> @${ekran.nazwa}`).toBeGreaterThanOrEqual(80);
+      expect(paddingMain, `padding <main> @${ekran.nazwa}`).toBeGreaterThanOrEqual(64);
 
       const ostatniaAkcja = page.locator('main a[href="/kadra"]:visible').last();
       await expect(ostatniaAkcja).toBeVisible();
