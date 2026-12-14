@@ -22,17 +22,9 @@ export default function KalendarzLoading() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-3 md:gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        {/* Siatka miesiąca */}
+        {/* Siatka miesiąca — karta zaczyna się od dni tygodnia; podsumowanie
+            miesiąca mieszka teraz w belce miesiąca (pigułka + panel). */}
         <div className="rounded-2xl border border-line bg-surface-1/90 p-2.5 shadow-lg md:p-4">
-          {/* Podsumowanie miesiąca — jedna linia nad siatką */}
-          <div className="mb-2 flex gap-2.5 overflow-hidden">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-2.5 w-12 flex-shrink-0 rounded bg-surface-2/50 animate-pulse"
-              />
-            ))}
-          </div>
           <div className="mb-1.5 grid grid-cols-7 gap-1">
             {Array.from({ length: 7 }).map((_, i) => (
               <div key={i} className="h-3 rounded bg-surface-2/50 animate-pulse" />
@@ -55,7 +47,7 @@ export default function KalendarzLoading() {
         </div>
 
         {/* Panel wybranego dnia — jedyna karta prawej kolumny; okresy wolne
-            mają własną trasę, statystyki miesiąca siedzą nad siatką */}
+            mają własną trasę, podsumowanie miesiąca siedzi w belce miesiąca */}
         <div>
           <div className="rounded-2xl border border-line bg-surface-1/80 p-3">
             <div className="h-4 w-32 rounded bg-surface-2/70 animate-pulse" />

@@ -4,13 +4,18 @@ import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search, ArrowUpDown, Users, Upload } from 'lucide-react';
 
-type SortKey = 'alpha' | 'rocznik' | 'frekwencja' | 'numer';
+type SortKey = 'frekwencja' | 'rocznik' | 'alpha';
 
+/**
+ * Kolejność chipów = kolejność, jakiej oczekuje trener: najpierw kto chodzi
+ * najczęściej (frekwencja), potem rocznik, na końcu alfabetycznie. Sortowania
+ * po numerze koszulki nie ma — numery są opcjonalne i mieszają listę bez
+ * wartości dla planowania składu.
+ */
 const SORT_LABELS: Record<SortKey, string> = {
-  alpha: 'Alfabetycznie',
-  rocznik: 'Rocznik',
   frekwencja: 'Frekwencja',
-  numer: 'Numer',
+  rocznik: 'Rocznik',
+  alpha: 'Alfabetycznie',
 };
 
 export function KadraToolbar() {
@@ -21,10 +26,11 @@ export function KadraToolbar() {
   const [moznaPrzewinac, setMoznaPrzewinac] = useState(false);
 
   /**
-   * Cztery chipy sortowania mają zmieścić się w jednym rzędzie na 360 px.
-   * `overflow-x-auto` zostaje bezpiecznikiem (np. przy skrajnie dużym foncie),
-   * ale wtedy prawa krawędź dostaje delikatny gradient — inaczej trener nie
-   * wie, że „Numer” czeka za krawędzią. Gradient znika po przewinięciu do końca.
+   * Trzy chipy sortowania (Frekwencja / Rocznik / Alfabetycznie) mieszczą się
+   * w jednym rzędzie na 360 px. `overflow-x-auto` zostaje bezpiecznikiem
+   * (np. przy skrajnie dużym foncie), ale wtedy prawa krawędź dostaje
+   * delikatny gradient — inaczej trener nie wie, że ostatni chip czeka za
+   * krawędzią. Gradient znika po przewinięciu do końca.
    */
   useEffect(() => {
     const el = pasekSortowania.current;
@@ -71,9 +77,6 @@ export function KadraToolbar() {
           b.dataset.nazwisko ?? '',
           'pl',
         );
-      }
-      if (sort === 'numer') {
-        return Number(a.dataset.numer ?? 9999) - Number(b.dataset.numer ?? 9999);
       }
       if (sort === 'rocznik') {
         return Number(b.dataset.rocznik ?? 0) - Number(a.dataset.rocznik ?? 0);

@@ -164,7 +164,7 @@ export function PanelBocznyDesktop({
           href="/statystyki"
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-overlay-1 py-2 text-xs text-fg-soft transition-all hover:bg-overlay-2 hover:text-fg"
         >
-          <BarChart3Icon className="h-3.5 w-3.5" /> Pełne statystyki
+          <BarChart3Icon className="h-3.5 w-3.5" /> Pełne dane
         </Link>
       </div>
     </div>

@@ -47,19 +47,22 @@ export function Select({
   };
 
   return (
-    <div ref={ref} className="relative w-full">
+    <div ref={ref} className="relative w-full min-w-0">
       {name && <input type="hidden" name={name} value={value} />}
 
+      {/* `min-h-11` na telefonie = ta sama wysokość co `DatePicker` i
+          `TimePicker` w obramowanym kontenerze `FormField`; `min-w-0` +
+          `truncate` nie pozwalają długiej etykiecie wypchnąć strzałki. */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-2 text-left py-2 text-fg"
+        className="flex min-h-11 w-full min-w-0 items-center justify-between gap-1.5 py-2 text-left text-base text-fg md:min-h-0 md:text-sm"
       >
-        <span className={wybrana ? 'font-semibold' : 'text-fg-faint'}>
+        <span className={`min-w-0 truncate ${wybrana ? 'font-semibold' : 'text-fg-faint'}`}>
           {wybrana?.label ?? placeholder}
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-fg-faint ml-auto flex-shrink-0 transition-transform ${
+          className={`h-3.5 w-3.5 shrink-0 text-fg-faint transition-transform ${
             open ? 'rotate-180' : ''
           }`}
         />

@@ -75,8 +75,9 @@ export default async function RodzicLayout({
         </div>
       </header>
 
-      {/* `pb-24` robi na telefonie miejsce na dolną nawigację (56 px + safe area). */}
-      <main className="relative z-10 w-full flex-1 pb-[calc(6rem_+_var(--safe-bottom))] md:pb-10">
+      {/* Dokowany dolny pasek zajmuje ~4rem (62 px + safe area) — padding
+          `<main>` zostawia ~10 px zapasu nad jego górną krawędzią. */}
+      <main className="relative z-10 w-full flex-1 pb-[calc(4.5rem_+_var(--safe-bottom))] md:pb-10">
         <div className="mx-auto w-full max-w-4xl p-4 md:p-6">{children}</div>
       </main>
 

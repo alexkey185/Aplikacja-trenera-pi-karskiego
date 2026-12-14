@@ -21,37 +21,63 @@ test.describe('Widok mobilny (Responsywność)', () => {
     await expect(bottomNav).toBeVisible();
 
     // Sprawdźmy, czy możemy nawigować z dolnego paska. Pełna nazwa pozycji
-    // siedzi w `aria-label`, bo na 360 px widać skrót („Stat.”).
+    // siedzi w `aria-label`, a sekcja danych nazywa się teraz „Dane”.
     await bottomNav.getByRole('link', { name: 'Kadra' }).click();
     await page.waitForURL('/kadra');
 
-    await bottomNav.getByRole('link', { name: 'Statystyki' }).click();
+    await bottomNav.getByRole('link', { name: 'Dane' }).click();
     await page.waitForURL('/statystyki');
   });
 
-  test('Kalendarz: podsumowanie nad siatką, nagłówek w jednej linii', async ({ page }) => {
+  test('Kalendarz: podsumowanie miesiąca w belce, karta bez paska nad dniami', async ({ page }) => {
     await page.goto('/kalendarz');
     await waitForPage(page);
 
     const naglowek = page.locator('section[aria-label="Wybór miesiąca"]');
-    const pasek = page.locator('section[aria-label="Podsumowanie miesiąca"]');
-
     await expect(naglowek).toBeVisible();
-    await expect(pasek).toBeVisible();
 
-    // Nagłówek to jeden wiersz (strzałki + tytuł). Pilnujemy wysokości, żeby nie
-    // wrócił pasek dwunastu kafelków, który zabierał ~96 px z pierwszego ekranu.
+    // Nagłówek to jeden wiersz (strzałki + miesiąc + pigułka podsumowania).
+    // Pilnujemy wysokości, żeby nie wrócił pasek dwunastu kafelków (~96 px).
     const wysokoscNaglowka = (await naglowek.boundingBox())?.height ?? 0;
     expect(wysokoscNaglowka).toBeLessThan(64);
 
-    // Podsumowanie miesiąca leży nad siatką, a nie w prawej kolumnie pod nią
-    // (na telefonie prawa kolumna ląduje poza pierwszym ekranem).
-    // Nagłówki dni są w DOM pisane „Pn” — wersaliki robi dopiero CSS.
-    const goraPaska = (await pasek.boundingBox())?.y ?? 0;
-    const goraSiatki = (await page.getByText(/^pn$/i).first().boundingBox())?.y ?? 0;
-    expect(goraPaska).toBeLessThan(goraSiatki);
+    // Stary pasek `StatystykiMiesiaca` nad dniami tygodnia zniknął.
+    await expect(page.locator('section[aria-label="Podsumowanie miesiąca"]')).toHaveCount(0);
 
-    // Nic nie wystaje poza ekran — pasek statystyk przewija się sam, nie stronę.
+    // Pigułka z odmienioną liczbą wydarzeń siedzi w belce miesiąca i na
+    // telefonie startuje zwinięta (panel dnia ma być widoczny od razu).
+    const pigulka = page.getByRole('button', { name: /Podsumowanie miesiąca/ });
+    await expect(pigulka).toBeVisible();
+    await expect(pigulka).toHaveAttribute('aria-expanded', 'false');
+    await expect(pigulka).toContainText(/\d+ (wydarzenie|wydarzenia|wydarzeń)/);
+    await expect(page.locator('#podsumowanie-miesiaca')).toHaveCount(0);
+
+    // Nagłówki dni są w DOM pisane „Pn” — wersaliki robi dopiero CSS.
+    const goraPigulki = (await pigulka.boundingBox())?.y ?? 0;
+    const goraSiatki = (await page.getByText(/^pn$/i).first().boundingBox())?.y ?? 0;
+    expect(goraPigulki).toBeLessThan(goraSiatki);
+
+    // Kliknięcie rozwija panel z czterema kategoriami bezpośrednio pod belką.
+    await pigulka.click();
+    await expect(pigulka).toHaveAttribute('aria-expanded', 'true');
+
+    const panel = page.locator('#podsumowanie-miesiaca');
+    await expect(panel).toBeVisible();
+    for (const kategoria of ['Treningi', 'Mecze', 'Sparingi', 'Turnieje']) {
+      await expect(panel.getByText(kategoria, { exact: true })).toBeVisible();
+    }
+    await expect(panel.locator(':scope > div')).toHaveCount(4);
+
+    const ramkaPanelu = await panel.boundingBox();
+    expect(ramkaPanelu?.y ?? 0).toBeGreaterThan(goraPigulki);
+    expect(ramkaPanelu?.y ?? 0).toBeLessThan(goraSiatki);
+
+    // Drugie kliknięcie zwija panel.
+    await pigulka.click();
+    await expect(pigulka).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#podsumowanie-miesiaca')).toHaveCount(0);
+
+    // Nic nie wystaje poza ekran.
     const pozaEkranem = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -135,7 +161,7 @@ test.describe('Wąski telefon (360 px)', () => {
       'Pulpit',
       'Kadra',
       'Plan',
-      'Stat.',
+      'Dane',
       'Opcje',
     ]);
 
@@ -148,7 +174,7 @@ test.describe('Wąski telefon (360 px)', () => {
       'Pulpit',
       'Kadra',
       'Kalendarz',
-      'Statystyki',
+      'Dane',
       'Ustawienia',
     ]);
 
@@ -313,6 +339,49 @@ test.describe('Wąski telefon (360 px)', () => {
       expect(odstep).toBeGreaterThanOrEqual(96);
     }
   });
+
+  test('Formularz wydarzenia: pełna data i strzałka mieszczą się w polu przy 360 px', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+
+    // Pełna data w układzie 2 kolumn (`DATA *` obok `GODZINA *`) — wcześniej
+    // chevron wychodził poza prawą ramkę kontrolki, a rok bywał ucinany.
+    await page.goto('/kalendarz/nowy?data=2030-12-14');
+    await waitForPage(page);
+
+    const poleDaty = page.locator('label:has(svg.lucide-calendar)').first();
+    await expect(poleDaty).toBeVisible();
+
+    const ramka = poleDaty.locator('.field-frame');
+    const przycisk = ramka.locator('button');
+    const data = przycisk.locator('span').first();
+    const strzalka = przycisk.locator('svg').first();
+
+    const ramkaBox = await ramka.boundingBox();
+    const strzalkaBox = await strzalka.boundingBox();
+    expect(ramkaBox).not.toBeNull();
+    expect(strzalkaBox).not.toBeNull();
+
+    // Strzałka w całości wewnątrz obramowania pola.
+    expect((strzalkaBox?.x ?? 0) + (strzalkaBox?.width ?? 0)).toBeLessThanOrEqual(
+      (ramkaBox?.x ?? 0) + (ramkaBox?.width ?? 0) - 1,
+    );
+    expect(strzalkaBox?.x ?? 0).toBeGreaterThanOrEqual(ramkaBox?.x ?? 0);
+
+    // Data z rokiem mieści się bez ucinania.
+    await expect(data).toHaveText('14.12.2030');
+    expect(await data.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+
+    // 16 px na telefonie — Safari na iOS nie przybliża strony przy fokusie.
+    const rozmiar = await data.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(rozmiar).toBeGreaterThanOrEqual(16);
+
+    const pozaEkranem = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pozaEkranem).toBeLessThanOrEqual(1);
+  });
 });
 
 test.describe('Lista drużyn na desktopie', () => {
@@ -334,6 +403,30 @@ test.describe('Lista drużyn na desktopie', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(pozaEkranem).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe('Pasek boczny na desktopie', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('na dole paska bocznego jest karta użytkownika z rolą w aktywnej drużynie', async ({
+    page,
+  }) => {
+    await page.goto('/dashboard');
+    await waitForPage(page);
+
+    const sidebar = page.locator('aside');
+    await expect(sidebar).toBeVisible();
+
+    const karta = sidebar.getByRole('link', { name: /^Profil:/ });
+    await expect(karta).toBeVisible();
+    await expect(karta).toHaveAttribute('href', '/ustawienia');
+    // Rola w aktywnej drużynie: „Kierownik” (admin/właściciel) albo „Trener”.
+    await expect(karta).toContainText(/Kierownik|Trener/);
   });
 });
 
@@ -542,7 +635,14 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
     const ramkaNawigacji = await dolna.boundingBox();
     expect(ramkaNawigacji).not.toBeNull();
-    const odstepDolu = 844 - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
+
+    // Pasek jest dokowany: tło dochodzi do samej dolnej krawędzi ekranu
+    // (pod Home Indicatorem), a przyciski kończą się NAD strefą safe-area.
+    expect((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0)).toBeGreaterThanOrEqual(843);
+
+    const lista = dolna.locator('ul');
+    const ramkaListy = await lista.boundingBox();
+    const odstepDolu = 844 - ((ramkaListy?.y ?? 0) + (ramkaListy?.height ?? 0));
     expect(odstepDolu).toBeGreaterThanOrEqual(34);
 
     // FAB ma stać nad paskiem, a nie nachodzić na jego górną krawędź.

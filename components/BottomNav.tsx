@@ -8,15 +8,48 @@ import {
 } from 'lucide-react';
 import { czyPozycjaAktywna } from '@/lib/nawigacja';
 
+/**
+ * Dane zalogowanego użytkownika i jego rola w AKTYWNEJ drużynie.
+ *
+ * Przychodzą z `app/(app)/layout.tsx` (te same zapytania, które layout już
+ * wykonuje: `getAuthUser()` + `getActiveDruzyna()`), więc karta w pasku
+ * bocznym nie dokłada ani jednej rundy do Supabase.
+ */
+export type UzytkownikNawigacji = {
+  imie: string;
+  nazwisko: string;
+  email: string | null;
+  rola: 'admin' | 'trener' | 'rodzic' | null;
+};
+
 const ITEMS = {
   dashboard: { href: '/dashboard', label: 'Pulpit', short: 'Pulpit', icon: LayoutDashboard },
   teams: { href: '/druzyny', label: 'Drużyny', short: 'Drużyny', icon: Shield },
   squad: { href: '/kadra', label: 'Kadra', short: 'Kadra', icon: Users },
   calendar: { href: '/kalendarz', label: 'Kalendarz', short: 'Plan', icon: Calendar },
   season: { href: '/sezon', label: 'Sezon', short: 'Sezon', icon: Trophy },
-  stats: { href: '/statystyki', label: 'Statystyki', short: 'Stat.', icon: BarChart3 },
+  stats: { href: '/statystyki', label: 'Dane', short: 'Dane', icon: BarChart3 },
   settings: { href: '/ustawienia', label: 'Ustawienia', short: 'Opcje', icon: Settings },
 };
+
+/**
+ * Etykieta roli w aktywnej drużynie. Właściciel drużyny jest zawsze adminem
+ * (`resolveDruzynaRola`), więc `admin` pokazujemy jako „Kierownik”.
+ */
+function etykietaRoli(rola: UzytkownikNawigacji['rola']): string | null {
+  if (rola === 'admin') return 'Kierownik';
+  if (rola === 'trener') return 'Trener';
+  if (rola === 'rodzic') return 'Rodzic';
+  return null;
+}
+
+function inicjalyUzytkownika(imie: string, nazwisko: string, email: string | null): string {
+  const pierwsze = imie.trim().charAt(0);
+  const drugie = nazwisko.trim().charAt(0);
+  const zNazwiska = `${pierwsze}${drugie}`.toUpperCase();
+  if (zNazwiska) return zNazwiska;
+  return (email?.trim().charAt(0) ?? '?').toUpperCase();
+}
 
 const NAV_GROUPS = [
   {
@@ -43,8 +76,19 @@ const NAV_GROUPS = [
   },
 ];
 
-export function BottomNav() {
+export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawigacji | null }) {
   const pathname = usePathname();
+  const rola = etykietaRoli(uzytkownik?.rola ?? null);
+  const pelneImie = [uzytkownik?.imie, uzytkownik?.nazwisko]
+    .map((czesc) => czesc?.trim())
+    .filter(Boolean)
+    .join(' ');
+  const nazwaUzytkownika = pelneImie || uzytkownik?.email || 'Użytkownik';
+  const inicjaly = inicjalyUzytkownika(
+    uzytkownik?.imie ?? '',
+    uzytkownik?.nazwisko ?? '',
+    uzytkownik?.email ?? null,
+  );
   // Podświetlenie liczy `lib/nawigacja` (aliasy sekcji: karta zawodnika
   // i formularze `/zawodnicy/...` to nadal Kadra). Wcześniej porównanie
   // `startsWith` gasiło cały pasek na karcie zawodnika.
@@ -111,19 +155,58 @@ export function BottomNav() {
             </div>
           ))}
         </div>
+
+        {/* Karta zalogowanego użytkownika — na samym dole paska bocznego,
+            nad dolną krawędzią. Prowadzi do `/ustawienia` (profil), pokazuje
+            awatar z inicjałami, imię i nazwisko, e-mail oraz plakietkę roli
+            w AKTYWNEJ drużynie (Kierownik / Trener). Rola przychodzi z layoutu,
+            więc po przełączeniu drużyny w `TopBar` (`router.refresh()`) zmienia
+            się razem z całym layoutem — bez dodatkowych zapytań do bazy. */}
+        <div className="mt-auto border-t border-surface-2 p-3">
+          <Link
+            href="/ustawienia"
+            aria-label={`Profil: ${nazwaUzytkownika}${rola ? ` — ${rola}` : ''}`}
+            className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/50 p-2.5 transition-colors hover:bg-surface-2"
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-green-500/15 text-xs font-bold text-ok"
+            >
+              {inicjaly}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium leading-tight text-fg">
+                {nazwaUzytkownika}
+              </span>
+              {uzytkownik?.email && (
+                <span className="block truncate text-xs leading-tight text-fg-muted">
+                  {uzytkownik.email}
+                </span>
+              )}
+              {rola && (
+                <span className="mt-1 inline-flex items-center rounded-full border border-green-400/30 bg-green-500/10 px-2 py-0.5 text-[10px] font-semibold leading-none text-ok">
+                  {rola}
+                </span>
+              )}
+            </span>
+          </Link>
+        </div>
       </aside>
 
-      {/* Dolna nawigacja jak w aplikacjach mobilnych (Flashscore): pasek
-          „pływa” nad treścią — zaokrąglony, odsunięty od krawędzi, z cieniem
-          i rozmyciem tła. Aktywna pozycja ma własne jasne tło i kolor marki,
-          więc widać, gdzie jesteś, bez czytania podpisów.
-          Wariant przyklejony do krawędzi z górną linią zlewał się z listą
-          dnia i ucinał ostatni wiersz ekranu — dlatego inset-x-2 + bottom.
+      {/* Dolna nawigacja dokowana do dolnej krawędzi ekranu: pełna szerokość,
+          górna linia `border-line` i rozmyte tło, które dochodzi do samego
+          dołu iPhone'a pod Home Indicatorem (tło pod paskiem = tło paska, nie
+          prześwit treści). Wcześniej pasek „pływał” nad treścią (margines od
+          krawędzi, zaokrąglone rogi, odstęp od dołu) i pod nim prześwitywał
+          scrollowany ekran — na Androidzie wyglądało to jak urwany pasek.
+          `pb-[var(--safe-bottom)]` to ten sam `env(safe-area-inset-bottom, 0px)`
+          co w `app/globals.css` (i w `RodzicBottomNav`), więc przyciski siedzą
+          nad Home Indicatorem, a tło dochodzi do krawędzi.
           `touch-manipulation` zdejmuje z linków podwójne tapnięcie do zoomu
           i opóźnienie ~300 ms, które na iOS zjadało pierwszy dotyk. */}
       <nav
         aria-label="Nawigacja (dolna)"
-        className="fixed inset-x-2 bottom-[calc(0.5rem_+_var(--safe-bottom))] z-40 rounded-[22px] border border-line bg-surface-1/95 shadow-2xl shadow-black/50 backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-1/95 backdrop-blur-md pb-[var(--safe-bottom)] md:hidden"
       >
         <ul className="m-0 grid list-none grid-cols-5 gap-1 p-1">
           {[
@@ -147,10 +230,10 @@ export function BottomNav() {
                   }`}
                 >
                   <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={active ? 2.4 : 2} />
-                  {/* Kompaktowe etykiety (Plan / Stat. / Opcje) mieszczą się
+                  {/* Kompaktowe etykiety (Plan / Dane / Opcje) mieszczą się
                       w pięciu kolumnach przy 360 px nawet z powiększonym
                       tekstem. Pełna nazwa zostaje w `aria-label`, więc
-                      czytnik ekranu nadal mówi „Kalendarz”, „Statystyki”,
+                      czytnik ekranu nadal mówi „Kalendarz”, „Dane”,
                       „Ustawienia”. */}
                   <span className="max-w-full truncate">{item.short}</span>
                 </Link>

@@ -1,17 +1,17 @@
 import { test, expect } from '@playwright/test';
 import { login, waitForPage } from './helpers';
 
-test.describe('Statystyki', () => {
+test.describe('Dane', () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
   });
 
-  test('widok statystyk ładuje się poprawnie', async ({ page }) => {
+  test('widok danych ładuje się poprawnie', async ({ page }) => {
     await page.goto('/statystyki');
     await waitForPage(page);
 
-    // Sprawdzamy czy nagłówek się załadował
-    await expect(page.locator('h1:has-text("Statystyki")')).toBeVisible({ timeout: 10000 });
+    // Nagłówek celowo mówi „Dane” (wcześniej „Statystyki”) — trasa bez zmian.
+    await expect(page.locator('h1:has-text("Dane")')).toBeVisible({ timeout: 10000 });
 
     // Sprawdzamy czy kafelki (nowy komponent StatystykiClient) się wyrenderowały
     await expect(page.locator('text="Frekwencja"').first()).toBeVisible();

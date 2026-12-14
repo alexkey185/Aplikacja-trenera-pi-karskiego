@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   CalendarDays,
@@ -14,8 +14,13 @@ import {
 } from 'lucide-react';
 import { ModalDnia } from '@/components/ModalDnia';
 import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
-import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
-import { etykietaDruzyny, getKolorBadge, getKolorDruzyny } from '@/lib/dashboard-prezentacja';
+import {
+  etykietaDruzyny,
+  formatLiczbeWydarzen,
+  getKolorBadge,
+  getKolorDruzyny,
+  odmienPoLiczbie,
+} from '@/lib/dashboard-prezentacja';
 import { MONTHS_PL } from '@/lib/dates';
 import {
   domyslnyDzienWMiesiacu,
@@ -34,6 +39,34 @@ import type { WydarzenieKalendarza } from './types';
 import { grupujPoDniach } from './utils';
 
 /**
+ * Cztery kategorie podsumowania miesiąca — zawsze wszystkie, także z zerami.
+ * Formy odmiany: 1 / 2–4 / reszta („1 trening”, „4 treningi”, „0 treningów”).
+ */
+const POZYCJE_MIESIACA = [
+  { typ: 'trening', etykieta: 'Treningi', formy: ['trening', 'treningi', 'treningów'] },
+  { typ: 'mecz', etykieta: 'Mecze', formy: ['mecz', 'mecze', 'meczów'] },
+  { typ: 'sparing', etykieta: 'Sparingi', formy: ['sparing', 'sparingi', 'sparingów'] },
+  { typ: 'turniej', etykieta: 'Turnieje', formy: ['turniej', 'turnieje', 'turniejów'] },
+] as const;
+
+const ZAPYTANIE_DESKTOP = '(min-width: 768px)';
+
+/** Subskrypcja `matchMedia` dla `useSyncExternalStore` (bez `useEffect`). */
+function subskrybujDesktop(callback: () => void): () => void {
+  const mql = window.matchMedia(ZAPYTANIE_DESKTOP);
+  mql.addEventListener('change', callback);
+  return () => mql.removeEventListener('change', callback);
+}
+
+function czyDesktop(): boolean {
+  return window.matchMedia(ZAPYTANIE_DESKTOP).matches;
+}
+
+function czyDesktopSerwer(): boolean {
+  return false;
+}
+
+/**
  * Kalendarz trenera — jeden widok na telefon i komputer.
  *
  * Wcześniej telefon dostawał osobną listę tygodni, a komputer siatkę miesiąca;
@@ -47,9 +80,15 @@ import { grupujPoDniach } from './utils';
  * Nagłówek to jeden wiersz: strzałki i tytuł, który po dotknięciu rozwija
  * siatkę 12 miesięcy z liczbami wydarzeń. Wcześniej pod tytułem wisiał pasek
  * dwunastu podpisanych kafelków — zajmował ~96 px, czyli piątą część wysokości
- * telefonu, i w większości pokazywał zera. Podsumowanie miesiąca też się
- * przeniosło: z prawej kolumny (na telefonie pod siatką, czyli poza pierwszym
- * ekranem) do karty kalendarza, tuż nad siatkę.
+ * telefonu, i w większości pokazywał zera.
+ *
+ * Podsumowanie miesiąca to teraz pigułka `13 wydarzeń` w belce miesiąca
+ * (Opcja C): kliknięcie rozwija pod belką cztery kategorie (Treningi / Mecze /
+ * Sparingi / Turnieje). Na telefonie panel startuje zwinięty, więc karta
+ * kalendarza zaczyna się od dni tygodnia, a panel dnia jest od razu widoczny
+ * bez przewijania; od `md` podsumowanie jest rozwinięte. Pasek
+ * `StatystykiMiesiaca` nad siatką zniknął, a z legendy pod siatką zostały
+ * wyłącznie pigułki filtrowania drużyn.
  *
  * Kalendarz pokazuje wydarzenia **wszystkich** drużyn trenera (przełącznik
  * w nagłówku wybiera tylko tę, do której trafią nowe wydarzenia), więc przy
@@ -104,6 +143,16 @@ export function KalendarzKlient({
    * domyślnie trener widzi dokładnie to, co wcześniej i nic nie musi klikać.
    */
   const [ukryteDruzyny, setUkryteDruzyny] = useState<ReadonlySet<string>>(() => new Set());
+  /**
+   * Podsumowanie miesiąca (Opcja C): pigułka w belce miesiąca rozwija panel
+   * z czterema kategoriami. Domyślnie ZWINIĘTE na telefonie (`< md`) — panel
+   * dnia ma być widoczny od razu, bez przewijania; od `md` startuje otwarte.
+   * `useSyncExternalStore` czyta `matchMedia` bez `useEffect` (SSR i pierwszy
+   * render klienta zwracają `false`), a kliknięcie użytkownika ma pierwszeństwo.
+   */
+  const desktop = useSyncExternalStore(subskrybujDesktop, czyDesktop, czyDesktopSerwer);
+  const [wyborPodsumowania, setWyborPodsumowania] = useState<boolean | null>(null);
+  const podsumowanieOtwarte = wyborPodsumowania ?? desktop;
 
   /** Mapa po filtrze — z niej rysują się kropki w siatce i liczby w miesiącach. */
   const mapaWidoczne = useMemo(
@@ -154,11 +203,27 @@ export function KalendarzKlient({
       .filter((wydarzenie) => wydarzenie.data.startsWith(prefiks));
   }, [mapa, rok, miesiacIdx]);
 
-  /** Wydarzenia miesiąca po filtrze — z nich liczą się statystyki nad siatką. */
+  /** Wydarzenia miesiąca po filtrze — z nich liczy się pigułka i panel podsumowania. */
   const wydarzeniaMiesiacaWidoczne = useMemo(
     () => filtrujPoDruzynach(wydarzeniaMiesiaca, ukryteDruzyny),
     [wydarzeniaMiesiaca, ukryteDruzyny],
   );
+
+  /**
+   * Liczniki kategorii w wybranym miesiącu. Przeliczają się lokalnie razem
+   * z filtrem drużyn (pigułki w legendzie) — bez zapytań do bazy.
+   */
+  const licznikiMiesiaca = useMemo(
+    () =>
+      POZYCJE_MIESIACA.map(({ typ, etykieta, formy }) => ({
+        typ,
+        etykieta,
+        formy,
+        ile: wydarzeniaMiesiacaWidoczne.filter((wydarzenie) => wydarzenie.typ === typ).length,
+      })),
+    [wydarzeniaMiesiacaWidoczne],
+  );
+  const liczbaWydarzenMiesiaca = wydarzeniaMiesiacaWidoczne.length;
 
   /**
    * Drużyny miesiąca liczone z **pełnego** zbioru, a nie z przefiltrowanego —
@@ -219,7 +284,7 @@ export function KalendarzKlient({
             PDF mieszkają w lekkim menu pod „…”. Od `sm` wraca pełny układ. */}
         <div
           data-testid="pasek-miesiaca"
-          className="relative flex items-center gap-1 sm:gap-2"
+          className="relative flex items-center gap-0.5 sm:gap-2"
         >
           <button
             type="button"
@@ -231,7 +296,14 @@ export function KalendarzKlient({
             <ChevronLeft className="h-4 w-4" />
           </button>
 
-          <div className="flex min-w-0 flex-1 justify-center">
+          {/* Nazwa miesiąca + pigułka podsumowania (Opcja C). Oba elementy
+              dzielą jeden wiersz z trzema przyciskami 44 px, więc przy 360 px
+              paddigi są zwarte (`px-1` / `px-2`), a chevron wyboru miesiąca
+              chowa się na telefonie. Nazwa i rok układają się wtedy w dwie
+              linie („Grudzień” / „2026”) — w jednej linii „Grudzień 2026”
+              (95 px) + „13 wydarzeń” (90 px) nie mieściły się w 186 px między
+              strzałkami i rok był ucinany. Od `sm` wraca jedna linia. */}
+          <div className="flex min-w-0 flex-1 items-center justify-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => setWyborOtwarty((otwarty) => !otwarty)}
@@ -243,21 +315,41 @@ export function KalendarzKlient({
               }}
               aria-expanded={wyborOtwarty}
               aria-label={`Wybór miesiąca: ${MONTHS_PL[miesiacIdx]} ${rok}`}
-              className={`flex h-[44px] min-h-[44px] w-full max-w-[420px] min-w-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl border px-1 text-[13px] font-bold capitalize transition-colors sm:h-9 sm:px-2 sm:text-sm ${
+              className={`flex h-[44px] min-h-[44px] min-w-0 touch-manipulation items-center justify-center gap-1 rounded-xl border px-1.5 text-[13px] font-bold capitalize transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-sm ${
                 wyborOtwarty
                   ? 'border-green-500/50 bg-green-500/15 text-fg'
                   : 'border-line bg-surface-2/70 text-fg hover:bg-surface-2'
               }`}
             >
-              <span className="min-w-0 text-center leading-tight">
-                {MONTHS_PL[miesiacIdx]} {rok}
+              <span className="flex min-w-0 flex-col items-center justify-center text-center leading-tight sm:flex-row sm:items-baseline sm:gap-1">
+                <span className="whitespace-nowrap">{MONTHS_PL[miesiacIdx]}</span>
+                <span className="whitespace-nowrap tabular-nums">{rok}</span>
               </span>
               <ChevronDown
-                className={`h-3.5 w-3.5 flex-shrink-0 text-fg-muted transition-transform ${
+                className={`hidden h-3.5 w-3.5 shrink-0 text-fg-muted transition-transform sm:block ${
                   wyborOtwarty ? 'rotate-180' : ''
                 }`}
                 aria-hidden="true"
               />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setWyborPodsumowania(!podsumowanieOtwarte)}
+              aria-expanded={podsumowanieOtwarte}
+              aria-controls="podsumowanie-miesiaca"
+              aria-label={`Podsumowanie miesiąca: ${liczbaWydarzenMiesiaca} ${formatLiczbeWydarzen(liczbaWydarzenMiesiaca)}`}
+              className="group flex h-[44px] min-h-[44px] shrink-0 touch-manipulation items-center justify-center sm:h-9"
+            >
+              <span
+                className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums transition-colors sm:px-2.5 sm:text-[11px] ${
+                  podsumowanieOtwarte
+                    ? 'border-green-500/50 bg-green-500/15 text-ok'
+                    : 'border-line bg-surface-2/70 text-fg-soft group-hover:bg-surface-2 group-hover:text-fg'
+                }`}
+              >
+                {liczbaWydarzenMiesiaca} {formatLiczbeWydarzen(liczbaWydarzenMiesiaca)}
+              </span>
             </button>
           </div>
 
@@ -381,6 +473,29 @@ export function KalendarzKlient({
           )}
         </div>
 
+        {/* Rozwinięte podsumowanie miesiąca — bezpośrednio pod belką miesiąca.
+            Zawsze cztery kategorie (także zera), po filtrze drużyn z legendy.
+            Na telefonie `grid-cols-2` mieści 4 pozycje bez łamania wyrazów,
+            od `sm` wracają cztery kolumny w jednym rzędzie. */}
+        {podsumowanieOtwarte && (
+          <div
+            id="podsumowanie-miesiaca"
+            className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
+            aria-label="Wydarzenia miesiąca w podziale na kategorie"
+          >
+            {licznikiMiesiaca.map(({ typ, etykieta, formy, ile }) => (
+              <div key={typ} className="rounded-xl border border-line bg-surface-2/50 px-2.5 py-2">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+                  {etykieta}
+                </div>
+                <div className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-fg">
+                  {ile} {odmienPoLiczbie(ile, formy)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
         {wyborOtwarty && (
           <div className="mx-auto mt-2 grid max-w-[520px] grid-cols-3 gap-1.5 md:grid-cols-4">
             {MIESIACE_SKROT.map((skrot, idx) => {
@@ -419,11 +534,8 @@ export function KalendarzKlient({
         aria-label="Kalendarz miesiąca"
         className="-mx-1 rounded-2xl border border-line bg-surface-1/90 p-1 shadow-lg sm:mx-0 sm:p-2.5 md:p-4 xl:col-start-1 xl:row-start-2"
       >
-        <StatystykiMiesiaca
-          wydarzenia={wydarzeniaMiesiacaWidoczne}
-          wszystkieDruzyny={ukryteDruzyny.size === 0 && druzynyMiesiaca.length > 1}
-        />
-
+        {/* Karta zaczyna się bezpośrednio od dni tygodnia — podsumowanie
+            miesiąca mieszka w belce miesiąca (pigułka + rozwijany panel). */}
         <SiatkaMiesiaca
           rok={rok}
           miesiacIdx={miesiacIdx}
@@ -512,8 +624,10 @@ function zbierzDruzyny(wydarzenia: readonly WydarzenieKalendarza[]): DruzynaLege
  * wysokości na dodatkowy pasek ani dropdown — a pigułka (min. 28 px) jest
  * wygodniejsza w dotyku niż kropka 6 px z podpisem.
  *
- * Etykiety „Drużyny” nie ma, bo w tym samym wierszu stoją też okres wolny
- * i święto, które drużynami nie są.
+ * W legendzie zostały wyłącznie klikalne pigułki drużyn („Wszystkie” + jedna
+ * na drużynę). Opisy „okres wolny” i „święto” zniknęły — te znaczniki są
+ * widoczne na samych kafelkach dni (bursztynowe tło, czerwony numer) i mają
+ * opis w `aria-label`/`title` każdej kratki.
  */
 function Legenda({
   druzyny,
@@ -573,16 +687,9 @@ function Legenda({
         );
       })}
 
-      {/* Znacznik okresu wolnego to ten sam jasny kafelek z ramką, który trener
-          widzi w siatce — kropka w kolorze drużyny myliła dwie rzeczy. */}
-      <span className="inline-flex items-center gap-1.5">
-        <span
-          className="h-2.5 w-2.5 rounded-[4px] border border-amber-500/40 bg-amber-500/15"
-          aria-hidden="true"
-        />
-        okres wolny
-      </span>
-      <span className="font-semibold text-danger">święto</span>
+      {/* Legenda pod siatką to wyłącznie filtr drużyn — „okres wolny” i „święto”
+          zostają oznaczone na samych kafelkach dni (bursztyn / czerwony numer),
+          a legenda z ich opisem zajmowała wiersz i mieszała filtr z opisem. */}
     </div>
   );
 }

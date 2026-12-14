@@ -51,17 +51,22 @@ export function TimePicker({
   }, [open, hour, minute]);
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative w-full min-w-0">
       <input type="hidden" name={name} value={value} />
 
+      {/* Ta sama geometria co `DatePicker` i `Select`: `min-w-0` na przycisku,
+          `shrink-0` na strzałce, 16 px na telefonie i równa wysokość `min-h-11`
+          z obramowanym kontenerem `FormField`. */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-11 w-full items-center gap-2 py-2 text-left text-fg"
+        className="flex min-h-11 w-full min-w-0 items-center justify-between gap-1.5 py-2 text-left text-base text-fg md:text-sm"
       >
-        <span className="font-semibold tabular-nums text-base">{value}</span>
+        <span className="min-w-0 truncate whitespace-nowrap font-semibold tabular-nums">
+          {value}
+        </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-fg-faint ml-auto transition-transform ${
+          className={`h-3.5 w-3.5 shrink-0 text-fg-faint transition-transform ${
             open ? 'rotate-180' : ''
           }`}
         />

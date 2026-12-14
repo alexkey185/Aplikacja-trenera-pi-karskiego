@@ -12,7 +12,7 @@ export function FormField({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block group">
+    <label className="block group min-w-0">
       {/* `mb-1` na telefonie: etykieta i tak stoi bezpośrednio nad ramką
           pola, a formularz z 6–8 polami oszczędza w ten sposób ~28 px —
           czyli jedną całą sekcję na pierwszym ekranie. Od `sm:` wracamy
@@ -25,7 +25,7 @@ export function FormField({
           {required && <span className="text-ok ml-1">*</span>}
         </span>
       </div>
-      <div className="field-frame bg-overlay-1 border border-line focus-within:border-green-400/60 focus-within:bg-overlay-2 focus-within:ring-2 focus-within:ring-green-400/20 rounded-xl px-3 transition-all">
+      <div className="field-frame relative w-full min-w-0 bg-overlay-1 border border-line focus-within:border-green-400/60 focus-within:bg-overlay-2 focus-within:ring-2 focus-within:ring-green-400/20 rounded-xl px-3 transition-all">
         {children}
       </div>
     </label>

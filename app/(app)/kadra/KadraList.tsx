@@ -40,7 +40,6 @@ export function KadraList({
             key={z.id}
             data-search={`${z.imie} ${z.nazwisko} ${z.numer ?? ''} ${z.pozycja ?? ''}`.toLowerCase()}
             data-nazwisko={z.nazwisko}
-            data-numer={z.numer ?? 9999}
             data-rocznik={z.rocznik ?? 0}
             data-obecni={fr.obecni}
             data-total={fr.total}

@@ -112,9 +112,9 @@ export function SiatkaMiesiaca({
 
           const zawartosc = (
             <>
-              {jestDzis && (
-                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-green-400" aria-hidden="true" />
-              )}
+              {/* Zielony numer i zielona ramka wystarczą, żeby wskazać dzisiaj —
+                  osobna kropka w prawym górnym rogu była zdublowanym
+                  wskaźnikiem i myliła się z kropkami wydarzeń pod numerem. */}
               <span className={klasaNumeru}>{numerDnia}</span>
 
               <span className="flex items-center justify-center gap-0.5 h-1.5" aria-hidden="true">

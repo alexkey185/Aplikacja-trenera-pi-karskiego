@@ -96,13 +96,17 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).toContain("aria-current={active ? 'page' : undefined}");
   });
 
-  it('jest pływającym paskiem z wyróżnioną aktywną pozycją', () => {
+  it('jest dokowany do dolnej krawędzi ekranu z wyróżnioną aktywną pozycją', () => {
     const zrodlo = nawigacja();
 
-    // inset-x-2 + zaokrąglenie + cień = pasek „nad” treścią, jak w apkach.
-    expect(zrodlo).toContain('inset-x-2');
-    expect(zrodlo).toContain('rounded-[22px]');
+    // Pełna szerokość + górna linia + rozmyte tło: tło paska dochodzi do
+    // samego dołu ekranu (pod Home Indicatorem), a przyciski siedzą nad
+    // safe-area (`--safe-bottom` = env(safe-area-inset-bottom, 0px)).
+    expect(zrodlo).toContain('fixed inset-x-0 bottom-0');
+    expect(zrodlo).toContain('border-t border-line');
     expect(zrodlo).toContain('bg-surface-1/95');
+    expect(zrodlo).toContain('backdrop-blur-md');
+    expect(zrodlo).toContain('pb-[var(--safe-bottom)]');
 
     // Aktywna pozycja ma własne tło, nie tylko kolor tekstu.
     expect(zrodlo).toContain('bg-green-500/15 text-ok');
@@ -111,8 +115,22 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).toContain('grid-cols-5');
     expect(zrodlo).toContain('min-h-[54px]');
 
-    // Stary wariant przyklejony do krawędzi z górną linią nie może wrócić.
-    expect(zrodlo).not.toContain('border-t border-surface-2');
+    // Pływający wariant nie może wrócić.
+    expect(zrodlo).not.toContain('inset-x-2');
+    expect(zrodlo).not.toContain('rounded-[22px]');
+    expect(zrodlo).not.toContain('bottom-[calc(0.5rem');
+  });
+
+  it('karta użytkownika w pasku bocznym pokazuje rolę w aktywnej drużynie', () => {
+    const zrodlo = nawigacja();
+
+    expect(zrodlo).toContain('href="/ustawienia"');
+    expect(zrodlo).toContain("if (rola === 'admin') return 'Kierownik'");
+    expect(zrodlo).toContain("if (rola === 'trener') return 'Trener'");
+    expect(zrodlo).toContain('uzytkownik?: UzytkownikNawigacji | null');
+    // Sekcja danych nazywa się „Dane”, nie „Statystyki”.
+    expect(zrodlo).toContain("label: 'Dane'");
+    expect(zrodlo).toContain("short: 'Dane'");
   });
 });
 

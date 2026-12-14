@@ -15,11 +15,12 @@ const ITEMS = [
  * Dolna nawigacja rodzica — odpowiednik `BottomNav` trenera, ale bez pozycji
  * z danymi drużyny (RLS ich nie wpuści).
  *
- * Wygląd jest **taki sam jak u trenera**: pasek „pływa” nad treścią —
- * zaokrąglone rogi, margines od krawędzi ekranu, cień i rozmyte tło, a aktywna
- * pozycja ma własną jasną pigułkę w kolorze marki. Wcześniej pasek był
- * przyklejony do dolnej krawędzi z górną linią, więc ta sama aplikacja miała
- * dwa różne charaktery nawigacji w zależności od roli.
+ * Wygląd jest **taki sam jak u trenera**: pasek dokowany do dolnej krawędzi
+ * ekranu — pełna szerokość, górna linia `border-line`, rozmyte tło i padding
+ * safe-area (`--safe-bottom` = `env(safe-area-inset-bottom, 0px)`), żeby tło
+ * dochodziło do samego dołu iPhone'a pod Home Indicatorem. Aktywna pozycja ma
+ * własną jasną pigułkę w kolorze marki, więc oba panele mają jeden charakter
+ * nawigacji.
  *
  * Trzy pozycje (Panel / Kalendarz / Ustawienia) mają min. 54 px wysokości,
  * czyli wygodny cel dla palca.
@@ -40,7 +41,7 @@ export function RodzicBottomNav() {
   return (
     <nav
       aria-label="Nawigacja rodzica (dolna)"
-      className="fixed inset-x-2 bottom-[calc(0.5rem_+_var(--safe-bottom))] z-40 rounded-[22px] border border-line bg-surface-1/95 shadow-2xl shadow-black/50 backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-1/95 backdrop-blur-md pb-[var(--safe-bottom)] md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-3 gap-1 p-1.5">
         {ITEMS.map((item) => {

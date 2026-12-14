@@ -211,17 +211,27 @@ export function DatePicker({
     <>
       {name && <input type="hidden" name={name} value={value} required={required} />}
 
+      {/* `min-w-0` na przycisku i `shrink-0` na strzałce: w układzie 2 kolumn
+          (`DATA *` obok `GODZINA *`) pełna data `14.12.2026` przy 16 px nie
+          wypycha już chevronu poza prawą ramkę kontrolki — tekst może się
+          skurczyć, ikona zostaje w środku. `tabular-nums` trzyma równe cyfry,
+          a `text-base md:text-sm` to 16 px na telefonie (Safari na iOS nie
+          przybliża wtedy strony przy fokusie). */}
       <button
         ref={buttonRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-11 w-full touch-manipulation items-center gap-2 py-2 text-left text-fg"
+        className="flex min-h-11 w-full min-w-0 touch-manipulation items-center justify-between gap-1.5 py-2 text-left text-base text-fg md:text-sm"
       >
-        <span className={value ? 'font-semibold' : 'text-fg-faint'}>
+        <span
+          className={`min-w-0 truncate tabular-nums ${
+            value ? 'font-semibold' : 'text-fg-faint'
+          }`}
+        >
           {value ? formatDisplay(value) : placeholder}
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-fg-faint ml-auto flex-shrink-0 transition-transform ${
+          className={`h-3.5 w-3.5 shrink-0 text-fg-faint transition-transform ${
             open ? 'rotate-180' : ''
           }`}
         />

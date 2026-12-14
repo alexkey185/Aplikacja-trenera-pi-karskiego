@@ -162,7 +162,7 @@ export function StopkaMobile({
           className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 py-3 text-sm font-semibold text-fg active:bg-surface-3"
         >
           <BarChart3 className="h-4 w-4" />
-          Statystyki
+          Dane
         </Link>
       </section>
 
