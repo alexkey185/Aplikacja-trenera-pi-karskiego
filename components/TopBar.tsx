@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'; // <-- DODANY IMPORT
 import { Users, ChevronDown, Check, Settings, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
 import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import type { Druzyna } from '@/lib/druzyny-types';
@@ -29,6 +30,7 @@ export function TopBar({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const mounted = useMounted();
+  useModalBack({ otwarty: isOpen, onZamknij: () => setIsOpen(false) });
   const [isPending, startTransition] = useTransition();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [coords, setCoords] = useState({ top: 0, right: 0 });

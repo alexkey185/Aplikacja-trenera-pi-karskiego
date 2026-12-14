@@ -1,3 +1,8 @@
+// v17: nawigacje bez sieci dostają statyczną stronę `/offline` zamiast błędu
+// `chrome-error://chromewebdata/`. Wcześniej worker przepuszczał nawigację do
+// przeglądarki, gdy nie było Navigation Preload — na Androidzie wyglądało to
+// jak zawieszona aplikacja. Podbicie nazwy cache kasuje też wpisy z v16.
+//
 // v16: trasy `/auth/*` i `/zaproszenia/*` są całkowicie wyłączone z workera
 // (patrz `fetch`). Bez tego nawigacja po kliknięciu linku z maila mogła
 // przejść przez Navigation Preload i drugi raz odpalić stronę potwierdzenia —
@@ -8,11 +13,14 @@
 // v15: cache v14 bywał zatruty payloadem RSC pod kluczem '/start' — iPhone PWA
 // po kliknięciu ikony pokazywał surowy lot RSC (`:HL[...]`) zamiast splashu.
 // Podbicie nazwy kasuje tamten wpis przy aktywacji nowego workera.
-const CACHE_NAME = 'talent-static-v16';
+const CACHE_NAME = 'talent-static-v17';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  // Statyczna strona awaryjna — oddawana, gdy nawigacja nie może dobić do
+  // serwera. Nie zawiera danych użytkownika, więc może leżeć w cache na stałe.
+  '/offline',
   // UWAGA: nie pre-cache'ujemy /talent-bg.webp — ten obraz jest używany tylko
   // w @media (min-width: 768px), więc na telefonie nie jest nigdy wyświetlany.
   // Przeglądarka pobierze go sama (i tak trafi do cache) dopiero na desktopie.
@@ -156,6 +164,34 @@ function czyDokumentStartu(request, url) {
   return true;
 }
 
+/**
+ * Odpowiedź dla nawigacji, która nie mogła dobić do serwera.
+ *
+ * Najpierw próbujemy statycznej `/offline` z cache (ma pełny wygląd aplikacji).
+ * Gdy jej jeszcze nie ma — np. pierwsza instalacja przerwana przed
+ * `cache.addAll` — oddajemy minimalny HTML, żeby użytkownik nigdy nie zobaczył
+ * systemowego `chrome-error://chromewebdata/`.
+ */
+async function offlineFallback() {
+  const cache = await caches.open(CACHE_NAME);
+  const zapisana = await cache.match('/offline', { ignoreVary: true });
+  if (zapisana) return zapisana;
+
+  return new Response(
+    `<!doctype html><html lang="pl"><head><meta charset="utf-8">` +
+      `<meta name="viewport" content="width=device-width,initial-scale=1">` +
+      `<title>Brak połączenia — Talent</title>` +
+      `<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;` +
+      `background:#020617;color:#fff;font:16px/1.5 system-ui,sans-serif;padding:24px}` +
+      `main{max-width:380px;text-align:center}a{display:block;margin-top:20px;padding:14px;` +
+      `border-radius:12px;background:#22c55e;color:#052e16;font-weight:700;text-decoration:none}` +
+      `p{color:rgba(255,255,255,.72)}</style></head><body><main>` +
+      `<h1>Brak połączenia</h1><p>Ta strona potrzebuje internetu. Sprawdź zasięg i spróbuj ponownie.</p>` +
+      `<a href="/start">Wróć do startu</a></main></body></html>`,
+    { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+  );
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
@@ -216,14 +252,14 @@ self.addEventListener('fetch', (event) => {
 
     event.respondWith(
       caches.match('/start', { ignoreVary: true }).then((cached) => {
-        if (!cached) return zSieci;
+        if (!cached) return zSieci.catch(() => offlineFallback());
 
         // Cache zatruty przez starą wersję workera (wpis RSC pod '/start'):
         // nie oddajemy go użytkownikowi, tylko kasujemy i bierzemy dokument
         // z sieci. Takie telefony nie muszą czekać na aktywację nowego SW.
         if (!czyHtml(cached)) {
           void caches.open(CACHE_NAME).then((cache) => cache.delete('/start'));
-          return zSieci;
+          return zSieci.catch(() => offlineFallback());
         }
 
         // Odświeżenie w tle nie może wywrócić odpowiedzi dla użytkownika
@@ -245,15 +281,17 @@ self.addEventListener('fetch', (event) => {
   // pod swoim adresem treść `/rodzic`.
   if (request.mode === 'navigate') {
     const preload = event.preloadResponse;
-    // Przeglądarka bez Navigation Preload: nie ma czego optymalizować,
-    // nawigację obsługuje sama, dokładnie jak przed tą zmianą.
-    if (!preload) return;
 
-    event.respondWith(
-      preload
-        .then((response) => response || pobierzDokument(request))
-        .catch(() => pobierzDokument(request))
-    );
+    // Od v17 obsługujemy także przeglądarki bez Navigation Preload — inaczej
+    // po utracie sieci nawigacja wracała do przeglądarki i kończyła się
+    // systemowym `chrome-error://chromewebdata/` zamiast strony `/offline`.
+    const zSieci = preload
+      ? preload
+          .then((response) => response || pobierzDokument(request))
+          .catch(() => pobierzDokument(request))
+      : pobierzDokument(request);
+
+    event.respondWith(zSieci.catch(() => offlineFallback()));
     return;
   }
   if (request.headers.get('accept')?.includes('text/html')) return;

@@ -1,32 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, UserRound, X } from 'lucide-react';
 
 import { NowyZawodnikForm } from '@/app/(app)/zawodnicy/nowy/NowyZawodnikForm';
+import { useModalA11y } from '@/lib/modal-a11y';
+import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
 
 export function NewPlayerFAB() {
   const [open, setOpen] = useState(false);
   const mounted = useMounted();
+  const panelRef = useRef<HTMLElement>(null);
+  const zamknijRef = useRef<HTMLButtonElement>(null);
+  const zamknij = useModalBack({ otwarty: open, onZamknij: () => setOpen(false) });
 
-  useEffect(() => {
-    if (!open) return;
-
-    const previousOverflow = document.body.style.overflow;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open]);
+  useModalA11y({
+    panelRef,
+    fokusStartowyRef: zamknijRef,
+    onZamknij: zamknij,
+    aktywny: open,
+  });
 
   return (
     <>
@@ -53,10 +48,11 @@ export function NewPlayerFAB() {
         createPortal(
           <div
             className="fixed inset-0 z-[100] flex items-center justify-center p-3 md:p-6"
-            onClick={() => setOpen(false)}
+            onClick={zamknij}
           >
             <div className="absolute inset-0 bg-surface-0/80 backdrop-blur-md" />
             <section
+              ref={panelRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="new-player-title"
@@ -74,9 +70,10 @@ export function NewPlayerFAB() {
                   </div>
                 </div>
                 <button
+                  ref={zamknijRef}
                   type="button"
-                  onClick={() => setOpen(false)}
-                  className="rounded-full bg-overlay-1 p-2 text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
+                  onClick={zamknij}
+                  className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-overlay-1 text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
                   aria-label="Zamknij okno"
                 >
                   <X className="h-5 w-5" />
@@ -84,7 +81,7 @@ export function NewPlayerFAB() {
               </header>
 
               <div className="overflow-y-auto p-3 md:p-5">
-                <NowyZawodnikForm onCancel={() => setOpen(false)} />
+                <NowyZawodnikForm onCancel={zamknij} />
               </div>
             </section>
           </div>,

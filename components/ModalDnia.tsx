@@ -7,6 +7,7 @@ import { Calendar as CalendarIcon, Plus, X } from 'lucide-react';
 import { EventCard } from '@/components/EventCard';
 import { formatDzienMiesiacPL } from '@/lib/dates';
 import { useModalA11y } from '@/lib/modal-a11y';
+import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
 
 /**
@@ -66,17 +67,21 @@ function OknoWydarzen({ dataISO, wydarzenia, onZamknij }: WlasciwosciOkna) {
   const panelRef = useRef<HTMLDivElement>(null);
   const zamknijRef = useRef<HTMLButtonElement>(null);
 
+  // Systemowy „wstecz” zamyka okno, a zamknięcie przyciskiem usuwa wpis
+  // historii — bez tego Android po X wracałby o jedną stronę za daleko.
+  const zamknij = useModalBack({ otwarty: true, onZamknij });
+
   // Escape, pułapka fokusu, blokada przewijania tła i powrót fokusu —
   // wspólne z modalem rodzica (`components/SiatkaRodzica.tsx`). Wcześniej oba
   // okna miały własne kopie tego kodu i poprawka w jednym zostawiała drugie
   // wypuszczające fokus. Szczegóły i uzasadnienie: `lib/modal-a11y.ts`.
-  useModalA11y({ panelRef, fokusStartowyRef: zamknijRef, onZamknij });
+  useModalA11y({ panelRef, fokusStartowyRef: zamknijRef, onZamknij: zamknij });
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div
         className="absolute inset-0 bg-surface-0/70 backdrop-blur-sm"
-        onClick={onZamknij}
+        onClick={zamknij}
         aria-hidden
       />
 
@@ -99,9 +104,9 @@ function OknoWydarzen({ dataISO, wydarzenia, onZamknij }: WlasciwosciOkna) {
           </div>
           <button
             ref={zamknijRef}
-            onClick={onZamknij}
+            onClick={zamknij}
             aria-label="Zamknij okno wydarzeń"
-            className="rounded-full bg-surface-2 p-2.5 text-fg transition-colors hover:bg-surface-3"
+            className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-surface-2 text-fg transition-colors hover:bg-surface-3"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

@@ -31,7 +31,7 @@ export default async function RodzicLayout({
   if (!userId) redirect('/auth/login');
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-surface-0">
+    <div className="flex min-h-dvh w-full flex-col bg-surface-0">
       <AppBackground />
 
       {/*

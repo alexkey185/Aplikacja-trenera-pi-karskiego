@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 
+import { useModalBack } from '@/lib/modal-back';
+
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MINUTES = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
 
@@ -15,6 +17,7 @@ export function TimePicker({
 }) {
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
+  useModalBack({ otwarty: open, onZamknij: () => setOpen(false) });
   const [hour, minute] = value.split(':');
   const ref = useRef<HTMLDivElement>(null);
   const hourListRef = useRef<HTMLDivElement>(null);
@@ -54,7 +57,7 @@ export function TimePicker({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-2 text-left py-2 text-fg"
+        className="flex min-h-11 w-full items-center gap-2 py-2 text-left text-fg"
       >
         <span className="font-semibold tabular-nums text-base">{value}</span>
         <ChevronDown
@@ -77,7 +80,7 @@ export function TimePicker({
                 type="button"
                 data-value={h}
                 onClick={() => setValue(`${h}:${minute}`)}
-                className={`w-full py-1.5 text-sm font-semibold tabular-nums transition-colors ${
+                className={`flex min-h-11 w-full items-center justify-center py-1.5 text-sm font-semibold tabular-nums transition-colors ${
                   h === hour
                     ? 'bg-green-500/20 text-ok'
                     : 'text-fg-soft hover:bg-overlay-1 hover:text-fg'
@@ -102,7 +105,7 @@ export function TimePicker({
                 type="button"
                 data-value={m}
                 onClick={() => setValue(`${hour}:${m}`)}
-                className={`w-full py-1.5 text-sm font-semibold tabular-nums transition-colors ${
+                className={`flex min-h-11 w-full items-center justify-center py-1.5 text-sm font-semibold tabular-nums transition-colors ${
                   m === minute
                     ? 'bg-green-500/20 text-ok'
                     : 'text-fg-soft hover:bg-overlay-1 hover:text-fg'

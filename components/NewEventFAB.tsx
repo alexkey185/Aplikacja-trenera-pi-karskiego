@@ -1,36 +1,32 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarPlus, Plus, X } from 'lucide-react';
 
 import { NowyTreningForm } from '@/app/(app)/kalendarz/nowy/NowyTreningForm';
+import { useModalA11y } from '@/lib/modal-a11y';
+import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
 
 export function NewEventFAB({ desktopOnly = false }: { desktopOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const mounted = useMounted();
   const [today] = useState(() => new Date().toLocaleDateString('sv-SE'));
+  const panelRef = useRef<HTMLElement>(null);
+  const zamknijRef = useRef<HTMLButtonElement>(null);
+  const zamknij = useModalBack({ otwarty: open, onZamknij: () => setOpen(false) });
+
+  useModalA11y({
+    panelRef,
+    fokusStartowyRef: zamknijRef,
+    onZamknij: zamknij,
+    aktywny: open,
+  });
+
   const placement = desktopOnly
     ? 'bottom-8 right-8 hidden md:flex'
     : 'bottom-[calc(6rem_+_var(--safe-bottom))] right-5 flex md:bottom-8 md:right-8';
-
-  useEffect(() => {
-    if (!open) return;
-
-    const previousOverflow = document.body.style.overflow;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open]);
 
   return (
     <>
@@ -53,10 +49,11 @@ export function NewEventFAB({ desktopOnly = false }: { desktopOnly?: boolean }) 
         createPortal(
           <div
             className="fixed inset-0 z-[100] flex items-center justify-center p-3 md:p-6"
-            onClick={() => setOpen(false)}
+            onClick={zamknij}
           >
             <div className="absolute inset-0 bg-surface-0/80 backdrop-blur-md" />
             <section
+              ref={panelRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="new-event-title"
@@ -76,9 +73,10 @@ export function NewEventFAB({ desktopOnly = false }: { desktopOnly?: boolean }) 
                   </div>
                 </div>
                 <button
+                  ref={zamknijRef}
                   type="button"
-                  onClick={() => setOpen(false)}
-                  className="rounded-full bg-overlay-1 p-2 text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
+                  onClick={zamknij}
+                  className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-overlay-1 text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
                   aria-label="Zamknij okno"
                 >
                   <X className="h-5 w-5" />
@@ -88,7 +86,7 @@ export function NewEventFAB({ desktopOnly = false }: { desktopOnly?: boolean }) 
               <div className="overflow-y-auto p-3 md:p-5">
                 <NowyTreningForm
                   defaultData={today}
-                  onCancel={() => setOpen(false)}
+                  onCancel={zamknij}
                 />
               </div>
             </section>

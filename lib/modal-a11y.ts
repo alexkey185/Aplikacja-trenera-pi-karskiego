@@ -32,6 +32,7 @@ export function useModalA11y({
   panelRef,
   fokusStartowyRef,
   onZamknij,
+  aktywny = true,
 }: {
   /** Panel dialogu — w nim szukamy elementów fokusowalnych. */
   panelRef: RefObject<HTMLElement | null>;
@@ -39,11 +40,19 @@ export function useModalA11y({
   fokusStartowyRef: RefObject<HTMLElement | null>;
   /** Zamknięcie modala — wołane przez Escape i przez klik w tło. */
   onZamknij: () => void;
+  /**
+   * `false` dla komponentów, które istnieją w DOM także po zamknięciu okna
+   * (FAB-y). Dzięki temu hook nie blokuje przewijania ani nie przenosi fokusu,
+   * dopóki panel nie jest naprawdę otwarty.
+   */
+  aktywny?: boolean;
 }) {
   // Escape zamyka modal — tak samo jak klik w tło. Bez tego trener i rodzic na
   // telefonie musieli trafić w krzyżyk, a na klawiaturze nie było żadnej drogi
   // wyjścia.
   useEffect(() => {
+    if (!aktywny) return;
+
     const naKlawisz = (zdarzenie: KeyboardEvent) => {
       if (zdarzenie.key === 'Escape') {
         onZamknij();
@@ -71,11 +80,13 @@ export function useModalA11y({
 
     document.addEventListener('keydown', naKlawisz);
     return () => document.removeEventListener('keydown', naKlawisz);
-  }, [onZamknij, panelRef]);
+  }, [aktywny, onZamknij, panelRef]);
 
   // Otwarcie: fokus na pierwszy sensowny element dialogu, blokada przewijania
   // tła i zapamiętanie miejsca powrotu.
   useEffect(() => {
+    if (!aktywny) return;
+
     const poprzedniFocus = document.activeElement as HTMLElement | null;
     const poprzedniOverflow = document.body.style.overflow;
 
@@ -88,5 +99,5 @@ export function useModalA11y({
       // `isConnected` chroni przed wywołaniem focus na odłączonym węźle.
       if (poprzedniFocus?.isConnected) poprzedniFocus.focus();
     };
-  }, [fokusStartowyRef]);
+  }, [aktywny, fokusStartowyRef]);
 }

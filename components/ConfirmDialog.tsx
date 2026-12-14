@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Info, LogOut, Loader2 } from 'lucide-react';
 
+import { useModalA11y } from '@/lib/modal-a11y';
+import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
 
 type Variant = 'default' | 'danger' | 'warning' | 'info';
@@ -80,6 +82,9 @@ export function ConfirmDialog({
   // Refy trzymają aktualne wartości bez zmiany rozmiaru tablicy zależności
   const loadingRef = useRef(loading);
   const onCancelRef = useRef(onCancel);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const anulujRef = useRef<HTMLButtonElement>(null);
+  const potwierdzRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     loadingRef.current = loading;
@@ -88,33 +93,6 @@ export function ConfirmDialog({
   useEffect(() => {
     onCancelRef.current = onCancel;
   }, [onCancel]);
-
-  // ESC zamyka + blokada scrolla tła.
-  // Uwaga: tablica zależności ma STAŁY rozmiar [open] - dzięki refom nie musimy
-  // dorzucać `loading` i `onCancel`, co powodowało błąd w HMR.
-  useEffect(() => {
-    if (!open) return;
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !loadingRef.current) {
-        onCancelRef.current();
-      }
-    };
-
-    document.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [open]);
-
-  if (!open || !mounted) return null;
-
-  const style = VARIANT_STYLES[variant];
-  const Icon = style.Icon;
 
   // ═══════════════════════════════════════════════════
   // AutoFocus: przy danger → Cancel, reszta → Confirm.
@@ -125,18 +103,45 @@ export function ConfirmDialog({
   // ═══════════════════════════════════════════════════
   const focusOnCancel = variant === 'danger';
 
+  /**
+   * `loading` blokuje zamknięcie — inaczej trener mógłby schować okno
+   * w trakcie usuwania i nie wiedzieć, czy operacja się udała.
+   */
+  const zamknijBezpiecznie = useCallback(() => {
+    if (!loadingRef.current) onCancelRef.current();
+  }, []);
+
+  useModalBack({ otwarty: open, onZamknij: zamknijBezpiecznie });
+
+  useModalA11y({
+    panelRef,
+    fokusStartowyRef: focusOnCancel ? anulujRef : potwierdzRef,
+    // Escape i tło wołają wersję, która respektuje `loading`. Wpis historii
+    // zdejmie cleanup efektu po zmianie `open` — bez ryzyka, że `history.back()`
+    // zniknie, a okno zostanie otwarte.
+    onZamknij: zamknijBezpiecznie,
+    aktywny: open,
+  });
+
+  if (!open || !mounted) return null;
+
+  const style = VARIANT_STYLES[variant];
+  const Icon = style.Icon;
+
   return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-fadeIn"
-      onClick={() => !loading && onCancel()}
-      role="dialog"
-      aria-modal="true"
+      onClick={zamknijBezpiecznie}
     >
       {/* Backdrop */}
       <div className="absolute inset-0 bg-surface-0/80 backdrop-blur-md" />
 
       {/* Dialog */}
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-dialog-title"
         className="relative w-full max-w-sm bg-surface-1 border border-line rounded-2xl p-5 shadow-2xl shadow-black/80"
         onClick={(e) => e.stopPropagation()}
       >
@@ -150,7 +155,9 @@ export function ConfirmDialog({
         </div>
 
         {/* Tytuł */}
-        <h2 className="text-lg font-bold text-fg mb-2">{title}</h2>
+        <h2 id="confirm-dialog-title" className="text-lg font-bold text-fg mb-2">
+          {title}
+        </h2>
 
         {/* Treść */}
         <div className="text-sm text-fg-soft leading-relaxed mb-5">
@@ -160,20 +167,22 @@ export function ConfirmDialog({
         {/* Przyciski */}
         <div className="flex gap-2.5">
           <button
+            ref={anulujRef}
             type="button"
             onClick={onCancel}
             disabled={loading}
             autoFocus={focusOnCancel && !loading}
-            className="flex-1 px-4 py-2.5 rounded-xl bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg font-semibold text-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-line-strong"
+            className="min-h-11 flex-1 px-4 py-2.5 rounded-xl bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg font-semibold text-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-line-strong"
           >
             {cancelLabel}
           </button>
           <button
+            ref={potwierdzRef}
             type="button"
             onClick={onConfirm}
             disabled={loading}
             autoFocus={!focusOnCancel && !loading}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-br ${style.button} text-fg font-semibold text-sm transition-all active:scale-95 shadow-lg ${style.buttonShadow} disabled:opacity-70 disabled:cursor-wait disabled:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-line-strong`}
+            className={`min-h-11 flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-br ${style.button} text-fg font-semibold text-sm transition-all active:scale-95 shadow-lg ${style.buttonShadow} disabled:opacity-70 disabled:cursor-wait disabled:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-line-strong`}
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             {confirmLabel}

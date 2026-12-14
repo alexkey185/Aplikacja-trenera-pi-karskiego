@@ -201,19 +201,24 @@ export async function dodajZawodnika(page: Page): Promise<string> {
     await page.fill('input[name="numer"]', numer);
     await page.click('button[type="submit"]');
 
-    try {
-      await page.waitForURL('/kadra', { timeout: 10000 });
-      return nazwisko;
-    } catch {
-      const kolizja = await page
-        .getByText('Taki wpis już istnieje')
-        .first()
-        .isVisible()
-        .catch(() => false);
+    const komunikatKolizji = page.getByText('Taki wpis już istnieje').first();
 
-      if (!kolizja) {
-        throw new Error(`Nie udało się dodać zawodnika (numer ${numer})`);
-      }
+    // Czekamy na to, co przyjdzie pierwsze: przekierowanie na /kadra albo
+    // komunikat o zajętym numerze. Samo `waitForURL` czekało pełne 10 s nawet
+    // wtedy, gdy formularz już pokazał błąd — przy większej bazie testowej
+    // pięć prób nie mieściło się w limicie testu.
+    await Promise.race([
+      page.waitForURL('/kadra', { timeout: 10000 }).catch(() => undefined),
+      komunikatKolizji.waitFor({ state: 'visible', timeout: 10000 }).catch(() => undefined),
+    ]);
+
+    if (new URL(page.url()).pathname === '/kadra') {
+      return nazwisko;
+    }
+
+    const kolizja = await komunikatKolizji.isVisible().catch(() => false);
+    if (!kolizja) {
+      throw new Error(`Nie udało się dodać zawodnika (numer ${numer})`);
     }
   }
 

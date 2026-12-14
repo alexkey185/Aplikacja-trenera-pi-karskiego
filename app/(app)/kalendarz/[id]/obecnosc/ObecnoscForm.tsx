@@ -1,7 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CloudUpload, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  czyBladSieci,
+  dodajOperacje,
+  pobierzLiczbeOperacji,
+  wyslijKolejke,
+} from '@/lib/offline-obecnosc';
 import { zapiszJednaObecnosc, usunObecnosc } from './actions';
 import {
   ostatniZapis,
@@ -98,6 +105,87 @@ export function ObecnoscForm({
    */
   const wToku = useRef<Set<number>>(new Set());
 
+  /** Operacje czekające na internet — tylko obecność, patrz `offline-obecnosc`. */
+  const [kolejka, setKolejka] = useState(0);
+  const [offline, setOffline] = useState(false);
+  const wysylkaRef = useRef(false);
+
+  const odswiezKolejke = useCallback(() => {
+    setKolejka(pobierzLiczbeOperacji());
+  }, []);
+
+  /**
+   * Wysyła to, co zostało zapisane na urządzeniu. Zatrzymuje się na pierwszym
+   * braku sieci; błędy merytoryczne są zdejmowane z kolejki w helperze, żeby
+   * jedno złe tapnięcie nie blokowało reszty na zawsze.
+   */
+  const wyslijZalegle = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (wysylkaRef.current) return;
+    wysylkaRef.current = true;
+
+    try {
+      const wynik = await wyslijKolejke(async (operacja) => {
+        if (operacja.status === null) {
+          await usunObecnosc(operacja.treningId, operacja.zawodnikId);
+        } else {
+          await zapiszJednaObecnosc(
+            operacja.treningId,
+            operacja.zawodnikId,
+            operacja.status,
+          );
+        }
+      });
+
+      odswiezKolejke();
+
+      if (wynik.wyslane > 0) {
+        toast.success(
+          wynik.wyslane === 1
+            ? 'Wysłano zapis z trybu offline'
+            : `Wysłano ${wynik.wyslane} zapisy z trybu offline`,
+        );
+      }
+      if (wynik.odrzucone > 0) {
+        toast.error('Część zapisów offline została odrzucona', {
+          description: 'Sprawdź listę obecności i popraw wiersze oznaczone błędem.',
+        });
+      }
+    } finally {
+      wysylkaRef.current = false;
+    }
+  }, [odswiezKolejke]);
+
+  useEffect(() => {
+    setOffline(navigator.onLine === false);
+    odswiezKolejke();
+    void wyslijZalegle();
+
+    const naOnline = () => {
+      setOffline(false);
+      void wyslijZalegle();
+    };
+    const naOffline = () => setOffline(true);
+
+    window.addEventListener('online', naOnline);
+    window.addEventListener('offline', naOffline);
+    return () => {
+      window.removeEventListener('online', naOnline);
+      window.removeEventListener('offline', naOffline);
+    };
+  }, [odswiezKolejke, wyslijZalegle]);
+
+  const zapiszLokalnie = useCallback(
+    (zawodnikId: number, status: MarkedStatusValue | null) => {
+      dodajOperacje({ treningId, zawodnikId, status });
+      odswiezKolejke();
+      toast.info('Zapisano na urządzeniu', {
+        description: 'Wyślemy ten wpis automatycznie, gdy wróci internet.',
+      });
+    },
+    [odswiezKolejke, treningId],
+  );
+
   /**
    * Sygnatura danych z serwera: id + status + źródło + czas zapisu każdego
    * wiersza. Zmiana choćby jednego pola oznacza, że ktoś (rodzic albo drugi
@@ -173,20 +261,31 @@ export function ObecnoscForm({
       setStatuses((s) => ({ ...s, [id]: deklaracja ? deklaracja.status : 'nieodnotowano' }));
       setZrodlo((s) => ({ ...s, [id]: deklaracja ? 'rodzic' : null }));
 
+      if (navigator.onLine === false) {
+        zapiszLokalnie(id, null);
+        wToku.current.delete(id);
+        return;
+      }
+
       try {
         await usunObecnosc(treningId, id);
       } catch (err) {
         console.error('[handleOdznacz] error:', err);
-        setStatuses((s) => ({ ...s, [id]: prev }));
-        setZrodlo((s) => ({ ...s, [id]: prevZrodlo }));
-        toast.error('Nie udało się cofnąć wpisu', {
-          description: 'Sprawdź połączenie i spróbuj ponownie.',
-        });
+        if (czyBladSieci(err)) {
+          // UI zostaje w nowym stanie — kolejka dowiezie cofnięcie później.
+          zapiszLokalnie(id, null);
+        } else {
+          setStatuses((s) => ({ ...s, [id]: prev }));
+          setZrodlo((s) => ({ ...s, [id]: prevZrodlo }));
+          toast.error('Nie udało się cofnąć wpisu', {
+            description: 'Sprawdź połączenie i spróbuj ponownie.',
+          });
+        }
       } finally {
         wToku.current.delete(id);
       }
     },
-    [statuses, zrodlo, deklaracje, treningId],
+    [statuses, zrodlo, deklaracje, treningId, zapiszLokalnie],
   );
 
   /**
@@ -212,28 +311,67 @@ export function ObecnoscForm({
       setStatuses((s) => ({ ...s, [id]: status }));
       setZrodlo((s) => ({ ...s, [id]: 'trener' }));
 
+      if (navigator.onLine === false) {
+        zapiszLokalnie(id, status);
+        wToku.current.delete(id);
+        return;
+      }
+
       // 2) Zapis w tle (bez await w UI)
       try {
         await zapiszJednaObecnosc(treningId, id, status);
       } catch (err) {
-        // 3) Cofnij jeśli padło
+        // 3) Cofnij tylko przy błędzie merytorycznym. Brak sieci zostaje
+        //    w nowym stanie i czeka w kolejce — inaczej praca na boisku
+        //    znikałaby dokładnie w momencie, gdy jest najbardziej potrzebna.
         console.error('[handleStatusChange] error:', err);
-        setStatuses((s) => ({ ...s, [id]: prev }));
-        setZrodlo((s) => ({ ...s, [id]: prevZrodlo }));
-        toast.error('Nie udało się zapisać', {
-          description: 'Sprawdź połączenie i spróbuj ponownie.',
-        });
+        if (czyBladSieci(err)) {
+          zapiszLokalnie(id, status);
+        } else {
+          setStatuses((s) => ({ ...s, [id]: prev }));
+          setZrodlo((s) => ({ ...s, [id]: prevZrodlo }));
+          toast.error('Nie udało się zapisać', {
+            description: 'Sprawdź połączenie i spróbuj ponownie.',
+          });
+        }
       } finally {
         wToku.current.delete(id);
       }
     },
-    [statuses, zrodlo, treningId, handleOdznacz],
+    [statuses, zrodlo, treningId, handleOdznacz, zapiszLokalnie],
   );
 
   const total = zawodnicy.length;
 
   return (
     <div className="space-y-3">
+      {(offline || kolejka > 0) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-start gap-2.5 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2.5 text-warn-soft"
+        >
+          {offline ? (
+            <WifiOff className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          ) : (
+            <CloudUpload className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          )}
+          <div className="min-w-0 text-xs leading-relaxed">
+            <p className="font-semibold">
+              {offline
+                ? 'Brak internetu — zapisujemy na urządzeniu.'
+                : 'Wysyłanie zapisów z trybu offline…'}
+            </p>
+            <p className="text-warn-soft/80">
+              {kolejka > 0
+                ? `${kolejka} ${kolejka === 1 ? 'wpis czeka' : 'wpisy czekają'} na połączenie. `
+                : ''}
+              Po powrocie sieci wyślemy je automatycznie.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Pasek statystyk — sticky top, informuje o postępie */}
       <div className="bg-surface-1/90 backdrop-blur-md border border-line-strong rounded-2xl p-3 animate-fadeIn sticky top-4 z-10 shadow-2xl shadow-black/40">
         <div className="flex items-start gap-2">

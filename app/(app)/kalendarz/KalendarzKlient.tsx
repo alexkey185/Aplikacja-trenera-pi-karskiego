@@ -25,6 +25,7 @@ import {
   liczbaWydarzenWRoku,
   miesiacKlucz,
 } from '@/lib/kalendarz-miesiac';
+import { useModalBack } from '@/lib/modal-back';
 import { grupujOkresy, okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
 import { MIESIACE_SKROT } from './constants';
@@ -193,6 +194,11 @@ export function KalendarzKlient({
 
   const wBiezacymMiesiacu = rok === rokBiezacy && miesiacIdx === biezacyMiesiacIdx;
   const [menuOtwarty, setMenuOtwarty] = useState(false);
+
+  // Oba menu (wybór miesiąca i „…”) są warstwami historii: na Androidzie
+  // „wstecz” zamyka otwarte menu, zamiast wychodzić z kalendarza.
+  useModalBack({ otwarty: wyborOtwarty, onZamknij: () => setWyborOtwarty(false) });
+  useModalBack({ otwarty: menuOtwarty, onZamknij: () => setMenuOtwarty(false) });
 
   /** Menu „…” na telefonie — zamyka się po akcji, Escape i kliknięciu tła. */
   const zamknijMenu = () => setMenuOtwarty(false);
@@ -388,7 +394,7 @@ export function KalendarzKlient({
                   onClick={() => pokazMiesiac(rok, idx)}
                   aria-pressed={aktywny}
                   aria-label={`${MONTHS_PL[idx]} — ${ile} wydarzeń`}
-                  className={`flex items-baseline justify-between gap-2 rounded-lg border px-2 py-1.5 text-[11px] transition-colors ${
+                  className={`flex min-h-11 touch-manipulation items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-[11px] transition-colors ${
                     aktywny
                       ? 'border-green-500/50 bg-green-500/15 font-bold text-fg'
                       : 'border-transparent text-fg-muted hover:bg-surface-2/70'
@@ -530,7 +536,7 @@ function Legenda({
           type="button"
           onClick={onPokazWszystkie}
           aria-pressed={wszystkieWidoczne}
-          className={`inline-flex min-h-7 select-none items-center rounded-full border px-2.5 py-1 font-semibold transition-colors ${
+          className={`inline-flex min-h-11 touch-manipulation select-none items-center rounded-full border px-3 py-1 font-semibold transition-colors md:min-h-0 ${
             wszystkieWidoczne
               ? 'border-green-500/40 bg-green-500/10 text-ok'
               : 'border-line bg-surface-2/60 text-fg-soft hover:bg-surface-2'
@@ -550,7 +556,7 @@ function Legenda({
             onClick={() => onPrzelacz(druzyna.id)}
             aria-pressed={widoczna}
             aria-label={`${widoczna ? 'Ukryj' : 'Pokaż'} drużynę ${druzyna.etykieta}`}
-            className={`inline-flex min-h-7 select-none items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold transition-colors ${
+            className={`inline-flex min-h-11 touch-manipulation select-none items-center gap-1.5 rounded-full border px-3 py-1 font-semibold transition-colors md:min-h-0 ${
               widoczna
                 ? getKolorBadge(druzyna.kolor)
                 : 'border-line bg-transparent text-fg-faint hover:bg-surface-2/60'

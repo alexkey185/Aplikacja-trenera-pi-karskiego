@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { MapPin, X } from 'lucide-react';
 import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
 import { useModalA11y } from '@/lib/modal-a11y';
+import { useModalBack } from '@/lib/modal-back';
 import { getKolorDruzyny, formatLiczbeWydarzen } from '@/lib/dashboard-prezentacja';
 import { formatDzienMiesiacPL } from '@/lib/dates';
 import { linkDoMapy } from '@/lib/mapa';
@@ -141,7 +142,8 @@ function OknoDnia(wlasciwosci: WlasciwosciOkna) {
 function OknoDniaTresc({ data, wydarzenia, dzieci, okresyWolne, onZamknij }: WlasciwosciOkna) {
   const panelRef = useRef<HTMLDivElement>(null);
   const zamknijRef = useRef<HTMLButtonElement>(null);
-  useModalA11y({ panelRef, fokusStartowyRef: zamknijRef, onZamknij });
+  const zamknij = useModalBack({ otwarty: true, onZamknij });
+  useModalA11y({ panelRef, fokusStartowyRef: zamknijRef, onZamknij: zamknij });
 
   const swieto = nazwaSwieta(data);
   const wolne = okresDlaDnia(data, okresyWolne);
@@ -156,7 +158,7 @@ function OknoDniaTresc({ data, wydarzenia, dzieci, okresyWolne, onZamknij }: Wla
       {/* Tło: klik zamyka okno — drugi, obok X i Escape, sposób wyjścia. */}
       <div
         className="absolute inset-0 bg-surface-0/80 backdrop-blur-md"
-        onClick={onZamknij}
+        onClick={zamknij}
         aria-hidden="true"
       />
 
@@ -185,9 +187,9 @@ function OknoDniaTresc({ data, wydarzenia, dzieci, okresyWolne, onZamknij }: Wla
           <button
             ref={zamknijRef}
             type="button"
-            onClick={onZamknij}
+            onClick={zamknij}
             aria-label="Zamknij okno dnia"
-            className="-mr-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+            className="-mr-1 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

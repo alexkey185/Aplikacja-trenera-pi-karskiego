@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Loader2, LogOut } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { wyloguj } from '@/lib/auth-akcje';
+import { wyczyscKolejke } from '@/lib/offline-obecnosc';
 
 type Props = {
   className?: string;
@@ -28,6 +29,8 @@ export function WylogujButton({ className = '' }: Props) {
   // po potwierdzeniu spinner kreci się do przejścia na ekran logowania.
   const potwierdz = async () => {
     setLoading(true);
+    // Wspólny telefon: kolejka obecności nie może przejść na następne konto.
+    wyczyscKolejke();
     await wyloguj();
   };
 
@@ -36,7 +39,7 @@ export function WylogujButton({ className = '' }: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`w-full flex items-center justify-center gap-2 bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg font-semibold py-3.5 rounded-2xl text-sm transition-all ${className}`}
+        className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-overlay-1 py-3.5 text-sm font-semibold text-fg-soft transition-all hover:border-line-strong hover:bg-overlay-2 hover:text-fg ${className}`}
       >
         <LogOut className="w-4 h-4" />
         Wyloguj się

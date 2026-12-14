@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 
+import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
 
 const MIESIACE = [
@@ -54,6 +55,7 @@ export function DatePicker({
 
   const [open, setOpen] = useState(false);
   const mounted = useMounted();
+  useModalBack({ otwarty: open, onZamknij: () => setOpen(false) });
   const [coords, setCoords] = useState({
     top: 0,
     left: 0,
@@ -178,7 +180,7 @@ export function DatePicker({
           key={iso}
           type="button"
           onClick={() => selectDay(d)}
-          className={`aspect-square rounded-lg flex items-center justify-center text-sm font-semibold transition-all touch-manipulation ${
+          className={`flex min-h-11 aspect-square touch-manipulation items-center justify-center rounded-lg text-sm font-semibold transition-all ${
             isSelected
               ? 'bg-green-500 text-fg shadow-lg shadow-green-500/40'
               : isToday
@@ -213,7 +215,7 @@ export function DatePicker({
         ref={buttonRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-2 text-left py-2 text-fg touch-manipulation"
+        className="flex min-h-11 w-full touch-manipulation items-center gap-2 py-2 text-left text-fg"
       >
         <span className={value ? 'font-semibold' : 'text-fg-faint'}>
           {value ? formatDisplay(value) : placeholder}
@@ -243,7 +245,8 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={() => changeMonth(-1)}
-                className="w-8 h-8 rounded-lg bg-overlay-1 hover:bg-overlay-3 border border-line flex items-center justify-center text-fg-soft hover:text-fg transition-colors"
+                aria-label="Poprzedni miesiąc"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-overlay-1 text-fg-soft transition-colors hover:bg-overlay-3 hover:text-fg"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -260,7 +263,8 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={() => changeMonth(1)}
-                className="w-8 h-8 rounded-lg bg-overlay-1 hover:bg-overlay-3 border border-line flex items-center justify-center text-fg-soft hover:text-fg transition-colors"
+                aria-label="Następny miesiąc"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-overlay-1 text-fg-soft transition-colors hover:bg-overlay-3 hover:text-fg"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -285,14 +289,14 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={wyczysc}
-                className="text-xs font-semibold text-fg-muted hover:text-fg transition-colors"
+                className="inline-flex min-h-11 items-center px-1 text-xs font-semibold text-fg-muted transition-colors hover:text-fg"
               >
                 Wyczyść
               </button>
               <button
                 type="button"
                 onClick={goToday}
-                className="text-xs font-bold text-ok hover:text-ok-strong transition-colors"
+                className="inline-flex min-h-11 items-center px-1 text-xs font-bold text-ok transition-colors hover:text-ok-strong"
               >
                 Dziś
               </button>

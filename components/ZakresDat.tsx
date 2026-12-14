@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
 
+import { useModalA11y } from '@/lib/modal-a11y';
+import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
 import {
   DAYS_SHORT,
@@ -66,6 +68,8 @@ export function ZakresDat({
 }) {
   const [otwarty, setOtwarty] = useState(false);
   const zamontowany = useMounted();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const zamknijRef = useRef<HTMLButtonElement>(null);
 
   const dzis = useMemo(() => getDzisISO(), []);
   const zakres = useMemo(() => ({ od, doDnia }), [od, doDnia]);
@@ -81,20 +85,21 @@ export function ZakresDat({
    * jednodniowa, brak obu dat — dzisiaj. Bez tego formularz mógłby wrócić
    * z pustym polem, którego serwer nie przyjmie.
    */
-  const zamknij = useCallback(() => {
+  const zamknijArkusz = useCallback(() => {
     setOtwarty(false);
     const domkniety = domknijZakres({ od, doDnia }, dzis);
     if (domkniety !== zakres) onChange(domkniety);
   }, [dzis, od, onChange, zakres, doDnia]);
 
-  useEffect(() => {
-    if (!otwarty) return;
-    const naKlawisz = (zdarzenie: KeyboardEvent) => {
-      if (zdarzenie.key === 'Escape') zamknij();
-    };
-    window.addEventListener('keydown', naKlawisz);
-    return () => window.removeEventListener('keydown', naKlawisz);
-  }, [otwarty, zamknij]);
+  // Arkusz jest warstwą historii: „wstecz” go zamyka, a Escape i klik w tło
+  // przechodzą przez tę samą funkcję. Fokus i blokadę tła daje wspólny hook.
+  const zamknij = useModalBack({ otwarty, onZamknij: zamknijArkusz });
+  useModalA11y({
+    panelRef,
+    fokusStartowyRef: zamknijRef,
+    onZamknij: zamknij,
+    aktywny: otwarty,
+  });
 
   const otworz = () => {
     const data = od ? parseISO(od) : new Date();
@@ -152,7 +157,7 @@ export function ZakresDat({
           onClick={() => wybierzDzien(iso)}
           aria-pressed={brzeg}
           aria-label={formatDisplay(iso)}
-          className={`flex h-10 touch-manipulation select-none items-center justify-center rounded-lg text-sm font-semibold tabular-nums transition-colors ${
+          className={`flex h-11 touch-manipulation select-none items-center justify-center rounded-lg text-sm font-semibold tabular-nums transition-colors ${
             brzeg
               ? 'bg-green-500 text-fg shadow-lg shadow-green-500/30'
               : wZakresie
@@ -216,12 +221,7 @@ export function ZakresDat({
       {zamontowany &&
         otwarty &&
         createPortal(
-          <div
-            className="fixed inset-0 z-[9999] flex items-end justify-center sm:items-center sm:p-6"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Wybierz zakres dni"
-          >
+          <div className="fixed inset-0 z-[9999] flex items-end justify-center sm:items-center sm:p-6">
             <button
               type="button"
               aria-label="Zamknij kalendarz"
@@ -229,14 +229,23 @@ export function ZakresDat({
               className="absolute inset-0 h-full w-full cursor-default bg-surface-0/80 backdrop-blur-md"
             />
 
-            <div className="relative w-full max-w-md overscroll-contain rounded-t-3xl border border-line bg-surface-1 pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] shadow-2xl shadow-black/80 sm:rounded-3xl sm:pb-3">
+            <div
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="zakres-dat-tytul"
+              className="relative w-full max-w-md overscroll-contain rounded-t-3xl border border-line bg-surface-1 pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] shadow-2xl shadow-black/80 sm:rounded-3xl sm:pb-3"
+            >
               <div className="flex items-center gap-2 px-4 pb-1 pt-3">
-                <h2 className="flex-1 text-sm font-bold text-fg">Zakres przerwy</h2>
+                <h2 id="zakres-dat-tytul" className="flex-1 text-sm font-bold text-fg">
+                  Zakres przerwy
+                </h2>
                 <button
+                  ref={zamknijRef}
                   type="button"
                   onClick={zamknij}
                   aria-label="Zamknij"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-overlay-1 text-fg-muted transition-colors active:bg-overlay-3"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg bg-overlay-1 text-fg-muted transition-colors active:bg-overlay-3"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -262,7 +271,7 @@ export function ZakresDat({
                   type="button"
                   onClick={() => zmienMiesiac(-1)}
                   aria-label="Poprzedni miesiąc"
-                  className="flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg border border-line bg-overlay-1 text-fg-soft transition-colors active:bg-overlay-3"
+                  className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-line bg-overlay-1 text-fg-soft transition-colors active:bg-overlay-3"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -280,7 +289,7 @@ export function ZakresDat({
                   type="button"
                   onClick={() => zmienMiesiac(1)}
                   aria-label="Następny miesiąc"
-                  className="flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg border border-line bg-overlay-1 text-fg-soft transition-colors active:bg-overlay-3"
+                  className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-line bg-overlay-1 text-fg-soft transition-colors active:bg-overlay-3"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -303,14 +312,14 @@ export function ZakresDat({
                 <button
                   type="button"
                   onClick={wybierzDzis}
-                  className="rounded-lg px-2 py-2 text-xs font-semibold text-fg-muted transition-colors active:text-fg"
+                  className="min-h-11 rounded-lg px-3 py-2 text-xs font-semibold text-fg-muted transition-colors active:text-fg"
                 >
                   Dziś
                 </button>
                 <button
                   type="button"
                   onClick={zamknij}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-green-500 px-3 py-2 text-xs font-bold text-fg transition-colors active:bg-green-400"
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-green-500 px-3 py-2 text-xs font-bold text-fg transition-colors active:bg-green-400"
                 >
                   <Check className="h-3.5 w-3.5" />
                   Gotowe
