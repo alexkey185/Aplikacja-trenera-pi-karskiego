@@ -269,11 +269,16 @@ describe('szkielety tras z własnym loading.tsx', () => {
 });
 
 describe('ikony PWA marki Talent.', () => {
-  it('manifest używa standardowych ikon z tarczą T. w rolach any i maskable', () => {
+  it('manifest startuje z /dashboard, ma ciemne tło i standardowe ikony tarczy T.', () => {
     const dane = JSON.parse(czytaj('public', 'manifest.json')) as {
+      start_url?: string;
+      background_color?: string;
       icons?: { src?: string; sizes?: string; type?: string; purpose?: string }[];
     };
     const ikony = dane.icons ?? [];
+
+    expect(dane.start_url).toBe('/dashboard');
+    expect(dane.background_color?.toLowerCase()).toBe('#101728');
 
     expect(ikony.filter((ikona) => ikona.purpose === 'any').map((ikona) => ikona.src)).toEqual([
       '/icons/icon-192.png',
