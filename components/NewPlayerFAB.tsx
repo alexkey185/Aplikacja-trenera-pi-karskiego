@@ -32,13 +32,13 @@ export function NewPlayerFAB() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group fixed bottom-[calc(88px_+_var(--safe-bottom))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-green-500 to-green-600 text-fg shadow-2xl shadow-green-500/50 transition-all hover:scale-110 hover:from-green-400 hover:to-green-500 hover:shadow-green-400/70 active:scale-95 md:hidden"
+        className="group fixed bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))_+_66px)] right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-ok-solid text-on-ok shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:scale-110 hover:bg-ok-solid-hover active:scale-95 md:hidden"
         title="Dodaj zawodnika"
         aria-label="Dodaj zawodnika"
         aria-haspopup="dialog"
       >
         <Plus
-          className="h-7 w-7 transition-transform group-hover:rotate-90"
+          className="h-5 w-5 transition-transform group-hover:rotate-90"
           strokeWidth={2.5}
         />
       </button>

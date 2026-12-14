@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { login, waitForPage } from './helpers';
+import { login, ustawSafeAreaDolna, waitForPage } from './helpers';
 
 test.describe('Widok mobilny (Responsywność)', () => {
   // Ustawiamy rozmiar ekranu na typowy telefon (iPhone 12/13)
@@ -384,8 +384,9 @@ test.describe('Wąski telefon (360 px)', () => {
     await expect(fab).toBeVisible();
     await expect(fab).toHaveAttribute('href', '/druzyny/nowa');
 
-    // FAB siedzi 96 px nad dołem ekranu — lista musi mieć tyle samo odstępu,
-    // inaczej zasłania „Ustaw jako aktywną” i ołówek ostatniej drużyny.
+    // Nowy FAB sięga 122 px od dołu ekranu — `pb-32` (128 px) listy musi dać
+    // zapas nad przyciskiem, inaczej zasłania „Ustaw jako aktywną” i ołówek
+    // ostatniej drużyny.
     const lista = page.getByTestId('lista-druzyn');
     if ((await lista.count()) > 0) {
       const odstep = await lista.evaluate((el) =>
@@ -686,9 +687,7 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     await page.goto('/kalendarz');
     await page.locator('[data-dzien]').first().waitFor({ state: 'visible' });
 
-    await page.evaluate(() => {
-      document.documentElement.style.setProperty('--safe-bottom', '34px');
-    });
+    await ustawSafeAreaDolna(page, 34);
     await page.waitForTimeout(100);
 
     const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
@@ -709,8 +708,9 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const lista = dolna.locator('ul');
     const ramkaListy = await lista.boundingBox();
     const odstepDolu = 844 - ((ramkaListy?.y ?? 0) + (ramkaListy?.height ?? 0));
-    expect(odstepDolu).toBeGreaterThanOrEqual(40);
-    expect(odstepDolu).toBeLessThanOrEqual(42);
+    // Kompaktowy pasek Androida: safe area 34 px + border 1 px + `p-1` 4 px = 39 px.
+    expect(odstepDolu).toBeGreaterThanOrEqual(38);
+    expect(odstepDolu).toBeLessThanOrEqual(40);
 
     // FAB ma stać nad paskiem, a nie nachodzić na jego górną krawędź.
     const fab = page.getByRole('link', { name: 'Dodaj wydarzenie', exact: true });
@@ -819,6 +819,13 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
       const fab = page.locator('a[aria-label="Dodaj wydarzenie"]:visible').first();
       await expect(fab).toBeVisible();
       const ramkaFaba = await fab.boundingBox();
+      expect(ramkaFaba?.width, `szerokość FAB @${ekran.nazwa}`).toBe(48);
+      expect(ramkaFaba?.height, `wysokość FAB @${ekran.nazwa}`).toBe(48);
+      const odstepFabaOdPaska =
+        (ramkaNawigacji?.y ?? 0) -
+        ((ramkaFaba?.y ?? 0) + (ramkaFaba?.height ?? 0));
+      expect(odstepFabaOdPaska, `odstęp FAB od paska @${ekran.nazwa}`).toBeGreaterThanOrEqual(11);
+      expect(odstepFabaOdPaska, `odstęp FAB od paska @${ekran.nazwa}`).toBeLessThanOrEqual(13);
       expect(
         (ramkaFaba?.y ?? 0) + (ramkaFaba?.height ?? 0),
         `FAB nachodzi na pasek @${ekran.nazwa}`,
@@ -844,6 +851,104 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
   }
 });
 
+test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
+  test.use({ userAgent: MOBILE_UA, hasTouch: true });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('360 px i 390×844: 44 px pozycje, 18 px ikony, FAB 48 px i 12 px nad paskiem', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+
+    for (const motyw of ['light', 'dark'] as const) {
+      await page.goto('/ustawienia');
+      await page.getByTestId(`theme-option-${motyw}`).click();
+      await expect(page.locator('html')).toHaveClass(new RegExp(motyw));
+
+      for (const ekran of [
+        { nazwa: '360×800', width: 360, height: 800 },
+        { nazwa: '390×844', width: 390, height: 844 },
+      ] as const) {
+        await page.setViewportSize({ width: ekran.width, height: ekran.height });
+        await page.goto('/kalendarz');
+        await page.locator('[data-dzien]').first().waitFor({ state: 'visible' });
+
+        const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
+        await expect(dolna).toBeVisible();
+        await expect(dolna).toHaveAttribute('data-platforma', 'android');
+        const ramkaNawigacji = await dolna.boundingBox();
+        expect(ramkaNawigacji).not.toBeNull();
+
+        const odstepPaska =
+          ekran.height - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
+        expect(
+          odstepPaska,
+          `odstęp paska od dołu ${motyw} @${ekran.nazwa}`,
+        ).toBeGreaterThanOrEqual(7);
+        expect(
+          odstepPaska,
+          `odstęp paska od dołu ${motyw} @${ekran.nazwa}`,
+        ).toBeLessThanOrEqual(9);
+
+        const pozycje = await dolna.locator('ul a').evaluateAll((els) =>
+          els.map((el) => {
+            const ramka = el.getBoundingClientRect();
+            return { szerokosc: ramka.width, wysokosc: ramka.height };
+          }),
+        );
+        expect(
+          pozycje.every((p) => p.wysokosc >= 44),
+          `cel dotyku < 44 px ${motyw} @${ekran.nazwa}`,
+        ).toBe(true);
+
+        const ikony = await dolna.locator('ul a svg').evaluateAll((els) =>
+          els.map((el) => {
+            const ramka = el.getBoundingClientRect();
+            return { szerokosc: ramka.width, wysokosc: ramka.height };
+          }),
+        );
+        expect(
+          ikony.every((i) => Math.round(i.szerokosc) === 18 && Math.round(i.wysokosc) === 18),
+          `ikony inne niż 18 px ${motyw} @${ekran.nazwa}`,
+        ).toBe(true);
+
+        const fab = page.locator('a[aria-label="Dodaj wydarzenie"]:visible').first();
+        await expect(fab).toBeVisible();
+        const ramkaFaba = await fab.boundingBox();
+        expect(ramkaFaba?.width, `szerokość FAB ${motyw} @${ekran.nazwa}`).toBe(48);
+        expect(ramkaFaba?.height, `wysokość FAB ${motyw} @${ekran.nazwa}`).toBe(48);
+        const odstepFaba =
+          (ramkaNawigacji?.y ?? 0) -
+          ((ramkaFaba?.y ?? 0) + (ramkaFaba?.height ?? 0));
+        expect(
+          odstepFaba,
+          `odstęp FAB od paska ${motyw} @${ekran.nazwa}`,
+        ).toBeGreaterThanOrEqual(11);
+        expect(
+          odstepFaba,
+          `odstęp FAB od paska ${motyw} @${ekran.nazwa}`,
+        ).toBeLessThanOrEqual(13);
+
+        const paddingMain = await page
+          .locator('main')
+          .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+        expect(
+          paddingMain,
+          `padding <main> ${motyw} @${ekran.nazwa}`,
+        ).toBeGreaterThanOrEqual(128);
+
+        const pozaEkranem = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(pozaEkranem, `poziomy scroll ${motyw} @${ekran.nazwa}`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+});
+
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
 
@@ -866,9 +971,7 @@ test.describe('iPhone — serwer wybiera wariant iOS', () => {
     await expect(page.locator('[data-wariant-pulpitu="ios"]')).toBeVisible();
     await expect(page.locator('[data-wariant-pulpitu="android"]')).toHaveCount(0);
 
-    await page.evaluate(() => {
-      document.documentElement.style.setProperty('--safe-bottom', '34px');
-    });
+    await ustawSafeAreaDolna(page, 34);
     await page.waitForTimeout(100);
 
     const ramka = await dolna.boundingBox();

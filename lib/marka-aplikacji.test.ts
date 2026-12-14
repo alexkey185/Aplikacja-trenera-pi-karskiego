@@ -109,44 +109,81 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     }
   });
 
-  it('oba warianty są pływającą kapsułą z wyróżnioną aktywną pozycją', () => {
-    for (const [platforma, zrodlo] of [
-      ['android', nawigacjeMobilne()[0]],
-      ['ios', nawigacjeMobilne()[1]],
-    ] as const) {
-      // Kapsuła odklejona od krawędzi: 16 px marginesu bocznego, `max-w-md`,
-      // safe area od dołu (min. 8 px bez insetu), pełne zaokrąglenie, szkło i cień.
-      expect(zrodlo, `wariant ${platforma}`).toContain(
-        'fixed inset-x-4 bottom-[max(8px,var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden',
-      );
+  it('wariant Android ma kompaktową kapsułę z pełnym celem dotyku 44 px', () => {
+    const zrodlo = nawigacjeMobilne()[0];
 
-      // Aktywna zakładka: własna wewnętrzna pigułka z akcentem; nieaktywne
-      // zostają w stonowanym kolorze tekstu pomocniczego.
-      expect(zrodlo, `wariant ${platforma}`).toContain('bg-ok/15 text-ok');
-      expect(zrodlo, `wariant ${platforma}`).toContain(
-        "'text-fg-muted hover:text-fg active:text-fg'",
-      );
-      expect(zrodlo, `wariant ${platforma}`).not.toContain('bg-green-500/15 text-ok');
+    // Kapsuła odklejona od krawędzi: 16 px marginesu bocznego, `max-w-md`,
+    // minimum 8 px od dołu lub safe area, pełne zaokrąglenie, szkło i cień.
+    expect(zrodlo).toContain(
+      'fixed inset-x-4 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden',
+    );
 
-      // Pięć pozycji, ikona nad etykietą, podpisy w jednej linii i cel ≥ 48 px.
-      expect(zrodlo, `wariant ${platforma}`).toContain('grid-cols-5 items-center gap-0.5');
-      expect(zrodlo, `wariant ${platforma}`).toContain('min-h-[48px]');
-      expect(zrodlo, `wariant ${platforma}`).toContain('rounded-full');
-      expect(zrodlo, `wariant ${platforma}`).toContain('h-5 w-5');
-      expect(zrodlo, `wariant ${platforma}`).toContain('text-[11px] font-medium');
-      expect(zrodlo, `wariant ${platforma}`).toContain(
-        '<span className="whitespace-nowrap">{item.short}</span>',
-      );
+    // Aktywna zakładka: własna wewnętrzna pigułka z akcentem; nieaktywne
+    // zostają w stonowanym kolorze tekstu pomocniczego.
+    expect(zrodlo).toContain('bg-ok/15 text-ok');
+    expect(zrodlo).toContain("'text-fg-muted hover:text-fg active:text-fg'");
+    expect(zrodlo).not.toContain('bg-green-500/15 text-ok');
 
-      // Stary dokowany pasek i warianty z mniejszym marginesem nie mogą wrócić.
-      expect(zrodlo, `wariant ${platforma}`).not.toContain('fixed inset-x-0 bottom-0');
-      expect(zrodlo, `wariant ${platforma}`).not.toContain('border-t border-line bg-surface-1/95');
-      expect(zrodlo, `wariant ${platforma}`).not.toContain('inset-x-3');
-      expect(zrodlo, `wariant ${platforma}`).not.toContain('inset-x-2');
-      expect(zrodlo, `wariant ${platforma}`).not.toContain('rounded-[22px]');
-      expect(zrodlo, `wariant ${platforma}`).not.toContain('bottom-[calc(0.5rem');
-      expect(zrodlo, `wariant ${platforma}`).not.toContain('bottom-[calc(0.625rem');
+    // Pięć pozycji, ikona 18 px nad etykietą 10 px i cel dotyku ≥ 44 px.
+    expect(zrodlo).toContain('grid-cols-5 items-center gap-0.5');
+    expect(zrodlo).toContain('min-h-[44px]');
+    expect(zrodlo).toContain('gap-0.5 rounded-full px-0.5 py-1');
+    expect(zrodlo).toContain('text-[10px] font-medium leading-tight');
+    expect(zrodlo).toContain('h-[18px] w-[18px]');
+    expect(zrodlo).toContain('<span className="whitespace-nowrap">{item.short}</span>');
+    expect(zrodlo).not.toContain('min-h-[48px]');
+    expect(zrodlo).not.toContain('h-5 w-5');
+    expect(zrodlo).not.toContain('text-[11px] font-medium');
+    expect(zrodlo).not.toContain('p-1.5');
+
+    // Stary dokowany pasek i warianty z mniejszym marginesem nie mogą wrócić.
+    expect(zrodlo).not.toContain('fixed inset-x-0 bottom-0');
+    expect(zrodlo).not.toContain('border-t border-line bg-surface-1/95');
+    expect(zrodlo).not.toContain('inset-x-3');
+    expect(zrodlo).not.toContain('inset-x-2');
+    expect(zrodlo).not.toContain('rounded-[22px]');
+    expect(zrodlo).not.toContain('bottom-[calc(0.5rem');
+    expect(zrodlo).not.toContain('bottom-[calc(0.625rem');
+  });
+
+  it('wariant iOS zachowuje dotychczasową kapsułę (zmiana tylko na Androidzie)', () => {
+    const zrodlo = nawigacjeMobilne()[1];
+
+    expect(zrodlo).toContain(
+      'fixed inset-x-4 bottom-[max(8px,var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden',
+    );
+    expect(zrodlo).toContain('bg-ok/15 text-ok');
+    expect(zrodlo).toContain("'text-fg-muted hover:text-fg active:text-fg'");
+    expect(zrodlo).toContain('min-h-[48px]');
+    expect(zrodlo).toContain('h-5 w-5');
+    expect(zrodlo).toContain('text-[11px] font-medium');
+    expect(zrodlo).toContain('<span className="whitespace-nowrap">{item.short}</span>');
+  });
+
+  it('wszystkie zielone FAB-y mają 48 px, ikonę 20 px i 12 px nad paskiem', () => {
+    const faby = [
+      ['NewEventFAB', czytaj('components', 'NewEventFAB.tsx')],
+      ['NewPlayerFAB', czytaj('components', 'NewPlayerFAB.tsx')],
+      ['NewTeamFAB', czytaj('components', 'NewTeamFAB.tsx')],
+      ['KalendarzKlient', kalendarz()],
+      ['StopkaMobile', czytaj('app', '(app)', 'dashboard', 'mobile', 'StopkaMobile.tsx')],
+    ] as const;
+
+    for (const [nazwa, zrodlo] of faby) {
+      expect(zrodlo, `${nazwa}: średnica FAB`).toContain('h-12 w-12');
+      expect(zrodlo, `${nazwa}: ikona FAB`).toContain('h-5 w-5');
+      expect(zrodlo, `${nazwa}: pozycja nad paskiem`).toContain(
+        'bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))_+_66px)]',
+      );
+      expect(zrodlo, `${nazwa}: stary rozmiar FAB`).not.toContain('h-14 w-14');
+      expect(zrodlo, `${nazwa}: stara pozycja FAB`).not.toContain('bottom-[calc(88px');
     }
+  });
+
+  it('layout rezerwuje dolne miejsce na pasek i FAB', () => {
+    expect(czytaj('app', '(app)', 'layout.tsx')).toContain(
+      'pb-[calc(8rem_+var(--safe-bottom))]',
+    );
   });
 
   it('karta użytkownika w pasku bocznym pokazuje rolę w aktywnej drużynie', () => {

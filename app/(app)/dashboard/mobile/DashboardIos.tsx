@@ -41,10 +41,10 @@ export function DashboardIos({
   );
 
   return (
-    // pb-32: FAB „+” stoi na `bottom-[calc(88px+var(--safe-bottom))]` (88 px
-    // + safe area) i ma 56 px wysokości, więc sięga 144 px od dołu ekranu.
-    // Przy mniejszym paddingu ostatnie wiersze kończyły się pod przyciskiem
-    // i nie dało się ich przewinąć nad niego.
+    // pb-32: FAB „+” stoi na `bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+66px)]`
+    // i ma 48 px wysokości, więc bez safe area sięga 122 px od dołu ekranu
+    // (z safe area: 114 px + inset). Przy mniejszym paddingu ostatnie wiersze
+    // kończyły się pod przyciskiem i nie dało się ich przewinąć nad niego.
     <div data-wariant-pulpitu="ios" className="pb-32">
       <ObecnoscDoSprawdzenia wydarzenia={attendanceToCheck} wariant="mobile" />
 

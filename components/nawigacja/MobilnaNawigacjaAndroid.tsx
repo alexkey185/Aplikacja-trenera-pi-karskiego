@@ -5,13 +5,18 @@ import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
  * Pływająca kapsuła nawigacji — wariant ANDROID.
  *
  * Poprawki dotyczące wyłącznie Androida zmieniaj tutaj; iPhone ma osobny plik
- * `MobilnaNawigacjaIos.tsx`. Na Androidzie `--safe-bottom` zwykle wynosi 0 px
- * (brak Home Indicatora), więc dolny odstęp trzyma minimum 8 px.
+ * `MobilnaNawigacjaIos.tsx`. Na Androidzie `env(safe-area-inset-bottom)`
+ * zwykle wynosi 0 px (brak Home Indicatora), więc dolny odstęp trzyma minimum
+ * `0.5rem` (8 px), a na urządzeniach z gestami respektuje safe area.
  *
  * Kapsuła jest odklejona od krawędzi ekranu (`inset-x-4` + `max-w-md mx-auto`),
  * półprzezroczysta z rozmyciem daje efekt szkła, a `rounded-full` nadaje pełne
  * zaokrąglenie. `touch-manipulation` zdejmuje podwójne tapnięcie do zoomu
  * i opóźnienie ~300 ms. `md:hidden` chowa ją na desktopie, gdzie działa sidebar.
+ *
+ * Wariant Android jest kompaktowy: pozycja ma `min-h-[44px]` (pełny cel
+ * dotyku), kontener `p-1`, ikonę 18 px i etykietę 10 px. Dzięki temu pasek
+ * nie wisi wysoko nad dolną krawędzią ekranu.
  */
 export function MobilnaNawigacjaAndroid({
   aktywnaPozycja,
@@ -21,7 +26,7 @@ export function MobilnaNawigacjaAndroid({
     <nav
       aria-label="Nawigacja (dolna)"
       data-platforma="android"
-      className="fixed inset-x-4 bottom-[max(8px,var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden"
+      className="fixed inset-x-4 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
         {MOBILNE_POZYCJE.map((item) => {
@@ -34,7 +39,7 @@ export function MobilnaNawigacjaAndroid({
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
                 onPointerDown={() => wybierz(item.href)}
-                className={`flex min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[11px] font-medium leading-none transition-colors ${
+                className={`flex min-h-[44px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[10px] font-medium leading-tight transition-colors ${
                   active
                     ? 'bg-ok/15 text-ok'
                     : 'text-fg-muted hover:text-fg active:text-fg'
@@ -45,7 +50,7 @@ export function MobilnaNawigacjaAndroid({
                     z etykietą pozostaje jedynym `span` w linku. */}
                 <Icon
                   aria-hidden="true"
-                  className="h-5 w-5 flex-shrink-0"
+                  className="h-[18px] w-[18px] flex-shrink-0"
                   strokeWidth={active ? 2.4 : 2}
                 />
                 {/* Kompaktowe etykiety (Plan / Dane / Opcje) mieszczą się

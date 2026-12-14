@@ -35,6 +35,19 @@ export async function waitForPage(page: Page) {
 }
 
 /**
+ * Symuluje dolną safe area (np. Home Indicator 34 px) w Chromium przez CDP.
+ *
+ * `env(safe-area-inset-bottom)` poza trybem PWA zwraca 0, a nadpisanie samej
+ * zmiennej `--safe-bottom` nie zmienia `env()` użytego w klasach Tailwinda.
+ * `Emulation.setSafeAreaInsetsOverride` ustawia prawdziwy inset, więc zarówno
+ * `env()`, jak i `--safe-bottom: env(...)` w `globals.css` widzą tę wartość.
+ */
+export async function ustawSafeAreaDolna(page: Page, px: number): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: px } });
+}
+
+/**
  * Ustawia godzinę w formularzu wydarzenia.
  *
  * `TimePicker` to własny dropdown z ukrytym `input[name="godzina"]`, więc
