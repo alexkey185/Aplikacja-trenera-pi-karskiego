@@ -38,6 +38,20 @@ describe('mapKnownError', () => {
     );
   });
 
+  it('rozpoznaje błędy logowania Google (flow_state_not_found, podwójny kod)', () => {
+    expect(mapKnownError({ code: 'flow_state_not_found' })).toBe(
+      'Sesja logowania przez Google wygasła lub została przerwana. Spróbuj zalogować się ponownie'
+    );
+    expect(
+      mapKnownError({
+        message: 'invalid flow state: flow state not found',
+      })
+    ).toBe('Sesja logowania przez Google wygasła lub została przerwana. Spróbuj zalogować się ponownie');
+    expect(mapKnownError({ code: 'invalid_grant', message: 'code already used' })).toBe(
+      'Kod logowania został już użyty lub wygasł. Zaloguj się ponownie'
+    );
+  });
+
   it('nieznany błąd to `null`, a nie surowy tekst', () => {
     expect(mapKnownError({ message: 'relation "public.druzyny" does not exist' })).toBeNull();
     expect(mapKnownError(new Error('cokolwiek'))).toBeNull();
@@ -108,6 +122,21 @@ describe('translateUrlError', () => {
     expect(translateUrlError('access_denied')).toBe('Dostęp został zablokowany');
     expect(translateUrlError('no_token_hash_or_type')).toBe(
       'Brak wymaganych danych w linku weryfikacyjnym'
+    );
+  });
+
+  it('tłumaczy kody OAuth z /auth/callback na konkretne komunikaty', () => {
+    expect(translateUrlError('flow_state_not_found')).toBe(
+      'Sesja logowania przez Google wygasła lub została przerwana. Spróbuj zalogować się ponownie'
+    );
+    expect(translateUrlError('invalid flow state')).toBe(
+      'Sesja logowania przez Google wygasła lub została przerwana. Spróbuj zalogować się ponownie'
+    );
+    expect(translateUrlError('oauth_code_already_used')).toBe(
+      'Kod logowania został już użyty lub wygasł. Zaloguj się ponownie'
+    );
+    expect(translateUrlError('brak kodu autoryzacji')).toBe(
+      'Brak kodu autoryzacji. Spróbuj zalogować się ponownie'
     );
   });
 

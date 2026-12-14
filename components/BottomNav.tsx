@@ -193,17 +193,20 @@ export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawiga
         </div>
       </aside>
 
-      {/* Dolna nawigacja jako pływająca kapsuła (styl Flashscore): pełne
-          zaokrąglenie, margines od krawędzi ekranu i od dolnej krawędzi,
-          rozmyte tło i cień. `bottom-[calc(...+var(--safe-bottom))]` unosi
-          kapsułę nad Home Indicatorem iPhone'a (`--safe-bottom` =
-          `env(safe-area-inset-bottom, 0px)` z `app/globals.css`), a przy
-          gestach Androida zostawia widoczny prześwit pod spodem.
+      {/* Dolna nawigacja dokowana do dolnej krawędzi ekranu: pełna szerokość,
+          górna linia `border-line` i rozmyte tło, które dochodzi do samego
+          dołu iPhone'a pod Home Indicatorem (tło pod paskiem = tło paska, nie
+          prześwit treści). Pływająca kapsuła z marginesem i zaokrągleniem
+          wyglądała na Androidzie jak urwany pasek — pod nią prześwitywał
+          scrollowany ekran. `pb-[var(--safe-bottom)]` to ten sam
+          `env(safe-area-inset-bottom, 0px)` co w `app/globals.css` (i w
+          `RodzicBottomNav`), więc przyciski siedzą nad Home Indicatorem,
+          a tło dochodzi do krawędzi.
           `touch-manipulation` zdejmuje z linków podwójne tapnięcie do zoomu
           i opóźnienie ~300 ms, które na iOS zjadało pierwszy dotyk. */}
       <nav
         aria-label="Nawigacja (dolna)"
-        className="fixed inset-x-3 bottom-[calc(0.625rem_+_var(--safe-bottom))] z-40 rounded-full border border-line bg-surface-1/90 shadow-xl backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-1/95 pb-[var(--safe-bottom)] backdrop-blur-md md:hidden"
       >
         <ul className="m-0 grid list-none grid-cols-5 items-center px-1.5 py-1">
           {[

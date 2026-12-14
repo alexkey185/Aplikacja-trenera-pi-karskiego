@@ -1,65 +1,59 @@
-import { type NextRequest } from 'next/server';
-import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import { ensureConsentRecord } from '@/lib/consents';
-import { getPendingTeamInvitePath, safeNext } from '@/lib/auth/safe-redirect';
+import { obsluzCallbackOAuth } from '@/lib/auth/callback-oauth';
 import {
   COOKIE_ZAPROSZENIA,
   odczytajCookieZaproszenia,
 } from '@/lib/auth/ciasteczko-zaproszenia';
+import { utworzKlientaTrasy } from '@/lib/supabase/route-client';
 
-export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
-  const code = searchParams.get('code');
-  const rawNext = searchParams.get('next');
+/**
+ * Bazowy adres odpowiedzi — tak samo jak w `/auth/confirm/verify`: na Vercelu
+ * `origin` bywa wewnętrzny, więc bierzemy `x-forwarded-host`.
+ */
+function baza(request: NextRequest): string {
+  const { origin } = new URL(request.url);
+  if (process.env.NODE_ENV === 'development') return origin;
 
   const forwardedHost = request.headers.get('x-forwarded-host');
-  const isLocal = process.env.NODE_ENV === 'development';
-  const baseUrl = isLocal
-    ? origin
-    : forwardedHost
-    ? `https://${forwardedHost}`
-    : origin;
+  return forwardedHost ? `https://${forwardedHost}` : origin;
+}
 
-  if (!code) {
-    return NextResponse.redirect(
-      `${baseUrl}/auth/error?error=${encodeURIComponent('Brak kodu autoryzacji')}`
-    );
-  }
+/**
+ * Powrót z Google OAuth (`redirectTo: /auth/callback?next=…`).
+ *
+ * Ciasteczka sesji zapisujemy na **tej samej** odpowiedzi, którą zwracamy
+ * (`utworzKlientaTrasy`), a nie przez `cookies()` z `next/headers` — dzięki
+ * temu `Set-Cookie` z `exchangeCodeForSession()` na pewno jedzie z redirectem.
+ * Całą logikę (brak kodu, `flow_state_not_found`, podwójny `code`, cel po
+ * zalogowaniu) trzyma `obsluzCallbackOAuth()`, żeby dała się przetestować bez
+ * Nexta i Supabase.
+ */
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+  const { klient, zapiszNaOdpowiedzi } = utworzKlientaTrasy(request);
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-
-  if (error) {
-    console.error('OAuth callback error:', error);
-    return NextResponse.redirect(
-      `${baseUrl}/auth/error?error=${encodeURIComponent(error.message)}`
-    );
-  }
-
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-  if (userError || !user) {
-    return NextResponse.redirect(
-      `${baseUrl}/auth/error?error=${encodeURIComponent(userError?.message ?? 'Nie udało się odczytać zalogowanego konta')}`,
-    );
-  }
-
-  // P1.1: Zapisujemy zgodę RODO dla użytkowników OAuth
-  await ensureConsentRecord();
-
-  const fallback =
-    getPendingTeamInvitePath(user.user_metadata) ??
-    odczytajCookieZaproszenia(
+  const cel = await obsluzCallbackOAuth({
+    code: searchParams.get('code'),
+    next: searchParams.get('next'),
+    cookieNext: odczytajCookieZaproszenia(
       request.cookies.get(COOKIE_ZAPROSZENIA)?.value,
-    ) ??
-    '/dashboard';
-  const next = safeNext(rawNext, fallback);
-  const odpowiedz = NextResponse.redirect(`${baseUrl}${next}`);
+    ),
+    klient: {
+      exchangeCodeForSession: (code) =>
+        klient.auth.exchangeCodeForSession(code),
+      getUser: () => klient.auth.getUser(),
+      zapiszZgode: () => ensureConsentRecord(klient),
+    },
+  });
+
+  const odpowiedz = NextResponse.redirect(`${baza(request)}${cel}`);
+  zapiszNaOdpowiedzi(odpowiedz);
   // Po udanym logowaniu Google kontekst zaproszenia jest już w `next` —
   // ciasteczko nie może odsyłać na nie przy kolejnym potwierdzeniu e-maila.
-  odpowiedz.cookies.delete(COOKIE_ZAPROSZENIA);
+  // Przy błędzie ciasteczko zostaje, żeby ponowna próba wróciła na zaproszenie.
+  if (!cel.startsWith('/auth/error')) {
+    odpowiedz.cookies.delete(COOKIE_ZAPROSZENIA);
+  }
   return odpowiedz;
 }

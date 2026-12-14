@@ -7,9 +7,21 @@ import { PRIVACY_VERSION, TERMS_VERSION } from './consents-version';
 // z `@/lib/consents-version` — bez `server-only`.
 export { PRIVACY_VERSION, TERMS_VERSION };
 
-export async function ensureConsentRecord(): Promise<void> {
+/** Klient Supabase z sesją użytkownika (domyślnie z `lib/supabase/server`). */
+type KlientZgody = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * Zapisuje zgodę RODO przy pierwszym logowaniu (m.in. Google OAuth), jeśli
+ * konto jej jeszcze nie ma.
+ *
+ * Opcjonalny `klient` pozwala podać klienta Route Handlera, który trzyma
+ * świeżo wymienioną sesję w pamięci (`lib/supabase/route-client.ts`) —
+ * `createClient()` z `next/headers` nie widziałby ciasteczek zapisanych
+ * dopiero na odpowiedzi.
+ */
+export async function ensureConsentRecord(klient?: KlientZgody): Promise<void> {
   try {
-    const supabase = await createClient();
+    const supabase = klient ?? (await createClient());
     const {
       data: { user },
     } = await supabase.auth.getUser();

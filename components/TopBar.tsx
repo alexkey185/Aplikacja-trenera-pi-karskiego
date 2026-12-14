@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation'; // <-- DODANY IMPORT
+import { usePathname, useRouter } from 'next/navigation'; // <-- DODANY IMPORT
 import { Users, ChevronDown, Check, Settings, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -28,9 +28,20 @@ export function TopBar({
   druzyny?: Druzyna[];
   activeId?: string | null;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [otwarteNaSciezce, setOtwarteNaSciezce] = useState<string | null>(null);
   const mounted = useMounted();
-  useModalBack({ otwarty: isOpen, onZamknij: () => setIsOpen(false) });
+  const sciezka = usePathname();
+  // Menu jest otwarte tylko na ścieżce, na której je otwarto. Po nawigacji
+  // `sciezka` się zmienia, więc menu zamyka się samo — bez efektu i bez
+  // `setIsOpen` w `onClick` linku. Wcześniej synchroniczne zamknięcie przed
+  // nawigacją kazało `useModalBack` (cleanup `usun()`) wołać `history.back()`,
+  // zanim Next zdążył podmienić adres — na telefonie cofało to przejście do
+  // `/druzyny`. Teraz `usun()` widzi inną ścieżkę i nie dotyka historii.
+  const isOpen = otwarteNaSciezce === sciezka;
+  const zamknij = () => setOtwarteNaSciezce(null);
+  const przelacz = () =>
+    setOtwarteNaSciezce((poprzednia) => (poprzednia === sciezka ? null : sciezka));
+  useModalBack({ otwarty: isOpen, onZamknij: zamknij });
   const [isPending, startTransition] = useTransition();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -47,10 +58,10 @@ export function TopBar({
       if (!cel) return;
       if (buttonRef.current?.contains(cel)) return;
       if (dropdownRef.current?.contains(cel)) return;
-      setIsOpen(false);
+      setOtwarteNaSciezce(null);
     };
     const escape = (zdarzenie: KeyboardEvent) => {
-      if (zdarzenie.key === 'Escape') setIsOpen(false);
+      if (zdarzenie.key === 'Escape') setOtwarteNaSciezce(null);
     };
 
     document.addEventListener('pointerdown', pozaMenu, true);
@@ -75,15 +86,15 @@ export function TopBar({
         right: window.innerWidth - rect.right,
       });
     }
-    setIsOpen(!isOpen);
+    przelacz();
   };
 
   const handleZmien = (id: string) => {
     if (id === activeId) {
-      setIsOpen(false);
+      zamknij();
       return;
     }
-    setIsOpen(false);
+    zamknij();
     
     startTransition(async () => {
       // 1. Zapisujemy nowe ciasteczko (serwer sprawdza dostęp do drużyny)
@@ -113,7 +124,7 @@ export function TopBar({
         border: '1px solid var(--color-surface-3)',
         borderRadius: '12px',
         boxShadow: '0 25px 50px -12px var(--color-shadow)',
-        zIndex: 9999,
+        zIndex: 60,
         overflow: 'hidden',
         pointerEvents: 'auto',
       }}
@@ -162,7 +173,13 @@ export function TopBar({
         <div style={{ borderTop: '1px solid var(--color-surface-3)', padding: '8px', backgroundColor: 'var(--color-surface-2)' }}>
           <Link
             href={brakDruzyn ? '/druzyny/nowa' : '/druzyny'}
-            onClick={() => setIsOpen(false)}
+            onClick={() => {
+              // Ta sama trasa (np. klik na `/druzyny` z `/druzyny`): nawigacji
+              // nie będzie, więc zamykamy menu od razu. W innym przypadku menu
+              // zamknie się samo po zmianie `sciezka`.
+              const cel = brakDruzyn ? '/druzyny/nowa' : '/druzyny';
+              if (sciezka === cel) zamknij();
+            }}
             data-testid="topbar-zarzadzaj"
             style={{
               display: 'flex',
@@ -196,7 +213,7 @@ export function TopBar({
   );
 
   return (
-    <div className="relative z-[9999] flex min-w-0 max-w-full items-center gap-[6px]">
+    <div className="relative z-[60] flex min-w-0 max-w-full items-center gap-[6px]">
       <button 
         ref={buttonRef}
         onClick={toggleMenu}

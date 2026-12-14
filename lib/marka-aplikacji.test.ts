@@ -96,17 +96,17 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).toContain("aria-current={active ? 'page' : undefined}");
   });
 
-  it('jest pływającą kapsułą z wyróżnioną aktywną pozycją', () => {
+  it('jest dokowany do dolnej krawędzi ekranu z wyróżnioną aktywną pozycją', () => {
     const zrodlo = nawigacja();
 
-    // Pływająca kapsuła: margines od krawędzi ekranu, pełne zaokrąglenie,
-    // rozmyte tło, cień i pozycja nad safe-area (`--safe-bottom` =
-    // env(safe-area-inset-bottom, 0px) z `app/globals.css`).
+    // Dokowany pasek: pełna szerokość, górna linia i rozmyte tło dochodzące
+    // do samej dolnej krawędzi (pod Home Indicatorem). Przyciski siedzą nad
+    // safe-area (`--safe-bottom` = env(safe-area-inset-bottom, 0px)).
     expect(zrodlo).toContain(
-      'fixed inset-x-3 bottom-[calc(0.625rem_+_var(--safe-bottom))]',
+      'fixed inset-x-0 bottom-0',
     );
     expect(zrodlo).toContain(
-      'rounded-full border border-line bg-surface-1/90 shadow-xl backdrop-blur-xl md:hidden',
+      'border-t border-line bg-surface-1/95 pb-[var(--safe-bottom)] backdrop-blur-md md:hidden',
     );
 
     // Aktywna zakładka: tylko kolor akcentu + poświata wokół samej ikony.
@@ -120,11 +120,12 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).toContain('min-h-[54px]');
     expect(zrodlo).toContain('<span className="whitespace-nowrap">{item.short}</span>');
 
-    // Stary dokowany prostokąt i poprzednie warianty pływające nie mogą wrócić.
-    expect(zrodlo).not.toContain('fixed inset-x-0 bottom-0');
+    // Pływająca kapsuła i starsze warianty nie mogą wrócić.
+    expect(zrodlo).not.toContain('inset-x-3');
     expect(zrodlo).not.toContain('inset-x-2');
     expect(zrodlo).not.toContain('rounded-[22px]');
     expect(zrodlo).not.toContain('bottom-[calc(0.5rem');
+    expect(zrodlo).not.toContain('bottom-[calc(0.625rem');
   });
 
   it('karta użytkownika w pasku bocznym pokazuje rolę w aktywnej drużynie', () => {

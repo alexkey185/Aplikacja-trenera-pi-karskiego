@@ -56,6 +56,23 @@ const nextConfig: NextConfig = {
       static: 300,
     },
   },
+  // Kanoniczny host: `talentapp.pl` → `www.talentapp.pl` (308, ścieżka i query
+  // zostają). OAuth (Google → Supabase → `/auth/callback`) zapisuje ciasteczko
+  // PKCE (`code_verifier`) dla hosta, na którym zaczął się login; gdyby login
+  // startował na gołym `talentapp.pl`, a callback wrócił na `www` (albo
+  // odwrotnie), przeglądarka nie wysłałaby ciasteczka i Supabase odpowiadał
+  // `flow_state_not_found`. Jeden host = jedno miejsce na ciasteczka sesji.
+  // `has: host` nie łapie preview Vercela ani localhosta.
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'talentapp.pl' }],
+        destination: 'https://www.talentapp.pl/:path*',
+        permanent: true,
+      },
+    ];
+  },
   // Landing pod "/" bez iframe: dokument HTML z public/ jest serwowany
   // bezpośrednio (jedno żądanie zamiast dwóch, własne meta i og:image).
   // beforeFiles wygrywa zarówno z plikami z public, jak i z trasami stron,

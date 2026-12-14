@@ -33,6 +33,11 @@ const ERROR_MAP: Array<{ match: string[]; pl: string }> = [
   { match: ['same password', 'should be different'], pl: 'Nowe hasło musi się różnić od poprzedniego' },
   { match: ['password_too_long'], pl: 'Hasło jest za długie (max 72 znaki)' },
 
+  // ── Logowanie Google (OAuth) ──
+  { match: ['flow_state_not_found', 'flow_state_expired', 'flow state not found', 'invalid flow state', 'bad_oauth_state'], pl: 'Sesja logowania przez Google wygasła lub została przerwana. Spróbuj zalogować się ponownie' },
+  { match: ['oauth_code_already_used', 'invalid_grant'], pl: 'Kod logowania został już użyty lub wygasł. Zaloguj się ponownie' },
+  { match: ['oauth_exchange_failed'], pl: 'Nie udało się zalogować przez Google. Spróbuj ponownie' },
+
   // ── Sesja ──
   { match: ['session', 'not authenticated', 'jwt expired', 'invalid token'], pl: 'Sesja wygasła. Zaloguj się ponownie' },
   { match: ['refresh token', 'refresh_token_not_found'], pl: 'Sesja wygasła. Zaloguj się ponownie' },
@@ -140,6 +145,12 @@ const URL_ERROR_MAP: Record<string, string> = {
   'access_denied': 'Dostęp został zablokowany',
   'email_not_confirmed': 'Email nie został jeszcze potwierdzony',
   'user_not_found': 'Nie znaleziono konta',
+  // ── Logowanie Google (OAuth) — kody z `/auth/callback` ──
+  'brak kodu autoryzacji': 'Brak kodu autoryzacji. Spróbuj zalogować się ponownie',
+  'flow_state_not_found': 'Sesja logowania przez Google wygasła lub została przerwana. Spróbuj zalogować się ponownie',
+  'invalid flow state': 'Sesja logowania przez Google wygasła lub została przerwana. Spróbuj zalogować się ponownie',
+  'oauth_code_already_used': 'Kod logowania został już użyty lub wygasł. Zaloguj się ponownie',
+  'oauth_exchange_failed': 'Nie udało się zalogować przez Google. Spróbuj ponownie',
 };
 
 /**
