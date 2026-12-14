@@ -35,6 +35,22 @@ describe('metadane marki Talent.', () => {
     }
   });
 
+  it('obrazy podglądu linków mają 1200×630 i są zgodne z metadanymi layoutu', () => {
+    for (const plik of ['opengraph-image.png', 'twitter-image.png']) {
+      const dane = readFileSync(join(KORZEN, 'app', plik));
+
+      // PNG z nagłówkiem IHDR: szerokość i wysokość w bajtach 16–23.
+      expect(dane.subarray(0, 8).toString('hex'), plik).toBe('89504e470d0a1a0a');
+      expect(`${dane.readUInt32BE(16)}x${dane.readUInt32BE(20)}`, plik).toBe('1200x630');
+    }
+
+    const zrodlo = czytaj('app', 'layout.tsx');
+    expect((zrodlo.match(/width: 1200/g) ?? []).length).toBe(2);
+    expect((zrodlo.match(/height: 630/g) ?? []).length).toBe(2);
+    expect(zrodlo).not.toContain('height: 600');
+    expect(zrodlo).not.toContain('1200×600');
+  });
+
   it('każda trasa z własnym metadata używa nowego tytułu i opisu', () => {
     const trasy = [
       ['app', 'auth', 'layout.tsx'],

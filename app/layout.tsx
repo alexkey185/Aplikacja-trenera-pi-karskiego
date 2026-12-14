@@ -27,9 +27,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(ADRES_SERWISU),
   title: TYTUL,
   description: OPIS,
-  // Obraz pochodzi z konwencji plikowej (`app/opengraph-image.png`, 1200×600),
-  // ale podajemy go też jawnie, żeby miał absolutny adres i `alt` — pliki
-  // konwencji nie mają tekstu alternatywnego, a to on czyta się w podglądzie.
+  // Obraz pochodzi z konwencji plikowej (`app/opengraph-image.png`, 1200×630),
+  // generowanej przez `scripts/generate-og-image.mjs`, ale podajemy go też
+  // jawnie, żeby miał absolutny adres i `alt` — pliki konwencji nie mają tekstu
+  // alternatywnego, a to on czyta się w podglądzie.
   openGraph: {
     type: 'website',
     locale: 'pl_PL',
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
       {
         url: '/opengraph-image.png',
         width: 1200,
-        height: 600,
+        height: 630,
         alt: 'Talent. — Twoja drużyna, Twoje zasady',
       },
     ],
@@ -56,7 +57,7 @@ export const metadata: Metadata = {
       {
         url: '/twitter-image.png',
         width: 1200,
-        height: 600,
+        height: 630,
         alt: 'Talent. — Twoja drużyna, Twoje zasady',
       },
     ],
