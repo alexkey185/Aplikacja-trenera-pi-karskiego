@@ -15,11 +15,10 @@ const ITEMS = [
  * Dolna nawigacja rodzica — odpowiednik `BottomNav` trenera, ale bez pozycji
  * z danymi drużyny (RLS ich nie wpuści).
  *
- * W przeciwieństwie do paska trenera (dokowanego do dolnej krawędzi ekranu)
- * rodzic ma pływającą kapsułę odsuniętą od krawędzi (`inset-x-3`), z pełnym
- * zaokrągleniem, rozmytym tłem i cieniem. `bottom-[calc(...+var(--safe-bottom))]`
- * unosi ją nad Home Indicatorem iPhone'a (`--safe-bottom` =
- * `env(safe-area-inset-bottom, 0px)`).
+ * Tak jak pasek trenera ma pływającą kapsułę odsuniętą od krawędzi
+ * (`inset-x-3`), z pełnym zaokrągleniem, rozmytym tłem i cieniem.
+ * `bottom-[calc(...+var(--safe-bottom))]` unosi ją nad Home Indicatorem
+ * iPhone'a (`--safe-bottom` = `env(safe-area-inset-bottom, 0px)`).
  * Aktywna pozycja świeci wyłącznie ikoną i podpisem w kolorze `text-ok`
  * (delikatna poświata tylko wokół ikony), więc oba panele mają jeden charakter
  * nawigacji.

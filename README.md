@@ -208,7 +208,7 @@ Zasady przy dodawaniu nowych ekranów:
 3. Zmiany w tokenach i kontrastach sprawdza `lib/theme-tokens.test.ts` (`npm test`): pilnuje parytetu nazw oraz kontrastu WCAG (AAA dla tekstu głównego, AA dla przygaszonego i kolorów semantycznych).
 4. Przełącznik i zapamiętywanie wyboru pokrywa `tests/12-motyw.spec.ts`.
 
-Świadome wyjątki (zostają literalne): biały przycisk Google, gradientowe przyciski akcentowe, kolory wykresów SVG w statystykach, wydruk A4 w `/kalendarz/eksport` (zawsze biała kartka) oraz `theme_color`/`background_color` w `public/manifest.json` (ekran startowy PWA).
+Świadome wyjątki (zostają literalne): biały przycisk Google, gradientowe przyciski akcentowe, kolory wykresów SVG w statystykach oraz `theme_color`/`background_color` w `public/manifest.json` (ekran startowy PWA).
 
 ## Deklaracje obecności i powiadomienia
 

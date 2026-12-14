@@ -130,7 +130,6 @@ export default function Regulamin() {
               <li>Ustawianie wydarzeń cyklicznych (np. trening co tydzień)</li>
               <li>Ewidencję obecności zawodników na treningach</li>
               <li>Śledzenie statystyk frekwencji drużyny</li>
-              <li>Eksport planu tygodnia do pliku PDF</li>
               <li>
                 Zapraszanie Opiekunów do drużyny i łączenie ich kont z kartami
                 zawodników

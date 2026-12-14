@@ -24,6 +24,9 @@ const ladowaniePulpitu = () => czytaj('app', '(app)', 'dashboard', 'loading.tsx'
 const ladowanieSekcji = () => czytaj('app', '(app)', 'loading.tsx');
 const ladowanieUstawien = () => czytaj('app', '(app)', 'ustawienia', 'loading.tsx');
 const nawigacja = () => czytaj('components', 'BottomNav.tsx');
+const kalendarz = () => czytaj('app', '(app)', 'kalendarz', 'KalendarzKlient.tsx');
+const drawerOkresow = () =>
+  czytaj('app', '(app)', 'kalendarz', 'OkresyWolneDrawer.tsx');
 const powitanieMobile = () =>
   czytaj('app', '(app)', 'dashboard', 'mobile', 'PodsumowanieDniaMobile.tsx');
 const powitanieDesktop = () =>
@@ -96,31 +99,32 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).toContain("aria-current={active ? 'page' : undefined}");
   });
 
-  it('jest dokowany do dolnej krawędzi ekranu z wyróżnioną aktywną pozycją', () => {
+  it('jest pływającą kapsułą z wyróżnioną aktywną pozycją', () => {
     const zrodlo = nawigacja();
 
-    // Dokowany pasek: pełna szerokość, górna linia i rozmyte tło dochodzące
-    // do samej dolnej krawędzi (pod Home Indicatorem). Przyciski siedzą nad
-    // safe-area (`--safe-bottom` = env(safe-area-inset-bottom, 0px)).
+    // Kapsuła odklejona od krawędzi: 16 px marginesu bocznego, `max-w-md`,
+    // 12 px + safe area od dołu, pełne zaokrąglenie, szkło i subtelny cień.
     expect(zrodlo).toContain(
-      'fixed inset-x-0 bottom-0',
-    );
-    expect(zrodlo).toContain(
-      'border-t border-line bg-surface-1/95 pb-[var(--safe-bottom)] backdrop-blur-md md:hidden',
+      'fixed inset-x-4 bottom-[calc(12px_+_var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden',
     );
 
-    // Aktywna zakładka: tylko kolor akcentu + poświata wokół samej ikony.
-    // Prostokątny klocek tła na całej kolumnie nie może wrócić.
-    expect(zrodlo).toContain("active ? 'text-ok' : 'text-fg-muted hover:text-fg active:text-fg'");
-    expect(zrodlo).toContain("active ? 'bg-ok/15' : ''");
+    // Aktywna zakładka: własna wewnętrzna pigułka z akcentem; nieaktywne
+    // zostają w stonowanym kolorze tekstu pomocniczego.
+    expect(zrodlo).toContain('bg-ok/15 text-ok');
+    expect(zrodlo).toContain("'text-fg-muted hover:text-fg active:text-fg'");
     expect(zrodlo).not.toContain('bg-green-500/15 text-ok');
 
-    // Pięć pozycji, podpisy w jednej linii i cel dotyku ≥ 48 px.
-    expect(zrodlo).toContain('grid-cols-5 items-center px-1.5 py-0.5');
+    // Pięć pozycji, ikona nad etykietą, podpisy w jednej linii i cel ≥ 48 px.
+    expect(zrodlo).toContain('grid-cols-5 items-center gap-0.5');
     expect(zrodlo).toContain('min-h-[48px]');
+    expect(zrodlo).toContain('rounded-full');
+    expect(zrodlo).toContain('h-5 w-5');
+    expect(zrodlo).toContain('text-[11px] font-medium');
     expect(zrodlo).toContain('<span className="whitespace-nowrap">{item.short}</span>');
 
-    // Pływająca kapsuła i starsze warianty nie mogą wrócić.
+    // Stary dokowany pasek i warianty z mniejszym marginesem nie mogą wrócić.
+    expect(zrodlo).not.toContain('fixed inset-x-0 bottom-0');
+    expect(zrodlo).not.toContain('border-t border-line bg-surface-1/95');
     expect(zrodlo).not.toContain('inset-x-3');
     expect(zrodlo).not.toContain('inset-x-2');
     expect(zrodlo).not.toContain('rounded-[22px]');
@@ -138,6 +142,41 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     // Sekcja danych nazywa się „Dane”, nie „Statystyki”.
     expect(zrodlo).toContain("label: 'Dane'");
     expect(zrodlo).toContain("short: 'Dane'");
+  });
+});
+
+describe('kalendarz — okresy wolne bez menu eksportu', () => {
+  it('nie ma już akcji „Eksport PDF” ani ukrytego menu „…”', () => {
+    const zrodlo = kalendarz();
+
+    expect(zrodlo).not.toContain('Eksport PDF');
+    expect(zrodlo).not.toContain('/kalendarz/eksport');
+    expect(zrodlo).not.toContain('MoreHorizontal');
+    expect(zrodlo).not.toContain('Więcej akcji kalendarza');
+  });
+
+  it('otwiera panel okresów wolnych bezpośrednim przyciskiem z licznikiem', () => {
+    const zrodlo = kalendarz();
+
+    expect(zrodlo).toContain('onClick={() => setOkresyOtwarte(true)}');
+    expect(zrodlo).toContain('aria-haspopup="dialog"');
+    expect(zrodlo).toContain('{liczbaPrzerw}');
+    expect(zrodlo).toContain('<OkresyWolneDrawer');
+  });
+
+  it('drawer jest w portalu nad nawigacją i nie ucina własnej treści', () => {
+    const zrodlo = drawerOkresow();
+
+    expect(zrodlo).toContain('createPortal');
+    expect(zrodlo).toContain('document.body');
+    expect(zrodlo).toContain('z-[100]');
+    expect(zrodlo).toContain('role="dialog"');
+    expect(zrodlo).toContain('overflow-y-auto');
+    expect(zrodlo).toContain('overscroll-contain');
+    expect(zrodlo).toContain('useModalBack');
+    expect(zrodlo).toContain('useModalA11y');
+    expect(zrodlo).toContain('OkresyWolnePanel');
+    expect(zrodlo).not.toContain('onMouseDown');
   });
 });
 

@@ -125,7 +125,6 @@ Kluczowe konsekwencje:
 | `app/demo/` | własna strona | publiczny | wejście na wspólne konto demo |
 | `app/start/` | własna strona | publiczny | splash PWA → `/dashboard` |
 | `app/prywatnosc/`, `app/regulamin/` | własne strony | publiczny | dokumenty prawne |
-| `app/kalendarz/eksport/` | poza `(app)` | zalogowany | wydruk A4 tygodnia (biała kartka) |
 
 Uwagi:
 

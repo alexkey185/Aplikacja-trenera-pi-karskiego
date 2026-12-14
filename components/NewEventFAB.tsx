@@ -26,7 +26,7 @@ export function NewEventFAB({ desktopOnly = false }: { desktopOnly?: boolean }) 
 
   const placement = desktopOnly
     ? 'bottom-8 right-8 hidden md:flex'
-    : 'bottom-[calc(4rem_+_var(--safe-bottom))] right-5 flex md:bottom-8 md:right-8';
+    : 'bottom-[calc(88px_+_var(--safe-bottom))] right-5 flex md:bottom-8 md:right-8';
 
   return (
     <>

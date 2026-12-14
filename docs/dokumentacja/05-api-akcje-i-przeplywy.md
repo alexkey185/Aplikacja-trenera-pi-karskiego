@@ -143,7 +143,7 @@ DEFINER` i pracuje na `public.rate_limits`; błąd samego sprawdzenia jest
 
 | Helper | Odświeża |
 | --- | --- |
-| `revalidateKalendarz()` | `/` (layout), `/kalendarz`, `/dashboard`, `/kalendarz/eksport`, `/statystyki` |
+| `revalidateKalendarz()` | `/` (layout), `/kalendarz`, `/dashboard`, `/statystyki` |
 | `revalidatePath('/', 'layout')` | cały layout (zmiana drużyny, profilu, logo) |
 | lokalne wywołania | `/kadra`, `/zawodnicy/[id]`, `/rodzic`, `/rodzic/dziecko/[id]`, `/rodzic/kalendarz`, `/sezon`, `/kalendarz/[id]/obecnosc` |
 

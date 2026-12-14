@@ -192,8 +192,8 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 
 - Dane: wszystkie wydarzenia drużyn użytkownika z okna ±1 rok + okresy wolne
   (wszystkich drużyn — klient maluje tylko przerwy drużyny z przełącznika,
-  a przycisk „Okresy wolne” w pasku miesiąca liczy je w grupach i prowadzi na
-  własną trasę z listą i formularzem).
+  a przycisk „Okresy wolne” w pasku miesiąca liczy je w grupach i otwiera
+  panel ich zarządzania jednym tapnięciem).
   Jedno zapytanie na rok → przełączanie miesięcy bez kolejnych requestów.
 - Siatka miesiąca (`SiatkaMiesiaca` z `components/`), panel dnia (`PanelDnia`),
   statystyki miesiąca (`StatystykiMiesiaca`), święta (`lib/swieta.ts`), okresy
@@ -217,19 +217,21 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 - Prawa kolumna ma **wyłącznie** panel dnia. Lista okresów wolnych stała tam
   kartą: kolumna rosła w dół przy 2–3 wydarzeniach w dniu, na telefonie karta
   lądowała pod siatką (czyli poza pierwszym ekranem), a żółty baner przerwy
-  pojawiał się w dwóch miejscach naraz. Teraz wejściem jest przycisk
-  🌴 „Okresy wolne (N)” w pasku miesiąca obok „Eksport PDF” (N = liczba przerw
-  po grupowaniu, więc „Wszystkie drużyny” liczy się jako jedna), a baner
-  przerwy — tylko w panelu klikniętego dnia.
-- Strona `/kalendarz/okresy-wolne` (`OkresyWolnePanel`) pyta wprost, kogo
-  przerwa dotyczy: „Wszystkie drużyny” (domyślnie) albo wybrane drużyny
-  z checkboxów. Formularz jest tam rozwinięty od razu (`domyslnieOtwarty`),
-  a lista pokazuje jedną pozycję na przerwę z podpisem „Wszystkie drużyny” /
-  nazwami (`grupujOkresy`, `etykietaDruzyn`). Zapytanie nie ma okna dat — to
-  jedyne miejsce, w którym przerwę można usunąć, więc muszą być widoczne także
-  zeszłoroczne wakacje. Zapis „dla wszystkich” tworzy po wierszu na drużynę,
-  a usunięcie kasuje całą grupę. Wcześniej przerwa trafiała tylko do drużyny
-  aktywnej w nagłówku i w kalendarzu drugiej drużyny „nie było wakacji”.
+  pojawiał się w dwóch miejscach naraz. Teraz wejściem jest bezpośredni
+  przycisk z ikoną palmy i licznikiem przerw w pasku miesiąca (N = liczba przerw
+  po grupowaniu, więc „Wszystkie drużyny” liczy się jako jedna) — otwiera
+  `OkresyWolneDrawer` (portal `z-[100]`, na telefonie arkusz od dołu, od `sm`
+  wyśrodkowane okno, wewnętrzny scroll i safe-area). Menu „…” z eksportem PDF
+  zniknęło; baner przerwy jest tylko w panelu klikniętego dnia.
+- Ten sam panel (`OkresyWolnePanel`) jest też dostępny pod bezpośrednią trasą
+  `/kalendarz/okresy-wolne`. Pyta wprost, kogo przerwa dotyczy: „Wszystkie
+  drużyny” (domyślnie) albo wybrane drużyny z checkboxów. Na dedykowanej
+  stronie formularz jest rozwinięty od razu (`domyslnieOtwarty`), a lista
+  pokazuje jedną pozycję na przerwę z podpisem „Wszystkie drużyny” / nazwami
+  (`grupujOkresy`, `etykietaDruzyn`). Zapis „dla wszystkich” tworzy po wierszu
+  na drużynę, a usunięcie kasuje całą grupę. Wcześniej przerwa trafiała tylko
+  do drużyny aktywnej w nagłówku i w kalendarzu drugiej drużyny „nie było
+  wakacji”.
 - Zakres dni wybiera się w **jednym kalendarzu** (`components/ZakresDat.tsx`):
   pole pokazuje `od → do` i liczbę dni („7 dni”), a klik otwiera arkusz od dołu
   ekranu z podświetlanym na żywo zakresem — po wybraniu końca arkusz zamyka się
@@ -247,8 +249,7 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 | `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, miejsce, przeciwnik, notatki, gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
 | `/kalendarz/[id]/edytuj` | edycja pojedynczego wystąpienia lub całej serii (`scope` = `single` albo `all`), usunięcie |
 | `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, a tapnięcie w ZAZNACZONY status cofa wpis trenera (`usunObecnosc` → wiersz wraca do „Nieodnotowano” albo do zgłoszenia rodzica), pasek frekwencji, zgłoszenie rodzica wchodzi jako zwykły status (bez plakietek i bez kasowania — trener koryguje je tapnięciem) razem z powodem zgłoszonym przez rodzica („Nieobecny · Choroba”); lista odświeża się sama co 20 s i przyciskiem (`AutoOdswiez`), bo zgłoszenie wpada z drugiego telefonu; bez przełącznika drużyny w nagłówku, a strzałka wstecz wraca tam, skąd przyszliśmy (`?powrot=pulpit|kalendarz|statystyki`, domyślnie kalendarz) |
-| `/kalendarz/okresy-wolne` | lista i formularz okresów wolnych (wejście: przycisk 🌴 „Okresy wolne (N)” w pasku miesiąca kalendarza); zapis dla wszystkich albo wybranych drużyn, max rok, usunięcie całej grupy |
-| `/kalendarz/eksport` | widok A4 do druku (bieżący tydzień, zawsze biała kartka) |
+| `/kalendarz/okresy-wolne` | lista i formularz okresów wolnych (wejście: bezpośredni przycisk 🌴 z licznikiem w pasku miesiąca otwiera drawer na `/kalendarz`); zapis dla wszystkich albo wybranych drużyn, max rok, usunięcie całej grupy |
 
 Zasady kalendarza:
 

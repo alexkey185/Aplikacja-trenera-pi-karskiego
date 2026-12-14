@@ -14,6 +14,5 @@ export function revalidateKalendarz() {
   revalidatePath('/', 'layout');
   revalidatePath('/kalendarz');
   revalidatePath('/dashboard');
-  revalidatePath('/kalendarz/eksport');
   revalidatePath('/statystyki');
 }

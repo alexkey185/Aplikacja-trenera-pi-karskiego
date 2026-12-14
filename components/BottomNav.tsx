@@ -193,22 +193,20 @@ export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawiga
         </div>
       </aside>
 
-      {/* Dolna nawigacja dokowana do dolnej krawędzi ekranu: pełna szerokość,
-          górna linia `border-line` i rozmyte tło, które dochodzi do samego
-          dołu iPhone'a pod Home Indicatorem (tło pod paskiem = tło paska, nie
-          prześwit treści). Pływająca kapsuła z marginesem i zaokrągleniem
-          wyglądała na Androidzie jak urwany pasek — pod nią prześwitywał
-          scrollowany ekran. `pb-[var(--safe-bottom)]` to ten sam
-          `env(safe-area-inset-bottom, 0px)` co w `app/globals.css` (i w
-          `RodzicBottomNav`), więc przyciski siedzą nad Home Indicatorem,
-          a tło dochodzi do krawędzi.
+      {/* Pływająca kapsuła nawigacji: odklejona od krawędzi ekranu
+          (`inset-x-4` + `max-w-md mx-auto`) i odsunięta od dołu o 12 px oraz
+          safe area iPhone'a (`--safe-bottom` = `env(safe-area-inset-bottom)`
+          z `app/globals.css`, więc testy mogą symulować Home Indicator).
+          Półprzezroczyste tło z rozmyciem daje efekt szkła, a cień i delikatna
+          ramka oddzielają pasek od przewijanej treści. `rounded-full` nadaje
+          kapsule pełne zaokrąglenie.
           `touch-manipulation` zdejmuje z linków podwójne tapnięcie do zoomu
           i opóźnienie ~300 ms, które na iOS zjadało pierwszy dotyk. */}
       <nav
         aria-label="Nawigacja (dolna)"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-1/95 pb-[var(--safe-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-4 bottom-[calc(12px_+_var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden"
       >
-        <ul className="m-0 grid list-none grid-cols-5 items-center px-1.5 py-0.5">
+        <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
           {[
             ITEMS.dashboard,
             ITEMS.squad,
@@ -225,22 +223,21 @@ export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawiga
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
                   onPointerDown={() => wybierz(item.href)}
-                  className={`flex min-h-[48px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 px-0.5 py-0.5 text-[11px] font-semibold leading-none transition-colors ${
-                    active ? 'text-ok' : 'text-fg-muted hover:text-fg active:text-fg'
+                  className={`flex min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[11px] font-medium leading-none transition-colors ${
+                    active
+                      ? 'bg-ok/15 text-ok'
+                      : 'text-fg-muted hover:text-fg active:text-fg'
                   }`}
                 >
-                  {/* Poświata siedzi tylko wokół ikony (`h-7 w-7`), a nie na
-                      całej kolumnie — aktywna zakładka nie ma już klocka tła.
-                      Ikona jest w `div`, żeby etykieta została jedynym
-                      `span` w linku (testy i czytniki widzą treść podpisu). */}
-                  <div
+                  {/* Ikona i podpis są bezpośrednio w linku, a aktywna
+                      zakładka dostaje własną wewnętrzną pigułkę tła. Dzięki
+                      temu `span` z etykietą pozostaje jedynym `span` w linku
+                      (testy i czytniki widzą treść podpisu). */}
+                  <Icon
                     aria-hidden="true"
-                    className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
-                      active ? 'bg-ok/15' : ''
-                    }`}
-                  >
-                    <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={active ? 2.4 : 2} />
-                  </div>
+                    className="h-5 w-5 flex-shrink-0"
+                    strokeWidth={active ? 2.4 : 2}
+                  />
                   {/* Kompaktowe etykiety (Plan / Dane / Opcje) mieszczą się
                       w pięciu kolumnach przy 360 px nawet z powiększonym
                       tekstem. Pełna nazwa zostaje w `aria-label`, więc

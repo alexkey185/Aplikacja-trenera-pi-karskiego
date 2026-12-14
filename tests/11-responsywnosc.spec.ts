@@ -190,19 +190,26 @@ test.describe('Wąski telefon (360 px)', () => {
     const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
     await expect(dolna).toBeVisible();
 
-    // Dokowany pasek: pełna szerokość widoku, przyklejony do dolnej krawędzi,
-    // bez zaokrąglonych rogów i marginesu od krawędzi.
+    // Pływająca kapsuła: 16 px marginesu z każdej strony, pełne zaokrąglenie
+    // i 12 px odstępu od dolnej krawędzi (bez safe-area w Chromium).
     const widok = await page.evaluate(() => ({
       szerokosc: document.documentElement.clientWidth,
       wysokosc: window.innerHeight,
     }));
     const ramkaNawigacji = await dolna.boundingBox();
-    expect(ramkaNawigacji?.x ?? 0).toBeLessThanOrEqual(1);
-    expect(Math.abs((ramkaNawigacji?.width ?? 0) - widok.szerokosc)).toBeLessThanOrEqual(1);
+    expect(ramkaNawigacji?.x ?? 0).toBeGreaterThanOrEqual(15);
+    expect(ramkaNawigacji?.x ?? 0).toBeLessThanOrEqual(17);
     expect(
-      (ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0),
-    ).toBeGreaterThanOrEqual(widok.wysokosc - 1);
-    expect(await dolna.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('0px');
+      Math.abs((ramkaNawigacji?.width ?? 0) - (widok.szerokosc - 32)),
+    ).toBeLessThanOrEqual(1);
+    const odstepPaskaOdDolu =
+      widok.wysokosc - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
+    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(11);
+    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(13);
+    const promien = parseFloat(
+      await dolna.evaluate((el) => getComputedStyle(el).borderRadius),
+    );
+    expect(promien).toBeGreaterThanOrEqual((ramkaNawigacji?.height ?? 0) / 2 - 1);
 
     const etykiety = dolna.locator('ul a span');
     await expect(etykiety).toHaveText([
@@ -557,10 +564,14 @@ test.describe('Kalendarz 360–412 px', () => {
         `pasek miesiąca przycina treść @${szerokosc}`,
       ).toBeLessThanOrEqual(1);
 
-      // Strzałki i „…” mają pełne 44×44 px — poniżej tego Apple HIG uznaje
-      // cel dotyku za zbyt mały.
-      for (const nazwa of ['Poprzedni miesiąc', 'Następny miesiąc', 'Więcej akcji kalendarza']) {
-        const przycisk = pasek.getByRole('button', { name: nazwa });
+      // Strzałki i przycisk okresów wolnych mają pełne 44×44 px — poniżej tego
+      // Apple HIG uznaje cel dotyku za zbyt mały.
+      const kontrolki = [
+        { nazwa: 'Poprzedni miesiąc', przycisk: pasek.getByRole('button', { name: 'Poprzedni miesiąc' }) },
+        { nazwa: 'Następny miesiąc', przycisk: pasek.getByRole('button', { name: 'Następny miesiąc' }) },
+        { nazwa: 'Okresy wolne', przycisk: pasek.getByRole('button', { name: /^Okresy wolne/ }) },
+      ];
+      for (const { nazwa, przycisk } of kontrolki) {
         const pole = await przycisk.boundingBox();
         expect(pole?.width ?? 0, `${nazwa} szerokość @${szerokosc}`).toBeGreaterThanOrEqual(44);
         expect(pole?.height ?? 0, `${nazwa} wysokość @${szerokosc}`).toBeGreaterThanOrEqual(44);
@@ -684,21 +695,22 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const ramkaNawigacji = await dolna.boundingBox();
     expect(ramkaNawigacji).not.toBeNull();
 
-    // Pasek jest dokowany: tło dochodzi do samej dolnej krawędzi ekranu
-    // (pod Home Indicatorem), a przyciski kończą się NAD strefą safe-area.
+    // Kapsuła stoi 12 px + 34 px safe-area nad dolną krawędzią ekranu i ma
+    // 16 px marginesu bocznego (przy 390 px szerokość = 358 px).
     const widok = await page.evaluate(() => document.documentElement.clientWidth);
     const odstepPaskaOdDolu =
       844 - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
-    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(-1);
-    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(1);
-    expect(ramkaNawigacji?.x ?? 0).toBeLessThanOrEqual(1);
-    expect(Math.abs((ramkaNawigacji?.width ?? 0) - widok)).toBeLessThanOrEqual(1);
+    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(45);
+    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(47);
+    expect(ramkaNawigacji?.x ?? 0).toBeGreaterThanOrEqual(15);
+    expect(ramkaNawigacji?.x ?? 0).toBeLessThanOrEqual(17);
+    expect(Math.abs((ramkaNawigacji?.width ?? 0) - (widok - 32))).toBeLessThanOrEqual(1);
 
     const lista = dolna.locator('ul');
     const ramkaListy = await lista.boundingBox();
     const odstepDolu = 844 - ((ramkaListy?.y ?? 0) + (ramkaListy?.height ?? 0));
-    expect(odstepDolu).toBeGreaterThanOrEqual(34);
-    expect(odstepDolu).toBeLessThanOrEqual(34 + 2);
+    expect(odstepDolu).toBeGreaterThanOrEqual(52);
+    expect(odstepDolu).toBeLessThanOrEqual(54);
 
     // FAB ma stać nad paskiem, a nie nachodzić na jego górną krawędź.
     const fab = page.getByRole('link', { name: 'Dodaj wydarzenie', exact: true });
@@ -707,8 +719,14 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
       ramkaNawigacji?.y ?? 0,
     );
 
-    // Główne `pb` rezerwuje 4rem + 34 px (64 + 34), więc ostatnia karta nie
-    // chowa się pod nawigacją po przewinięciu na sam dół.
+    // Główne `pb` rezerwuje 6rem + 34 px (96 + 34 = 130 px), a wewnętrzny
+    // kontener dokłada pb-4, więc ostatnia karta nie chowa się pod kapsułą
+    // po przewinięciu na sam dół.
+    const paddingMain = await page
+      .locator('main')
+      .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+    expect(paddingMain).toBeGreaterThanOrEqual(128);
+
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(50);
 
@@ -724,8 +742,8 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
 /**
  * Najczęstsze ekrany Androida i iPhone'a. Dla każdego sprawdzamy:
  *  • brak poziomego przewijania strony,
- *  • dokowany pasek nawigacji z pięcioma podpisami zajmuje pełną szerokość,
- *    dochodzi do dolnej krawędzi i nic nie jest ucięte,
+ *  • pływająca kapsuła nawigacji z pięcioma podpisami ma marginesy boczne,
+ *    siedzi nad dolną krawędzią i nic nie jest ucięte,
  *  • FAB i ostatni element treści po przewinięciu na dół są nad paskiem
  *    (padding `<main>` rezerwuje miejsce na nawigację).
  */
@@ -771,15 +789,17 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
       }));
       const ramkaNawigacji = await dolna.boundingBox();
       expect(ramkaNawigacji).not.toBeNull();
-      expect(ramkaNawigacji?.x ?? 0, `lewy margines @${ekran.nazwa}`).toBeLessThanOrEqual(1);
+      expect(ramkaNawigacji?.x ?? 0, `lewy margines @${ekran.nazwa}`).toBeGreaterThanOrEqual(15);
+      expect(ramkaNawigacji?.x ?? 0, `lewy margines @${ekran.nazwa}`).toBeLessThanOrEqual(17);
+      const oczekiwanaSzerokosc = Math.min(448, widok.szerokosc - 32);
       expect(
-        Math.abs((ramkaNawigacji?.width ?? 0) - widok.szerokosc),
-        `szerokość paska @${ekran.nazwa}`,
+        Math.abs((ramkaNawigacji?.width ?? 0) - oczekiwanaSzerokosc),
+        `szerokość kapsuły @${ekran.nazwa}`,
       ).toBeLessThanOrEqual(1);
-      expect(
-        (ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0),
-        `dolna krawędź paska @${ekran.nazwa}`,
-      ).toBeGreaterThanOrEqual(widok.wysokosc - 1);
+      const odstepOdDolu =
+        widok.wysokosc - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
+      expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeGreaterThanOrEqual(11);
+      expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeLessThanOrEqual(13);
 
       const etykiety = dolna.locator('ul a span');
       await expect(etykiety).toHaveCount(5);
@@ -805,7 +825,7 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
       const paddingMain = await page
         .locator('main')
         .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
-      expect(paddingMain, `padding <main> @${ekran.nazwa}`).toBeGreaterThanOrEqual(64);
+      expect(paddingMain, `padding <main> @${ekran.nazwa}`).toBeGreaterThanOrEqual(96);
 
       const ostatniaAkcja = page.locator('main a[href="/kadra"]:visible').last();
       await expect(ostatniaAkcja).toBeVisible();

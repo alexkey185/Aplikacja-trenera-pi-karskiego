@@ -3,14 +3,11 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
-  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  MoreHorizontal,
   Palmtree,
   Plus,
-  Printer,
 } from 'lucide-react';
 import { ModalDnia } from '@/components/ModalDnia';
 import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
@@ -31,9 +28,15 @@ import {
   miesiacKlucz,
 } from '@/lib/kalendarz-miesiac';
 import { useModalBack } from '@/lib/modal-back';
-import { grupujOkresy, okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
+import {
+  grupujOkresy,
+  okresDlaDnia,
+  type DruzynaSkrot,
+  type OkresWolny,
+} from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
 import { MIESIACE_SKROT } from './constants';
+import { OkresyWolneDrawer } from './OkresyWolneDrawer';
 import { PanelDnia } from './PanelDnia';
 import type { WydarzenieKalendarza } from './types';
 import { grupujPoDniach } from './utils';
@@ -96,16 +99,19 @@ function czyDesktopSerwer(): boolean {
  * drużyna jest pigułką-włącznikiem: dotknięcie zawęża siatkę, licznik i panel
  * dnia do wybranych drużyn. Filtr nie potrzebuje osobnego paska wysokości.
  *
- * Okresy wolne mają własną trasę (`/kalendarz/okresy-wolne`) i przycisk w pasku
- * miesiąca. Wcześniej karta z listą i formularzem stała pod panelem dnia: prawa
- * kolumna rosła w dół (a na telefonie lista przerw lądowała pod siatką, czyli
- * poza pierwszym ekranem), żółty baner przerwy pojawiał się w dwóch miejscach
- * naraz, a przy dwóch–trzech wydarzeniach w dniu panel dnia wypychał kartę
- * okresów jeszcze niżej. Teraz baner jest wyłącznie w panelu klikniętego dnia.
+ * Okresy wolne mają przycisk w pasku miesiąca, który otwiera panel zarządzania
+ * w portalu (drawer na telefonie, okno od `sm`). Ta sama lista i formularz są
+ * też dostępne pod bezpośrednią trasą `/kalendarz/okresy-wolne`. Wcześniej karta
+ * z listą i formularzem stała pod panelem dnia: prawa kolumna rosła w dół
+ * (a na telefonie lista przerw lądowała pod siatką, czyli poza pierwszym
+ * ekranem), żółty baner przerwy pojawiał się w dwóch miejscach naraz, a przy
+ * dwóch–trzech wydarzeniach w dniu panel dnia wypychał kartę okresów jeszcze
+ * niżej. Teraz baner jest wyłącznie w panelu klikniętego dnia.
  */
 export function KalendarzKlient({
   wydarzenia,
   okresyWolne,
+  druzyny,
   aktywnaDruzynaId,
   dzis,
   rokBiezacy,
@@ -114,9 +120,11 @@ export function KalendarzKlient({
   /**
    * Przerwy WSZYSTKICH drużyn trenera — kalendarz maluje tylko aktywne
    * (z przełącznika w nagłówku), a przycisk „Okresy wolne” pokazuje, ile przerw
-   * jest wpisanych w ogóle, i prowadzi do ich listy.
+   * jest wpisanych w ogóle, i otwiera panel ich zarządzania.
    */
   okresyWolne: readonly OkresWolny[];
+  /** Wszystkie drużyny trenera — panel okresów pozwala wybrać, kogo dotyczą. */
+  druzyny: readonly DruzynaSkrot[];
   /** Drużyna z przełącznika w nagłówku — jej przerwy maluje siatka i panel dnia. */
   aktywnaDruzynaId: string;
   /** Dzisiejsza data `YYYY-MM-DD` (liczona na serwerze, w strefie Warszawy). */
@@ -244,7 +252,6 @@ export function KalendarzKlient({
   function pokazMiesiac(rokDocelowy: number, idxDocelowy: number) {
     if (rokDocelowy < rokMin || rokDocelowy > rokMax) return;
     setWyborOtwarty(false);
-    setMenuOtwarty(false);
     setRok(rokDocelowy);
     setMiesiacIdx(idxDocelowy);
     // Po zmianie miesiąca zaznaczamy dzień, który ma treść — inaczej panel
@@ -258,7 +265,8 @@ export function KalendarzKlient({
   };
 
   const wBiezacymMiesiacu = rok === rokBiezacy && miesiacIdx === biezacyMiesiacIdx;
-  const [menuOtwarty, setMenuOtwarty] = useState(false);
+  /** Panel (drawer) okresów wolnych otwierany jednym tapnięciem z paska miesiąca. */
+  const [okresyOtwarte, setOkresyOtwarte] = useState(false);
   const panelDniaRef = useRef<HTMLDivElement>(null);
 
   /**
@@ -282,13 +290,10 @@ export function KalendarzKlient({
     });
   }
 
-  // Oba menu (wybór miesiąca i „…”) są warstwami historii: na Androidzie
-  // „wstecz” zamyka otwarte menu, zamiast wychodzić z kalendarza.
+  // Wybór miesiąca jest warstwą historii: na Androidzie „wstecz” zamyka
+  // otwarte menu, zamiast wychodzić z kalendarza. Drawer okresów wolnych ma
+  // własną obsługę historii w `OkresyWolneDrawer`.
   useModalBack({ otwarty: wyborOtwarty, onZamknij: () => setWyborOtwarty(false) });
-  useModalBack({ otwarty: menuOtwarty, onZamknij: () => setMenuOtwarty(false) });
-
-  /** Menu „…” na telefonie — zamyka się po akcji, Escape i kliknięciu tła. */
-  const zamknijMenu = () => setMenuOtwarty(false);
 
   return (
     // Siatka obejmuje cały ekran, bo belka miesiąca ma się kończyć tam, gdzie
@@ -302,8 +307,9 @@ export function KalendarzKlient({
         {/* Pasek miesiąca na telefonie ma stałe wymiary w `px`: przy root font
             24 px (150% tekstu) rem-owe `h-9`, `gap-1.5` i padding rozdymały
             pasek, a tytuł ucinał rok. Zostają cztery elementy w jednym rzędzie
-            (poprzedni, tytuł, następny, „…”), a „Dziś”, okresy wolne i eksport
-            PDF mieszkają w lekkim menu pod „…”. Od `sm` wraca pełny układ. */}
+            (poprzedni, tytuł, następny, przycisk okresów wolnych z ikoną palmy
+            i licznikiem). Od `sm` wraca pełny układ z podpisem przycisku
+            i skrótem „Dziś”. */}
         <div
           data-testid="pasek-miesiaca"
           className="relative flex items-center gap-0.5 sm:gap-2"
@@ -321,8 +327,8 @@ export function KalendarzKlient({
           {/* Nazwa miesiąca i rok w JEDNEJ linii (`whitespace-nowrap`) — po
               wydzieleniu podsumowania do osobnego wiersza między belką a
               siatką „Grudzień 2026” mieści się przy 360 px między strzałkami
-              i „…”. Chevron wyboru miesiąca chowa się na telefonie, od `sm`
-              wraca razem z pełnym układem. */}
+              i przyciskiem okresów wolnych. Chevron wyboru miesiąca chowa się
+              na telefonie, od `sm` wraca razem z pełnym układem. */}
           <div className="flex min-w-0 flex-1 items-center justify-center">
             <button
               type="button"
@@ -330,7 +336,6 @@ export function KalendarzKlient({
               onKeyDown={(zdarzenie) => {
                 if (zdarzenie.key === 'Escape') {
                   setWyborOtwarty(false);
-                  setMenuOtwarty(false);
                 }
               }}
               aria-expanded={wyborOtwarty}
@@ -372,104 +377,30 @@ export function KalendarzKlient({
             <ChevronRight className="h-4 w-4" />
           </button>
 
+          {/* Wejście do okresów wolnych. To teraz jedyna akcja w tym miejscu,
+              więc zamiast menu „…” jest bezpośredni przycisk otwierający panel
+              (drawer) jednym tapnięciem. Na telefonie pokazuje ikonę palmy
+              i licznik przerw, a od `sm` dochodzi podpis „Okresy wolne”.
+              Liczymy GRUPY przerw, nie wiersze — przerwa „dla wszystkich
+              drużyn” to w bazie po wierszu na drużynę. */}
           <button
             type="button"
-            onClick={() => setMenuOtwarty((otwarty) => !otwarty)}
-            aria-expanded={menuOtwarty}
-            aria-label="Więcej akcji kalendarza"
-            className="flex h-[44px] w-[44px] flex-shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg sm:hidden"
-          >
-            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-          </button>
-
-          {/* Wejście do okresów wolnych. Wcześniej stała tu karta z pełną listą
-              i formularzem, ale prawa kolumna przez nią rosła w dół, a na
-              telefonie wypadała pod siatką — czyli poza pierwszym ekranem.
-              Na telefonie przycisk jest kwadratem 36 px (jak strzałki miesiąca
-              i drukarka), a liczbę przerw nosi plakietka w rogu: pełny podpis
-              zwężał tytuł miesiąca do „Grudzień…”. Od `sm` dochodzi podpis
-              z liczbą w nawiasie. Liczymy GRUPY przerw, nie wiersze — przerwa
-              „dla wszystkich drużyn” to w bazie po wierszu na drużynę. */}
-          <Link
-            href="/kalendarz/okresy-wolne"
+            onClick={() => setOkresyOtwarte(true)}
             aria-label={
               liczbaPrzerw > 0
                 ? `Okresy wolne — ${liczbaPrzerw} ${liczbaPrzerw === 1 ? 'przerwa' : 'przerwy'}`
                 : 'Okresy wolne — brak wpisanych przerw'
             }
-            className="relative hidden h-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg sm:flex sm:w-auto sm:justify-start sm:gap-1.5 sm:px-2"
+            aria-haspopup="dialog"
+            data-testid="przycisk-okresy-wolne"
+            className="relative flex h-[44px] min-w-[44px] flex-shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-2/70 px-2 text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg sm:h-9 sm:w-auto sm:justify-start"
           >
             <Palmtree className="h-4 w-4 flex-shrink-0 text-warn" aria-hidden="true" />
             <span className="hidden text-[11px] font-semibold sm:inline">Okresy wolne</span>
-            {liczbaPrzerw > 0 && (
-              <span className="hidden text-[11px] font-semibold tabular-nums sm:inline">
-                ({liczbaPrzerw})
-              </span>
-            )}
-          </Link>
-
-          {/* Ekran `/kalendarz/eksport` istniał, ale nie prowadził do niego żaden
-              link — trener musiał znać adres z pamięci, choć „eksport planu
-              tygodnia do PDF” obiecuje Regulamin i landing. Na telefonie oba
-              skróty są w menu „…”, od `sm` wracają do paska. */}
-          <Link
-            href="/kalendarz/eksport"
-            aria-label="Eksport planu tygodnia do PDF"
-            className="hidden h-9 flex-shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-2/70 px-2 text-[11px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg sm:flex"
-          >
-            <Printer className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">Eksport PDF</span>
-          </Link>
-
-          {menuOtwarty && (
-            <>
-              {/* Tło zamyka menu tapnięciem gdziekolwiek — bez zewnętrznych
-                  paczek i bez nasłuchiwania `document`. */}
-              <button
-                type="button"
-                tabIndex={-1}
-                aria-hidden="true"
-                onClick={zamknijMenu}
-                className="fixed inset-0 z-40 cursor-default sm:hidden"
-              />
-              <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-[220px] rounded-xl border border-line bg-surface-1 p-1 shadow-2xl shadow-black/50 sm:hidden">
-                {!wBiezacymMiesiacu && (
-                  <button
-                    type="button"
-                    onClick={() => pokazMiesiac(rokBiezacy, biezacyMiesiacIdx)}
-                    className="flex min-h-[44px] w-full touch-manipulation items-center gap-2 rounded-lg px-3 text-left text-[13px] font-semibold text-ok transition-colors hover:bg-surface-2"
-                  >
-                    <CalendarDays className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                    Dziś
-                    <span className="ml-auto text-[11px] font-medium text-fg-muted">
-                      {MONTHS_PL[biezacyMiesiacIdx]} {rokBiezacy}
-                    </span>
-                  </button>
-                )}
-                <Link
-                  href="/kalendarz/okresy-wolne"
-                  onClick={zamknijMenu}
-                  className="flex min-h-[44px] touch-manipulation items-center gap-2 rounded-lg px-3 text-[13px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg"
-                >
-                  <Palmtree className="h-4 w-4 flex-shrink-0 text-warn" aria-hidden="true" />
-                  Okresy wolne
-                  {liczbaPrzerw > 0 && (
-                    <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-bold tabular-nums text-slate-900">
-                      {liczbaPrzerw}
-                    </span>
-                  )}
-                </Link>
-                <Link
-                  href="/kalendarz/eksport"
-                  onClick={zamknijMenu}
-                  className="flex min-h-[44px] touch-manipulation items-center gap-2 rounded-lg px-3 text-[13px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg"
-                >
-                  <Printer className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                  Eksport PDF
-                </Link>
-              </div>
-            </>
-          )}
+            <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-warn/15 px-1 text-[10px] font-bold leading-[18px] text-warn tabular-nums sm:min-w-0 sm:bg-transparent sm:px-0 sm:text-[11px] sm:font-semibold sm:leading-none sm:text-fg-soft">
+              {liczbaPrzerw}
+            </span>
+          </button>
         </div>
 
         {wyborOtwarty && (
@@ -603,10 +534,18 @@ export function KalendarzKlient({
         />
       )}
 
+      <OkresyWolneDrawer
+        otwarty={okresyOtwarte}
+        onZamknij={() => setOkresyOtwarte(false)}
+        okresy={okresyWolne}
+        druzyny={druzyny}
+        aktywnaDruzynaId={aktywnaDruzynaId}
+      />
+
       <Link
         href={`/kalendarz/nowy?data=${wybrany}`}
         aria-label="Dodaj wydarzenie"
-        className="fixed bottom-[calc(4rem_+_var(--safe-bottom))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-fg shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:bg-green-400 hover:scale-105 active:scale-95 md:bottom-8 md:right-8"
+        className="fixed bottom-[calc(88px_+_var(--safe-bottom))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-fg shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:bg-green-400 hover:scale-105 active:scale-95 md:bottom-8 md:right-8"
       >
         <Plus className="h-6 w-6" strokeWidth={3} />
       </Link>

@@ -66,8 +66,8 @@ export function DashboardMobile({
   );
 
   return (
-    // pb-32: FAB „+” stoi na `bottom-[calc(4rem+var(--safe-bottom))]` (64 px
-    // + safe area) i ma 56 px wysokości, więc sięga 120 px od dołu ekranu.
+    // pb-32: FAB „+” stoi na `bottom-[calc(88px+var(--safe-bottom))]` (88 px
+    // + safe area) i ma 56 px wysokości, więc sięga 144 px od dołu ekranu.
     // Przy mniejszym paddingu ostatnie wiersze (np. niedzielne „wolne”)
     // kończyły się pod przyciskiem i nie dało się ich przewinąć nad niego.
     <div className="pb-32">

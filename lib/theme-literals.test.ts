@@ -82,7 +82,7 @@ function naruszenia(): string[] {
   const lista: string[] = [];
   for (const plik of KORZENIE.flatMap((k) => plikiZrodlowe(k))) {
     const rel = relative(process.cwd(), plik).replace(/\\/g, '/');
-    if (WYJATKI_PLIKOW.includes(rel) || rel.includes('eksport')) continue;
+    if (WYJATKI_PLIKOW.includes(rel)) continue;
 
     readFileSync(plik, 'utf8')
       .split('\n')

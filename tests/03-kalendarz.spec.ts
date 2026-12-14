@@ -22,22 +22,23 @@ test.describe('Kalendarz', () => {
     await waitForPage(page);
 
     // Tytuł miesiąca jest przyciskiem otwierającym wybór, więc zmienia się jego
-    // nazwa dostępna — łapiemy go po atrybucie, nie po treści.
+    // nazwa dostępna — łapiemy go po atrybucie, a nie po `textContent`
+    // (dwa `span`y w flexie sklejają się bez spacji, choć wizualnie mają gap).
     const tytul = page.locator(
       'section[aria-label="Wybór miesiąca"] button[aria-expanded][aria-label^="Wybór"]',
     );
-    const przed = (await tytul.innerText()).replace(/\s+/g, ' ').trim();
+    const przed = (await tytul.getAttribute('aria-label')) ?? '';
 
     await page.getByRole('button', { name: 'Następny miesiąc' }).click();
-    await expect(tytul).not.toHaveText(przed);
+    await expect(tytul).not.toHaveAttribute('aria-label', przed);
 
     // Poza bieżącym miesiącem pojawia się skrót powrotu do „dziś”.
     await page.getByRole('button', { name: 'Dziś' }).click();
-    await expect(tytul).toHaveText(przed);
+    await expect(tytul).toHaveAttribute('aria-label', przed);
     await expect(page.getByRole('button', { name: 'Dziś' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Poprzedni miesiąc' }).click();
-    await expect(tytul).not.toHaveText(przed);
+    await expect(tytul).not.toHaveAttribute('aria-label', przed);
   });
 
   test('wybór miesiąca z rozwijanej listy', async ({ page }) => {
@@ -90,6 +91,19 @@ test.describe('Kalendarz', () => {
     await waitForPage(page);
     await expect(page.locator('h1:has-text("Nowe wydarzenie")')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('input[name="miejsce"]')).toBeVisible();
+  });
+
+  test('przycisk Okresy wolne otwiera panel zarządzania', async ({ page }) => {
+    await page.goto('/kalendarz');
+    await waitForPage(page);
+
+    await page.getByTestId('przycisk-okresy-wolne').click();
+    const panel = page.getByRole('dialog', { name: 'Okresy wolne' });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText('Dodaj okres wolny')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
   });
 
   test('klik w wydarzenie otwiera ten sam modal co na pulpicie', async ({ page }) => {
