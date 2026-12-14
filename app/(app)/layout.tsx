@@ -6,6 +6,7 @@ import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
 import { getAuthUser } from '@/lib/auth';
+import { getDevice } from '@/lib/device';
 import { getActiveDruzyna, isParentOnly } from '@/lib/druzyny';
 import { daneProfilu } from '@/lib/profil';
 
@@ -24,13 +25,20 @@ export default async function AppLayout({
   // są `cache()`-owane per request: `getActiveDruzyna()` korzysta z tych
   // samych zapytań co strony (`getDruzyny()`), a `getAuthUser()` weryfikuje
   // JWT lokalnie — layout nie dokłada więc dodatkowych rund do bazy.
-  const [user, activeDruzyna] = await Promise.all([getAuthUser(), getActiveDruzyna()]);
+  // `device` decyduje o wariancie mobilnej nawigacji (Android vs iOS) — ten
+  // sam cookie czyta `dashboard/page.tsx` i `getDevice()`.
+  const [user, activeDruzyna, device] = await Promise.all([
+    getAuthUser(),
+    getActiveDruzyna(),
+    getDevice(),
+  ]);
   const { imie, nazwisko } = daneProfilu(user?.user_metadata);
 
   return (
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-surface-0">
       <AppBackground />
       <BottomNav
+        platforma={device}
         uzytkownik={{
           imie,
           nazwisko,
@@ -42,7 +50,8 @@ export default async function AppLayout({
       {/* 
         md:pl-64 - tylko na desktopie robi miejsce na menu boczne.
         pb - na telefonie robi miejsce na pływającą kapsułę nawigacji
-        (~74 px z marginesem 12 px + safe area). Sam padding `<main>` ma
+        (~70 px z minimalnym marginesem 8 px; na iPhone dolna krawędź kapsuły
+        ląduje równo z granicą safe area). Sam padding `<main>` ma
         `6rem` (96 px), a wewnętrzny kontener dokłada `pb-4` (16 px), więc
         ostatnia karta kończy się 112 px (pb-28) nad dolną krawędzią —
         z wyraźnym prześwitem nad paskiem, także gdy nad nim stoi FAB.

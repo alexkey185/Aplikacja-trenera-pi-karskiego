@@ -55,7 +55,8 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
 | `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci` / `tagObecnosci`, `czyPowiadomicKadre` |
-| `lib/instalacja.ts` | dodawanie aplikacji na ekran główny: `wykryjPlatforme()` (też iPad udający Maca), `przegladarkaWbudowana()` (WhatsApp/Instagram/FB), `krokiInstalacji()` per platforma, `trescWiadomosciDlaRodzica()` — jedno źródło napisów dla karty, `/instalacja` i wiadomości z zaproszenia |
+| `lib/platforma.ts` | `wykryjPlatforme()` (`desktop` / `android` / `ios`, też iPad udający Maca po `maxTouchPoints`), `czyPlatformaMobilna()`, `COOKIE_URZADZENIA` — jedno źródło dla `proxy.ts`, `lib/device.ts` i instalacji PWA; osobne warianty mobilne wybiera SSR |
+| `lib/instalacja.ts` | dodawanie aplikacji na ekran główny: re-eksport `wykryjPlatforme()` z `lib/platforma.ts`, `przegladarkaWbudowana()` (WhatsApp/Instagram/FB), `krokiInstalacji()` per platforma, `trescWiadomosciDlaRodzica()` — jedno źródło napisów dla karty, `/instalacja` i wiadomości z zaproszenia |
 | `lib/whatsapp.ts` | „wyślij rodzicowi na WhatsApp”: `normalizujNumer()` (9 cyfr → `48…`, `00…`, zero wiodące, odrzucanie śmieci), `formatujNumer()` do podglądu, `linkWhatsApp()` (`wa.me/<numer>?text=`, `encodeURIComponent`), `numerRodzica()` (pierwsze poprawne źródło) i `linkWhatsAppDlaRodzica()` — treść z `lib/instalacja.ts`, więc czat i schowek mają zawsze ten sam tekst, a `podpowiedzWhatsApp()` mówi pod przyciskiem, czy wiadomość przygotuje się w aplikacji na telefonie, czy skończy na ekranie logowania WhatsApp Web |
 | `lib/zaproszenia-mail.ts` | treść maila z zaproszeniem: `tematMailaZaproszenia()` (nazwisko zawodnika w temacie), `mailZaproszenia()` — wersja tekstowa z `trescWiadomosciDlaRodzica()` (własny `wstep` z nazwą drużyny) i HTML z przyciskiem oraz escapingiem danych z bazy |
 | `lib/email.ts` | `server-only` klient Resend (REST, bez dodatkowej zależności): `emailSkonfigurowany()`, `wyslijEmail()`, `wyslijZaproszenieMailowe()`; brak `RESEND_API_KEY` = pominięcie z logiem, błąd API = Sentry i `false`, nigdy wyjątek |
@@ -65,7 +66,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/dashboard-types.ts` | typy pulpitu |
 | `lib/statystyki-types.ts` | typy statystyk |
 | `lib/use-mounted.ts` | hook `useMounted()` dla portali/SSR |
-| `lib/device.ts` | `getDevice()` z cookie `device` (fallback User-Agent) |
+| `lib/device.ts` | `getDevice()` z cookie `device` (`desktop` / `android` / `ios`; fallback User-Agent i stare cookie `mobile`) |
 
 ### 1.3 Powiadomienia
 
@@ -112,7 +113,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ToastListener` | klient | czyta `?toast=`, dla wydarzeń też `?typ=` (komunikat mówi „Mecz dodany”, a nie zawsze „Trening dodany”), oraz `?imported/?skipped` z URL |
 | `ThemeProvider` | klient | `next-themes`, `attribute="class"`, `storageKey="talent-theme"` |
 | `ThemeToggle` | klient | wybór Systemowy / Jasny / Ciemny (tylko Ustawienia); podpisy kafelków mówią „kiedy wygodniej” („Czytelniejszy w słońcu”, „Wygodniejszy wieczorem”), a nie „który jest domyślny” |
-| `BottomNav` | klient | sidebar trenera (≥ `md`) + pływająca kapsuła mobilna (glassmorphism: `bg-surface-1/85`, `backdrop-blur-md`, `rounded-full`, marginesy `inset-x-4`, `bottom-[calc(12px+var(--safe-bottom))]`) z 5 pozycjami; aktywna zakładka ma wewnętrzną pigułkę `bg-ok/15 text-ok`, nieaktywne `text-fg-muted` (`aria-current`). Podświetlenie liczy `lib/nawigacja.ts`, który mapuje `/zawodnicy/...` (karta, dodawanie, import) na pozycję Kadra — bez tego karta zawodnika gasiła cały pasek |
+| `BottomNav` | klient | sidebar trenera (≥ `md`) + pływająca kapsuła mobilna (glassmorphism: `bg-surface-1/85`, `backdrop-blur-md`, `rounded-full`, marginesy `inset-x-4`, `bottom-[max(8px,var(--safe-bottom))]`) z 5 pozycjami; aktywna zakładka ma wewnętrzną pigułkę `bg-ok/15 text-ok`, nieaktywne `text-fg-muted` (`aria-current`). Wariant mobilny wybiera `platforma` z cookie `device`: `components/nawigacja/MobilnaNawigacjaAndroid.tsx` albo `MobilnaNawigacjaIos.tsx` (osobne pliki do poprawek per platforma), a wspólne pozycje i hook optymistycznego podświetlenia leżą w `components/nawigacja/`. Podświetlenie liczy `lib/nawigacja.ts`, który mapuje `/zawodnicy/...` (karta, dodawanie, import) na pozycję Kadra — bez tego karta zawodnika gasiła cały pasek |
 | `OkresyWolneDrawer` | klient | panel zarządzania okresami wolnymi otwierany z paska miesiąca (`OkresyWolnePanel`); portal do `document.body`, `z-[100]`, arkusz od dołu na telefonie / okno od `sm`, `useModalBack` + `useModalA11y` |
 | `WordmarkTalent` | RSC | wordmark `talent.` jako SVG w HTML — gruby Inter 900 wypalony w `d`-path (generator `scripts/generate-wordmark.mjs`), litery z `var(--color-fg)`, kropka z `var(--color-ok)`; bez pliku do pobrania i bez zależności od fontu (tylko `/start`) |
 | `RodzicBottomNav` | klient | dolna nawigacja rodzica (3 pozycje, min. 54 px) — ten sam pływający, zaokrąglony pasek z cieniem i rozmyciem co `BottomNav` trenera, aktywna pozycja z własnym tłem i `aria-current`; E2E (`tests/14-rodzic-ustawienia.spec.ts`) łapie pasek po `aria-label`, nie po klasach |

@@ -108,15 +108,18 @@ describe('ruchome okno 7 dni na desktopie', () => {
   it('desktop pobiera dokładnie wyświetlane 7 dni, mobile dalej cały tydzień', () => {
     // Zakres RPC wybiera urządzenie: bez tego siatka desktopu pokazywałaby
     // dni bez wydarzeń (zapytanie szło tylko za poniedziałek–niedzielę).
-    expect(pulpitPage).toMatch(/widokMobilny = device === 'mobile'/);
+    expect(pulpitPage).toMatch(/widokMobilny = device !== 'desktop'/);
     expect(pulpitPage).toMatch(/const odWidoku = widokMobilny \? odTygodnia : odOkna/);
     expect(pulpitPage).toMatch(/const doWidoku = widokMobilny \? doTygodnia : doOkna/);
     expect(pulpitPage).toMatch(/p_od: odWidoku/);
     expect(pulpitPage).toMatch(/p_do: doWidoku/);
     // „Nadchodzące” zaczynają się dzień po ostatnim dniu widoku.
     expect(pulpitPage).toMatch(/p_od: toISO\(addDays\(parseISO\(doWidoku\), 1\)\)/);
-    // Lista mobilna zostaje poniedziałek–niedziela.
-    expect(pulpitPage).toMatch(/<DashboardMobile[\s\S]*?dniISO=\{dni\}/);
+    // Oba warianty mobilne (Android i iOS) dostają tydzień poniedziałek–niedziela,
+    // a `device === 'ios'` wybiera właściwy widok.
+    expect(pulpitPage).toMatch(/device === 'ios'/);
+    expect(pulpitPage).toMatch(/<DashboardAndroid[\s\S]*?dniISO=\{dni\}/);
+    expect(pulpitPage).toMatch(/<DashboardIos[\s\S]*?dniISO=\{dni\}/);
   });
 
   it('siatka przygasza minione dni i akcentuje dzisiejszy kafelek', () => {

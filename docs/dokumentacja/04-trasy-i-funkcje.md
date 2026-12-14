@@ -81,7 +81,7 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   deklaracje nakładane są pierwsze, wpisy trenera je nadpisują, więc trener
   wygrywa i to samo dziecko nie trafia do dwóch segmentów. Po rozpoczęciu zajęć
   `liczycDeklaracje: false` — zostaje sam wpis trenera, a szary stan znika.
-- Widok mobilny (`DashboardMobile`): kolejność od góry — zajęcia do sprawdzenia,
+- Widok mobilny (`DashboardAndroid` / `DashboardIos`): kolejność od góry — zajęcia do sprawdzenia,
   powitanie, lista dni, frekwencja miesiąca, „Nadchodzące”, skróty i FAB.
   Lista dni **startuje od dzisiaj** (`dniOdDzisiaj` w `lib/dashboard-prezentacja`),
   a nie od poniedziałku: w środę pierwsze dwa wiersze były dniami, które minęły,
@@ -138,8 +138,9 @@ Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie by�
   Wcześniej tap-to-save (`zapiszJednaObecnosc`) odświeżał tylko listę
   obecności, więc trener wracał na pulpit i widział stare plakietki — Next
   trzyma payload RSC do nawigacji wstecz, o ile trasa nie została unieważniona.
-- Widok zależy od cookie `device`: `DashboardMobile` albo
-  `DashboardClient` (desktop) + FAB „Nowe wydarzenie”.
+- Widok zależy od cookie `device`: `DashboardAndroid` / `DashboardIos`
+  (mobile, osobne pliki w `dashboard/mobile/`) albo `DashboardClient`
+  (desktop) + FAB „Nowe wydarzenie”.
 - Akcje: `zapiszWynikLubNotatke` (notatka wydarzenia), `przeniesTrening` (drag&drop w kalendarzu).
 - `force-dynamic`.
 

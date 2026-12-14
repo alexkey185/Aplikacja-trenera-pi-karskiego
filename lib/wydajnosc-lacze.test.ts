@@ -28,7 +28,12 @@ const czytaj = (...czesci: string[]) => readFileSync(join(KORZEN, ...czesci), 'u
 const konfiguracja = () => czytaj('next.config.ts');
 const instrumentacja = () => czytaj('instrumentation-client.ts');
 const webVitals = () => czytaj('components', 'WebVitalsReporter.tsx');
-const nawigacja = () => czytaj('components', 'BottomNav.tsx');
+const nawigacja = () =>
+  [
+    czytaj('components', 'BottomNav.tsx'),
+    czytaj('components', 'nawigacja', 'MobilnaNawigacjaAndroid.tsx'),
+    czytaj('components', 'nawigacja', 'MobilnaNawigacjaIos.tsx'),
+  ].join('\n');
 const splash = () => czytaj('app', 'start', 'page.tsx');
 const serviceWorker = () => czytaj('public', 'sw.js');
 const panelRodzica = () => czytaj('lib', 'rodzic.ts');

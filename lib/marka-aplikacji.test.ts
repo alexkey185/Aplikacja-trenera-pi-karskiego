@@ -24,6 +24,11 @@ const ladowaniePulpitu = () => czytaj('app', '(app)', 'dashboard', 'loading.tsx'
 const ladowanieSekcji = () => czytaj('app', '(app)', 'loading.tsx');
 const ladowanieUstawien = () => czytaj('app', '(app)', 'ustawienia', 'loading.tsx');
 const nawigacja = () => czytaj('components', 'BottomNav.tsx');
+const daneNawigacji = () => czytaj('components', 'nawigacja', 'dane.ts');
+const nawigacjeMobilne = () => [
+  czytaj('components', 'nawigacja', 'MobilnaNawigacjaAndroid.tsx'),
+  czytaj('components', 'nawigacja', 'MobilnaNawigacjaIos.tsx'),
+];
 const kalendarz = () => czytaj('app', '(app)', 'kalendarz', 'KalendarzKlient.tsx');
 const drawerOkresow = () =>
   czytaj('app', '(app)', 'kalendarz', 'OkresyWolneDrawer.tsx');
@@ -92,56 +97,69 @@ describe('ładowanie tras w (app) — szkielet, nie logo', () => {
 });
 
 describe('dolna nawigacja jak w aplikacji mobilnej', () => {
-  it('ma dostępną nazwę i oznacza aktywną pozycję', () => {
-    const zrodlo = nawigacja();
+  it('oba warianty (Android i iOS) mają dostępną nazwę i oznaczają aktywną pozycję', () => {
+    const [android, ios] = nawigacjeMobilne();
 
-    expect(zrodlo).toContain('aria-label="Nawigacja (dolna)"');
-    expect(zrodlo).toContain("aria-current={active ? 'page' : undefined}");
+    for (const [platforma, zrodlo] of [['android', android], ['ios', ios]] as const) {
+      expect(zrodlo, `wariant ${platforma}`).toContain('aria-label="Nawigacja (dolna)"');
+      expect(zrodlo, `wariant ${platforma}`).toContain(`data-platforma="${platforma}"`);
+      expect(zrodlo, `wariant ${platforma}`).toContain(
+        "aria-current={active ? 'page' : undefined}",
+      );
+    }
   });
 
-  it('jest pływającą kapsułą z wyróżnioną aktywną pozycją', () => {
-    const zrodlo = nawigacja();
+  it('oba warianty są pływającą kapsułą z wyróżnioną aktywną pozycją', () => {
+    for (const [platforma, zrodlo] of [
+      ['android', nawigacjeMobilne()[0]],
+      ['ios', nawigacjeMobilne()[1]],
+    ] as const) {
+      // Kapsuła odklejona od krawędzi: 16 px marginesu bocznego, `max-w-md`,
+      // safe area od dołu (min. 8 px bez insetu), pełne zaokrąglenie, szkło i cień.
+      expect(zrodlo, `wariant ${platforma}`).toContain(
+        'fixed inset-x-4 bottom-[max(8px,var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden',
+      );
 
-    // Kapsuła odklejona od krawędzi: 16 px marginesu bocznego, `max-w-md`,
-    // 12 px + safe area od dołu, pełne zaokrąglenie, szkło i subtelny cień.
-    expect(zrodlo).toContain(
-      'fixed inset-x-4 bottom-[calc(12px_+_var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden',
-    );
+      // Aktywna zakładka: własna wewnętrzna pigułka z akcentem; nieaktywne
+      // zostają w stonowanym kolorze tekstu pomocniczego.
+      expect(zrodlo, `wariant ${platforma}`).toContain('bg-ok/15 text-ok');
+      expect(zrodlo, `wariant ${platforma}`).toContain(
+        "'text-fg-muted hover:text-fg active:text-fg'",
+      );
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('bg-green-500/15 text-ok');
 
-    // Aktywna zakładka: własna wewnętrzna pigułka z akcentem; nieaktywne
-    // zostają w stonowanym kolorze tekstu pomocniczego.
-    expect(zrodlo).toContain('bg-ok/15 text-ok');
-    expect(zrodlo).toContain("'text-fg-muted hover:text-fg active:text-fg'");
-    expect(zrodlo).not.toContain('bg-green-500/15 text-ok');
+      // Pięć pozycji, ikona nad etykietą, podpisy w jednej linii i cel ≥ 48 px.
+      expect(zrodlo, `wariant ${platforma}`).toContain('grid-cols-5 items-center gap-0.5');
+      expect(zrodlo, `wariant ${platforma}`).toContain('min-h-[48px]');
+      expect(zrodlo, `wariant ${platforma}`).toContain('rounded-full');
+      expect(zrodlo, `wariant ${platforma}`).toContain('h-5 w-5');
+      expect(zrodlo, `wariant ${platforma}`).toContain('text-[11px] font-medium');
+      expect(zrodlo, `wariant ${platforma}`).toContain(
+        '<span className="whitespace-nowrap">{item.short}</span>',
+      );
 
-    // Pięć pozycji, ikona nad etykietą, podpisy w jednej linii i cel ≥ 48 px.
-    expect(zrodlo).toContain('grid-cols-5 items-center gap-0.5');
-    expect(zrodlo).toContain('min-h-[48px]');
-    expect(zrodlo).toContain('rounded-full');
-    expect(zrodlo).toContain('h-5 w-5');
-    expect(zrodlo).toContain('text-[11px] font-medium');
-    expect(zrodlo).toContain('<span className="whitespace-nowrap">{item.short}</span>');
-
-    // Stary dokowany pasek i warianty z mniejszym marginesem nie mogą wrócić.
-    expect(zrodlo).not.toContain('fixed inset-x-0 bottom-0');
-    expect(zrodlo).not.toContain('border-t border-line bg-surface-1/95');
-    expect(zrodlo).not.toContain('inset-x-3');
-    expect(zrodlo).not.toContain('inset-x-2');
-    expect(zrodlo).not.toContain('rounded-[22px]');
-    expect(zrodlo).not.toContain('bottom-[calc(0.5rem');
-    expect(zrodlo).not.toContain('bottom-[calc(0.625rem');
+      // Stary dokowany pasek i warianty z mniejszym marginesem nie mogą wrócić.
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('fixed inset-x-0 bottom-0');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('border-t border-line bg-surface-1/95');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('inset-x-3');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('inset-x-2');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('rounded-[22px]');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('bottom-[calc(0.5rem');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('bottom-[calc(0.625rem');
+    }
   });
 
   it('karta użytkownika w pasku bocznym pokazuje rolę w aktywnej drużynie', () => {
     const zrodlo = nawigacja();
+    const dane = daneNawigacji();
 
     expect(zrodlo).toContain('href="/ustawienia"');
-    expect(zrodlo).toContain("if (rola === 'admin') return 'Kierownik'");
-    expect(zrodlo).toContain("if (rola === 'trener') return 'Trener'");
+    expect(dane).toContain("if (rola === 'admin') return 'Kierownik'");
+    expect(dane).toContain("if (rola === 'trener') return 'Trener'");
     expect(zrodlo).toContain('uzytkownik?: UzytkownikNawigacji | null');
     // Sekcja danych nazywa się „Dane”, nie „Statystyki”.
-    expect(zrodlo).toContain("label: 'Dane'");
-    expect(zrodlo).toContain("short: 'Dane'");
+    expect(dane).toContain("label: 'Dane'");
+    expect(dane).toContain("short: 'Dane'");
   });
 });
 

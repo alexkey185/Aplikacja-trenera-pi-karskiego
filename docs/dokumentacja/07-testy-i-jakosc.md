@@ -9,9 +9,9 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-13 (utwardzenie potwierdzania e-maila i podwójnego `POST /verify`):
-**65 plików / 735 testów jednostkowych, wszystkie zielone** (`npm test`,
-~1,8 s) oraz 17 specyfikacji Playwright.
+Stan na 2026-12-14 (podział widoków mobilnych na Android/iOS):
+**75 plików / 830 testów jednostkowych, wszystkie zielone** (`npm test`,
+~2 s) oraz 17 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
 
@@ -34,6 +34,8 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `deklaracje.test.ts` | 35 | statusy, powody, `etykietaPowoduNieobecnosci` (powód zgłoszenia przy statusie na liście trenera; „obecny”, brak powodu i śmieci → `null`), scalanie deklaracji z obecnościami (**ostatni zapis wygrywa**: rodzic po trenerze i trener po rodzicu, brak czasu lub remis → trener), widoczność pigułki |
 | `powiadomienia-wysylka.test.ts` | 13 | kto dostaje push, wykluczenie zgłaszającego, licznik zgłoszeń przy obecności, best effort |
 | `instalacja.test.ts` | 17 | platforma z `userAgent` (iPad udający Maca), przeglądarka wbudowana w WhatsAppa, kroki per platforma, treść wiadomości (oba systemy, brak „undefined”) |
+| `platforma.test.ts` | 5 | `wykryjPlatforme()`: iPhone/iPad → `ios`, Android → `android`, Mac/Windows → `desktop`, `czyPlatformaMobilna()` i nazwa cookie `device` |
+| `podzial-platform.test.ts` | 6 | strażnik podziału: `proxy.ts` → cookie `desktop/android/ios`, layout przekazuje `platforma` do `BottomNav`, osobne `MobilnaNawigacjaAndroid/Ios`, `DashboardAndroid/Ios` wybierane po `device`, brak starego `DashboardMobile` |
 | `zaproszenia-mail.test.ts` | 10 | temat z nazwiskiem zawodnika, link w tekście i HTML, zdanie o przypisaniu do adresu, ważność linku, escaping danych z bazy (bez wstrzyknięcia `<script>`) |
 | `email.test.ts` | 8 | payload i nagłówki Resenda, `EMAIL_FROM`, brak klucza = pominięcie bez Sentry, 422 i wyjątek sieci = Sentry bez rzucania, treść zaproszenia z `lib/zaproszenia-mail.ts` |
 
@@ -42,7 +44,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `okresy-wolne.test.ts` | 14 | zakresy, `okresDlaDnia`, sortowanie, opis, grupowanie „po jednym wierszu na drużynę”, etykieta drużyn |
 | `pulpit-liczniki.test.ts` | 14 | jedna pigułka frekwencji bez ikon (deklaracje + obecności), pomijanie zer, lista dni mobilnych od dzisiaj, rewalidacja po zapisie trenera i rodzica |
 | `karta-dzis.test.ts` | 7 | karta „Dziś” na pulpicie mobilnym: ramka akcentowa i cień z tokenów, nagłówek na gradiencie z tekstem czytelnym w obu motywach, liczba wydarzeń z odmianą, dzień wolny zamykający kartę w nagłówku, separator zamiast kafelka w kafelku, cel dotyku 44 px z `truncate` tylko na tytule, jedna pigułka frekwencji, pozostałe dni bez akcentu |
-| `pulpit-desktop-okno.test.ts` | 10 | pulpit desktopowy: okno 7 dni wyśrodkowane na dniu (`oknoSiedmiuDni`, `?w=` przesuwa środek), zakres RPC zależny od urządzenia (desktop = 7 dni, mobile = pon–niedz), przygaszone minione dni i akcent „DZIŚ” na tokenach, „Wróć do dziś” poza bieżącym oknem, karta „DZISIAJ” tylko z wydarzeniami i między siatką a dolnymi kartami, „Nadchodzące” od jutra (bez dublowania), brak zmian w `dashboard/mobile/` |
+| `pulpit-desktop-okno.test.ts` | 10 | pulpit desktopowy: okno 7 dni wyśrodkowane na dniu (`oknoSiedmiuDni`, `?w=` przesuwa środek), zakres RPC zależny od urządzenia (desktop = 7 dni, mobile = pon–niedz), przygaszone minione dni i akcent „DZIŚ” na tokenach, „Wróć do dziś” poza bieżącym oknem, karta „DZISIAJ” tylko z wydarzeniami i między siatką a dolnymi kartami, „Nadchodzące” od jutra (bez dublowania), oba warianty mobilne (`DashboardAndroid`/`DashboardIos`) dostają tydzień pon–niedz |
 | `rodzic-czas.test.ts` | 7 | „trwa / dziś / jutro / za N dni” w Warszawie |
 | `swieta.test.ts` | 6 | święta stałe i ruchome, Wigilia od 2025 |
 | `obecnosc-naglowek.test.ts` | 5 | spójność nagłówka listy obecności |
@@ -52,7 +54,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `druzyny-role.test.ts` | 4 | właściciel = admin, `rodzic` nie awansuje |
 | `start-splash.test.ts` | 7 | statyczny splash: krzywe zgodne z `public/wordmark-bold.svg`, brak `<text>`/fontu, kolory z tokenów, cache `/start` |
 | `topbar-motyw.test.ts` | 4 | brak przełącznika motywu w TopBarze |
-| `marka-aplikacji.test.ts` | 8 | szkielet ładowania zamiast logo (pulpit i fallback sekcji, także na telefonie), szkielet Ustawień, powitanie po imieniu, pływająca dolna nawigacja |
+| `marka-aplikacji.test.ts` | 8 | szkielet ładowania zamiast logo (pulpit i fallback sekcji, także na telefonie), szkielet Ustawień, powitanie po imieniu, pływająca dolna nawigacja w obu wariantach (Android/iOS) |
 | `theme-literals.test.ts` | 1 | brak literalnych kolorów w komponentach |
 | `nawigacja.test.ts` | 6 | podświetlenie dolnej nawigacji: trasa i jej podstrony, alias `/zawodnicy/...` → Kadra, granica po ukosnej, brak ścieżki |
 | `zakres-dat.test.ts` | 19 | logika jednego kalendarza zakresu (`components/ZakresDat.tsx`): pierwszy klik ustawia początek, drugi domyka zakres, trzeci zaczyna nowy, klik przed początkiem zamienia końce miejscami, liczba dni liczona w UTC (przetrwa zmianę czasu), zaznaczanie i brzegi zakresu, odmiana „1 dzień / 2 dni / 5 dni”, gotowość zakresu |

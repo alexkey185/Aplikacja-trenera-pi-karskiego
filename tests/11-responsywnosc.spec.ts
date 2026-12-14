@@ -191,7 +191,7 @@ test.describe('Wąski telefon (360 px)', () => {
     await expect(dolna).toBeVisible();
 
     // Pływająca kapsuła: 16 px marginesu z każdej strony, pełne zaokrąglenie
-    // i 12 px odstępu od dolnej krawędzi (bez safe-area w Chromium).
+    // i minimalne 8 px odstępu od dolnej krawędzi (bez safe-area w Chromium).
     const widok = await page.evaluate(() => ({
       szerokosc: document.documentElement.clientWidth,
       wysokosc: window.innerHeight,
@@ -204,8 +204,8 @@ test.describe('Wąski telefon (360 px)', () => {
     ).toBeLessThanOrEqual(1);
     const odstepPaskaOdDolu =
       widok.wysokosc - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
-    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(11);
-    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(13);
+    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(7);
+    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(9);
     const promien = parseFloat(
       await dolna.evaluate((el) => getComputedStyle(el).borderRadius),
     );
@@ -695,13 +695,13 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const ramkaNawigacji = await dolna.boundingBox();
     expect(ramkaNawigacji).not.toBeNull();
 
-    // Kapsuła stoi 12 px + 34 px safe-area nad dolną krawędzią ekranu i ma
-    // 16 px marginesu bocznego (przy 390 px szerokość = 358 px).
+    // Kapsuła stoi 34 px safe-area nad dolną krawędzią ekranu (bez dokładania
+    // kolejnego marginesu) i ma 16 px marginesu bocznego (przy 390 px = 358 px).
     const widok = await page.evaluate(() => document.documentElement.clientWidth);
     const odstepPaskaOdDolu =
       844 - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
-    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(45);
-    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(47);
+    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(33);
+    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(35);
     expect(ramkaNawigacji?.x ?? 0).toBeGreaterThanOrEqual(15);
     expect(ramkaNawigacji?.x ?? 0).toBeLessThanOrEqual(17);
     expect(Math.abs((ramkaNawigacji?.width ?? 0) - (widok - 32))).toBeLessThanOrEqual(1);
@@ -709,8 +709,8 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const lista = dolna.locator('ul');
     const ramkaListy = await lista.boundingBox();
     const odstepDolu = 844 - ((ramkaListy?.y ?? 0) + (ramkaListy?.height ?? 0));
-    expect(odstepDolu).toBeGreaterThanOrEqual(52);
-    expect(odstepDolu).toBeLessThanOrEqual(54);
+    expect(odstepDolu).toBeGreaterThanOrEqual(40);
+    expect(odstepDolu).toBeLessThanOrEqual(42);
 
     // FAB ma stać nad paskiem, a nie nachodzić na jego górną krawędź.
     const fab = page.getByRole('link', { name: 'Dodaj wydarzenie', exact: true });
@@ -783,6 +783,11 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
 
       const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
       await expect(dolna).toBeVisible();
+      // Ten describe ma mobilny UA Androida — serwer ma wybrać wariant Android
+      // zarówno dla nawigacji, jak i pulpitu (osobne pliki od iOS).
+      await expect(dolna).toHaveAttribute('data-platforma', 'android');
+      await expect(page.locator('[data-wariant-pulpitu="android"]')).toBeVisible();
+      await expect(page.locator('[data-wariant-pulpitu="ios"]')).toHaveCount(0);
       const widok = await page.evaluate(() => ({
         szerokosc: document.documentElement.clientWidth,
         wysokosc: window.innerHeight,
@@ -798,8 +803,8 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
       ).toBeLessThanOrEqual(1);
       const odstepOdDolu =
         widok.wysokosc - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
-      expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeGreaterThanOrEqual(11);
-      expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeLessThanOrEqual(13);
+      expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeGreaterThanOrEqual(7);
+      expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeLessThanOrEqual(9);
 
       const etykiety = dolna.locator('ul a span');
       await expect(etykiety).toHaveCount(5);
@@ -837,4 +842,39 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
       ).toBeLessThanOrEqual(ramkaNawigacjiPoScrollu?.y ?? 0);
     });
   }
+});
+
+const IPHONE_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
+
+test.describe('iPhone — serwer wybiera wariant iOS', () => {
+  test.use({ userAgent: IPHONE_UA, hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('pulpit i dolna nawigacja używają wariantu iOS i respektują safe area', async ({
+    page,
+  }) => {
+    await page.goto('/dashboard');
+    await waitForPage(page);
+
+    const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
+    await expect(dolna).toBeVisible();
+    await expect(dolna).toHaveAttribute('data-platforma', 'ios');
+    await expect(page.locator('[data-wariant-pulpitu="ios"]')).toBeVisible();
+    await expect(page.locator('[data-wariant-pulpitu="android"]')).toHaveCount(0);
+
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--safe-bottom', '34px');
+    });
+    await page.waitForTimeout(100);
+
+    const ramka = await dolna.boundingBox();
+    expect(ramka).not.toBeNull();
+    const odstepOdDolu = 844 - ((ramka?.y ?? 0) + (ramka?.height ?? 0));
+    expect(odstepOdDolu).toBeGreaterThanOrEqual(33);
+    expect(odstepOdDolu).toBeLessThanOrEqual(35);
+  });
 });

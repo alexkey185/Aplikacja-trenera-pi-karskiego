@@ -12,18 +12,16 @@
  * i flagi, więc testują się w Node bez jsdom.
  */
 
-export type PlatformaInstalacji = 'ios' | 'android' | 'desktop';
+import { wykryjPlatforme, type Platforma } from './platforma';
+
+export type PlatformaInstalacji = Platforma;
 
 /**
- * iPadOS 13+ podaje się za macOS, więc sam `Macintosh` nie wystarcza —
- * odróżnia go dopiero liczba punktów dotyku (`maxTouchPoints > 1`).
+ * Detekcja platformy mieszka w `lib/platforma.ts` — ten sam moduł czyta
+ * `proxy.ts` (cookie `device`) i `lib/device.ts`, więc SSR i UI nie mogą się
+ * rozjechać. Re-eksport zostaje dla kodu pytającego o instalację PWA.
  */
-export function wykryjPlatforme(userAgent: string, maxTouchPoints = 0): PlatformaInstalacji {
-  if (/iPad|iPhone|iPod/.test(userAgent)) return 'ios';
-  if (/Macintosh/.test(userAgent) && maxTouchPoints > 1) return 'ios';
-  if (/Android/.test(userAgent)) return 'android';
-  return 'desktop';
-}
+export { wykryjPlatforme };
 
 /**
  * Przeglądarki wbudowane w komunikatory nie potrafią dodać ikony do ekranu

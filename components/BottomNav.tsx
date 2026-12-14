@@ -1,83 +1,37 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import type { Platforma } from '@/lib/platforma';
 import {
-  LayoutDashboard, Calendar, Users, BarChart3, Settings, Trophy, Shield
-} from 'lucide-react';
-import { czyPozycjaAktywna } from '@/lib/nawigacja';
+  NAV_GROUPS,
+  etykietaRoli,
+  inicjalyUzytkownika,
+  type UzytkownikNawigacji,
+} from './nawigacja/dane';
+import { useNawigacja } from './nawigacja/uzycie-nawigacji';
+import { MobilnaNawigacjaAndroid } from './nawigacja/MobilnaNawigacjaAndroid';
+import { MobilnaNawigacjaIos } from './nawigacja/MobilnaNawigacjaIos';
+
+export type { UzytkownikNawigacji };
 
 /**
- * Dane zalogowanego użytkownika i jego rola w AKTYWNEJ drużynie.
+ * Nawigacja trenera: sidebar na desktopie + pływająca kapsuła na telefonie.
  *
- * Przychodzą z `app/(app)/layout.tsx` (te same zapytania, które layout już
- * wykonuje: `getAuthUser()` + `getActiveDruzyna()`), więc karta w pasku
- * bocznym nie dokłada ani jednej rundy do Supabase.
+ * Wariant mobilny jest wybierany po platformie z cookie `device` (SSR w
+ * `app/(app)/layout.tsx`), a nie w CSS — Android i iOS mają osobne pliki
+ * (`nawigacja/MobilnaNawigacjaAndroid.tsx` i `...Ios.tsx`), więc poprawkę
+ * jednej platformy można zrobić bez ruszania drugiej. Desktop nie ma własnej
+ * wersji mobilnej: gdy okno zejdzie poniżej `md`, dostaje wariant Android
+ * (neutralny układ), bowiem kapsuła i tak jest wtedy `md:hidden` na szerokim
+ * ekranie, a na wąskim pełni rolę zwykłej dolnej nawigacji.
  */
-export type UzytkownikNawigacji = {
-  imie: string;
-  nazwisko: string;
-  email: string | null;
-  rola: 'admin' | 'trener' | 'rodzic' | null;
-};
-
-const ITEMS = {
-  dashboard: { href: '/dashboard', label: 'Pulpit', short: 'Pulpit', icon: LayoutDashboard },
-  teams: { href: '/druzyny', label: 'Drużyny', short: 'Drużyny', icon: Shield },
-  squad: { href: '/kadra', label: 'Kadra', short: 'Kadra', icon: Users },
-  calendar: { href: '/kalendarz', label: 'Kalendarz', short: 'Plan', icon: Calendar },
-  season: { href: '/sezon', label: 'Sezon', short: 'Sezon', icon: Trophy },
-  stats: { href: '/statystyki', label: 'Dane', short: 'Dane', icon: BarChart3 },
-  settings: { href: '/ustawienia', label: 'Ustawienia', short: 'Opcje', icon: Settings },
-};
-
-/**
- * Etykieta roli w aktywnej drużynie. Właściciel drużyny jest zawsze adminem
- * (`resolveDruzynaRola`), więc `admin` pokazujemy jako „Kierownik”.
- */
-function etykietaRoli(rola: UzytkownikNawigacji['rola']): string | null {
-  if (rola === 'admin') return 'Kierownik';
-  if (rola === 'trener') return 'Trener';
-  if (rola === 'rodzic') return 'Rodzic';
-  return null;
-}
-
-function inicjalyUzytkownika(imie: string, nazwisko: string, email: string | null): string {
-  const pierwsze = imie.trim().charAt(0);
-  const drugie = nazwisko.trim().charAt(0);
-  const zNazwiska = `${pierwsze}${drugie}`.toUpperCase();
-  if (zNazwiska) return zNazwiska;
-  return (email?.trim().charAt(0) ?? '?').toUpperCase();
-}
-
-const NAV_GROUPS = [
-  {
-    title: 'GŁÓWNE',
-    items: [
-      ITEMS.dashboard,
-      ITEMS.squad,
-    ],
-  },
-  {
-    title: 'TRENING',
-    items: [
-      ITEMS.calendar,
-      ITEMS.season,
-      ITEMS.stats,
-    ],
-  },
-  {
-    title: 'KONTO',
-    items: [
-      ITEMS.teams,
-      ITEMS.settings,
-    ],
-  },
-];
-
-export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawigacji | null }) {
-  const pathname = usePathname();
+export function BottomNav({
+  uzytkownik = null,
+  platforma = 'desktop',
+}: {
+  uzytkownik?: UzytkownikNawigacji | null;
+  platforma?: Platforma;
+}) {
   const rola = etykietaRoli(uzytkownik?.rola ?? null);
   const pelneImie = [uzytkownik?.imie, uzytkownik?.nazwisko]
     .map((czesc) => czesc?.trim())
@@ -89,28 +43,9 @@ export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawiga
     uzytkownik?.nazwisko ?? '',
     uzytkownik?.email ?? null,
   );
-  // Podświetlenie liczy `lib/nawigacja` (aliasy sekcji: karta zawodnika
-  // i formularze `/zawodnicy/...` to nadal Kadra). Wcześniej porównanie
-  // `startsWith` gasiło cały pasek na karcie zawodnika.
-  const isActive = (href: string) => czyPozycjaAktywna(pathname, href);
-
-  /**
-   * Optymistyczne podświetlenie: pigułka zapala się już na `pointerdown`, a nie
-   * po tym, jak serwer odda nowy ekran. Na telefonie pierwsze tapnięcie po
-   * otwarciu PWA trafia w chwilę, gdy główny wątek jest zajęty hydratacją
-   * i dociąganiem chunka trasy — trener widział wtedy „nic się nie dzieje”
-   * i tapiał kilka razy. Teraz dotyk dostaje natychmiastową odpowiedź.
-   *
-   * Nie używamy `useEffect` do czyszczenia: stan pamięta ścieżkę, na której
-   * padł wybór, więc po przejściu na nową trasę (`usePathname()`) porównanie
-   * przestaje pasować i wraca podświetlenie z prawdziwej ścieżki — bez
-   * dodatkowego renderu i bez ostrzeżeń react-hooks.
-   */
-  const [wybor, setWybor] = useState<{ href: string; sciezka: string | null } | null>(null);
-  const optymistyczna = wybor && wybor.sciezka === pathname ? wybor.href : null;
-  const aktywnaPozycja = (href: string) =>
-    optymistyczna ? optymistyczna === href : isActive(href);
-  const wybierz = (href: string) => setWybor({ href, sciezka: pathname });
+  // Wspólny hook dla sidebara i kapsuły mobilnej (optymistyczne podświetlenie
+  // na `pointerdown` + aliasy sekcji z `lib/nawigacja`).
+  const { aktywnaPozycja, wybierz } = useNawigacja();
 
   return (
     <>
@@ -193,63 +128,16 @@ export function BottomNav({ uzytkownik = null }: { uzytkownik?: UzytkownikNawiga
         </div>
       </aside>
 
-      {/* Pływająca kapsuła nawigacji: odklejona od krawędzi ekranu
-          (`inset-x-4` + `max-w-md mx-auto`) i odsunięta od dołu o 12 px oraz
-          safe area iPhone'a (`--safe-bottom` = `env(safe-area-inset-bottom)`
-          z `app/globals.css`, więc testy mogą symulować Home Indicator).
-          Półprzezroczyste tło z rozmyciem daje efekt szkła, a cień i delikatna
-          ramka oddzielają pasek od przewijanej treści. `rounded-full` nadaje
-          kapsule pełne zaokrąglenie.
-          `touch-manipulation` zdejmuje z linków podwójne tapnięcie do zoomu
-          i opóźnienie ~300 ms, które na iOS zjadało pierwszy dotyk. */}
-      <nav
-        aria-label="Nawigacja (dolna)"
-        className="fixed inset-x-4 bottom-[calc(12px_+_var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden"
-      >
-        <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
-          {[
-            ITEMS.dashboard,
-            ITEMS.squad,
-            ITEMS.calendar,
-            ITEMS.stats,
-            ITEMS.settings,
-          ].map((item) => {
-            const Icon = item.icon;
-            const active = aktywnaPozycja(item.href);
-            return (
-              <li key={item.href} className="min-w-0">
-                <Link
-                  href={item.href}
-                  aria-label={item.label}
-                  aria-current={active ? 'page' : undefined}
-                  onPointerDown={() => wybierz(item.href)}
-                  className={`flex min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[11px] font-medium leading-none transition-colors ${
-                    active
-                      ? 'bg-ok/15 text-ok'
-                      : 'text-fg-muted hover:text-fg active:text-fg'
-                  }`}
-                >
-                  {/* Ikona i podpis są bezpośrednio w linku, a aktywna
-                      zakładka dostaje własną wewnętrzną pigułkę tła. Dzięki
-                      temu `span` z etykietą pozostaje jedynym `span` w linku
-                      (testy i czytniki widzą treść podpisu). */}
-                  <Icon
-                    aria-hidden="true"
-                    className="h-5 w-5 flex-shrink-0"
-                    strokeWidth={active ? 2.4 : 2}
-                  />
-                  {/* Kompaktowe etykiety (Plan / Dane / Opcje) mieszczą się
-                      w pięciu kolumnach przy 360 px nawet z powiększonym
-                      tekstem. Pełna nazwa zostaje w `aria-label`, więc
-                      czytnik ekranu nadal mówi „Kalendarz”, „Dane”,
-                      „Ustawienia”. */}
-                  <span className="whitespace-nowrap">{item.short}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      {/* Pływająca kapsuła nawigacji — wariant zależy od platformy wykrytej
+          w `proxy.ts` (cookie `device`). Android i iOS mają osobne pliki
+          w `./nawigacja/`, żeby poprawki safe-area/geometrii nie musiały
+          dotykać obu platform naraz. Desktop (wąskie okno) dostaje wariant
+          Android jako neutralny układ poniżej `md`. */}
+      {platforma === 'ios' ? (
+        <MobilnaNawigacjaIos aktywnaPozycja={aktywnaPozycja} wybierz={wybierz} />
+      ) : (
+        <MobilnaNawigacjaAndroid aktywnaPozycja={aktywnaPozycja} wybierz={wybierz} />
+      )}
     </>
   );
 }

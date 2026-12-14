@@ -5,7 +5,8 @@ import { getDzisISO, getMonday, addDays, toISO, isEventStartPassed, oknoSiedmiuD
 import { getAuthUser } from '@/lib/auth';
 import { daneProfilu } from '@/lib/profil';
 import { DashboardClient } from './dashboardClient';
-import { DashboardMobile } from './DashboardMobile';
+import { DashboardAndroid } from './mobile/DashboardAndroid';
+import { DashboardIos } from './mobile/DashboardIos';
 import { PageHeader } from '@/components/PageHeader';
 import { TopBar } from '@/components/TopBar';
 import { Zap } from 'lucide-react';
@@ -98,10 +99,11 @@ export default async function Dashboard({
   const druzynaId = await getActiveDruzynaIdFast();
   if (!druzynaId) redirect('/druzyny/nowa');
 
-  // Urządzenie decyduje o zakresie zapytania: desktop pobiera dokładnie
-  // wyświetlane 7 dni, mobile — cały tydzień pon–niedz.
+  // Platforma decyduje o zakresie zapytania i o wariancie widoku: desktop
+  // pobiera dokładnie wyświetlane 7 dni, Android i iOS — cały tydzień
+  // pon–niedz i osobny komponent mobilny.
   const device = await getDevice();
-  const widokMobilny = device === 'mobile';
+  const widokMobilny = device !== 'desktop';
   const odWidoku = widokMobilny ? odTygodnia : odOkna;
   const doWidoku = widokMobilny ? doTygodnia : doOkna;
 
@@ -337,21 +339,39 @@ export default async function Dashboard({
       </header>
 
       {widokMobilny ? (
-        <DashboardMobile
-          dniISO={dni}
-          niedzielaISO={doTygodnia}
-          prevWeek={toISO(addDays(poniedzialek, -7))}
-          nextWeek={toISO(addDays(poniedzialek, 7))}
-          jestWTygodniu={jestWTygodniu}
-          dzisISO={dzisStr}
-          eventMap={eventMap}
-          frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
-          attendanceToCheck={attendanceToCheck}
-          pigulki={pigulki}
-          druzyna={druzynaPulpitu}
-          imieTrenera={imieTrenera}
-          grafikWszystkichDruzyn={druzyny.length > 1}
-        />
+        device === 'ios' ? (
+          <DashboardIos
+            dniISO={dni}
+            niedzielaISO={doTygodnia}
+            prevWeek={toISO(addDays(poniedzialek, -7))}
+            nextWeek={toISO(addDays(poniedzialek, 7))}
+            jestWTygodniu={jestWTygodniu}
+            dzisISO={dzisStr}
+            eventMap={eventMap}
+            frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
+            attendanceToCheck={attendanceToCheck}
+            pigulki={pigulki}
+            druzyna={druzynaPulpitu}
+            imieTrenera={imieTrenera}
+            grafikWszystkichDruzyn={druzyny.length > 1}
+          />
+        ) : (
+          <DashboardAndroid
+            dniISO={dni}
+            niedzielaISO={doTygodnia}
+            prevWeek={toISO(addDays(poniedzialek, -7))}
+            nextWeek={toISO(addDays(poniedzialek, 7))}
+            jestWTygodniu={jestWTygodniu}
+            dzisISO={dzisStr}
+            eventMap={eventMap}
+            frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
+            attendanceToCheck={attendanceToCheck}
+            pigulki={pigulki}
+            druzyna={druzynaPulpitu}
+            imieTrenera={imieTrenera}
+            grafikWszystkichDruzyn={druzyny.length > 1}
+          />
+        )
       ) : (
         <>
           <DashboardClient

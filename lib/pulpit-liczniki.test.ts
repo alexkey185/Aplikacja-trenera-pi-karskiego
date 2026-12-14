@@ -42,10 +42,16 @@ const podsumowanieDnia = readFileSync(
   join('app', '(app)', 'dashboard', 'mobile', 'PodsumowanieDniaMobile.tsx'),
   'utf8',
 );
-const dashboardMobile = readFileSync(
-  join('app', '(app)', 'dashboard', 'DashboardMobile.tsx'),
-  'utf8',
-);
+const dashboardMobile = [
+  readFileSync(
+    join('app', '(app)', 'dashboard', 'mobile', 'DashboardAndroid.tsx'),
+    'utf8',
+  ),
+  readFileSync(
+    join('app', '(app)', 'dashboard', 'mobile', 'DashboardIos.tsx'),
+    'utf8',
+  ),
+];
 const dashboardClient = readFileSync(
   join('app', '(app)', 'dashboard', 'dashboardClient.tsx'),
   'utf8',
@@ -188,12 +194,22 @@ describe('pulpit scala deklaracje rodziców z wpisami trenera', () => {
     expect(pulpitPage).toMatch(/isEventStartPassed\(termin\.data, termin\.godzina, teraz\)/);
   });
 
-  it('pigułki docierają do obu widoków pulpitu', () => {
+  it('pigułki docierają do obu widoków pulpitu (desktop, Android, iOS)', () => {
     expect(dashboardClient).toMatch(/<PanelBocznyDesktop[\s\S]*?pigulki=\{pigulki\}/);
-    expect(dashboardMobile).toMatch(/<StopkaMobile[\s\S]*?pigulki=\{pigulki\}/);
-    expect(dashboardMobile).toMatch(/<TydzienMobile[\s\S]*?pigulki=\{pigulki\}/);
+    for (const [wariant, zrodlo] of [
+      ['Android', dashboardMobile[0]],
+      ['iOS', dashboardMobile[1]],
+    ] as const) {
+      expect(zrodlo, `wariant ${wariant}`).toMatch(
+        /<StopkaMobile[\s\S]*?pigulki=\{pigulki\}/,
+      );
+      expect(zrodlo, `wariant ${wariant}`).toMatch(
+        /<TydzienMobile[\s\S]*?pigulki=\{pigulki\}/,
+      );
+    }
     expect(pulpitPage).toMatch(/<DashboardClient[\s\S]*?pigulki=\{pigulki\}/);
-    expect(pulpitPage).toMatch(/<DashboardMobile[\s\S]*?pigulki=\{pigulki\}/);
+    expect(pulpitPage).toMatch(/<DashboardAndroid[\s\S]*?pigulki=\{pigulki\}/);
+    expect(pulpitPage).toMatch(/<DashboardIos[\s\S]*?pigulki=\{pigulki\}/);
   });
 });
 

@@ -84,7 +84,7 @@ Przeglądarka / PWA
    │  żądanie HTTP (cookies sesji Supabase + `device`)
    ▼
 proxy.ts  (Next.js „proxy”, dawniej middleware)
-   ├─ ustawia cookie `device` (mobile/desktop) na podstawie User-Agent
+   ├─ ustawia cookie `device` (desktop/android/ios) na podstawie User-Agent
    └─ lib/supabase/proxy.ts
         ├─ ścieżki publiczne → przepuszcza bez sprawdzania sesji
         ├─ getClaims() → weryfikacja JWT (lokalnie, JWKS) + odświeżenie sesji
@@ -150,10 +150,16 @@ Uwagi:
 | `after()` (`next/server`) | wysyłka push po deklaracji | odpowiedź dla rodzica nie czeka na urządzenia kadry |
 | `experimental.staleTimes` | `next.config.ts` (`dynamic: 30`, `static: 300`) | router cache: powrót na odwiedzoną zakładkę jest natychmiastowy, bez żądania RSC (domyślne 0 s = nowy render po sieci przy każdym kliknięciu) |
 
-Podział mobile/desktop nie jest robiony w CSS: `proxy.ts` wykrywa urządzenie
-z `User-Agent` i zapisuje cookie `device`. `getDevice()` czyta je w Server
-Component i wybiera inny komponent pulpitu (`DashboardMobile` vs `DashboardClient`).
-Dzięki temu wersja mobilna nie wysyła do przeglądarki kodu desktopowego.
+Podział na warianty nie jest robiony w CSS: `proxy.ts` wykrywa platformę
+z `User-Agent` (`wykryjPlatforme` z `lib/platforma.ts`) i zapisuje cookie
+`device` z wartością `desktop`, `android` albo `ios`. `getDevice()` czyta je
+w Server Component i wybiera komponent pulpitu (`DashboardAndroid`,
+`DashboardIos` albo `DashboardClient` + `NewEventFAB`). Nawigacja trenera robi
+to samo: `app/(app)/layout.tsx` przekazuje `platforma` do `BottomNav`, który
+renderuje `MobilnaNawigacjaAndroid` albo `MobilnaNawigacjaIos`. Dzięki temu
+wersja mobilna nie wysyła kodu desktopowego, a poprawkę Androida można zrobić
+bez ruszania iOS (i odwrotnie). Desktop w wąskim oknie (poniżej `md`) dostaje
+wariant Android kapsuły jako neutralny układ.
 
 ## 7. Uwierzytelnianie i role
 

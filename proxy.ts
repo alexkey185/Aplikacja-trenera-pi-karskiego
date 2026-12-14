@@ -1,25 +1,24 @@
 ﻿import { updateSession } from '@/lib/supabase/proxy';
+import { COOKIE_URZADZENIA, wykryjPlatforme } from '@/lib/platforma';
 import { type NextRequest } from 'next/server';
 
-function detectDevice(request: NextRequest): 'mobile' | 'desktop' {
-  const ua = request.headers.get('user-agent') ?? '';
-  const isMobile = /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua);
-  return isMobile ? 'mobile' : 'desktop';
-}
-
 export async function proxy(request: NextRequest) {
-  const device = detectDevice(request);
+  // Trzy warianty zamiast mobile/desktop: Android i iOS mają osobne widoki
+  // pulpitu i dolnej nawigacji, więc poprawka jednej platformy nie musi
+  // dotykać drugiej. Wartość trafia do cookie i z niego czyta `getDevice()`.
+  const device = wykryjPlatforme(request.headers.get('user-agent') ?? '');
 
-  // Ustaw cookie dla SSR (jeśli jeszcze nie ma albo jest inne)
-  const existing = request.cookies.get('device')?.value;
+  // Ustaw cookie dla SSR (jeśli jeszcze nie ma albo jest inne — w tym stare
+  // `mobile` z poprzedniej wersji, które musi zostać zastąpione).
+  const existing = request.cookies.get(COOKIE_URZADZENIA)?.value;
   if (existing !== device) {
-    request.cookies.set('device', device);
+    request.cookies.set(COOKIE_URZADZENIA, device);
   }
 
   const response = await updateSession(request);
 
   // Ustaw cookie na odpowiedzi (accessible dla Server Components)
-  response.cookies.set('device', device, {
+  response.cookies.set(COOKIE_URZADZENIA, device, {
     httpOnly: false,
     sameSite: 'lax',
     path: '/',
