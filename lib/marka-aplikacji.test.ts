@@ -115,8 +115,9 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     // Kapsuła odklejona od krawędzi: 16 px marginesu bocznego, `max-w-md`,
     // minimum 8 px od dołu lub safe area, pełne zaokrąglenie, szkło i cień.
     expect(zrodlo).toContain(
-      'fixed inset-x-4 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden',
+      'fixed inset-x-4 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/80 p-1 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden',
     );
+    expect(zrodlo).not.toContain('bg-surface-1/85');
 
     // Aktywna zakładka: własna wewnętrzna pigułka z akcentem; nieaktywne
     // zostają w stonowanym kolorze tekstu pomocniczego.
@@ -151,14 +152,27 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     const zrodlo = nawigacjeMobilne()[1];
 
     expect(zrodlo).toContain(
-      'fixed inset-x-4 bottom-[max(8px,var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden',
+      'fixed inset-x-4 bottom-[max(8px,var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/80 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden',
     );
+    expect(zrodlo).not.toContain('bg-surface-1/85');
     expect(zrodlo).toContain('bg-ok/15 text-ok');
     expect(zrodlo).toContain("'text-fg-muted hover:text-fg active:text-fg'");
     expect(zrodlo).toContain('min-h-[48px]');
     expect(zrodlo).toContain('h-5 w-5');
     expect(zrodlo).toContain('text-[11px] font-medium');
     expect(zrodlo).toContain('<span className="whitespace-nowrap">{item.short}</span>');
+  });
+
+  it('dolna nawigacja rodzica ma to samo półprzezroczyste szkło co trener', () => {
+    const zrodlo = czytaj('components', 'RodzicBottomNav.tsx');
+
+    expect(zrodlo).toContain(
+      'fixed inset-x-3 bottom-[calc(0.625rem_+_var(--safe-bottom))] z-40 rounded-full border border-line bg-surface-1/80 shadow-xl backdrop-blur-md md:hidden',
+    );
+    expect(zrodlo).toContain('aria-label="Nawigacja rodzica (dolna)"');
+    expect(zrodlo).toContain("aria-current={isActive ? 'page' : undefined}");
+    expect(zrodlo).not.toContain('bg-surface-1/90');
+    expect(zrodlo).not.toContain('backdrop-blur-xl');
   });
 
   it('wszystkie zielone FAB-y mają 48 px, ikonę 20 px i 12 px nad paskiem', () => {

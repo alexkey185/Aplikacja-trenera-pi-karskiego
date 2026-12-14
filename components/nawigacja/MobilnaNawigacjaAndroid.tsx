@@ -26,7 +26,7 @@ export function MobilnaNawigacjaAndroid({
     <nav
       aria-label="Nawigacja (dolna)"
       data-platforma="android"
-      className="fixed inset-x-4 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden"
+      className="fixed inset-x-4 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/80 p-1 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
         {MOBILNE_POZYCJE.map((item) => {

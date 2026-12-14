@@ -16,7 +16,8 @@ const ITEMS = [
  * z danymi drużyny (RLS ich nie wpuści).
  *
  * Tak jak pasek trenera ma pływającą kapsułę odsuniętą od krawędzi
- * (`inset-x-3`), z pełnym zaokrągleniem, rozmytym tłem i cieniem.
+ * (`inset-x-3`), z pełnym zaokrągleniem, półprzezroczystym tłem
+ * (`bg-surface-1/80`) z rozmyciem (`backdrop-blur-md`) i cieniem.
  * `bottom-[calc(...+var(--safe-bottom))]` unosi ją nad Home Indicatorem
  * iPhone'a (`--safe-bottom` = `env(safe-area-inset-bottom, 0px)`).
  * Aktywna pozycja świeci wyłącznie ikoną i podpisem w kolorze `text-ok`
@@ -42,7 +43,7 @@ export function RodzicBottomNav() {
   return (
     <nav
       aria-label="Nawigacja rodzica (dolna)"
-      className="fixed inset-x-3 bottom-[calc(0.625rem_+_var(--safe-bottom))] z-40 rounded-full border border-line bg-surface-1/90 shadow-xl backdrop-blur-xl md:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.625rem_+_var(--safe-bottom))] z-40 rounded-full border border-line bg-surface-1/80 shadow-xl backdrop-blur-md md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-3 items-center px-1.5 py-1">
         {ITEMS.map((item) => {

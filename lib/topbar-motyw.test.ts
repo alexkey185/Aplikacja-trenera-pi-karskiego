@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  * system / jasny / ciemny). Wcześniej obok przełącznika drużyn w TopBarze
  * siedziała dodatkowo cykliczna ikona, przez co na Pulpicie, Kadrze czy
  * Kalendarzu działał drugi przełącznik tego samego ustawienia — a domyślnie
- * i tak obowiązuje tryb systemowy.
+ * obowiązuje jasny motyw.
  *
  * Test czyta źródła, bo komponentów nie da się tu wyrenderować (vitest chodzi
  * w środowisku `node`, bez DOM). Chodzi o to, żeby kolejny refaktor nagłówków
@@ -22,6 +22,7 @@ const POMIJANE_KATALOGI = new Set(['node_modules', '.next', '.git']);
 const topBar = readFileSync(join('components', 'TopBar.tsx'), 'utf8');
 const themeToggle = readFileSync(join('components', 'ThemeToggle.tsx'), 'utf8');
 const themeProvider = readFileSync(join('components', 'ThemeProvider.tsx'), 'utf8');
+const layout = readFileSync(join('app', 'layout.tsx'), 'utf8');
 
 function plikiStron(katalog: string): string[] {
   const wynik: string[] = [];
@@ -59,7 +60,18 @@ describe('motyw zmienia się tylko w Ustawieniach', () => {
     ]);
   });
 
-  it('domyślnym motywem jest tryb systemowy', () => {
-    expect(themeProvider).toMatch(/defaultTheme="system"/);
+  it('domyślnym motywem jest jasny, a systemowy zostaje opcją', () => {
+    expect(themeProvider).toMatch(/defaultTheme="light"/);
+    expect(themeProvider).toContain('enableSystem');
+    expect(themeProvider).toContain('storageKey="talent-theme"');
+
+    // Serwerowy HTML od razu ma klasę `light`, więc pierwsze malowanie
+    // korzysta z jasnych tokenów bez mignięcia ciemnej palety.
+    expect(layout).toContain('<html lang="pl" className="light" suppressHydrationWarning>');
+    // Skrypt anty-FOUC nadal obsługuje `dark` i `system`, a brak wpisu
+    // (lub `light`) daje jasny motyw.
+    expect(layout).toContain("var s=localStorage.getItem('talent-theme')");
+    expect(layout).toContain("s==='dark'||(s==='system'&&ciemny)");
+    expect(layout).toContain("themeColor: '#f1f5f9'");
   });
 });

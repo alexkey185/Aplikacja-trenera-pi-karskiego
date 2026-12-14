@@ -125,7 +125,7 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 
 ## Mobilny interfejs trenera
 
-- Dolna nawigacja to **pływający, zaokrąglony pasek** nad treścią (jak w aplikacjach typu Flashscore): pięć pozycji, aktywna ma własne jaśniejsze tło i kolor marki, więc widać, gdzie jesteś, bez czytania podpisów (`components/BottomNav.tsx`). Pasek siedzi nad `env(safe-area-inset-bottom)`, ma `aria-label="Nawigacja (dolna)"`, a aktywna pozycja `aria-current="page"`.
+- Dolna nawigacja to **pływający, zaokrąglony pasek** nad treścią (jak w aplikacjach typu Flashscore): pięć pozycji, aktywna ma własne jaśniejsze tło i kolor marki, więc widać, gdzie jesteś, bez czytania podpisów (`components/BottomNav.tsx`). Pasek ma półprzezroczyste tło z rozmyciem (`bg-surface-1/80` + `backdrop-blur-md`), siedzi nad `env(safe-area-inset-bottom)`, ma `aria-label="Nawigacja (dolna)"`, a aktywna pozycja `aria-current="page"`.
 - Wcześniej pasek był przyklejony do dolnej krawędzi z górną linią — zlewał się z treścią i ucinał ostatni wiersz listy dnia. FAB-y i zachęta do instalacji zostały na `bottom-24`, więc nadal wiszą nad paskiem.
 - **Pierwsze dotknięcie od razu daje odzew.** Podświetlenie pozycji (`aria-current`) ustawia się już na `pointerdown`, a nie po nawigacji, więc pasek reaguje w tej samej klatce co palec — wcześniej na iPhonie pierwszy tap w „Kadrę” wyglądał jak brak reakcji, bo do zmiany ekranu pasek czekał na zakończenie routingu. Elementy dotykowe mają `touch-manipulation`, żeby Safari nie czekał 300 ms na „double tap” (dotyczy też dni w kalendarzu i polach dat).
 - Strona **nie „pływa” w bok**: `html, body` mają `overflow-x: clip` (a nie `hidden` — `hidden` robi z `<body>` drugi kontener przewijania, który na iOS zostaje przesunięty po geście), a `components/HorizontalScrollGuard.tsx` zeruje `scrollX` na `scroll`, `resize`, `pageshow` i `visibilitychange`. Szeroka siatka kalendarza ani rzędy pigułek nie zostawiają już trwałego przesunięcia, po którym cała aplikacja stała „w połowie ekranu”.
@@ -140,7 +140,7 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 - **Logowanie hasłem zawsze się kończy** — także na iPhonie w PWA: po `signInWithPassword()` formularz robi twardą nawigację (`window.location.assign(next)`) zamiast `router.push()` + `router.refresh()`. To drugie, wołane w tej samej klatce, anulowało nawigację, której App Router jeszcze nie wysłał: po `200 OK` z `/auth/v1/token` nie leciało żadne żądanie (ani RSC do Vercela, ani `/rest/v1`), a przycisk wisiał na „Logowanie...”. Twarde przeładowanie wysyła świeże ciasteczka sesji i oddaje `307` (`/dashboard` → `/rodzic`) przeglądarce. Logika w `lib/auth/logowanie-haslem.ts` nigdy nie rzuca, a formularz zdejmuje stan ładowania w `finally`, więc błąd i wyjątek kończą się toastem, a nie spinnerem (`lib/auth/logowanie-haslem.test.ts`, 13 testów). Tę samą funkcję (`przekierujTwardo()`) woła rejestracja: `signUp()` z auto-potwierdzeniem też zapisuje ciasteczka sesji, więc `router.push()` + `router.refresh()` w `app/auth/sign-up/page.tsx` miało identyczne ryzyko zawieszenia formularza na „Tworzenie konta...”.
 - **Potwierdzenie e-maila nie pali tokenu przed kliknięciem** — link z maila otwiera lekki ekran `/auth/confirm` z przyciskiem, a jednorazowy token zużywa dopiero `POST /auth/confirm/verify`. Skaner poczty (WP Poczta, Onet, Outlook, Apple Mail) robi wyłącznie GET, więc przy szablonie `token_hash` nie wywoła `403 One-time token not found`. Jeśli mimo to drugi `POST /verify` dotrze z istniejącą sesją, trasa kończy się sukcesem (`getUser()` + retry 200 ms) zamiast ekranu błędu. Kontekst zaproszenia przeżywa obcięty query dzięki ciasteczku `pending_invite_next` (30 min) i `pending_team_invite_token` w metadanych; service worker ma twardy bypass `/auth/*` i `/zaproszenia/*` (`lib/auth/potwierdzenie-email.test.ts` — 18 testów, `lib/auth/ciasteczko-zaproszenia.test.ts` — 11, `lib/auth/confirm-transport.test.ts` — 5, `lib/sw-auth-bez-cache.test.ts` — 4).
 
-- Pilnuje tego `lib/marka-aplikacji.test.ts` (8 testów czyta źródła), `lib/start-splash.test.ts` (7 testów: krzywe zgodne z plikiem brandingu, brak zależności od fontu) oraz E2E `tests/11-responsywnosc.spec.ts` (nawigację łapie po `aria-label`, nie po klasach CSS).
+- Pilnuje tego `lib/marka-aplikacji.test.ts` (strażnik czyta źródła), `lib/start-splash.test.ts` (krzywe zgodne z plikiem brandingu, brak zależności od fontu, role ikon w manifeście i ikona startowa Androida) oraz E2E `tests/11-responsywnosc.spec.ts` (nawigację łapie po `aria-label`, nie po klasach CSS).
 
 ## Panel rodzica (`/rodzic`)
 
@@ -153,7 +153,7 @@ Rodzic widzi wyłącznie własne dzieci (RLS `players_select_parent`) i wydarzen
 | `/rodzic/kalendarz` | miesiąc z zajęciami drużyn dzieci, statusami obecności, deklaracjami oraz okresami wolnymi i świętami |
 | `/rodzic/ustawienia` | motyw, push, profil, zmianę hasła, wylogowanie, usunięcie konta |
 
-- Na telefonie nawigacja jest **na dole** (`components/RodzicBottomNav.tsx`: Panel / Kalendarz / Ustawienia) w tym samym pływającym, zaokrąglonym pasku z cieniem i rozmyciem tła co u trenera — aktywna pozycja ma własną pigułkę w kolorze marki, a każda min. 54 px wysokości. Pigułki w nagłówku pojawiają się dopiero od `md`, więc nagłówek przy 360 px mieści się w jednej linii.
+- Na telefonie nawigacja jest **na dole** (`components/RodzicBottomNav.tsx`: Panel / Kalendarz / Ustawienia) w tym samym pływającym, zaokrąglonym, półprzezroczystym pasku z cieniem i rozmyciem tła (`bg-surface-1/80` + `backdrop-blur-md`) co u trenera — aktywna pozycja ma własną pigułkę w kolorze marki, a każda min. 54 px wysokości. Pigułki w nagłówku pojawiają się dopiero od `md`, więc nagłówek przy 360 px mieści się w jednej linii.
 - W nagłówku nie ma ikony wylogowania — wylogowanie jest w `/rodzic/ustawienia` (pełny przycisk z potwierdzeniem). Ikona w prawym górnym rogu stała obok logo na wyciągnięcie palca i kończyła sesję przy przypadkowym dotknięciu.
 - Awatar dziecka pokazuje numer z koszulki, a gdy go nie ma — inicjały (`lib/inicjaly.ts`, ten sam zapas co karta zawodnika u trenera i listy obecności). Frekwencja bez danych to neutralny szary myślnik, nie czerwony alarm, a daty piszą miesiąc z małej litery („12 grudnia”) — klasa `capitalize` robiła z nich „12 Grudnia”.
 - Imię z profilu wita rodzica na pulpicie, a wspólna akcja zapisu leży w `lib/profil-akcje.ts` — z niej korzysta też panel trenera.
@@ -192,13 +192,13 @@ Aktualny wynik referencyjny: FCP/LCP ≈ 0,6–0,8 s, CLS ≈ 0,02, 143 KB w 2 �
 
 Motyw wybiera się w **Ustawienia → Wygląd** (Systemowy / Jasny / Ciemny). Wybór trafia do `localStorage` pod kluczem `talent-theme` i obowiązuje w całej aplikacji, także po odświeżeniu.
 
-Domyślnie działa **tryb systemowy** — bez zapisanego wyboru aplikacja idzie za `prefers-color-scheme`. To jedyne miejsce zmiany motywu: w górnym pasku (`components/TopBar.tsx`) nie ma ikony motywu, bo drugi przełącznik tego samego ustawienia mylił (pokazywał tryb „następny”, nie bieżący), a na telefonie zwężał pasek obok przełącznika drużyn. Pilnuje tego `lib/topbar-motyw.test.ts`.
+Domyślnie działa **jasny motyw** — bez zapisanego wyboru aplikacja startuje z klasą `light` (`defaultTheme="light"`) nawet przy ciemnym `prefers-color-scheme`. Tryb systemowy i ciemny nadal są dostępne w kafelkach i są zapamiętywane. To jedyne miejsce zmiany motywu: w górnym pasku (`components/TopBar.tsx`) nie ma ikony motywu, bo drugi przełącznik tego samego ustawienia mylił (pokazywał tryb „następny”, nie bieżący), a na telefonie zwężał pasek obok przełącznika drużyn. Pilnuje tego `lib/topbar-motyw.test.ts`.
 
 Jak to jest zbudowane:
 
 - `app/globals.css` trzyma **palety w tokenach CSS**: w bloku `@theme` wartości ciemne, w `html.light` nadpisania dla jasnego. Komponenty używają wyłącznie nazw semantycznych (`bg-surface-1`, `text-fg-muted`, `border-line`, `text-ok`, `text-danger`, `text-warn`, `text-info`, `text-fun`).
-- `components/ThemeProvider.tsx` opakowuje aplikację w `next-themes` (`attribute="class"`, `storageKey="talent-theme"`).
-- `app/layout.tsx` zawiera skrypt anty-FOUC: ustawia klasę `light`/`dark` na `<html>` **przed pierwszym malowaniem**, więc nie ma białego mignięcia u użytkowników ciemnego motywu. Ten sam layout wystawia `themeColor` dla obu wariantów.
+- `components/ThemeProvider.tsx` opakowuje aplikację w `next-themes` (`attribute="class"`, `defaultTheme="light"`, `enableSystem`, `storageKey="talent-theme"`).
+- `app/layout.tsx` renderuje `<html className="light">` i zawiera skrypt anty-FOUC: ustawia klasę `light`/`dark` na `<html>` **przed pierwszym malowaniem** (brak wpisu lub `light` → jasny, `dark` → ciemny, `system` → wg `prefers-color-scheme`), więc nie ma mignięcia palety. Ten sam layout wystawia jasny `themeColor` (`#f1f5f9`) i `appleWebApp.statusBarStyle: 'default'` dla pasków systemowych PWA.
 - `components/AppToaster.tsx` przekazuje rozstrzygnięty motyw do sonnera, żeby toasty nie odstawały od reszty ekranu.
 
 Zasady przy dodawaniu nowych ekranów:
@@ -208,7 +208,7 @@ Zasady przy dodawaniu nowych ekranów:
 3. Zmiany w tokenach i kontrastach sprawdza `lib/theme-tokens.test.ts` (`npm test`): pilnuje parytetu nazw oraz kontrastu WCAG (AAA dla tekstu głównego, AA dla przygaszonego i kolorów semantycznych).
 4. Przełącznik i zapamiętywanie wyboru pokrywa `tests/12-motyw.spec.ts`.
 
-Świadome wyjątki (zostają literalne): biały przycisk Google, gradientowe przyciski akcentowe, kolory wykresów SVG w statystykach oraz `theme_color`/`background_color` w `public/manifest.json` (ekran startowy PWA). `background_color` to `#f1f5f9` — jasny `--color-surface-0` z `html.light` — żeby systemowy splash Androida nie mignął ciemnością przed napisem `talent.` na `/start`.
+Świadome wyjątki (zostają literalne): biały przycisk Google, gradientowe przyciski akcentowe, kolory wykresów SVG w statystykach oraz `theme_color`/`background_color` w `public/manifest.json` (ekran startowy PWA). Oba pola to `#f1f5f9` — jasny `--color-surface-0` z `html.light` — żeby systemowy splash Androida miał jasny pasek statusu i nie mignął ciemnością przed napisem `talent.` na `/start`. Ikona `purpose: "any"` to `public/icons/splash-talent-512.png` (sam napis `talent.` generowany z `public/wordmark-bold.svg` przez `scripts/generate-splash-talent.mjs`), a tarcze `T.` mają wyłącznie `purpose: "maskable"` — z nich Android tworzy ikonę na ekranie głównym.
 
 ## Deklaracje obecności i powiadomienia
 

@@ -6,7 +6,7 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 
 const OPCJE = [
   { value: 'system', label: 'Systemowy', opis: 'Jak w telefonie', icon: Monitor },
-  { value: 'light', label: 'Jasny', opis: 'Czytelniejszy w słońcu', icon: Sun },
+  { value: 'light', label: 'Jasny', opis: 'Domyślny · czytelny w słońcu', icon: Sun },
   { value: 'dark', label: 'Ciemny', opis: 'Wygodniejszy wieczorem', icon: Moon },
 ] as const;
 
@@ -22,8 +22,8 @@ const subskrybujNic = () => () => {};
  * Wybrany wariant zapisuje next-themes (klucz `talent-theme`).
  *
  * To JEDYNE miejsce zmiany motywu w aplikacji — w górnym pasku (TopBar) nie ma
- * ikony, bo domyślnie działa tryb systemowy, a dwa wejścia do jednego
- * ustawienia mylą (ikona pokazywałaby tryb „następny”, nie bieżący).
+ * ikony, bo domyślnie działa jasny motyw, a dwa wejścia do jednego ustawienia
+ * mylą (ikona pokazywałaby tryb „następny”, nie bieżący).
  */
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -34,7 +34,7 @@ export function ThemeToggle() {
   );
 
   // Przed hydratacją nie zaznaczamy żadnej opcji — nie znamy wyboru.
-  const aktywny = zmontowane ? theme ?? 'system' : null;
+  const aktywny = zmontowane ? theme ?? 'light' : null;
 
   return (
     <div

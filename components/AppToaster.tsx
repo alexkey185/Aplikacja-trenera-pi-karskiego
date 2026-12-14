@@ -9,7 +9,7 @@ import { useTheme } from 'next-themes';
  * elementem na ciemnym ekranie (i odwrotnie).
  *
  * Przed hydratacją `resolvedTheme` jest undefined — wtedy renderujemy
- * wariant ciemny, czyli domyślny wygląd aplikacji (SSR i klient się zgadzają).
+ * wariant jasny, czyli domyślny wygląd aplikacji (SSR i klient się zgadzają).
  */
 export function AppToaster() {
   const { resolvedTheme } = useTheme();
@@ -18,7 +18,7 @@ export function AppToaster() {
     <Toaster
       position="top-center"
       richColors
-      theme={resolvedTheme === 'light' ? 'light' : 'dark'}
+      theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
     />
   );
 }

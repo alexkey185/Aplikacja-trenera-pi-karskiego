@@ -73,8 +73,8 @@ export const metadata: Metadata = {
   },
 };
 
-// Pasek adresu w PWA przeglądarka koloruje na podstawie theme-color,
-// więc podajemy osobny odcień dla jasnego i ciemnego motywu systemowego.
+// Pasek adresu/statusu PWA dostaje jasny kolor powierzchni — zgodnie
+// z domyślnym motywem jasnym aplikacji (--color-surface-0 z html.light).
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -83,17 +83,15 @@ export const viewport: Viewport = {
   // w ogóle zwracało niezerowe wartości w PWA na iPhone'ie. Bez tego
   // dolna nawigacja i karta instalacji stały pod Home Indicatorem.
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f1f5f9' },
-    { media: '(prefers-color-scheme: dark)', color: '#020617' },
-  ],
+  themeColor: '#f1f5f9',
 };
 
 // Skrypt anty-FOUC. Musi wykonać się PRZED pierwszym malowaniem treści,
 // dlatego stoi jako pierwsze dziecko <body>. Klucz `talent-theme` jest ten
 // sam co storageKey w components/ThemeProvider.tsx.
-// Bez niego użytkownik ciemnego motywu zobaczyłby biały błysk na starcie.
-const SKRYPT_MOTYWU = `(function(){try{var s=localStorage.getItem('talent-theme')||'system';var ciemny=window.matchMedia('(prefers-color-scheme: dark)').matches;var d=s==='dark'||(s==='system'&&ciemny);var e=document.documentElement;e.classList.remove('light','dark');e.classList.add(d?'dark':'light');e.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+// Domyślnie (brak wpisu lub `light`) ustawia jasny motyw; ciemny wybór
+// i tryb systemowy działają bez białego mignięcia.
+const SKRYPT_MOTYWU = `(function(){try{var s=localStorage.getItem('talent-theme');var ciemny=window.matchMedia('(prefers-color-scheme: dark)').matches;var d=s==='dark'||(s==='system'&&ciemny);var e=document.documentElement;e.classList.remove('light','dark');e.classList.add(d?'dark':'light');e.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
 
 // Wczesne przechwycenie `beforeinstallprompt`. Chrome na Androidzie potrafi
 // wysłać zdarzenie, zanim React skończy hydratację i zamontuje
@@ -112,7 +110,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pl" suppressHydrationWarning>
+    <html lang="pl" className="light" suppressHydrationWarning>
       <body className={`${inter.className} bg-surface-0 text-fg antialiased`}>
         <script dangerouslySetInnerHTML={{ __html: SKRYPT_INSTALACJI }} />
         <script dangerouslySetInnerHTML={{ __html: SKRYPT_MOTYWU }} />

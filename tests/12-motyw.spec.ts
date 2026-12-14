@@ -5,8 +5,9 @@ import { login } from './helpers';
  * Motyw aplikacji: system / jasny / ciemny.
  *
  * Jedno miejsce zmiany: kafelki w `/ustawienia` → „Wygląd”. Domyślnie działa
- * tryb systemowy (bez zapisanego wyboru aplikacja idzie za `prefers-color-scheme`),
- * a w górnym pasku (TopBar) nie ma żadnej ikony motywu — sprawdza to ostatni test.
+ * jasny motyw (bez zapisanego wyboru `localStorage` aplikacja startuje z klasą
+ * `light` nawet przy ciemnym `prefers-color-scheme`), a w górnym pasku (TopBar)
+ * nie ma żadnej ikony motywu — sprawdza to ostatni test.
  *
  * Palety żyją w app/globals.css jako tokeny CSS, więc sprawdzamy realne
  * obliczone tło <body> — to jedyny sposób, żeby złapać sytuację, w której
@@ -39,16 +40,30 @@ test.describe('Motyw jasny / ciemny', () => {
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     await expect.poll(() => tloBody(page)).toBe(TLO_CIEMNE);
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('talent-theme')))
+      .toBe('dark');
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect.poll(() => tloBody(page)).toBe(TLO_CIEMNE);
   });
 
-  test('motyw "systemowy" podąża za prefers-color-scheme', async ({ page }) => {
+  test('motyw "systemowy" podąża za prefers-color-scheme i zapamiętuje wybór', async ({ page }) => {
     await page.goto('/ustawienia');
     await page.getByTestId('theme-option-system').click();
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('talent-theme')))
+      .toBe('system');
 
     await page.emulateMedia({ colorScheme: 'light' });
     await expect.poll(() => tloBody(page)).toBe(TLO_JASNE);
 
     await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => tloBody(page)).toBe(TLO_CIEMNE);
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/dark/);
     await expect.poll(() => tloBody(page)).toBe(TLO_CIEMNE);
   });
 
@@ -74,15 +89,22 @@ test.describe('Motyw jasny / ciemny', () => {
     await expect.poll(() => tloBody(page)).toBe(TLO_JASNE);
   });
 
-  test('bez zapisanego wyboru motyw idzie za systemem', async ({ page }) => {
-    // Ten test celowo nie klika żadnego kafelka: świeży kontekst = pusty
-    // localStorage, więc obowiązuje `defaultTheme="system"`.
-    await page.emulateMedia({ colorScheme: 'light' });
+  test('świeża sesja bez zapisanego wyboru startuje w jasnym motywie', async ({ page }) => {
+    // Brak wpisu `talent-theme` = domyślny jasny motyw (`defaultTheme="light"`),
+    // nawet gdy system operacyjny preferuje ciemny `prefers-color-scheme`.
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.evaluate(() => localStorage.removeItem('talent-theme'));
+
     await page.goto('/dashboard');
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
     await expect.poll(() => tloBody(page)).toBe(TLO_JASNE);
 
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => tloBody(page)).toBe(TLO_CIEMNE);
+    await page.goto('/ustawienia');
+    await expect(page.getByTestId('theme-option-light')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 
   test('poza Ustawieniami nie ma żadnego przełącznika motywu', async ({ page }) => {

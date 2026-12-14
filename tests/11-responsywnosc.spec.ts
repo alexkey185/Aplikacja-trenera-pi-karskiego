@@ -879,6 +879,55 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
         const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
         await expect(dolna).toBeVisible();
         await expect(dolna).toHaveAttribute('data-platforma', 'android');
+
+        // Półprzezroczyste szkło: 80% powierzchni + rozmycie tła. Etykiety
+        // zachowują kolory tokenów i nie są ucięte, także nad kartami
+        // z tekstem i kolorowymi pigułkami kalendarza.
+        const szklo = await dolna.evaluate((el) => {
+          const styl = getComputedStyle(el);
+          const tlo = styl.backgroundColor;
+          const alfa =
+            tlo.match(/\/\s*([\d.]+)\)/) ?? tlo.match(/rgba\([^)]*,\s*([\d.]+)\)/);
+          const etykiety = [...el.querySelectorAll('ul a')].map((link) => {
+            const span = link.querySelector('span');
+            return {
+              aktywna: link.getAttribute('aria-current') === 'page',
+              kolor: span ? getComputedStyle(span).color : '',
+              rozmiar: span ? parseFloat(getComputedStyle(span).fontSize) : 0,
+              przycieta: span ? span.scrollWidth > span.clientWidth + 1 : true,
+            };
+          });
+          return {
+            alfa: alfa ? Number(alfa[1]) : null,
+            blur: styl.backdropFilter,
+            etykiety,
+          };
+        });
+        expect(szklo.alfa, `przezroczystość paska ${motyw} @${ekran.nazwa}`).toBeCloseTo(
+          0.8,
+          2,
+        );
+        expect(szklo.blur, `rozmycie paska ${motyw} @${ekran.nazwa}`).toContain(
+          'blur(12px)',
+        );
+        const kolory =
+          motyw === 'light'
+            ? { aktywna: 'rgb(21, 128, 61)', nieaktywna: 'rgba(15, 23, 42, 0.65)' }
+            : { aktywna: 'rgb(74, 222, 128)', nieaktywna: 'rgba(255, 255, 255, 0.55)' };
+        expect(szklo.etykiety).toHaveLength(5);
+        for (const etykieta of szklo.etykiety) {
+          expect(etykieta.kolor, `kolor etykiety ${motyw} @${ekran.nazwa}`).toBe(
+            etykieta.aktywna ? kolory.aktywna : kolory.nieaktywna,
+          );
+          expect(
+            etykieta.rozmiar,
+            `rozmiar etykiety ${motyw} @${ekran.nazwa}`,
+          ).toBeGreaterThanOrEqual(12);
+          expect(etykieta.przycieta, `ucięta etykieta ${motyw} @${ekran.nazwa}`).toBe(
+            false,
+          );
+        }
+
         const ramkaNawigacji = await dolna.boundingBox();
         expect(ramkaNawigacji).not.toBeNull();
 

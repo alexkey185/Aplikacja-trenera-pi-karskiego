@@ -10,7 +10,7 @@ import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
  * równo z granicą safe area, bez wchodzenia pod pasek systemowy.
  *
  * Reszta układu jest ta sama co na Androidzie: odklejona kapsuła (`inset-x-4`
- * + `max-w-md mx-auto`), szkło (`bg-surface-1/85` + `backdrop-blur-md`), pełne
+ * + `max-w-md mx-auto`), szkło (`bg-surface-1/80` + `backdrop-blur-md`), pełne
  * zaokrąglenie, `touch-manipulation` (brak opóźnienia 300 ms) i `md:hidden`.
  */
 export function MobilnaNawigacjaIos({
@@ -21,7 +21,7 @@ export function MobilnaNawigacjaIos({
     <nav
       aria-label="Nawigacja (dolna)"
       data-platforma="ios"
-      className="fixed inset-x-4 bottom-[max(8px,var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/85 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden"
+      className="fixed inset-x-4 bottom-[max(8px,var(--safe-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface-1/80 p-1.5 shadow-lg shadow-shadow/10 backdrop-blur-md md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
         {MOBILNE_POZYCJE.map((item) => {

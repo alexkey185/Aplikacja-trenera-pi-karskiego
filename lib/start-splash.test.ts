@@ -131,11 +131,12 @@ describe('ekran startowy /start', () => {
     expect(zrodlo).not.toMatch(/url\('\/wordmark-on-/);
   });
 
-  it('manifest startuje z /start, zachowuje ikony i ma jasne tło splashu', () => {
+  it('manifest startuje z /start, rozdziela role ikon i ma jasne tło splashu', () => {
     const dane = JSON.parse(manifest()) as {
       start_url?: string;
       background_color?: string;
-      icons?: { src?: string }[];
+      theme_color?: string;
+      icons?: { src?: string; sizes?: string; type?: string; purpose?: string }[];
     };
     const jasneTlo = css().match(
       /html\.light\s*\{[^}]*--color-surface-0:\s*(#[0-9a-fA-F]{6})/,
@@ -144,14 +145,39 @@ describe('ekran startowy /start', () => {
     expect(dane.start_url).toBe('/start');
     expect(jasneTlo, 'brak --color-surface-0 w html.light').toBeTruthy();
     expect(dane.background_color?.toLowerCase()).toBe(jasneTlo?.toLowerCase());
+    expect(dane.theme_color?.toLowerCase()).toBe(jasneTlo?.toLowerCase());
 
-    // Ikony pulpitu zostają te same — zmieniamy tylko tło systemowego splashu.
+    // Ikona startowa Androida to sam napis `talent.` (`purpose: "any"`).
+    // Tarcza `T.` zostaje wyłącznie jako ikona maskowalna (ekran główny).
     expect(dane.icons?.map((ikona) => ikona.src)).toEqual([
+      '/icons/splash-talent-512.png',
       '/icons/icon-192.png',
       '/icons/icon-512.png',
       '/icons/icon-maskable-192.png',
       '/icons/icon-maskable-512.png',
     ]);
+    expect(dane.icons?.[0]).toMatchObject({
+      src: '/icons/splash-talent-512.png',
+      sizes: '512x512',
+      type: 'image/png',
+      purpose: 'any',
+    });
+    for (const ikona of dane.icons?.slice(1) ?? []) {
+      expect(ikona.purpose, `ikona ${ikona.src}`).toBe('maskable');
+    }
+  });
+
+  it('ikona splashu Androida istnieje jako nieprzezroczysty PNG 512×512', () => {
+    const plik = readFileSync(
+      join(KORZEN, 'public', 'icons', 'splash-talent-512.png'),
+    );
+
+    // Sygnatura PNG i wymiary z nagłówka IHDR.
+    expect(plik.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(plik.readUInt32BE(16)).toBe(512);
+    expect(plik.readUInt32BE(20)).toBe(512);
+    // Typ koloru 2 = RGB bez kanału alfa, czyli pełne, nieprzezroczyste tło.
+    expect(plik[25]).toBe(2);
   });
 
   it('nie dodaje apple-touch-startup-image z tarczą dla iOS', () => {
