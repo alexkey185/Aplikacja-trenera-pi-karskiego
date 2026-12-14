@@ -81,7 +81,7 @@ export function EdytujForm({ trening }: { trening: Trening }) {
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60">
+      <form onSubmit={handleSubmit} className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-4 sm:p-6 space-y-3.5 sm:space-y-5 animate-fadeIn shadow-2xl shadow-black/60">
         <input type="hidden" name="is_home" value={isHome ? 'true' : 'false'} />
         
         {isCyclic && (
@@ -91,7 +91,7 @@ export function EdytujForm({ trening }: { trening: Trening }) {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <FormField icon={CalendarIcon} label="Data" required>
             <DatePicker name="data" defaultValue={trening.data} required />
           </FormField>

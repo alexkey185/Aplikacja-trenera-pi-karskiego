@@ -44,7 +44,7 @@ export default async function DruzynyPage() {
 
   return (
     <div className="w-full max-w-screen-2xl">
-      <header className="mb-6">
+      <header className="mb-4 sm:mb-6">
         <PageHeader
           title="Drużyny"
           icon={Users}

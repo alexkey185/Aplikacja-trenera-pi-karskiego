@@ -14,7 +14,7 @@ export function NowyZawodnikForm({ onCancel }: { onCancel?: () => void }) {
   const err = state?.fieldErrors ?? {};
 
   return (
-    <form action={formAction} className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl shadow-black/60">
+    <form action={formAction} className="bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-4 sm:p-6 space-y-3.5 sm:space-y-5 animate-fadeIn shadow-2xl shadow-black/60">
       
       {state?.error && (
         <div className="bg-red-500/15 border border-red-400/40 rounded-xl p-3 flex items-start gap-2 text-xs text-danger-soft">
@@ -23,7 +23,7 @@ export function NowyZawodnikForm({ onCancel }: { onCancel?: () => void }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <FormField icon={User} label="Imię" required>
           <input 
             name="imie" 
@@ -43,7 +43,7 @@ export function NowyZawodnikForm({ onCancel }: { onCancel?: () => void }) {
         </FormField>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <FormField icon={Trophy} label="Rocznik">
           <input 
             name="rocznik" 

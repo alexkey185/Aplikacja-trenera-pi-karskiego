@@ -35,7 +35,7 @@ export default async function UstawieniaPage() {
 
   return (
     <div className="w-full max-w-screen-2xl">
-      <header className="mb-6">
+      <header className="mb-4 sm:mb-6">
         <PageHeader
           title="Ustawienia"
           icon={Settings}
@@ -48,7 +48,7 @@ export default async function UstawieniaPage() {
         />
       </header>
 
-      <div className="max-w-4xl space-y-6">
+      <div className="max-w-4xl space-y-4 sm:space-y-6">
         {/*
           Profil stoi PIERWSZY: na ten ekran wchodzi się głównie po to, żeby
           poprawić imię i nazwisko (wita nimi pulpit, a powiadomienia push
@@ -56,8 +56,8 @@ export default async function UstawieniaPage() {
           więc schodzą niżej — wcześniej profil był trzecią kartą i na
           telefonie trzeba było przewijać, żeby do niego dotrzeć.
         */}
-        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 md:p-8 animate-fadeIn">
-          <div className="flex items-center gap-3 mb-6">
+        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-4 sm:p-6 md:p-8 animate-fadeIn">
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
             <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center border border-blue-400/20">
               <User className="w-5 h-5 text-info" />
             </div>
@@ -76,8 +76,8 @@ export default async function UstawieniaPage() {
         </div>
 
         {/* Karta motywu — jasny/ciemny/systemowy */}
-        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 md:p-8 animate-fadeIn">
-          <div className="flex items-center gap-3 mb-6">
+        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-4 sm:p-6 md:p-8 animate-fadeIn">
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
             <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center border border-purple-400/20">
               <Palette className="w-5 h-5 text-fun" />
             </div>
@@ -97,8 +97,8 @@ export default async function UstawieniaPage() {
           własnej ramki ani nagłówka (dostawał je od siebie i karta w karcie
           dublowała tytuł oraz opis), więc wchodzi tutaj jako treść karty.
         */}
-        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 md:p-8 animate-fadeIn">
-          <div className="flex items-center gap-3 mb-6">
+        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-4 sm:p-6 md:p-8 animate-fadeIn">
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
             <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center border border-green-400/20">
               <Bell className="w-5 h-5 text-ok" />
             </div>
@@ -130,7 +130,7 @@ export default async function UstawieniaPage() {
         </form>
 
         {!isDemo ? (
-          <div className="bg-red-500/[0.03] border border-red-400/20 rounded-3xl p-6 md:p-8 animate-fadeIn">
+          <div className="bg-red-500/[0.03] border border-red-400/20 rounded-3xl p-4 sm:p-6 md:p-8 animate-fadeIn">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-400/20">
                 <ShieldAlert className="w-5 h-5 text-danger" />
@@ -141,7 +141,7 @@ export default async function UstawieniaPage() {
               </div>
             </div>
 
-            <p className="text-sm text-fg-muted mb-6 max-w-xl">
+            <p className="text-sm text-fg-muted mb-4 sm:mb-6 max-w-xl">
               Usunięcie konta jest nieodwracalne. Wszystkie Twoje drużyny, zawodnicy,
               treningi i historia obecności zostaną trwale usunięte z bazy danych.
             </p>

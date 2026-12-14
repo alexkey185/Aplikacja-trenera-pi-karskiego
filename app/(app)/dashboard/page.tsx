@@ -327,7 +327,7 @@ export default async function Dashboard({
 
   return (
     <div className="w-full max-w-screen-2xl">
-      <header className="mb-6 flex-shrink-0">
+      <header className="mb-4 sm:mb-6 flex-shrink-0">
         <PageHeader
           title="Pulpit"
           icon={Zap}

@@ -47,7 +47,7 @@ export function StatystykiClient({
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {treningiBezWpisow.slice(0, 3).map((t) => (
-                  <Link key={t.id} href={linkObecnosci(t.id, 'statystyki')} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-warn-soft text-xs font-semibold transition-all">
+                  <Link key={t.id} href={linkObecnosci(t.id, 'statystyki')} className="inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-warn-soft text-xs font-semibold transition-all">
                     <CalendarIcon className="w-3.5 h-3.5" />
                     {formatDataKrotka(t.data)}
                     <span className="text-warn font-bold">Uzupełnij →</span>
@@ -237,7 +237,7 @@ export function StatystykiClient({
                   return (
                     <li key={r.id} className="flex items-center gap-3 py-2.5 px-2.5 rounded-xl hover:bg-overlay-1 transition-colors">
                       <div className="w-9 h-9 rounded-lg border border-line bg-overlay-1 flex items-center justify-center flex-shrink-0"><span className="text-xs font-bold text-fg-soft">{i + 1}</span></div>
-                      <Link href={`/zawodnicy/${r.id}`} className="flex-1 min-w-0">
+                      <Link href={`/zawodnicy/${r.id}`} className="flex min-h-11 flex-1 min-w-0 flex-col justify-center">
                         <div className="text-sm font-semibold text-fg truncate">{r.imie} {r.nazwisko}</div>
                         <div className="text-[10px] text-fg-muted">{r.obecnosci} z {treningiZWpisami} {r.brakuje > 0 && <span className="text-warn font-semibold">· brak {r.brakuje}</span>}</div>
                       </Link>
@@ -262,7 +262,7 @@ export function StatystykiClient({
                     return (
                       <li key={r.id} className="flex items-center gap-2.5 py-2 px-2.5 rounded-lg bg-red-500/5 border border-red-400/15">
                         <div className="w-8 h-8 rounded-lg bg-surface-3 border border-line flex items-center justify-center text-[10px] font-bold text-fg-soft flex-shrink-0">{inicjaly}</div>
-                        <Link href={`/zawodnicy/${r.id}`} className="flex-1 min-w-0">
+                        <Link href={`/zawodnicy/${r.id}`} className="flex min-h-11 flex-1 min-w-0 flex-col justify-center">
                           <div className="text-xs font-semibold text-fg truncate">{r.imie} {r.nazwisko}</div>
                         </Link>
                         <div className={`text-sm font-black ${colorClass}`}>{r.procent}%</div>

@@ -10,7 +10,7 @@ export default function AuthLayout({
     // margines 16 px i pełną szerokość. Wcześniej podwójny padding (layout
     // + karta z własnym `max-width` i `padding: 2rem`) ściskał formularz do
     // wąskiego paska na 360–390 px. `max-w-md` zostaje na desktopie.
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-surface-0 px-4 py-8">
+    <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-surface-0 px-4 py-8">
       <div className="flex w-full max-w-md flex-col gap-5">
         <div className="flex justify-center">
           <WordmarkTalent kompakt />

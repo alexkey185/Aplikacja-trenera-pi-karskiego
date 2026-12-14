@@ -52,7 +52,7 @@ export function PodsumowanieDniaMobile({
   return (
     <section
       aria-label="Podsumowanie dnia"
-      className="mb-4 rounded-2xl border border-surface-3/70 bg-surface-1/80 p-4"
+      className="mb-3 rounded-2xl border border-surface-3/70 bg-surface-1/80 p-3.5"
     >
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-green-500/10 text-ok">

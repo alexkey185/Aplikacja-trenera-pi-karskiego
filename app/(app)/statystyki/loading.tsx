@@ -1,6 +1,6 @@
 export default function StatystykiLoading() {
   return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-surface-0">
+    <main className="relative min-h-dvh w-full overflow-hidden bg-surface-0">
       <div className="fixed inset-0 z-10 bg-surface-0/70 md:backdrop-blur-sm" />
 
       <div className="relative z-20 p-4 md:p-6 pb-28">

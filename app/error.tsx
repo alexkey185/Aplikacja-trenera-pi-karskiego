@@ -17,10 +17,10 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-surface-0">
+    <main className="relative min-h-dvh w-full overflow-hidden bg-surface-0">
       <div className="fixed inset-0 z-10 bg-surface-0/70 md:backdrop-blur-sm" />
 
-      <div className="relative z-20 min-h-screen flex items-center justify-center p-4">
+      <div className="relative z-20 flex min-h-dvh items-center justify-center p-4">
         <div className="w-full max-w-sm bg-surface-1/80 backdrop-blur-md border border-red-400/30 rounded-3xl p-6 shadow-2xl shadow-black/60 text-center">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-red-400 via-red-500 to-red-700 shadow-2xl shadow-red-500/30 mb-4">
             <AlertTriangle className="w-7 h-7 text-fg" strokeWidth={2.5} />

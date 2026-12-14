@@ -17,7 +17,7 @@ export default function GlobalError({
   return (
     <html lang="pl">
       <body className="bg-surface-0 text-fg">
-        <main className="min-h-screen flex items-center justify-center p-4">
+        <main className="flex min-h-dvh items-center justify-center p-4">
           <div className="w-full max-w-sm bg-surface-1 border border-red-400/30 rounded-3xl p-6 shadow-2xl text-center">
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-red-400 via-red-500 to-red-700 shadow-2xl shadow-red-500/30 mb-4">
               <AlertTriangle className="w-7 h-7 text-fg" strokeWidth={2.5} />

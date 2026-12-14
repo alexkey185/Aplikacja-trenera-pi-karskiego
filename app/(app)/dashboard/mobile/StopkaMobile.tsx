@@ -49,9 +49,9 @@ export function StopkaMobile({
     <>
       <Link
         href="/statystyki"
-        className="mb-4 block rounded-2xl border border-line bg-surface-1/70 p-4 active:bg-surface-2"
+        className="mb-3 block rounded-2xl border border-line bg-surface-1/70 p-3.5 active:bg-surface-2"
       >
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
           <BarChart3 className="h-4 w-4 text-ok" />
           <span className="text-xs font-bold uppercase tracking-widest text-fg-soft">
             Frekwencja · {new Date().toLocaleDateString('pl-PL', { month: 'long' })}
@@ -86,7 +86,7 @@ export function StopkaMobile({
       </Link>
 
       {nadchodzace.length > 0 && (
-        <section className="mb-4">
+        <section className="mb-3">
           <div className="mb-2 flex items-center gap-2 px-1">
             <Clock className="h-3.5 w-3.5 text-info" />
             <span className="text-xs font-bold uppercase tracking-widest text-fg-soft">
@@ -106,7 +106,7 @@ export function StopkaMobile({
                 <Link
                   key={trening.id}
                   href={linkObecnosci(trening.id, 'pulpit')}
-                  className={`flex items-center gap-3 rounded-xl border-l-4 bg-surface-1/70 p-3 active:bg-surface-2 ${getKolorBorder(
+                  className={`flex items-center gap-2.5 rounded-xl border-l-4 bg-surface-1/70 p-2.5 active:bg-surface-2 ${getKolorBorder(
                     trening.druzyna_kolor,
                   )}`}
                 >

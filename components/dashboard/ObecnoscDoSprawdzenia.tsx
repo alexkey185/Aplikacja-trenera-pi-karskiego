@@ -24,8 +24,8 @@ export function ObecnoscDoSprawdzenia({
   return (
     <section
       aria-label="Obecność do sprawdzenia"
-      className={`rounded-2xl border border-amber-400/25 bg-amber-500/10 p-4 ${
-        mobile ? 'mb-4' : 'mb-5'
+      className={`rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3.5 md:p-4 ${
+        mobile ? 'mb-3' : 'mb-5'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -37,12 +37,12 @@ export function ObecnoscDoSprawdzenia({
           </p>
         </div>
       </div>
-      <div className={`mt-3 ${mobile ? 'space-y-1.5' : 'space-y-2'}`}>
+      <div className={`mt-2 md:mt-3 ${mobile ? 'space-y-1.5' : 'space-y-2'}`}>
         {wydarzenia.map((wydarzenie) => (
           <Link
             key={wydarzenie.id}
             href={linkObecnosci(wydarzenie.id, 'pulpit')}
-            className={`flex items-center justify-between gap-3 rounded-xl bg-surface-0/40 px-3 py-2.5 text-fg/90 ${
+            className={`flex items-center justify-between gap-3 rounded-xl bg-surface-0/40 px-3 py-2 md:py-2.5 text-fg/90 ${
               mobile
                 ? 'gap-2 text-xs active:bg-surface-1'
                 : 'text-sm transition-colors hover:bg-surface-0/70'

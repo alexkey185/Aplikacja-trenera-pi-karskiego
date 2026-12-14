@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function PolitykaPrywatnosci() {
   return (
-    <main className="min-h-screen bg-surface-0 text-fg-soft py-12 px-6">
+    <main className="min-h-dvh bg-surface-0 text-fg-soft py-12 px-6">
       <div className="max-w-3xl mx-auto">
         <BackButton />
 

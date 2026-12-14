@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 export default function InstalacjaPage() {
   return (
-    <main className="min-h-screen bg-surface-0 px-4 py-10 text-fg">
+    <main className="min-h-dvh bg-surface-0 px-4 py-10 text-fg">
       <div className="mx-auto w-full max-w-md">
         <Link
           href="/"

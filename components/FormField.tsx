@@ -13,7 +13,12 @@ export function FormField({
 }) {
   return (
     <label className="block group">
-      <div className="flex items-center gap-2 mb-1.5">
+      {/* `mb-1` na telefonie: etykieta i tak stoi bezpośrednio nad ramką
+          pola, a formularz z 6–8 polami oszczędza w ten sposób ~28 px —
+          czyli jedną całą sekcję na pierwszym ekranie. Od `sm:` wracamy
+          do 1.5, bo na szerokim ekranie pola są szersze i potrzebują
+          oddechu. */}
+      <div className="flex items-center gap-2 mb-1 sm:mb-1.5">
         <Icon className="w-3.5 h-3.5 text-fg-muted group-focus-within:text-ok transition-colors" />
         <span className="text-xs font-semibold text-fg-soft uppercase tracking-wider">
           {label}

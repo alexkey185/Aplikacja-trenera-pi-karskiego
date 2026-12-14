@@ -81,7 +81,7 @@ export default async function KalendarzPage() {
 
   return (
     <div className="w-full max-w-screen-2xl overflow-hidden">
-      <header className="mb-6">
+      <header className="mb-4 sm:mb-6">
         <PageHeader
           title="Kalendarz"
           icon={CalendarIcon}

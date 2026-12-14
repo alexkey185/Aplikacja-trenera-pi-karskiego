@@ -168,7 +168,7 @@ export function KadraToolbar() {
                   key={key}
                   type="button"
                   onClick={() => setSort(key)}
-                  className={`flex min-h-[40px] flex-shrink-0 touch-manipulation items-center rounded-full border px-2.5 text-[11px] font-semibold transition-colors sm:px-3 md:min-h-0 md:px-4 md:py-2 md:text-xs ${
+                  className={`flex min-h-[44px] flex-shrink-0 touch-manipulation items-center rounded-full border px-3 text-[11px] font-semibold transition-colors sm:px-3 md:min-h-0 md:px-4 md:py-2 md:text-xs ${
                     active
                       ? 'bg-green-500/15 border-green-400/50 text-ok'
                       : 'bg-overlay-1 border-line text-fg-soft hover:bg-overlay-2 hover:border-line-strong'

@@ -85,7 +85,7 @@ export function TydzienMobile({
               Bieżący tydzień
             </div>
           ) : (
-            <Link href="/dashboard" className="text-[11px] font-semibold text-ok">
+            <Link href="/dashboard" className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ok">
               Wróć do bieżącego
             </Link>
           )}
@@ -105,7 +105,7 @@ export function TydzienMobile({
         </Link>
       </div>
 
-      <div className="mb-4 space-y-2">
+      <div className="mb-3 space-y-2">
         {dniWidoczne.map((iso) => {
           const dzien = new Date(iso + 'T00:00:00');
           const wydarzenia = sortujPoGodzinie(eventMap[iso] ?? []);
@@ -120,7 +120,7 @@ export function TydzienMobile({
                 key={iso}
                 className="overflow-hidden rounded-2xl border border-ok/50 bg-surface-1 shadow-lg shadow-ok/15"
               >
-                <div className="flex items-center gap-3 bg-gradient-to-br from-ok to-ok-strong px-3 py-2.5">
+                <div className="flex items-center gap-3 bg-gradient-to-br from-ok to-ok-strong px-3 py-2">
                   {/* Plakietka dnia leży na akcencie, więc bierze parę
                       `surface-1` + `fg`: w jasnym motywie to biała plakietka
                       z grafitowym tekstem, w ciemnym ciemna z białym. Kontrast
@@ -187,7 +187,7 @@ export function TydzienMobile({
 
           return (
             <div key={iso} className="rounded-2xl border border-line bg-surface-1/50">
-              <div className="flex items-center gap-3 px-3 py-2.5">
+              <div className="flex items-center gap-3 px-3 py-2">
                 <div
                   className={`flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl ${
                     isPast ? 'bg-surface-2/60 text-fg-muted' : 'bg-surface-2 text-fg-soft'
@@ -210,13 +210,13 @@ export function TydzienMobile({
               </div>
 
               {wydarzenia.length > 0 && (
-                <div className="space-y-1 px-2 pb-2">
+                <div className="space-y-1 px-1.5 pb-1.5">
                   {wydarzenia.map((trening) => {
                     return (
                       <Link
                         key={trening.id}
                         href={linkObecnosci(trening.id, 'pulpit')}
-                        className={`flex items-center gap-3 rounded-xl border-l-4 bg-surface-0/60 p-3 active:bg-surface-2 ${getKolorBorder(
+                        className={`flex items-center gap-2.5 rounded-xl border-l-4 bg-surface-0/60 p-2.5 active:bg-surface-2 ${getKolorBorder(
                           trening.druzyna_kolor,
                         )}`}
                       >

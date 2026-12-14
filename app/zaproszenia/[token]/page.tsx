@@ -85,7 +85,7 @@ export default async function TeamInvitePage({
   });
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-surface-0 p-4 text-fg">
+    <main className="flex min-h-dvh items-center justify-center bg-surface-0 p-4 text-fg">
       <section className="w-full max-w-md rounded-3xl border border-line bg-surface-1/90 p-6 shadow-2xl">
         <h1 className="text-xl font-bold">Zaproszenie do drużyny</h1>
 

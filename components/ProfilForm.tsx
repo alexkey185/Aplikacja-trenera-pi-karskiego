@@ -113,7 +113,7 @@ export function ProfilForm({
         <button
           type="submit"
           disabled={isPending}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-ok-solid px-5 py-2.5 text-sm font-bold text-on-ok transition-all hover:bg-ok-solid-hover disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-ok-solid px-5 py-2.5 text-sm font-bold text-on-ok transition-all hover:bg-ok-solid-hover disabled:cursor-wait disabled:opacity-60 sm:w-auto"
         >
           <Save className="w-4 h-4" />
           {isPending ? 'Zapisywanie...' : 'Zapisz profil'}

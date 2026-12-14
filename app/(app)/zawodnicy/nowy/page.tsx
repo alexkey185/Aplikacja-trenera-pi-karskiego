@@ -5,7 +5,7 @@ import { ArrowLeft, Users } from 'lucide-react';
 export default function NowyZawodnik() {
   return (
     <div className="max-w-2xl">
-      <header className="mb-8 flex items-center gap-3 animate-fadeIn">
+      <header className="mb-4 sm:mb-8 flex items-center gap-3 animate-fadeIn">
         <Link href="/kadra" className="w-10 h-10 rounded-xl bg-surface-1/70 hover:bg-surface-1 backdrop-blur-md border border-line flex items-center justify-center text-fg transition-colors">
           <ArrowLeft className="w-5 h-5" />
         </Link>

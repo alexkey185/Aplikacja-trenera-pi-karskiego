@@ -15,7 +15,7 @@ export default async function DemoPage({
   const isDemoUser = czyKontoDemo(user);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-surface-0 p-4 text-fg">
+    <main className="flex min-h-dvh items-center justify-center bg-surface-0 p-4 text-fg">
       <section className="w-full max-w-md rounded-3xl border border-line bg-surface-1/90 p-6 text-center shadow-2xl">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-green-500/15 text-xl font-black text-ok-strong">
           T

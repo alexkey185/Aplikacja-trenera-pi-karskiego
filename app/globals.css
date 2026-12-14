@@ -21,7 +21,10 @@
   --color-fg: #ffffff;
   --color-fg-soft: rgba(255, 255, 255, 0.72);
   --color-fg-muted: rgba(255, 255, 255, 0.55);
-  --color-fg-faint: rgba(255, 255, 255, 0.38);
+  /* 0,52 zamiast 0,38: na `surface-1` daje ~5:1, czyli AA dla tekstu
+     pomocniczego. Wcześniejszy odcień (3,4:1) był nieczytelny na słońcu
+     i oblewał etykiety 9–10 px na statystykach oraz w legendzie kalendarza. */
+  --color-fg-faint: rgba(255, 255, 255, 0.52);
 
   /* Linie, obramowania, nakładki */
   --color-line-soft: rgba(255, 255, 255, 0.05);
@@ -87,7 +90,9 @@ html.light {
   --color-fg: #0f172a;
   --color-fg-soft: rgba(15, 23, 42, 0.8);
   --color-fg-muted: rgba(15, 23, 42, 0.65);
-  --color-fg-faint: rgba(15, 23, 42, 0.48);
+  /* 0,62 na białej powierzchni daje ~5:1, a na `surface-0` ~4,6:1 — ten sam
+     próg AA co w ciemnej palecie. Wcześniejsze 0,48 dawało 3,2:1. */
+  --color-fg-faint: rgba(15, 23, 42, 0.62);
 
   --color-line-soft: rgba(15, 23, 42, 0.06);
   --color-line: rgba(15, 23, 42, 0.12);
@@ -133,6 +138,16 @@ html.light {
   html {
     /* Pasek przewijania i kontrolki systemowe w odpowiednim odcieniu. */
     color-scheme: dark;
+    /* Android „dopycha” tekst własnym autosizingiem (Chrome mierzy szerokość
+       kolumny i mnoży `rem`/`px` w akapitach), więc ten sam ekran 390 px
+       wyglądał na Pixelu o rozmiar większy niż na iPhonie — karty puchły,
+       a pierwszy ekran kończył się w połowie listy. `100%` mówi: renderuj
+       dokładnie to, co jest w CSS. Nie odbieramy przy tym zoomu treści
+       (`maximumScale: 5` + pinch), a powiększenie tekstu z ustawień
+       dostępności nadal działa — blokujemy tylko mnożnik przeglądarki,
+       który dublował rozmiary w najgęstszych ekranach. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   html.light {
@@ -222,6 +237,18 @@ html.light {
   select,
   textarea {
     font-size: 16px;
+  }
+
+  /* Audyt na Pixelu 7: strony miały 18–47 fragmentów poniżej 12 px, głównie
+     klasy `text-[9px]`/`text-[10px]`/`text-[11px]` w statystykach, legendzie
+     kalendarza i plakietkach. Na telefonie podnosimy je do 12 px — poniżej
+     tej granicy tekst przestaje być czytelny w słońcu i przy 150% skali.
+     Reguła jest poza `@layer`, więc wygrywa z utilities Tailwinda. */
+  .text-\[9px\],
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: max(12px, 0.75rem);
+    line-height: 1.2;
   }
 }
 

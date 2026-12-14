@@ -53,7 +53,7 @@ export default async function RodzicPage() {
 
   return (
     <div className="w-full">
-      <div className="mb-6 animate-fadeIn">
+      <div className="mb-5 animate-fadeIn sm:mb-6">
         {/* Powitanie BEZ imienia — konta rodziców często zapisują w profilu
             „tata”/„mama” zamiast imienia i pulpit witał wtedy „Cześć, tata!”. */}
         <h1 className="text-2xl font-bold leading-tight text-fg drop-shadow-lg md:text-3xl">
@@ -67,7 +67,7 @@ export default async function RodzicPage() {
       {dzieci.length === 0 ? (
         <>
           {niedokonczone && <DokonczZaproszenie zaproszenie={niedokonczone} />}
-          <section className="relative overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-8 text-center shadow-2xl shadow-black/60 animate-fadeIn">
+          <section className="relative overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-6 text-center shadow-2xl shadow-black/60 animate-fadeIn sm:p-8">
             <div className="absolute top-0 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-green-500/20 blur-3xl" />
             <div className="relative">
               <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl border border-line bg-surface-2/70">
@@ -84,14 +84,14 @@ export default async function RodzicPage() {
         </>
       ) : (
         <>
-          <section className="mb-6 animate-fadeIn">
+          <section className="mb-5 animate-fadeIn sm:mb-6">
             <div className="mb-3 flex items-center gap-2">
               <Sparkles className="h-3.5 w-3.5 text-ok" />
               <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
                 {dzieci.length === 1 ? 'Twoje dziecko' : 'Twoje dzieci'}
               </h2>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
               {dzieci.map((dziecko) => {
                 const gradient = KOLORY[dziecko.druzynaKolor] ?? KOLORY.green;
                 const frekwencja = dziecko.frekwencja;
@@ -101,7 +101,7 @@ export default async function RodzicPage() {
                     key={dziecko.id}
                     href={`/rodzic/dziecko/${dziecko.id}`}
                     aria-label={`Karta zawodnika ${dziecko.imie} ${dziecko.nazwisko}`}
-                    className="group relative block overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-5 shadow-2xl shadow-black/60 backdrop-blur-md transition-colors hover:border-green-500/40 hover:bg-surface-1"
+                    className="group relative block overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-4 shadow-2xl shadow-black/60 backdrop-blur-md transition-colors hover:border-green-500/40 hover:bg-surface-1 sm:p-5"
                   >
                     <div className="absolute right-0 top-0 h-32 w-32 translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500/20 blur-3xl" />
                     <div className="relative flex items-start gap-4">
@@ -137,7 +137,7 @@ export default async function RodzicPage() {
                       </div>
                     </div>
 
-                    <div className="relative mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-overlay-1 px-3 py-2.5">
+                    <div className="relative mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-overlay-1 px-3 py-2.5">
                       <div className="min-w-0">
                         <div className="text-[10px] uppercase tracking-widest text-fg-muted">Frekwencja</div>
                         <div className="text-sm text-fg-soft">
@@ -194,7 +194,7 @@ export default async function RodzicPage() {
                   return (
                   <li
                     key={wydarzenie.id}
-                    className={`rounded-2xl border px-4 py-3 shadow-lg shadow-black/30 ${
+                    className={`rounded-2xl border px-3.5 py-3 shadow-lg shadow-black/30 sm:px-4 ${
                       znacznik?.pilny
                         ? 'border-green-500/50 bg-green-500/[0.07]'
                         : 'border-line bg-surface-1/80'

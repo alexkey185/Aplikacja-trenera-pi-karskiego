@@ -70,7 +70,7 @@ export function NowyTreningForm({
   }, [cyklDostepny, cykl, data, dataDo]);
 
   return (
-    <form action={formAction} className="bg-surface-1/90 border border-surface-2 rounded-3xl p-6 space-y-5 animate-fadeIn shadow-2xl">
+    <form action={formAction} className="bg-surface-1/90 border border-surface-2 rounded-3xl p-4 sm:p-6 space-y-3.5 sm:space-y-5 animate-fadeIn shadow-2xl">
       {state?.error && (
         <div
           role="alert"
@@ -83,7 +83,7 @@ export function NowyTreningForm({
 
       <input type="hidden" name="is_home" value={isHome ? 'true' : 'false'} />
       
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <FormField icon={CalendarIcon} label="Data" required>
           <DatePicker name="data" value={data} onChange={setData} required />
         </FormField>
@@ -111,7 +111,7 @@ export function NowyTreningForm({
 
       {/* POKAZUJEMY TYLKO DLA MECZU I SPARINGU */}
       {isMecz && (
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <MapPin className="w-3.5 h-3.5 text-fg-muted" />
@@ -180,7 +180,7 @@ export function NowyTreningForm({
       </FormField>
 
       {cyklDostepny && (
-        <div className="pt-5 border-t border-surface-2 space-y-4">
+        <div className="pt-4 sm:pt-5 border-t border-surface-2 space-y-3 sm:space-y-4">
           <div className="flex items-center gap-2">
             <Repeat className="w-4 h-4 text-ok" />
             <span className="text-xs font-bold text-fg-muted uppercase tracking-widest">Cykliczność</span>

@@ -221,7 +221,7 @@ export function SezonClient({
                               onFocus={(e) => e.currentTarget.select()}
                               onKeyDown={(e) => obsluzKlawisz(e, mecz.id)}
                               placeholder="-"
-                              className="h-9 w-9 rounded-xl border border-line-soft bg-surface-0 text-center text-lg font-black text-fg outline-none transition-colors placeholder:font-bold placeholder:text-fg-faint/70 focus:border-green-500/60 focus:bg-green-500/10 md:h-10 md:w-11 md:text-xl"
+                              className="h-11 w-11 rounded-xl border border-line-soft bg-surface-0 text-center text-lg font-black text-fg outline-none transition-colors placeholder:font-bold placeholder:text-fg-faint/70 focus:border-green-500/60 focus:bg-green-500/10 md:h-10 md:w-11 md:text-xl"
                               autoFocus
                             />
                           </label>
@@ -244,7 +244,7 @@ export function SezonClient({
                               onFocus={(e) => e.currentTarget.select()}
                               onKeyDown={(e) => obsluzKlawisz(e, mecz.id)}
                               placeholder="-"
-                              className="h-9 w-9 rounded-xl border border-line-soft bg-surface-0 text-center text-lg font-black text-fg outline-none transition-colors placeholder:font-bold placeholder:text-fg-faint/70 focus:border-green-500/60 focus:bg-green-500/10 md:h-10 md:w-11 md:text-xl"
+                              className="h-11 w-11 rounded-xl border border-line-soft bg-surface-0 text-center text-lg font-black text-fg outline-none transition-colors placeholder:font-bold placeholder:text-fg-faint/70 focus:border-green-500/60 focus:bg-green-500/10 md:h-10 md:w-11 md:text-xl"
                             />
                           </label>
                         </div>
@@ -254,7 +254,7 @@ export function SezonClient({
                             disabled={isPending}
                             aria-label="Zapisz wynik"
                             title="Zapisz wynik"
-                            className="flex h-9 w-9 items-center justify-center rounded-xl bg-green-500/20 text-ok transition-colors hover:bg-green-500/40 disabled:opacity-50 md:h-10 md:w-10"
+                            className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-500/20 text-ok transition-colors hover:bg-green-500/40 disabled:opacity-50 md:h-10 md:w-10"
                           >
                             <Check className="w-4 h-4" />
                           </button>
@@ -263,7 +263,7 @@ export function SezonClient({
                             disabled={isPending}
                             aria-label="Anuluj edycję wyniku"
                             title="Anuluj edycję wyniku"
-                            className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-500/20 text-danger transition-colors hover:bg-red-500/40 disabled:opacity-50 md:h-10 md:w-10"
+                            className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/20 text-danger transition-colors hover:bg-red-500/40 disabled:opacity-50 md:h-10 md:w-10"
                           >
                             <X className="w-4 h-4" />
                           </button>
@@ -274,7 +274,7 @@ export function SezonClient({
                          informacji (daltoniści, czytniki ekranu, testy). */
                       <button
                         onClick={() => startEdit(mecz)}
-                        className={`group flex items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold text-sm transition-all md:py-2 md:text-base ${scoreBtnClass}`}
+                        className={`group flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold text-sm transition-all md:min-h-0 md:py-2 md:text-base ${scoreBtnClass}`}
                         title="Kliknij, aby edytować wynik"
                         aria-label={
                           wynik

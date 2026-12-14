@@ -19,7 +19,7 @@ export default async function AppLayout({
   if (tylkoRodzic) redirect('/rodzic');
 
   return (
-    <div className="min-h-screen w-full bg-surface-0 flex flex-col">
+    <div className="flex min-h-dvh w-full flex-col bg-surface-0">
       <AppBackground />
       <BottomNav />
 
