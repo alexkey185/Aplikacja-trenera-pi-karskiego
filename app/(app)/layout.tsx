@@ -51,17 +51,17 @@ export default async function AppLayout({
         md:pl-64 - tylko na desktopie robi miejsce na menu boczne.
         pb - na telefonie robi miejsce na pływającą kapsułę nawigacji
         (48 px pozycji + `p-1.5` 12 px + ramka 2 px = 62 px, przy samej
-        dolnej krawędzi + safe area) oraz na FAB (56 px wysokości, 10 px nad
-        paskiem, czyli 128 px od dołu bez safe area). Sam padding `<main>` ma
-        `8.5rem` (136 px) + safe area, a wewnętrzny kontener dokłada `pb-4`
-        (16 px), więc ostatni wiersz tygodnia kończy się 24 px nad przyciskiem.
+        dolnej krawędzi) oraz na FAB (56 px wysokości, 10 px nad paskiem,
+        czyli 72 px od dolnej krawędzi). Sam padding `<main>` ma `8.5rem`
+        (136 px), a wewnętrzny kontener dokłada `pb-4` (16 px), więc ostatni
+        wiersz tygodnia kończy się 24 px nad przyciskiem.
         overflow-x-clip - żaden ekran nie może „pływać” w poziomie.
         w-full - wymusza pełną szerokość.
         Górny padding (`< md`) używa `max(1.25rem, var(--safe-top))`, więc wiersz
         `[Herb] Cześć, <Imię>` na mobilnym Pulpicie ma oddech od krawędzi ekranu
         i nie wchodzi pod notcha/Dynamic Island; od `md` działa `p-6`.
       */}
-      <main className="relative z-10 w-full flex-1 md:pl-64 pb-[calc(8.5rem_+var(--safe-bottom))] md:pb-8">
+      <main className="relative z-10 w-full flex-1 md:pl-64 pb-[8.5rem] md:pb-8">
         <div className="w-full px-4 pb-4 pt-[max(1.25rem,var(--safe-top))] md:p-6">
           {children}
         </div>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { login } from './helpers';
+import { login, ustawSafeAreaDolna } from './helpers';
 import { posprzatajDaneRodzica, przygotujDaneRodzica, type DaneRodzica } from './rodzic-dane';
 
 /**
@@ -10,7 +10,8 @@ import { posprzatajDaneRodzica, przygotujDaneRodzica, type DaneRodzica } from '.
  * żeby po dodaniu obu rzeczy nadal dało się z nich korzystać jedną ręką:
  *   • dolny pasek jest widoczny, a pigułki z nagłówka schowane,
  *   • każda pozycja paska ma 48 px wysokości (WCAG 2.5.5) i identyczną
- *     geometrię jak pasek trenera (62 px, przy samej dolnej krawędzi),
+ *     geometrię jak pasek trenera (62 px, przy samej dolnej krawędzi także
+ *     przy 34 px safe area),
  *   • strona nie przewija się w poziomie na 390 px,
  *   • `/rodzic/ustawienia` ma motyw, push, profil, hasło i wylogowanie,
  *   • karta powiadomień jest jedna (bez karty w karcie i bez powtórzonego opisu),
@@ -238,10 +239,14 @@ test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
     await expect(page.locator('input[type="email"]')).toBeVisible();
   });
 
-  test('oba panele: identyczna wysokość i pozycja paska na 360×740 i 390×844', async ({
+  test('oba panele: identyczna wysokość i pozycja paska przy krawędzi (safe area 34 px)', async ({
     page,
   }) => {
     test.setTimeout(240_000);
+    // Symulujemy Home Indicator iPhone'a: pasek mimo safe-area ma leżeć
+    // przy samej dolnej krawędzi, a padding <main> nie może rosnąć od env().
+    await ustawSafeAreaDolna(page, 34);
+    await page.waitForTimeout(50);
     const widoki = [
       { width: 360, height: 740 },
       { width: 390, height: 844 },

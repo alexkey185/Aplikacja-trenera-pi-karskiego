@@ -25,12 +25,13 @@ export function DashboardIos({
   imieTrenera = null,
 }: WlasciwosciPulpituMobile) {
   return (
-    // Dolny odstęp: 8rem (128 px) + safe area. FAB „+” sięga 128 px od dołu
-    // ekranu, a pływająca kapsuła nawigacji stoi niżej — zapas w `<main>`
-    // (layout) i tutaj trzyma przyciski Kadra/Plan z dala od obu elementów.
+    // Dolny odstęp: 8rem (128 px). FAB „+” sięga 128 px od dołu ekranu
+    // (72 px od dolnej krawędzi + 56 px wysokości), a pływająca kapsuła
+    // nawigacji stoi niżej — zapas w `<main>` (layout) i tutaj trzyma
+    // przyciski Kadra/Plan z dala od obu elementów.
     <div
       data-wariant-pulpitu="ios"
-      className="pb-[calc(8rem_+env(safe-area-inset-bottom))]"
+      className="pb-[8rem]"
     >
       <PodsumowanieDniaMobile imieTrenera={imieTrenera} druzyna={druzyna} />
 

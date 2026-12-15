@@ -36,8 +36,8 @@ export const DNI_ODROCZENIA = 30;
  * Pozycja i szerokość karty.
  *
  * Na telefonie: pełna szerokość z marginesem 12 px (`inset-x-3`) i odstępem
- * nad `BottomNav` (5rem = 80 px, czyli 18 px nad 62-pikselową kapsułą)
- * powiększonym o safe area iPhone'a. `z-[60]` kładzie kartę nad FAB-em
+ * nad `BottomNav` (5rem = 80 px, czyli 18 px nad 62-pikselową kapsułą leżącą
+ * przy dolnej krawędzi). `z-[60]` kładzie kartę nad FAB-em
  * (`z-40`), więc nie ma już ciasnego pudełka wciśniętego między ikonę
  * a przyciski. Od `md` (gdy znika dolna nawigacja) karta wraca do prawego
  * dolnego rogu.
@@ -46,7 +46,7 @@ export const DNI_ODROCZENIA = 30;
  * treść pod kartą prześwitywała i czytała się jak rozmazany cień.
  */
 export const KLASY_KARTY =
-  'fixed inset-x-3 bottom-[calc(5rem_+_var(--safe-bottom))] z-[60] md:left-auto md:right-6 md:bottom-6 md:w-full md:max-w-sm';
+  'fixed inset-x-3 bottom-20 z-[60] md:left-auto md:right-6 md:bottom-6 md:w-full md:max-w-sm';
 
 /**
  * Rząd akcji karty. Poniżej 380 px przyciski idą w kolumnę — przy 150% tekstu

@@ -76,11 +76,11 @@ export default async function RodzicLayout({
       </header>
 
       {/* Pływająca kapsuła nawigacji ma 62 px wysokości i leży przy samej
-          dolnej krawędzi + safe area. Padding `<main>` 5rem (80 px) + `p-4`
+          dolnej krawędzi (`bottom-0`). Padding `<main>` 5rem (80 px) + `p-4`
           (16 px) na wewnętrznym kontenerze zostawia 34 px prześwitu nad jej
           górną krawędzią. `overflow-x-clip` na wrapperze wyżej blokuje
           poziome „pływanie” strony. */}
-      <main className="relative z-10 w-full flex-1 pb-[calc(5rem_+_var(--safe-bottom))] md:pb-10">
+      <main className="relative z-10 w-full flex-1 pb-[5rem] md:pb-10">
         <div className="mx-auto w-full max-w-4xl p-4 md:p-6">{children}</div>
       </main>
 

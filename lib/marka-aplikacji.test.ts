@@ -121,9 +121,12 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
       ['ios', nawigacjeMobilne()[1]],
     ] as const) {
       // Kapsuła przy samej dolnej krawędzi: 12 px marginesu bocznego (`mx-3`),
-      // pełne zaokrąglenie, szkło, ramka i cień, dół tylko safe area.
+      // pełne zaokrąglenie, szkło, ramka i cień, dół bez offsetu safe-area.
       expect(zrodlo, `wariant ${platforma}`).toContain(
-        'fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden',
+        'fixed inset-x-0 bottom-0 z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden',
+      );
+      expect(zrodlo, `wariant ${platforma}`).not.toContain(
+        'bottom-[env(safe-area-inset-bottom)]',
       );
       expect(zrodlo, `wariant ${platforma}`).not.toContain('bottom-[calc(0.5rem');
       expect(zrodlo, `wariant ${platforma}`).not.toContain('bg-surface-1/85');
@@ -150,7 +153,8 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
       );
 
       // Stary dokowany pasek, wariant z inset-x-4 i wąski margines nie wracają.
-      expect(zrodlo, `wariant ${platforma}`).not.toContain('fixed inset-x-0 bottom-0');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('left-0 right-0');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('border-t border-surface-2');
       expect(zrodlo, `wariant ${platforma}`).not.toContain('fixed inset-x-4');
       expect(zrodlo, `wariant ${platforma}`).not.toContain('bottom-[max(');
       expect(zrodlo, `wariant ${platforma}`).not.toContain('rounded-[22px]');
@@ -164,8 +168,9 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     // Kontener identyczny co do klasy z oba warianty trenera: ta sama pozycja
     // przy dolnej krawędzi, margines boczny, szkło, ramka, cień i padding.
     expect(zrodlo).toContain(
-      'fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden',
+      'fixed inset-x-0 bottom-0 z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden',
     );
+    expect(zrodlo).not.toContain('bottom-[env(safe-area-inset-bottom)]');
     // Trzy zakładki z tym samym celem dotyku (48 px), ikonami 18 px i
     // podpisami 10 px co pięć zakładek trenera.
     expect(zrodlo).toContain('grid-cols-3 items-center gap-0.5');
@@ -221,9 +226,8 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(wspolny).not.toContain('ring-1 ring-inset');
     expect(wspolny).not.toContain('opacity-');
     expect(wspolny).not.toContain('mask-image');
-    expect(wspolny).toContain(
-      'bottom-[calc(env(safe-area-inset-bottom)_+_4.5rem)]',
-    );
+    expect(wspolny).toContain('bottom-[4.5rem] right-5');
+    expect(wspolny).not.toContain('safe-area-inset-bottom');
     expect(wspolny).not.toContain('bottom-[calc(0.5rem');
 
     const faby = [
@@ -266,7 +270,8 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
 
   it('layout rezerwuje dolne miejsce na pasek i FAB', () => {
     const zrodlo = czytaj('app', '(app)', 'layout.tsx');
-    expect(zrodlo).toContain('pb-[calc(8.5rem_+var(--safe-bottom))]');
+    expect(zrodlo).toContain('pb-[8.5rem]');
+    expect(zrodlo).not.toContain('pb-[calc(8.5rem');
     expect(zrodlo).toContain('md:pb-8');
     // Mobilny nagłówek Pulpitu (bez górnego paska) ma oddech od krawędzi
     // ekranu i respektuje safe area iPhone'a.
@@ -275,7 +280,8 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
 
   it('layout rodzica rezerwuje dolne miejsce na obniżony pasek', () => {
     const zrodlo = czytaj('app', '(rodzic)', 'layout.tsx');
-    expect(zrodlo).toContain('pb-[calc(5rem_+_var(--safe-bottom))]');
+    expect(zrodlo).toContain('pb-[5rem]');
+    expect(zrodlo).not.toContain('pb-[calc(5rem');
     expect(zrodlo).not.toContain('5.75rem');
     expect(zrodlo).toContain('md:pb-10');
   });

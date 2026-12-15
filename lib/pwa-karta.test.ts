@@ -78,7 +78,8 @@ describe('układ karty instalacji', () => {
 
   it('na telefonie zajmuje pełną szerokość z czystym marginesem nad dolną nawigacją', () => {
     expect(KLASY_KARTY).toContain('inset-x-3');
-    expect(KLASY_KARTY).toContain('bottom-[calc(5rem_+_var(--safe-bottom))]');
+    expect(KLASY_KARTY).toContain('bottom-20');
+    expect(KLASY_KARTY).not.toContain('safe-bottom');
     // Ponad FAB-em (`z-40`), żeby karta przykrywała go czysto, a nie stała obok.
     expect(KLASY_KARTY).toContain('z-[60]');
   });

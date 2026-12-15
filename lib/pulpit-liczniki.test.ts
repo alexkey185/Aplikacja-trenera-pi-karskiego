@@ -160,7 +160,8 @@ describe('mobilna lista dni', () => {
       expect(zrodlo).not.toContain('niedzielaISO');
       expect(zrodlo).not.toContain('frekwencjaMiesiaca');
       expect(zrodlo).not.toContain('wybierzNadchodzace');
-      expect(zrodlo).toContain('pb-[calc(8rem_+env(safe-area-inset-bottom))]');
+      expect(zrodlo).toContain('pb-[8rem]');
+      expect(zrodlo).not.toContain('safe-area-inset-bottom');
       expect(zrodlo).toContain('<StopkaMobile />');
     }
   });

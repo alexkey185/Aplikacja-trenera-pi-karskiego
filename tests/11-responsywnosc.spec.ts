@@ -685,7 +685,9 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     await login(page);
   });
 
-  test('dolna nawigacja, FAB i panel dnia nie wchodzą pod Home Indicator', async ({ page }) => {
+  test('dolna nawigacja leży przy krawędzi mimo 34 px safe area, a FAB i treść nad nią', async ({
+    page,
+  }) => {
     await page.goto('/kalendarz');
     await page.locator('[data-dzien]').first().waitFor({ state: 'visible' });
 
@@ -696,13 +698,13 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const ramkaNawigacji = await dolna.boundingBox();
     expect(ramkaNawigacji).not.toBeNull();
 
-    // Kapsuła leży przy samej dolnej krawędzi i respektuje wyłącznie 34 px
+    // Kapsuła leży przy samej dolnej krawędzi (0 px) niezależnie od 34 px
     // safe-area; ma 12 px marginesu bocznego (przy 390 px = 366 px).
     const widok = await page.evaluate(() => document.documentElement.clientWidth);
     const odstepPaskaOdDolu =
       844 - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
-    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(33);
-    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(35);
+    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(0);
+    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(1);
     expect(ramkaNawigacji?.x ?? 0).toBeGreaterThanOrEqual(11);
     expect(ramkaNawigacji?.x ?? 0).toBeLessThanOrEqual(13);
     expect(Math.abs((ramkaNawigacji?.width ?? 0) - (widok - 24))).toBeLessThanOrEqual(1);
@@ -710,9 +712,9 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const lista = dolna.locator('ul');
     const ramkaListy = await lista.boundingBox();
     const odstepDolu = 844 - ((ramkaListy?.y ?? 0) + (ramkaListy?.height ?? 0));
-    // Kapsuła: safe area 34 px + border 1 px + `p-1.5` 6 px = 41 px.
-    expect(odstepDolu).toBeGreaterThanOrEqual(40);
-    expect(odstepDolu).toBeLessThanOrEqual(42);
+    // Kapsuła: border 1 px + `p-1.5` 6 px = 7 px (safe area nie przesuwa paska).
+    expect(odstepDolu).toBeGreaterThanOrEqual(6);
+    expect(odstepDolu).toBeLessThanOrEqual(8);
 
     // FAB ma stać nad paskiem, a nie nachodzić na jego górną krawędź.
     const fab = page.getByRole('link', { name: 'Dodaj wydarzenie', exact: true });
@@ -721,14 +723,14 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
       ramkaNawigacji?.y ?? 0,
     );
 
-    // Główne `pb` rezerwuje 8.5rem + 34 px (136 + 34 = 170 px), a wewnętrzny
-    // kontener dokłada pb-4, więc ostatnia karta nie chowa się pod kapsułą
-    // po przewinięciu na sam dół.
+    // Główne `pb` rezerwuje 8.5rem (136 px) — bez dodatku safe-area, bo pasek
+    // leży przy krawędzi. Wewnętrzny kontener dokłada pb-4, więc ostatnia
+    // karta nie chowa się pod kapsułą po przewinięciu na sam dół.
     const paddingMain = await page
       .locator('main')
       .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
-    expect(paddingMain).toBeGreaterThanOrEqual(169);
-    expect(paddingMain).toBeLessThanOrEqual(171);
+    expect(paddingMain).toBeGreaterThanOrEqual(135);
+    expect(paddingMain).toBeLessThanOrEqual(137);
 
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(50);
@@ -746,7 +748,7 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
  * Najczęstsze ekrany Androida i iPhone'a. Dla każdego sprawdzamy:
  *  • brak poziomego przewijania strony,
  *  • pływająca kapsuła nawigacji z pięcioma podpisami ma marginesy boczne,
- *    siedzi nad dolną krawędzią i nic nie jest ucięte,
+ *    leży przy dolnej krawędzi i nic nie jest ucięte,
  *  • FAB i ostatni element treści po przewinięciu na dół są nad paskiem
  *    (padding `<main>` rezerwuje miejsce na nawigację).
  */
@@ -1182,7 +1184,7 @@ test.describe('iPhone — serwer wybiera wariant iOS', () => {
     await login(page);
   });
 
-  test('pulpit i dolna nawigacja używają wariantu iOS i respektują safe area', async ({
+  test('pulpit i dolna nawigacja używają wariantu iOS i stawiają pasek przy dolnej krawędzi', async ({
     page,
   }) => {
     await page.goto('/dashboard');
@@ -1200,9 +1202,9 @@ test.describe('iPhone — serwer wybiera wariant iOS', () => {
     const ramka = await dolna.boundingBox();
     expect(ramka).not.toBeNull();
     const odstepOdDolu = 844 - ((ramka?.y ?? 0) + (ramka?.height ?? 0));
-    // Kapsuła przy samej dolnej krawędzi: tylko Home Indicator (34 px).
-    expect(odstepOdDolu).toBeGreaterThanOrEqual(33);
-    expect(odstepOdDolu).toBeLessThanOrEqual(35);
+    // Kapsuła przy samej dolnej krawędzi — safe area 34 px nie unosi paska.
+    expect(odstepOdDolu).toBeGreaterThanOrEqual(0);
+    expect(odstepOdDolu).toBeLessThanOrEqual(1);
     expect(Math.round(ramka?.height ?? 0)).toBe(62);
   });
 });

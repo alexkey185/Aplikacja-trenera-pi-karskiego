@@ -19,8 +19,8 @@ const ITEMS = [
  * `MobilnaNawigacjaIos.tsx`): 12 px marginesu bocznego (`inset-x-0 mx-3`),
  * pełne zaokrąglenie, to samo półprzezroczyste szkło (`bg-surface-1/80` +
  * `backdrop-blur-md`), ramka `border-line`, cień `shadow-shadow/20` i
- * wewnętrzny padding `p-1.5`. Dół leży przy samej krawędzi ekranu i respektuje
- * wyłącznie safe area: `bottom-[env(safe-area-inset-bottom)]`.
+ * wewnętrzny padding `p-1.5`. Dół leży przy samej krawędzi ekranu (`bottom-0`),
+ * bez offsetu na safe area — dokładnie jak w pasku trenera.
  *
  * Trzy pozycje (Panel / Kalendarz / Ustawienia) mają min. 48 px wysokości,
  * ikony 18 px i podpisy 10 px — dokładnie jak pięć zakładek trenera. Aktywna
@@ -42,7 +42,7 @@ export function RodzicBottomNav() {
   return (
     <nav
       aria-label="Nawigacja rodzica (dolna)"
-      className="fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-3 items-center gap-0.5">
         {ITEMS.map((item) => {
