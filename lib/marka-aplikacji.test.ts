@@ -169,24 +169,21 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).not.toContain('backdrop-blur-xl');
   });
 
-  it('wszystkie FAB-y mają wspólny szklany styl z jednego modułu', () => {
+  it('wszystkie FAB-y mają wspólny wygląd liquid glass 3D z jednego modułu', () => {
     const wspolny = czytaj('components', 'FabPlus.tsx');
 
-    // Docelowa tafla szkła: półprzezroczysty surface-1, lekkie rozmycie
-    // z saturacją, zielona obwódka, cień i w pełni kryjąca ikona z tokenu.
+    // Kółko ma wspólną klasę materiału (reszta efektu w app/globals.css),
+    // focus ring, a ikona siedzi w wrapie z refleksami i jest w 100% kryjąca.
     for (const fragment of [
       'h-14 w-14',
       'rounded-full',
-      'border border-ok/35',
-      'bg-surface-1/45',
-      'backdrop-blur-[8px]',
-      'backdrop-saturate-150',
+      'fab-liquid-glass',
+      'focus-visible:outline-none',
+      'focus-visible:ring-2',
+      'focus-visible:ring-ok',
+      'fab-liquid-glass-wrap',
+      'relative z-10',
       'text-ok',
-      'shadow-lg',
-      'transition-all duration-150',
-      'hover:border-ok/60',
-      'hover:bg-surface-1/65',
-      'active:scale-95',
       'strokeWidth={2.5}',
       'h-6 w-6',
     ]) {
@@ -194,9 +191,12 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     }
     expect(wspolny).not.toContain('bg-ok/60');
     expect(wspolny).not.toContain('bg-ok-solid');
+    expect(wspolny).not.toContain('bg-surface-1/45');
+    expect(wspolny).not.toContain('border-ok/35');
     expect(wspolny).not.toContain('backdrop-blur-md');
     expect(wspolny).not.toContain('ring-1 ring-inset');
     expect(wspolny).not.toContain('opacity-');
+    expect(wspolny).not.toContain('mask-image');
     expect(wspolny).toContain(
       'bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)]',
     );

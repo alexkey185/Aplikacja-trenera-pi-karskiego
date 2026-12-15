@@ -1199,10 +1199,12 @@ test.describe('iPhone — serwer wybiera wariant iOS', () => {
 });
 
 /**
- * Wszystkie pływające „+” muszą mieć identyczną szklaną taflę: 56 px,
- * półprzezroczysty `surface-1/45`, lekkie rozmycie z saturacją, zieloną
- * obwódkę, cień i w pełni kryjącą zieloną ikonę. Sprawdzamy to na każdym
- * ekranie z FAB-em, w obu motywach i na trzech szerokościach telefonu.
+ * Wszystkie pływające „+” muszą mieć identyczną wypukłą taflę liquid glass 3D:
+ * 56 px, krycie tła 48% (ciemny) / 62% (jasny), zieloną obwódkę 42% / 45%,
+ * rozmycie z saturacją, kopułę i połysk w `.fab-liquid-glass-wrap`, trzy
+ * wewnętrzne refleksy `inset` + miękki cień pod kółkiem oraz w pełni kryjącą
+ * zieloną ikonę nad refleksami. Sprawdzamy to na każdym ekranie z FAB-em,
+ * w obu motywach i na trzech szerokościach telefonu.
  */
 async function sprawdzSzklanyFab(fab: Locator, motyw: 'light' | 'dark', opis: string) {
   await expect(fab, `${opis}: widoczny`).toBeVisible();
@@ -1214,7 +1216,12 @@ async function sprawdzSzklanyFab(fab: Locator, motyw: 'light' | 'dark', opis: st
       return m ? Number(m[1]) : null;
     };
     const ramka = el.getBoundingClientRect();
-    const ikona = el.querySelector('svg');
+    const wrap = el.querySelector('.fab-liquid-glass-wrap');
+    const ikona = wrap?.querySelector('svg') ?? null;
+    const wrapS = wrap ? getComputedStyle(wrap) : null;
+    const przed = wrap ? getComputedStyle(wrap, '::before') : null;
+    const po = wrap ? getComputedStyle(wrap, '::after') : null;
+    const ikonaS = ikona ? getComputedStyle(ikona) : null;
     return {
       szerokosc: ramka.width,
       wysokosc: ramka.height,
@@ -1225,27 +1232,70 @@ async function sprawdzSzklanyFab(fab: Locator, motyw: 'light' | 'dark', opis: st
       kolor: s.color,
       opacity: s.opacity,
       cien: s.boxShadow,
-      ikonaOpacity: ikona ? getComputedStyle(ikona).opacity : null,
+      pozycja: s.position,
+      wrapCount: el.querySelectorAll('.fab-liquid-glass-wrap').length,
+      wrapDisplay: wrapS?.display ?? null,
+      wrapOverflow: wrapS?.overflow ?? null,
+      wrapRadius: wrapS?.borderRadius ?? null,
+      przedContent: przed?.content ?? null,
+      przedTlo: przed?.backgroundImage ?? null,
+      przedPointer: przed?.pointerEvents ?? null,
+      poContent: po?.content ?? null,
+      poTlo: po?.backgroundImage ?? null,
+      poPointer: po?.pointerEvents ?? null,
+      poTransform: po?.transform ?? null,
+      ikonaOpacity: ikonaS?.opacity ?? null,
       ikonaStroke: ikona?.getAttribute('stroke-width') ?? null,
-      ikonaKolor: ikona ? getComputedStyle(ikona).color : null,
+      ikonaKolor: ikonaS?.color ?? null,
+      ikonaZIndex: ikonaS?.zIndex ?? null,
+      ikonaPozycja: ikonaS?.position ?? null,
+      ikonaMask:
+        ikonaS?.getPropertyValue('mask-image') ||
+        ikonaS?.getPropertyValue('-webkit-mask-image') ||
+        null,
     };
   });
 
   expect(styl.szerokosc, `${opis}: szerokość FAB`).toBe(56);
   expect(styl.wysokosc, `${opis}: wysokość FAB`).toBe(56);
-  expect(styl.alfaTla, `${opis}: krycie tła`).toBeCloseTo(0.45, 2);
-  expect(styl.alfaKrawedzi, `${opis}: krycie obwódki`).toBeCloseTo(0.35, 2);
+  expect(styl.pozycja, `${opis}: pozycja FAB`).toBe('fixed');
+  expect(styl.alfaTla, `${opis}: krycie tła`).toBeCloseTo(
+    motyw === 'light' ? 0.62 : 0.48,
+    2,
+  );
+  expect(styl.alfaKrawedzi, `${opis}: krycie obwódki`).toBeCloseTo(
+    motyw === 'light' ? 0.45 : 0.42,
+    2,
+  );
   expect(styl.ramka, `${opis}: ramka FAB`).toBeGreaterThanOrEqual(1);
   expect(styl.blur, `${opis}: rozmycie FAB`).toContain('blur(8px)');
   expect(styl.blur, `${opis}: saturacja FAB`).toContain('saturate');
-  expect(styl.kolor, `${opis}: kolor ikony`).toBe(
+  expect(styl.ikonaKolor, `${opis}: kolor ikony`).toBe(
     motyw === 'light' ? 'rgb(21, 128, 61)' : 'rgb(74, 222, 128)',
   );
-  expect(styl.ikonaKolor, `${opis}: ikona dziedziczy zieleń`).toBe(styl.kolor);
   expect(styl.opacity, `${opis}: kontener bez przygaszania`).toBe('1');
   expect(styl.ikonaOpacity, `${opis}: ikona w 100%`).toBe('1');
   expect(styl.ikonaStroke, `${opis}: grubość kreski`).toBe('2.5');
+  expect(styl.ikonaZIndex, `${opis}: ikona nad refleksami`).toBe('10');
+  expect(styl.ikonaPozycja, `${opis}: ikona pozycjonowana`).toBe('relative');
+  expect(styl.ikonaMask, `${opis}: brak mask-image na ikonie`).toBe('none');
   expect(styl.cien, `${opis}: cień FAB`).not.toBe('none');
+  expect(
+    (styl.cien.match(/inset/g) ?? []).length,
+    `${opis}: wewnętrzne refleksy inset`,
+  ).toBeGreaterThanOrEqual(3);
+  expect(styl.wrapCount, `${opis}: jeden wrap refleksów`).toBe(1);
+  expect(styl.wrapDisplay, `${opis}: wrap flex`).toBe('flex');
+  expect(styl.wrapOverflow, `${opis}: wrap przycina refleksy`).toBe('hidden');
+  expect(parseFloat(styl.wrapRadius ?? '0'), `${opis}: wrap zaokrąglony`).toBeGreaterThanOrEqual(
+    28,
+  );
+  expect(styl.przedContent, `${opis}: kopuła istnieje`).not.toBe('none');
+  expect(styl.przedTlo, `${opis}: kopuła ma gradient`).not.toBe('none');
+  expect(styl.przedPointer, `${opis}: kopuła nie łapie dotyku`).toBe('none');
+  expect(styl.poContent, `${opis}: połysk istnieje`).not.toBe('none');
+  expect(styl.poTlo, `${opis}: połysk ma gradient`).not.toBe('none');
+  expect(styl.poPointer, `${opis}: połysk nie łapie dotyku`).toBe('none');
 }
 
 
@@ -1354,6 +1404,35 @@ test.describe('Szklane FAB-y na desktopie — wszystkie motywy', () => {
         }
         const fab = page.locator(trasa.selektor).first();
         await sprawdzSzklanyFab(fab, motyw, `${trasa.nazwa} ${motyw} desktop`);
+
+        const transformPrzed = await fab.evaluate(
+          (el) => getComputedStyle(el.querySelector('.fab-liquid-glass-wrap')!, '::after').transform,
+        );
+        await fab.hover();
+        await expect
+          .poll(
+            async () =>
+              fab.evaluate((el) => {
+                const bg = getComputedStyle(el).backgroundColor;
+                const m = bg.match(/\/\s*([\d.]+)\)/);
+                return m ? Number(m[1]) : null;
+              }),
+            { message: `${trasa.nazwa} ${motyw} desktop: tło po najechaniu` },
+          )
+          .toBeCloseTo(motyw === 'light' ? 0.78 : 0.62, 2);
+        await expect
+          .poll(
+            async () =>
+              fab.evaluate(
+                (el) =>
+                  getComputedStyle(
+                    el.querySelector('.fab-liquid-glass-wrap')!,
+                    '::after',
+                  ).transform,
+              ),
+            { message: `${trasa.nazwa} ${motyw} desktop: przesunięcie refleksu` },
+          )
+          .not.toBe(transformPrzed);
       }
     }
   });

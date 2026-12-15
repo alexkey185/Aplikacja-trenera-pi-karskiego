@@ -16,20 +16,26 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync(resolve(process.cwd(), 'app/globals.css'), 'utf8');
 
 function blok(selektor: string): string {
-  const start = css.indexOf(selektor);
-  if (start === -1) throw new Error(`Nie znaleziono bloku ${selektor}`);
-  const otwarcie = css.indexOf('{', start);
+  // Selektor musi stać na początku linii — dzięki temu `html.light` nie łapie
+  // wzmianki w komentarzu nagłówkowym przed `@theme`.
+  const ucieczka = selektor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const trafienie = new RegExp(`(?:^|\\n)\\s*${ucieczka}\\s*\\{`).exec(css);
+  if (!trafienie) throw new Error(`Nie znaleziono bloku ${selektor}`);
+  const otwarcie = css.indexOf('{', trafienie.index);
   const zamkniecie = css.indexOf('}', otwarcie);
   return css.slice(otwarcie + 1, zamkniecie);
 }
 
-function tokeny(zawartosc: string): Record<string, string> {
+function zmienne(zawartosc: string, prefiks: string): Record<string, string> {
   const wynik: Record<string, string> = {};
-  for (const m of zawartosc.matchAll(/(--color-[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+  const wzor = new RegExp(`(${prefiks}[a-z0-9-]+)\\s*:\\s*([^;]+);`, 'g');
+  for (const m of zawartosc.matchAll(wzor)) {
     wynik[m[1]] = m[2].trim();
   }
   return wynik;
 }
+
+const tokeny = (zawartosc: string) => zmienne(zawartosc, '--color-');
 
 const ciemne = tokeny(blok('@theme'));
 const jasne = tokeny(blok('html.light'));
@@ -144,5 +150,90 @@ describe('paleta motywów (app/globals.css)', () => {
     const tlo = blok('html.light .app-bg-desktop');
     expect(tlo).not.toMatch(/#[0-9a-f]{3,8}/i);
     expect(tlo).toMatch(/var\(--color-surface-3\)/);
+  });
+});
+
+describe('szkło 3D pływających FAB-ów (app/globals.css)', () => {
+  const szkloCiemne = zmienne(blok(':root'), '--fab-glass-');
+  const szkloJasne = zmienne(blok('html.light'), '--fab-glass-');
+  const wymagane = [
+    '--fab-glass-bg',
+    '--fab-glass-bg-hover',
+    '--fab-glass-border',
+    '--fab-glass-rim-top',
+    '--fab-glass-rim-bottom',
+    '--fab-glass-dome',
+    '--fab-glass-sheen',
+    '--fab-glass-depth',
+    '--fab-glass-drop',
+  ] as const;
+
+  it('obie palety mają komplet zmiennych szkła 3D', () => {
+    for (const nazwa of wymagane) {
+      expect(szkloCiemne[nazwa], `ciemny: ${nazwa}`).toBeTruthy();
+      expect(szkloJasne[nazwa], `jasny: ${nazwa}`).toBeTruthy();
+    }
+    expect(Object.keys(szkloCiemne).sort()).toEqual(Object.keys(szkloJasne).sort());
+  });
+
+  it('tło i obwódka szkła mają zadane krycie w obu motywach', () => {
+    expect(szkloCiemne['--fab-glass-bg']).toBe(
+      'color-mix(in srgb, var(--color-surface-1) 48%, transparent)',
+    );
+    expect(szkloJasne['--fab-glass-bg']).toBe(
+      'color-mix(in srgb, var(--color-surface-1) 62%, transparent)',
+    );
+    expect(szkloCiemne['--fab-glass-bg-hover']).toBe(
+      'color-mix(in srgb, var(--color-surface-1) 62%, transparent)',
+    );
+    expect(szkloJasne['--fab-glass-bg-hover']).toBe(
+      'color-mix(in srgb, var(--color-surface-1) 78%, transparent)',
+    );
+    expect(szkloCiemne['--fab-glass-border']).toBe(
+      'color-mix(in srgb, var(--color-ok) 42%, transparent)',
+    );
+    expect(szkloJasne['--fab-glass-border']).toBe(
+      'color-mix(in srgb, var(--color-ok) 45%, transparent)',
+    );
+  });
+
+  it('refleksy, połysk i głębia mają osobne wartości dla obu motywów', () => {
+    for (const nazwa of [
+      '--fab-glass-rim-top',
+      '--fab-glass-rim-bottom',
+      '--fab-glass-dome',
+      '--fab-glass-sheen',
+      '--fab-glass-depth',
+      '--fab-glass-drop',
+    ] as const) {
+      expect(szkloCiemne[nazwa], `ciemny: ${nazwa}`).not.toBe(szkloJasne[nazwa]);
+    }
+  });
+
+  it('klasy szkła mają refleksy, hover tylko na wskaźniku i fizyczne wciśnięcie', () => {
+    expect(css).toMatch(/\.fab-liquid-glass\s*\{[^}]*position:\s*relative/);
+    expect(css).toMatch(/\.fab-liquid-glass\s*\{[^}]*border-radius:\s*9999px/);
+    expect(css).toMatch(
+      /\.fab-liquid-glass\s*\{[^}]*border:\s*1px solid var\(--fab-glass-border\)/,
+    );
+    expect(css).toMatch(
+      /\.fab-liquid-glass\s*\{[^}]*background-color:\s*var\(--fab-glass-bg\)/,
+    );
+    expect(css).toMatch(
+      /\.fab-liquid-glass\s*\{[^}]*backdrop-filter:\s*blur\(8px\) saturate\(150%\)/,
+    );
+    expect(css).toContain('-webkit-backdrop-filter: blur(8px) saturate(150%)');
+    expect(css).toMatch(/\.fab-liquid-glass\s*\{[^}]*box-shadow:[^}]*inset/);
+    expect(css).toMatch(/\.fab-liquid-glass-wrap\s*\{[^}]*display:\s*flex/);
+    expect(css).toMatch(/\.fab-liquid-glass-wrap\s*\{[^}]*overflow:\s*hidden/);
+    expect(css).toContain('.fab-liquid-glass-wrap::before');
+    expect(css).toContain('.fab-liquid-glass-wrap::after');
+    expect(css).toContain('pointer-events: none');
+    expect(css).toContain('@media (hover: hover)');
+    expect(css).toMatch(
+      /\.fab-liquid-glass:active\s*\{[^}]*transform:\s*translateY\(2px\) scale\(0\.96\)/,
+    );
+    expect(css).toMatch(/\.fab-liquid-glass:active\s*\{[^}]*box-shadow:[^}]*inset/);
+    expect(css).not.toContain('mask-image');
   });
 });

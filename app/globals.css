@@ -77,6 +77,26 @@
 }
 
 /* ============================================================
+   SZKŁO 3D PŁYWAJĄCYCH PRZYCISKÓW „+”
+   ------------------------------------------------------------
+   Wartości dla motywu ciemnego (domyślnego). Jasne nadpisania
+   siedzą w `html.light` razem z resztą palety. Tło i obwódka
+   biorą kolor z tokenów przez `color-mix`, a refleksy, cień
+   i głębia mają osobne wartości dla każdego motywu.
+   ============================================================ */
+:root {
+  --fab-glass-bg: color-mix(in srgb, var(--color-surface-1) 48%, transparent);
+  --fab-glass-bg-hover: color-mix(in srgb, var(--color-surface-1) 62%, transparent);
+  --fab-glass-border: color-mix(in srgb, var(--color-ok) 42%, transparent);
+  --fab-glass-rim-top: rgba(255, 255, 255, 0.58);
+  --fab-glass-rim-bottom: rgba(74, 222, 128, 0.18);
+  --fab-glass-dome: rgba(255, 255, 255, 0.26);
+  --fab-glass-sheen: rgba(255, 255, 255, 0.6);
+  --fab-glass-depth: rgba(2, 6, 23, 0.62);
+  --fab-glass-drop: rgba(2, 6, 23, 0.58);
+}
+
+/* ============================================================
    PALETA JASNA
    html.light ustawia next-themes (attribute="class").
    Brak klasy = motyw ciemny, więc paleta domyślna zostaje ciemna.
@@ -129,6 +149,136 @@ html.light {
 
   --color-inset: rgba(15, 23, 42, 0.06);
   --color-focus: #15803d;
+
+  --fab-glass-bg: color-mix(in srgb, var(--color-surface-1) 62%, transparent);
+  --fab-glass-bg-hover: color-mix(in srgb, var(--color-surface-1) 78%, transparent);
+  --fab-glass-border: color-mix(in srgb, var(--color-ok) 45%, transparent);
+  --fab-glass-rim-top: rgba(255, 255, 255, 0.98);
+  --fab-glass-rim-bottom: rgba(21, 128, 61, 0.22);
+  --fab-glass-dome: rgba(21, 128, 61, 0.16);
+  --fab-glass-sheen: rgba(255, 255, 255, 0.98);
+  --fab-glass-depth: rgba(15, 23, 42, 0.16);
+  --fab-glass-drop: rgba(15, 23, 42, 0.26);
+}
+
+/* ============================================================
+   PŁYWAJĄCE SZKLANE FAB-Y — LIQUID GLASS 3D
+   ------------------------------------------------------------
+   Klasy siedzą w `@layer components`, żeby utility `fixed`,
+   `md:hidden` i pozycjonowanie z Tailwinda mogły je nadpisać
+   (poza warstwą `position: relative` wygrałoby z `fixed`).
+   Refleksy to dwie warstwy w `.fab-liquid-glass-wrap`: górna
+   kopuła (`::before`) i przesuwający się połysk (`::after`).
+   Ikona leży wyżej (`z-10`) i nie ma żadnego przygaszania.
+   ============================================================ */
+@layer components {
+  .fab-liquid-glass {
+    position: relative;
+    border-radius: 9999px;
+    border: 1px solid var(--fab-glass-border);
+    background-color: var(--fab-glass-bg);
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
+    box-shadow:
+      inset 0 1px 0 var(--fab-glass-rim-top),
+      inset 0 -3px 7px var(--fab-glass-rim-bottom),
+      inset 0 0 14px var(--fab-glass-depth),
+      0 12px 26px -10px var(--fab-glass-drop),
+      0 4px 12px -4px var(--fab-glass-drop),
+      0 0 18px -4px var(--color-ok-glow);
+    transition:
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .fab-liquid-glass-wrap {
+    position: relative;
+    display: flex;
+    height: 100%;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+
+  .fab-liquid-glass-wrap::before,
+  .fab-liquid-glass-wrap::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+
+  .fab-liquid-glass-wrap::before {
+    inset: 1px 2px auto 2px;
+    height: 58%;
+    background: radial-gradient(120% 100% at 50% 0%, var(--fab-glass-dome) 0%, transparent 72%);
+    transition:
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 240ms ease;
+  }
+
+  .fab-liquid-glass-wrap::after {
+    top: 7%;
+    left: 17%;
+    width: 66%;
+    height: 32%;
+    border-radius: 9999px;
+    background: linear-gradient(110deg, transparent 6%, var(--fab-glass-sheen) 45%, transparent 88%);
+    filter: blur(0.4px);
+    opacity: 0.82;
+    transform: translateX(-10%) rotate(-7deg);
+    transition:
+      transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 240ms ease;
+  }
+
+  .fab-liquid-glass:active {
+    transform: translateY(2px) scale(0.96);
+    box-shadow:
+      inset 0 2px 7px var(--fab-glass-depth),
+      inset 0 -1px 0 var(--fab-glass-rim-bottom),
+      0 5px 12px -6px var(--fab-glass-drop),
+      0 0 10px -4px var(--color-ok-glow);
+  }
+}
+
+/* Hover tylko tam, gdzie wskaźnik naprawdę potrafi najechać — na dotyku
+   :hover zostaje po tapnięciu i refleks „zawiesza się” w przesuniętej pozycji. */
+@media (hover: hover) {
+  .fab-liquid-glass:hover {
+    background-color: var(--fab-glass-bg-hover);
+    border-color: var(--fab-glass-border);
+  }
+
+  .fab-liquid-glass:hover .fab-liquid-glass-wrap::before {
+    transform: translateY(-1px) scale(1.03);
+    opacity: 1;
+  }
+
+  .fab-liquid-glass:hover .fab-liquid-glass-wrap::after {
+    transform: translateX(14%) translateY(-1px) rotate(-7deg);
+    opacity: 0.96;
+  }
+}
+
+/* Pierścień fokusu rysujemy razem z refleksami szkła — utility `ring-*`
+   podmienia cały `box-shadow`, więc bez tego kółko traciłoby głębię
+   dokładnie w momencie, gdy użytkownik nawiguje klawiaturą. */
+.fab-liquid-glass:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 1px 0 var(--fab-glass-rim-top),
+    inset 0 -3px 7px var(--fab-glass-rim-bottom),
+    inset 0 0 14px var(--fab-glass-depth),
+    0 12px 26px -10px var(--fab-glass-drop),
+    0 4px 12px -4px var(--fab-glass-drop),
+    0 0 0 2px var(--color-ok),
+    0 0 18px -4px var(--color-ok-glow);
 }
 
 /* ============================================================
