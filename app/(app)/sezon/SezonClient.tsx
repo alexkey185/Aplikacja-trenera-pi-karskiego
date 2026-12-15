@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, type KeyboardEvent } from 'react';
-import { Check, X, Edit2, Trophy, Shield } from 'lucide-react';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { X, Edit2, Trophy, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { zapiszWynikMeczu } from './actions';
 import {
@@ -53,6 +53,7 @@ export function SezonClient({
   const [gospInput, setGospInput] = useState<string>('');
   const [goscInput, setGoscInput] = useState<string>('');
   const [isPending, setIsPending] = useState(false);
+  const goscRef = useRef<HTMLInputElement>(null);
 
   // Grupowanie po miesiącach
   const grouped = mecze.reduce((acc, mecz) => {
@@ -108,9 +109,23 @@ export function SezonClient({
     }
   };
 
+  // Po wpisaniu dwóch cyfr w polu gospodarzy kursor od razu przeskakuje do
+  // gości — tak samo jak po naciśnięciu Tab. Dzięki temu wynik wpisuje się
+  // płynnie: „2”, „1” → goście, „0” → Enter.
+  const zmienGospodarzy = (wartosc: string) => {
+    const oczyszczony = normalizujWynik(wartosc);
+    setGospInput(oczyszczony);
+    if (oczyszczony.length === MAX_CYFR_W_WYNIKU) {
+      goscRef.current?.focus();
+    }
+  };
+
+  const poleWynikuClass =
+    'h-10 w-12 rounded-xl border border-line-strong bg-surface-0 text-center text-base font-bold tabular-nums text-fg outline-none transition-colors placeholder:text-fg-faint/50 focus:outline-none focus:border-ok focus:ring-2 focus:ring-ok/20';
+
   if (Object.keys(grouped).length === 0) {
     return (
-      <div className="bg-surface-1/80 border border-line rounded-3xl p-12 text-center shadow-xl shadow-black/40">
+      <div className="bg-surface-1/80 border border-line rounded-3xl p-12 text-center shadow-xl shadow-shadow/40">
         <div className="w-16 h-16 rounded-3xl bg-surface-2/70 border border-line flex items-center justify-center mx-auto mb-4">
           <Trophy className="w-8 h-8 text-fg-muted" strokeWidth={1.5} />
         </div>
@@ -147,18 +162,22 @@ export function SezonClient({
                 wynikGosci: mecz.wynik_gosci,
               });
 
-              // Kolorystyka przycisku z wynikiem
+              // Kolorystyka przycisku z wynikiem — wyłącznie tokeny motywu.
               let scoreBtnClass = 'bg-overlay-1 text-fg-muted border-line hover:border-line-strong';
-              if (wynik?.rezultat === 'wygrana') scoreBtnClass = 'bg-green-500/15 text-ok border-green-500/30 hover:bg-green-500/25';
-              else if (wynik?.rezultat === 'porazka') scoreBtnClass = 'bg-red-500/15 text-danger border-red-500/30 hover:bg-red-500/25';
-              else if (wynik?.rezultat === 'remis') scoreBtnClass = 'bg-yellow-500/15 text-warn border-yellow-500/30 hover:bg-yellow-500/25';
+              if (wynik?.rezultat === 'wygrana') scoreBtnClass = 'bg-ok/15 text-ok border-ok/30 hover:bg-ok/25';
+              else if (wynik?.rezultat === 'porazka') scoreBtnClass = 'bg-danger/15 text-danger border-danger/30 hover:bg-danger/25';
+              else if (wynik?.rezultat === 'remis') scoreBtnClass = 'bg-warn/15 text-warn border-warn/30 hover:bg-warn/25';
 
               return (
-                <div 
-                  key={mecz.id} 
+                <div
+                  key={mecz.id}
                   role="group"
                   aria-label={opisPary(para)}
-                  className="flex items-center justify-between gap-3 p-3 md:p-4 rounded-xl bg-surface-1/60 border border-line-soft hover:border-line transition-all text-sm overflow-hidden"
+                  className={`${
+                    isEditing
+                      ? 'flex flex-col p-3 md:p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3'
+                      : 'flex items-center justify-between gap-3 p-3 md:p-4'
+                  } rounded-xl bg-surface-1/60 border border-line-soft hover:border-line transition-all text-sm overflow-hidden`}
                 >
                   {/* LEWA STRONA: Info */}
                   <div className="flex flex-col gap-1 min-w-0 flex-1">
@@ -175,7 +194,7 @@ export function SezonClient({
                     
                     <div className="flex min-w-0 items-center gap-2">
                       <span
-                        className={`text-[11px] font-black w-4 h-4 rounded-md flex items-center justify-center flex-shrink-0 ${isDom ? 'bg-green-500/20 text-ok' : 'bg-orange-500/20 text-warn'}`}
+                        className={`text-[11px] font-black w-4 h-4 rounded-md flex items-center justify-center flex-shrink-0 ${isDom ? 'bg-ok/20 text-ok' : 'bg-warn/20 text-warn'}`}
                         title={isDom ? 'Mecz u siebie' : 'Mecz na wyjeździe'}
                       >
                         {isDom ? 'D' : 'W'}
@@ -194,19 +213,23 @@ export function SezonClient({
                   </div>
 
                   {/* PRAWA STRONA: Wynik / Edycja */}
-                  <div className="flex flex-shrink-0 items-center justify-end">
+                  <div
+                    className={
+                      isEditing
+                        ? 'flex w-full shrink-0 items-center justify-between gap-2 border-t border-line/60 pt-3 mt-3 sm:mt-0 sm:w-auto sm:justify-end sm:border-t-0 sm:pt-0'
+                        : 'flex shrink-0 items-center justify-end'
+                    }
+                  >
                     {isEditing ? (
-                      /* Ramka edycji: dwie klawiszo-podobne cyfry z podpisami stron
-                         i wyraźnym „:”, obok zapis/anulowanie. Pola są tekstowe
-                         z `inputMode="numeric"` — na telefonie otwiera się
-                         klawiatura cyfr, a wartość czyści `normalizujWynik`
-                         (tylko cyfry, maks. 2), więc nie da się wpisać „123”. */
-                      <div className="flex items-center gap-2 rounded-2xl border border-line-strong bg-surface-2/70 p-1.5 shadow-lg shadow-black/30">
-                        <div className="flex items-end gap-1">
+                      /* Edycja siedzi bezpośrednio w karcie meczu — bez osobnego
+                         pudełka, cienia i tła, które wcześniej „pływało” nad
+                         wierszem. Pola są tekstowe z `inputMode="numeric"` — na
+                         telefonie otwiera się klawiatura cyfr, a wartość czyści
+                         `normalizujWynik` (tylko cyfry, maks. 2), więc nie da się
+                         wpisać „123”. */
+                      <>
+                        <div className="field-frame flex items-start gap-1.5">
                           <label className="flex flex-col items-center gap-0.5">
-                            <span className="text-[9px] font-bold uppercase tracking-wide text-fg-faint">
-                              Gosp.
-                            </span>
                             <input
                               type="text"
                               inputMode="numeric"
@@ -217,20 +240,26 @@ export function SezonClient({
                               aria-label={`Wynik gospodarzy (${para.gospodarz})`}
                               title={`Wynik gospodarzy: ${para.gospodarz} (maks. ${MAX_CYFR_W_WYNIKU} cyfry)`}
                               value={gospInput}
-                              onChange={(e) => setGospInput(normalizujWynik(e.target.value))}
+                              onChange={(e) => zmienGospodarzy(e.target.value)}
                               onFocus={(e) => e.currentTarget.select()}
                               onKeyDown={(e) => obsluzKlawisz(e, mecz.id)}
-                              placeholder="-"
-                              className="h-11 w-11 rounded-xl border border-line-soft bg-surface-0 text-center text-lg font-black text-fg outline-none transition-colors placeholder:font-bold placeholder:text-fg-faint/70 focus:border-green-500/60 focus:bg-green-500/10 md:h-10 md:w-11 md:text-xl"
+                              placeholder="0"
+                              className={poleWynikuClass}
                               autoFocus
                             />
-                          </label>
-                          <span className="pb-2 text-sm font-black text-fg-faint">:</span>
-                          <label className="flex flex-col items-center gap-0.5">
-                            <span className="text-[9px] font-bold uppercase tracking-wide text-fg-faint">
-                              Gość
+                            <span className="text-[10px] font-medium leading-none text-fg-muted">
+                              Gosp.
                             </span>
+                          </label>
+                          <span
+                            className="flex h-10 items-center text-base font-bold text-fg-muted"
+                            aria-hidden="true"
+                          >
+                            :
+                          </span>
+                          <label className="flex flex-col items-center gap-0.5">
                             <input
+                              ref={goscRef}
                               type="text"
                               inputMode="numeric"
                               pattern="[0-9]*"
@@ -243,36 +272,42 @@ export function SezonClient({
                               onChange={(e) => setGoscInput(normalizujWynik(e.target.value))}
                               onFocus={(e) => e.currentTarget.select()}
                               onKeyDown={(e) => obsluzKlawisz(e, mecz.id)}
-                              placeholder="-"
-                              className="h-11 w-11 rounded-xl border border-line-soft bg-surface-0 text-center text-lg font-black text-fg outline-none transition-colors placeholder:font-bold placeholder:text-fg-faint/70 focus:border-green-500/60 focus:bg-green-500/10 md:h-10 md:w-11 md:text-xl"
+                              placeholder="0"
+                              className={poleWynikuClass}
                             />
+                            <span className="text-[10px] font-medium leading-none text-fg-muted">
+                              Gość
+                            </span>
                           </label>
                         </div>
-                        <div className="flex items-center gap-1.5 border-l border-line pl-2">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           <button
+                            type="button"
                             onClick={() => handleSave(mecz.id)}
                             disabled={isPending}
                             aria-label="Zapisz wynik"
                             title="Zapisz wynik"
-                            className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-500/20 text-ok transition-colors hover:bg-green-500/40 disabled:opacity-50 md:h-10 md:w-10"
+                            className="h-10 px-3.5 rounded-xl bg-ok text-on-ok text-sm font-semibold whitespace-nowrap hover:bg-ok/90 active:scale-[0.98] transition disabled:cursor-not-allowed disabled:opacity-60"
                           >
-                            <Check className="w-4 h-4" />
+                            Zapisz
                           </button>
                           <button
+                            type="button"
                             onClick={cancelEdit}
                             disabled={isPending}
-                            aria-label="Anuluj edycję wyniku"
-                            title="Anuluj edycję wyniku"
-                            className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/20 text-danger transition-colors hover:bg-red-500/40 disabled:opacity-50 md:h-10 md:w-10"
+                            aria-label="Anuluj"
+                            title="Anuluj"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 text-fg-muted hover:text-fg transition disabled:cursor-not-allowed disabled:opacity-60"
                           >
-                            <X className="w-4 h-4" />
+                            <X className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </div>
-                      </div>
+                      </>
                     ) : (
                       /* Rezultat słownie: kolor nie może być jedynym nośnikiem
                          informacji (daltoniści, czytniki ekranu, testy). */
                       <button
+                        type="button"
                         onClick={() => startEdit(mecz)}
                         className={`group flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold text-sm transition-all md:min-h-0 md:py-2 md:text-base ${scoreBtnClass}`}
                         title="Kliknij, aby edytować wynik"
@@ -289,7 +324,7 @@ export function SezonClient({
                         ) : (
                           <span className="text-xs opacity-70">Wpisz wynik</span>
                         )}
-                        <Edit2 className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity ml-1" />
+                        <Edit2 className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
                       </button>
                     )}
                   </div>
