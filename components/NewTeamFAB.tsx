@@ -1,10 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+
+import {
+  IkonaPlusFab,
+  KLASA_FAB_SZKLO,
+  POZYCJA_FAB_DESKTOP,
+  POZYCJA_FAB_MOBILNA,
+} from '@/components/FabPlus';
 
 /**
- * Zielony `+` na liście drużyn.
+ * Szklany `+` na liście drużyn.
  *
  * Wcześniej otwierał modal z `NowaDruzynaForm` obok przestarzałej karty
  * „+ Dodaj kolejną drużynę”, która linkowała do `/druzyny/nowa`. Po usunięciu
@@ -16,14 +22,11 @@ export function NewTeamFAB() {
   return (
     <Link
       href="/druzyny/nowa"
-      className="group fixed bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-ok/40 bg-ok/60 backdrop-blur-md text-fg shadow-lg shadow-ok/25 ring-1 ring-inset ring-fg/20 transition-all hover:bg-ok/80 active:bg-ok/90 hover:scale-110 active:scale-95 md:bottom-8 md:right-8"
+      className={`${KLASA_FAB_SZKLO} flex ${POZYCJA_FAB_MOBILNA} ${POZYCJA_FAB_DESKTOP}`}
       title="Dodaj nową drużynę"
       aria-label="Dodaj nową drużynę"
     >
-      <Plus
-        className="h-5 w-5 opacity-100 transition-transform group-hover:rotate-90"
-        strokeWidth={2.5}
-      />
+      <IkonaPlusFab />
     </Link>
   );
 }

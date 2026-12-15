@@ -2,9 +2,14 @@
 
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, UserRound, X } from 'lucide-react';
+import { UserRound, X } from 'lucide-react';
 
 import { NowyZawodnikForm } from '@/app/(app)/zawodnicy/nowy/NowyZawodnikForm';
+import {
+  IkonaPlusFab,
+  KLASA_FAB_SZKLO,
+  POZYCJA_FAB_MOBILNA,
+} from '@/components/FabPlus';
 import { useModalA11y } from '@/lib/modal-a11y';
 import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
@@ -32,15 +37,12 @@ export function NewPlayerFAB() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group fixed bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-ok/40 bg-ok/60 backdrop-blur-md text-fg shadow-lg shadow-ok/25 ring-1 ring-inset ring-fg/20 transition-all hover:bg-ok/80 active:bg-ok/90 hover:scale-110 active:scale-95 md:hidden"
+        className={`${KLASA_FAB_SZKLO} flex ${POZYCJA_FAB_MOBILNA} md:hidden`}
         title="Dodaj zawodnika"
         aria-label="Dodaj zawodnika"
         aria-haspopup="dialog"
       >
-        <Plus
-          className="h-5 w-5 opacity-100 transition-transform group-hover:rotate-90"
-          strokeWidth={2.5}
-        />
+        <IkonaPlusFab />
       </button>
 
       {open &&

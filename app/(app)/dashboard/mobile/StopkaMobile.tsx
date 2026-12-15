@@ -1,8 +1,14 @@
 import Link from 'next/link';
-import { BarChart3, Plus, Users } from 'lucide-react';
+import { Calendar, Users } from 'lucide-react';
+
+import {
+  IkonaPlusFab,
+  KLASA_FAB_SZKLO,
+  POZYCJA_FAB_MOBILNA,
+} from '@/components/FabPlus';
 
 /**
- * Dolna część pulpitu mobilnego: skróty `Kadra` / `Dane` oraz przycisk
+ * Dolna część pulpitu mobilnego: skróty `Kadra` / `Plan` oraz przycisk
  * dodawania wydarzenia (FAB).
  *
  * Karta „FREKWENCJA · <MIESIĄC>” i lista „NADCHODZĄCE” zostały usunięte
@@ -13,7 +19,7 @@ import { BarChart3, Plus, Users } from 'lucide-react';
 export function StopkaMobile() {
   return (
     <>
-      <section className="grid grid-cols-2 gap-2">
+      <section aria-label="Skróty pulpitu" className="grid grid-cols-2 gap-2">
         <Link
           href="/kadra"
           className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 py-3 text-sm font-semibold text-fg active:bg-surface-3"
@@ -22,11 +28,11 @@ export function StopkaMobile() {
           Kadra
         </Link>
         <Link
-          href="/statystyki"
+          href="/kalendarz"
           className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 py-3 text-sm font-semibold text-fg active:bg-surface-3"
         >
-          <BarChart3 className="h-4 w-4" />
-          Dane
+          <Calendar className="h-4 w-4" />
+          Plan
         </Link>
       </section>
 
@@ -35,9 +41,9 @@ export function StopkaMobile() {
       <Link
         href="/kalendarz/nowy"
         aria-label="Dodaj wydarzenie"
-        className="fixed bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border border-ok/40 bg-ok/60 backdrop-blur-md text-fg shadow-lg shadow-ok/25 ring-1 ring-inset ring-fg/20 transition-all hover:bg-ok/80 active:bg-ok/90 active:scale-95"
+        className={`${KLASA_FAB_SZKLO} flex ${POZYCJA_FAB_MOBILNA}`}
       >
-        <Plus className="h-6 w-6 opacity-100" strokeWidth={2.5} />
+        <IkonaPlusFab />
       </Link>
     </>
   );

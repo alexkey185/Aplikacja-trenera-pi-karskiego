@@ -55,7 +55,7 @@ describe('ładowanie tras w (app) — szkielet, nie logo', () => {
     expect(zrodlo).toContain('divide-y divide-line');
     expect(zrodlo).toContain('border-dashed border-line');
     expect(zrodlo).toContain('h-11 w-11');
-    // Pod tygodniem stoją już tylko skróty Kadra / Dane — bez szkieletów
+    // Pod tygodniem stoją już tylko skróty Kadra / Plan — bez szkieletów
     // karty FREKWENCJA i listy NADCHODZĄCE.
     expect(zrodlo).toContain('mt-3 grid grid-cols-2 gap-2');
 
@@ -169,69 +169,74 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).not.toContain('backdrop-blur-xl');
   });
 
-  it('pozostałe zielone FAB-y mają 48 px, ikonę 20 px i 12 px nad paskiem', () => {
+  it('wszystkie FAB-y mają wspólny szklany styl z jednego modułu', () => {
+    const wspolny = czytaj('components', 'FabPlus.tsx');
+
+    // Docelowa tafla szkła: półprzezroczysty surface-1, lekkie rozmycie
+    // z saturacją, zielona obwódka, cień i w pełni kryjąca ikona z tokenu.
+    for (const fragment of [
+      'h-14 w-14',
+      'rounded-full',
+      'border border-ok/35',
+      'bg-surface-1/45',
+      'backdrop-blur-[8px]',
+      'backdrop-saturate-150',
+      'text-ok',
+      'shadow-lg',
+      'transition-all duration-150',
+      'hover:border-ok/60',
+      'hover:bg-surface-1/65',
+      'active:scale-95',
+      'strokeWidth={2.5}',
+      'h-6 w-6',
+    ]) {
+      expect(wspolny, `wspólny FAB: brak ${fragment}`).toContain(fragment);
+    }
+    expect(wspolny).not.toContain('bg-ok/60');
+    expect(wspolny).not.toContain('bg-ok-solid');
+    expect(wspolny).not.toContain('backdrop-blur-md');
+    expect(wspolny).not.toContain('ring-1 ring-inset');
+    expect(wspolny).not.toContain('opacity-');
+    expect(wspolny).toContain(
+      'bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)]',
+    );
+
     const faby = [
       ['NewEventFAB', czytaj('components', 'NewEventFAB.tsx')],
       ['NewPlayerFAB', czytaj('components', 'NewPlayerFAB.tsx')],
       ['NewTeamFAB', czytaj('components', 'NewTeamFAB.tsx')],
       ['KalendarzKlient', kalendarz()],
+      ['StopkaMobile', czytaj('app', '(app)', 'dashboard', 'mobile', 'StopkaMobile.tsx')],
     ] as const;
 
     for (const [nazwa, zrodlo] of faby) {
-      expect(zrodlo, `${nazwa}: średnica FAB`).toContain('h-12 w-12');
-      expect(zrodlo, `${nazwa}: ikona FAB`).toContain('h-5 w-5');
-      expect(zrodlo, `${nazwa}: pozycja nad paskiem`).toContain(
-        'bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)]',
+      expect(zrodlo, `${nazwa}: wspólna klasa szkła`).toContain('KLASA_FAB_SZKLO');
+      expect(zrodlo, `${nazwa}: wspólna ikona`).toContain('IkonaPlusFab');
+      expect(zrodlo, `${nazwa}: aria-label`).toContain('aria-label=');
+      expect(zrodlo, `${nazwa}: stary rozmiar FAB`).not.toContain('h-12 w-12');
+      expect(zrodlo, `${nazwa}: stare kryjące tło`).not.toContain('bg-ok/60');
+      expect(zrodlo, `${nazwa}: stara obwódka`).not.toContain('border-ok/40');
+      expect(zrodlo, `${nazwa}: stary ring`).not.toContain('ring-1 ring-inset');
+      const linieFaba = zrodlo
+        .split('\n')
+        .filter(
+          (linia) => linia.includes('KLASA_FAB_SZKLO') || linia.includes('IkonaPlusFab'),
+        )
+        .join('\n');
+      expect(linieFaba, `${nazwa}: przygaszanie całego przycisku`).not.toContain(
+        'opacity-',
       );
-      expect(zrodlo, `${nazwa}: stary rozmiar FAB`).not.toContain('h-14 w-14');
-      expect(zrodlo, `${nazwa}: stara pozycja FAB`).not.toContain('bottom-[calc(88px');
-      expect(zrodlo, `${nazwa}: półprzezroczyste szkło`).toContain('bg-ok/60');
-      expect(zrodlo, `${nazwa}: rozmycie tła`).toContain('backdrop-blur-md');
-      expect(zrodlo, `${nazwa}: hover FAB`).toContain('hover:bg-ok/80');
-      expect(zrodlo, `${nazwa}: active FAB`).toContain('active:bg-ok/90');
-      expect(zrodlo, `${nazwa}: obwódka FAB`).toContain('border border-ok/40');
-      expect(zrodlo, `${nazwa}: obwódka i cień`).toContain('ring-1 ring-inset ring-fg/20');
-      expect(zrodlo, `${nazwa}: ikona 100% krycia`).toContain('opacity-100');
-      expect(zrodlo, `${nazwa}: grubość ikony`).toContain('strokeWidth={2.5}');
-      expect(zrodlo, `${nazwa}: cień`).toContain('shadow-lg');
-      const liniaFaba =
-        zrodlo
-          .split('\n')
-          .find((linia) => linia.includes('rounded-full') && linia.includes('bg-ok/60')) ??
-        '';
-      expect(liniaFaba, `${nazwa}: kontrast ikony na szkle`).toContain('text-fg');
-      expect(liniaFaba, `${nazwa}: stare kryjące tło`).not.toContain('bg-ok-solid');
-      expect(liniaFaba, `${nazwa}: stara przezroczystość`).not.toContain('bg-ok/85');
-      expect(liniaFaba, `${nazwa}: przygaszanie całego przycisku`).not.toContain('opacity-');
     }
   });
 
   it('mobilny FAB pulpitu ma 56 px i stoi tuż nad pływającą kapsułą', () => {
     const zrodlo = czytaj('app', '(app)', 'dashboard', 'mobile', 'StopkaMobile.tsx');
 
-    expect(zrodlo).toContain('h-14 w-14');
-    expect(zrodlo).toContain('h-6 w-6');
-    expect(zrodlo).toContain(
-      'bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)]',
-    );
+    expect(zrodlo).toContain('KLASA_FAB_SZKLO');
+    expect(zrodlo).toContain('POZYCJA_FAB_MOBILNA');
+    expect(zrodlo).toContain('IkonaPlusFab');
+    expect(zrodlo).toContain('aria-label="Dodaj wydarzenie"');
     expect(zrodlo).not.toContain('h-12 w-12');
-    expect(zrodlo).toContain('bg-ok/60');
-    expect(zrodlo).toContain('backdrop-blur-md');
-    expect(zrodlo).toContain('hover:bg-ok/80 active:bg-ok/90');
-    expect(zrodlo).toContain('border border-ok/40');
-    expect(zrodlo).toContain('ring-1 ring-inset ring-fg/20');
-    expect(zrodlo).toContain('opacity-100');
-    expect(zrodlo).toContain('strokeWidth={2.5}');
-    expect(zrodlo).toContain('shadow-lg');
-    const liniaFaba =
-      zrodlo
-        .split('\n')
-        .find((linia) => linia.includes('rounded-full') && linia.includes('bg-ok/60')) ??
-      '';
-    expect(liniaFaba).toContain('text-fg');
-    expect(liniaFaba).not.toContain('bg-ok-solid');
-    expect(liniaFaba).not.toContain('bg-ok/85');
-    expect(liniaFaba).not.toContain('opacity-');
   });
 
   it('layout rezerwuje dolne miejsce na pasek i FAB', () => {

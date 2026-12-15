@@ -143,14 +143,17 @@ describe('mobilna lista dni', () => {
     expect(podsumowanieDnia).not.toContain('Dzisiaj ·');
   });
 
-  it('stopka mobile ma tylko skróty Kadra/Dane i nie renderuje usuniętych sekcji', () => {
+  it('stopka mobile ma tylko skróty Kadra/Plan i nie renderuje usuniętych sekcji', () => {
     expect(stopkaMobile).not.toContain('Frekwencja ·');
     expect(stopkaMobile).not.toContain('Nadchodzące');
     expect(stopkaMobile).not.toContain('PigulkaFrekwencji');
     expect(stopkaMobile).not.toContain('nadchodzace');
     expect(stopkaMobile).toContain('grid-cols-2');
     expect(stopkaMobile).toContain('Kadra');
-    expect(stopkaMobile).toContain('Dane');
+    expect(stopkaMobile).toContain('Plan');
+    expect(stopkaMobile).toContain('href="/kalendarz"');
+    expect(stopkaMobile).not.toContain('Dane');
+    expect(stopkaMobile).not.toContain('/statystyki');
     // Warianty mobilne nie liczą już „Nadchodzących” ani nie przekazują
     // usuniętych propsów do stopki.
     for (const zrodlo of dashboardMobile) {

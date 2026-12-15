@@ -125,10 +125,9 @@ export default async function Kadra() {
       </header>
 
       {/* pb-32 na telefonie: FAB „+” (tylko mobile, patrz `NewPlayerFAB`) stoi
-          na `bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+68px)]`
-          i ma 48 px, więc bez safe area sięga 124 px od dołu ekranu. Ostatnie
-          wiersze listy muszą dać się przewinąć nad przycisk — ten sam powód
-          co w `DashboardMobile`. */}
+          nad pływającą kapsułą nawigacji i ma 56 px, więc z zapasem safe area
+          sięga 136 px od dołu ekranu. Ostatnie wiersze listy muszą dać się
+          przewinąć nad przycisk — ten sam powód co w `DashboardMobile`. */}
       <div className="max-w-3xl pb-32 md:max-w-5xl md:pb-0">
         {!isEmpty && (
           <div className="mb-3 md:mb-6">

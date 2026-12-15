@@ -13,7 +13,7 @@ import type { WlasciwosciPulpituMobile } from './typy';
  * `lib/dashboard-prezentacja.ts`.
  *
  * Układ od góry: zajęcia do sprawdzenia, powitanie, lista dni od dzisiaj
- * w przód (`dniOdDzisiaj`) i dolne skróty `Kadra` / `Dane`.
+ * w przód (`dniOdDzisiaj`) i dolne skróty `Kadra` / `Plan`.
  */
 export function DashboardIos({
   dniISO,
@@ -27,7 +27,7 @@ export function DashboardIos({
   return (
     // Dolny odstęp: 8rem (128 px) + safe area. FAB „+” sięga 136 px od dołu
     // ekranu, a pływająca kapsuła nawigacji stoi niżej — zapas w `<main>`
-    // (layout) i tutaj trzyma przyciski Kadra/Dane z dala od obu elementów.
+    // (layout) i tutaj trzyma przyciski Kadra/Plan z dala od obu elementów.
     <div
       data-wariant-pulpitu="ios"
       className="pb-[calc(8rem_+env(safe-area-inset-bottom))]"

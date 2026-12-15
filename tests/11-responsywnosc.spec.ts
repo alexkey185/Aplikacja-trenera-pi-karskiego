@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { login, ustawSafeAreaDolna, waitForPage } from './helpers';
 
 test.describe('Widok mobilny (Responsywność)', () => {
@@ -384,7 +384,7 @@ test.describe('Wąski telefon (360 px)', () => {
     await expect(fab).toBeVisible();
     await expect(fab).toHaveAttribute('href', '/druzyny/nowa');
 
-    // Nowy FAB sięga 124 px od dołu ekranu — `pb-32` (128 px) listy musi dać
+    // Nowy FAB sięga 136 px od dołu ekranu — `pb-32` (128 px) listy musi dać
     // zapas nad przyciskiem, inaczej zasłania „Ustaw jako aktywną” i ołówek
     // ostatniej drużyny.
     const lista = page.getByTestId('lista-druzyn');
@@ -863,7 +863,7 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
     await login(page);
   });
 
-  test('360 px i 390×844: 48 px pozycje, 18 px ikony, FAB 48 px nad paskiem', async ({
+  test('360 px i 390×844: 48 px pozycje, 18 px ikony, FAB 56 px nad paskiem', async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -972,8 +972,8 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
         const fab = page.locator('a[aria-label="Dodaj wydarzenie"]:visible').first();
         await expect(fab).toBeVisible();
         const ramkaFaba = await fab.boundingBox();
-        expect(ramkaFaba?.width, `szerokość FAB ${motyw} @${ekran.nazwa}`).toBe(48);
-        expect(ramkaFaba?.height, `wysokość FAB ${motyw} @${ekran.nazwa}`).toBe(48);
+        expect(ramkaFaba?.width, `szerokość FAB ${motyw} @${ekran.nazwa}`).toBe(56);
+        expect(ramkaFaba?.height, `wysokość FAB ${motyw} @${ekran.nazwa}`).toBe(56);
         const odstepFaba =
           (ramkaNawigacji?.y ?? 0) -
           ((ramkaFaba?.y ?? 0) + (ramkaFaba?.height ?? 0));
@@ -1021,7 +1021,7 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
     await login(page);
   });
 
-  test('powitanie, karta Dziś, tydzień i skróty Kadra/Dane mieszczą się bez poziomego scrolla', async ({
+  test('powitanie, karta Dziś, tydzień i skróty Kadra/Plan mieszczą się bez poziomego scrolla', async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -1061,11 +1061,11 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
 
         // Pod tygodniem zostają dwa skróty obok siebie.
         const skrotKadra = page.locator('main a[href="/kadra"]:visible').last();
-        const skrotDane = page.locator('main a[href="/statystyki"]:visible').last();
+        const skrotPlan = page.locator('main a[href="/kalendarz"]:visible').last();
         await expect(skrotKadra).toBeVisible();
-        await expect(skrotDane).toBeVisible();
+        await expect(skrotPlan).toBeVisible();
         await expect(skrotKadra).toHaveText(/Kadra/);
-        await expect(skrotDane).toHaveText(/Dane/);
+        await expect(skrotPlan).toHaveText(/Plan/);
 
         // Wiersze wydarzeń (karta Dziś i karty pozostałych dni) mają min. 44 px.
         const zaMale = await page
@@ -1109,14 +1109,15 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
             ikonaStroke: ikona?.getAttribute('stroke-width') ?? null,
           };
         });
-        expect(stylFaba.alfa, `alfa tła FAB ${motyw} @${szerokosc}`).toBeCloseTo(0.6, 2);
+        expect(stylFaba.alfa, `alfa tła FAB ${motyw} @${szerokosc}`).toBeCloseTo(0.45, 2);
         expect(stylFaba.alfaKrawedzi, `alfa obwódki FAB ${motyw} @${szerokosc}`).toBeCloseTo(
-          0.4,
+          0.35,
           2,
         );
-        expect(stylFaba.blur, `rozmycie FAB ${motyw} @${szerokosc}`).toContain('blur(');
+        expect(stylFaba.blur, `rozmycie FAB ${motyw} @${szerokosc}`).toContain('blur(8px)');
+        expect(stylFaba.blur, `saturacja FAB ${motyw} @${szerokosc}`).toContain('saturate');
         expect(stylFaba.kolor, `kolor ikony FAB ${motyw} @${szerokosc}`).toBe(
-          motyw === 'light' ? 'rgb(15, 23, 42)' : 'rgb(255, 255, 255)',
+          motyw === 'light' ? 'rgb(21, 128, 61)' : 'rgb(74, 222, 128)',
         );
         expect(stylFaba.opacity, `opacity kontenera FAB ${motyw} @${szerokosc}`).toBe('1');
         expect(stylFaba.ikonaOpacity, `opacity ikony FAB ${motyw} @${szerokosc}`).toBe('1');
@@ -1130,12 +1131,12 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
           .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
         expect(przyciete, `ucięty status ${motyw} @${szerokosc}`).toBe(0);
 
-        // Po przewinięciu na sam dół skróty Kadra/Dane mają oddech nad
-        // pływającą kapsułą i zielonym FAB-em, w jednym wierszu obok siebie.
+        // Po przewinięciu na sam dół skróty Kadra/Plan mają oddech nad
+        // pływającą kapsułą i szklanym FAB-em, w jednym wierszu obok siebie.
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         await page.waitForTimeout(80);
         const ramkaKadra = await skrotKadra.boundingBox();
-        const ramkaDane = await skrotDane.boundingBox();
+        const ramkaPlan = await skrotPlan.boundingBox();
         const ramkaNawigacjiDol = await dolna.boundingBox();
         const ramkaFabaDol = await fab.boundingBox();
         const gornaKrawedzPrzeszkod = Math.min(
@@ -1147,17 +1148,17 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
           `Kadra pod paskiem lub FAB-em ${motyw} @${szerokosc}`,
         ).toBeLessThanOrEqual(gornaKrawedzPrzeszkod);
         expect(
-          (ramkaDane?.y ?? 0) + (ramkaDane?.height ?? 0),
-          `Dane pod paskiem lub FAB-em ${motyw} @${szerokosc}`,
+          (ramkaPlan?.y ?? 0) + (ramkaPlan?.height ?? 0),
+          `Plan pod paskiem lub FAB-em ${motyw} @${szerokosc}`,
         ).toBeLessThanOrEqual(gornaKrawedzPrzeszkod);
         expect(
-          Math.abs((ramkaKadra?.y ?? 0) - (ramkaDane?.y ?? 0)),
-          `Kadra i Dane w jednym wierszu ${motyw} @${szerokosc}`,
+          Math.abs((ramkaKadra?.y ?? 0) - (ramkaPlan?.y ?? 0)),
+          `Kadra i Plan w jednym wierszu ${motyw} @${szerokosc}`,
         ).toBeLessThanOrEqual(1);
         expect(
           (ramkaKadra?.x ?? 0) + (ramkaKadra?.width ?? 0),
-          `Kadra obok Dane ${motyw} @${szerokosc}`,
-        ).toBeLessThanOrEqual(ramkaDane?.x ?? 0);
+          `Kadra obok Plan ${motyw} @${szerokosc}`,
+        ).toBeLessThanOrEqual(ramkaPlan?.x ?? 0);
       }
     }
   });
@@ -1196,3 +1197,165 @@ test.describe('iPhone — serwer wybiera wariant iOS', () => {
     expect(odstepOdDolu).toBeLessThanOrEqual(43);
   });
 });
+
+/**
+ * Wszystkie pływające „+” muszą mieć identyczną szklaną taflę: 56 px,
+ * półprzezroczysty `surface-1/45`, lekkie rozmycie z saturacją, zieloną
+ * obwódkę, cień i w pełni kryjącą zieloną ikonę. Sprawdzamy to na każdym
+ * ekranie z FAB-em, w obu motywach i na trzech szerokościach telefonu.
+ */
+async function sprawdzSzklanyFab(fab: Locator, motyw: 'light' | 'dark', opis: string) {
+  await expect(fab, `${opis}: widoczny`).toBeVisible();
+  const styl = await fab.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const alfa = (kolor: string) => {
+      const m =
+        kolor.match(/\/\s*([\d.]+)\)/) ?? kolor.match(/rgba\([^)]*,\s*([\d.]+)\)/);
+      return m ? Number(m[1]) : null;
+    };
+    const ramka = el.getBoundingClientRect();
+    const ikona = el.querySelector('svg');
+    return {
+      szerokosc: ramka.width,
+      wysokosc: ramka.height,
+      alfaTla: alfa(s.backgroundColor),
+      alfaKrawedzi: alfa(s.borderTopColor),
+      ramka: parseFloat(s.borderTopWidth),
+      blur: s.backdropFilter,
+      kolor: s.color,
+      opacity: s.opacity,
+      cien: s.boxShadow,
+      ikonaOpacity: ikona ? getComputedStyle(ikona).opacity : null,
+      ikonaStroke: ikona?.getAttribute('stroke-width') ?? null,
+      ikonaKolor: ikona ? getComputedStyle(ikona).color : null,
+    };
+  });
+
+  expect(styl.szerokosc, `${opis}: szerokość FAB`).toBe(56);
+  expect(styl.wysokosc, `${opis}: wysokość FAB`).toBe(56);
+  expect(styl.alfaTla, `${opis}: krycie tła`).toBeCloseTo(0.45, 2);
+  expect(styl.alfaKrawedzi, `${opis}: krycie obwódki`).toBeCloseTo(0.35, 2);
+  expect(styl.ramka, `${opis}: ramka FAB`).toBeGreaterThanOrEqual(1);
+  expect(styl.blur, `${opis}: rozmycie FAB`).toContain('blur(8px)');
+  expect(styl.blur, `${opis}: saturacja FAB`).toContain('saturate');
+  expect(styl.kolor, `${opis}: kolor ikony`).toBe(
+    motyw === 'light' ? 'rgb(21, 128, 61)' : 'rgb(74, 222, 128)',
+  );
+  expect(styl.ikonaKolor, `${opis}: ikona dziedziczy zieleń`).toBe(styl.kolor);
+  expect(styl.opacity, `${opis}: kontener bez przygaszania`).toBe('1');
+  expect(styl.ikonaOpacity, `${opis}: ikona w 100%`).toBe('1');
+  expect(styl.ikonaStroke, `${opis}: grubość kreski`).toBe('2.5');
+  expect(styl.cien, `${opis}: cień FAB`).not.toBe('none');
+}
+
+
+test.describe('Szklane FAB-y na telefonie — wszystkie ekrany i motywy', () => {
+  test.use({ userAgent: MOBILE_UA, hasTouch: true });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('360/390/412 px: Pulpit, Kalendarz, Kadra i Drużyny mają ten sam szklany „+”', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const ekrany = [360, 390, 412] as const;
+    const trasy = [
+      {
+        nazwa: 'Pulpit',
+        sciezka: '/dashboard',
+        selektor: 'a[aria-label="Dodaj wydarzenie"]:visible',
+      },
+      {
+        nazwa: 'Kalendarz',
+        sciezka: '/kalendarz',
+        selektor: 'a[aria-label="Dodaj wydarzenie"]:visible',
+      },
+      {
+        nazwa: 'Kadra',
+        sciezka: '/kadra',
+        selektor: 'button[aria-label="Dodaj zawodnika"]:visible',
+      },
+      {
+        nazwa: 'Drużyny',
+        sciezka: '/druzyny',
+        selektor: 'a[aria-label="Dodaj nową drużynę"]:visible',
+      },
+    ] as const;
+
+    for (const motyw of ['light', 'dark'] as const) {
+      await page.goto('/ustawienia');
+      await page.getByTestId(`theme-option-${motyw}`).click();
+      await expect(page.locator('html')).toHaveClass(new RegExp(motyw));
+
+      for (const szerokosc of ekrany) {
+        await page.setViewportSize({ width: szerokosc, height: 844 });
+        for (const trasa of trasy) {
+          await page.goto(trasa.sciezka);
+          await waitForPage(page);
+          if (trasa.sciezka === '/kalendarz') {
+            await page.locator('[data-dzien]').first().waitFor({ state: 'visible' });
+          }
+          const fab = page.locator(trasa.selektor).first();
+          await sprawdzSzklanyFab(fab, motyw, `${trasa.nazwa} ${motyw} @${szerokosc}px`);
+
+          const pozaEkranem = await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          );
+          expect(
+            pozaEkranem,
+            `${trasa.nazwa} ${motyw} @${szerokosc}px: poziomy scroll`,
+          ).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+});
+
+
+test.describe('Szklane FAB-y na desktopie — wszystkie motywy', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('Pulpit, Kalendarz i Drużyny mają ten sam szklany „+”', async ({ page }) => {
+    test.setTimeout(120_000);
+    const trasy = [
+      {
+        nazwa: 'Pulpit',
+        sciezka: '/dashboard',
+        selektor: 'button[aria-label="Dodaj wydarzenie"]:visible',
+      },
+      {
+        nazwa: 'Kalendarz',
+        sciezka: '/kalendarz',
+        selektor: 'a[aria-label="Dodaj wydarzenie"]:visible',
+      },
+      {
+        nazwa: 'Drużyny',
+        sciezka: '/druzyny',
+        selektor: 'a[aria-label="Dodaj nową drużynę"]:visible',
+      },
+    ] as const;
+
+    for (const motyw of ['light', 'dark'] as const) {
+      await page.goto('/ustawienia');
+      await page.getByTestId(`theme-option-${motyw}`).click();
+      await expect(page.locator('html')).toHaveClass(new RegExp(motyw));
+
+      for (const trasa of trasy) {
+        await page.goto(trasa.sciezka);
+        await waitForPage(page);
+        if (trasa.sciezka === '/kalendarz') {
+          await page.locator('[data-dzien]').first().waitFor({ state: 'visible' });
+        }
+        const fab = page.locator(trasa.selektor).first();
+        await sprawdzSzklanyFab(fab, motyw, `${trasa.nazwa} ${motyw} desktop`);
+      }
+    }
+  });
+});
+

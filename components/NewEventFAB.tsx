@@ -2,9 +2,15 @@
 
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarPlus, Plus, X } from 'lucide-react';
+import { CalendarPlus, X } from 'lucide-react';
 
 import { NowyTreningForm } from '@/app/(app)/kalendarz/nowy/NowyTreningForm';
+import {
+  IkonaPlusFab,
+  KLASA_FAB_SZKLO,
+  POZYCJA_FAB_DESKTOP,
+  POZYCJA_FAB_MOBILNA,
+} from '@/components/FabPlus';
 import { useModalA11y } from '@/lib/modal-a11y';
 import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
@@ -25,23 +31,20 @@ export function NewEventFAB({ desktopOnly = false }: { desktopOnly?: boolean }) 
   });
 
   const placement = desktopOnly
-    ? 'bottom-8 right-8 hidden md:flex'
-    : 'bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5 flex md:bottom-8 md:right-8';
+    ? 'hidden md:flex bottom-8 right-8'
+    : `flex ${POZYCJA_FAB_MOBILNA} ${POZYCJA_FAB_DESKTOP}`;
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`group fixed ${placement} z-40 h-12 w-12 items-center justify-center rounded-full border border-ok/40 bg-ok/60 backdrop-blur-md text-fg shadow-lg shadow-ok/25 ring-1 ring-inset ring-fg/20 transition-all hover:bg-ok/80 active:bg-ok/90 hover:scale-110 active:scale-95`}
+        className={`${KLASA_FAB_SZKLO} ${placement}`}
         title="Dodaj wydarzenie"
         aria-label="Dodaj wydarzenie"
         aria-haspopup="dialog"
       >
-        <Plus
-          className="h-5 w-5 opacity-100 transition-transform group-hover:rotate-90"
-          strokeWidth={2.5}
-        />
+        <IkonaPlusFab />
       </button>
 
       {open &&
