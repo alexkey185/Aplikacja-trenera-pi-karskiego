@@ -1,3 +1,8 @@
+// v18: bypass `/auth/*` i `/zaproszenia/*` stoi teraz na samym początku
+// handlera `fetch` — przed sprawdzaniem metody i jakimkolwiek `preloadResponse`
+// albo cache. Podbicie nazwy cache wymusza aktywację poprawionego workera
+// również na telefonach, które trzymały jeszcze v17.
+//
 // v17: nawigacje bez sieci dostają statyczną stronę `/offline` zamiast błędu
 // `chrome-error://chromewebdata/`. Wcześniej worker przepuszczał nawigację do
 // przeglądarki, gdy nie było Navigation Preload — na Androidzie wyglądało to
@@ -13,7 +18,7 @@
 // v15: cache v14 bywał zatruty payloadem RSC pod kluczem '/start' — iPhone PWA
 // po kliknięciu ikony pokazywał surowy lot RSC (`:HL[...]`) zamiast splashu.
 // Podbicie nazwy kasuje tamten wpis przy aktywacji nowego workera.
-const CACHE_NAME = 'talent-static-v17';
+const CACHE_NAME = 'talent-static-v18';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
@@ -196,13 +201,9 @@ async function offlineFallback() {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-
-  // Ignorujemy wszystko co nie jest GET
-  if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
 
-  // TWARDY BYPASS tras autoryzacji i zaproszeń.
+  // TWARDY BYPASS tras autoryzacji i zaproszeń — na samym początku handlera.
   //
   // `/auth/confirm` renderuje formularz zużywający jednorazowy token dopiero
   // po POST, a `/zaproszenia/<token>` zależy od ciasteczek i sesji. Gdy
@@ -210,13 +211,16 @@ self.addEventListener('fetch', (event) => {
   // nawigację i drugi raz odpalić żądanie — w logach Supabase kończyło się to
   // parą `POST /verify` (`200`, potem `403 One-time token not found`).
   // `return` bez `respondWith` oznacza: przeglądarka obsługuje żądanie
-  // dokładnie tak, jakby workera nie było (bez cache, bez preload).
+  // dokładnie tak, jakby workera nie było (bez cache i bez preloadu).
   if (
     url.pathname.startsWith('/auth/') ||
     url.pathname.startsWith('/zaproszenia/')
   ) {
     return;
   }
+
+  // Ignorujemy wszystko co nie jest GET
+  if (request.method !== 'GET') return;
 
   // Tylko własne zasoby (Supabase, Google Fonts itd. zostawiamy przeglądarce)
   if (url.origin !== self.location.origin) return;

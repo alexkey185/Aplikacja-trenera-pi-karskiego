@@ -96,7 +96,7 @@ trenera jako „Nieobecny · Choroba”), wydarzenie musi dotyczyć drużyny dzi
 | `GET /api/export/backup` | `app/api/export/backup/route.ts` | sesja (cookies) | JSON z drużynami użytkownika, zawodnikami, treningami i obecnościami; `Content-Disposition: attachment` |
 | `GET /api/push/klucz` | `app/api/push/klucz/route.ts` | publiczny | `{publicKey}` lub 503 `{publicKey:null}`; `Cache-Control: no-store` |
 | `POST /api/push/subskrypcja` | `app/api/push/subskrypcja/route.ts` | sesja | `{subskrypcja, userAgent}` → ten sam kod co `zapiszSubskrypcje`; 401/400/200 |
-| `GET /auth/callback` | `app/auth/callback/route.ts` | publiczny | `code`, `next` → sesja → redirect |
+| `GET /auth/callback` | `app/auth/callback/route.ts` | publiczny | `code`, `next` → dokładnie jedno `exchangeCodeForSession` → `setAll` na finalnym `NextResponse.redirect`; błąd wymiany przy aktywnej sesji = sukces, bez sesji → `/auth/error?error=flow_state_not_found&next=…` |
 | `POST /auth/confirm/verify` | `app/auth/confirm/verify/route.ts` | publiczny | `token_hash` + `type` **albo** `code`; opcjonalnie `next` + ciasteczko `pending_invite_next` → sesja → redirect 303 (`celPoPotwierdzeniu`); błąd OTP przy istniejącej sesji = sukces |
 
 `/auth/confirm` renderuje ukryte pole `next` **tylko wtedy**, gdy parametr

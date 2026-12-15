@@ -31,13 +31,16 @@ describe('service worker: /auth i /zaproszenia poza workerem', () => {
       startFetch,
     );
     const blokStartu = kod.indexOf("if (url.pathname === '/start')", startFetch);
+    const sprawdzenieMetody = kod.indexOf("request.method !== 'GET'", startFetch);
 
     expect(bypass).toBeGreaterThan(-1);
     expect(zaproszenia).toBeGreaterThan(-1);
+    expect(sprawdzenieMetody).toBeGreaterThan(bypass);
     expect(blokStartu).toBeGreaterThan(bypass);
 
-    // Przed bypassem nie ma jeszcze żadnej obsługi żądania (respondWith/cache).
+    // Przed bypassem nie ma jeszcze żadnej obsługi żądania (preload/respondWith/cache).
     const przedBypassem = kod.slice(startFetch, bypass);
+    expect(przedBypassem).not.toContain('preloadResponse');
     expect(przedBypassem).not.toContain('respondWith');
     expect(przedBypassem).not.toContain('caches');
   });
@@ -64,7 +67,9 @@ describe('service worker: /auth i /zaproszenia poza workerem', () => {
     expect(lista).not.toContain('/zaproszenia');
   });
 
-  it('CACHE_NAME podbite do v17, żeby telefony pobrały poprawionego workera', () => {
-    expect(sw()).toMatch(/CACHE_NAME = 'talent-static-v17'/);
+  it('CACHE_NAME podbite do v18, żeby telefony pobrały poprawionego workera', () => {
+    expect(sw()).toMatch(/CACHE_NAME = 'talent-static-v18'/);
+    const wersja = Number(sw().match(/CACHE_NAME = 'talent-static-v(\d+)'/)?.[1]);
+    expect(wersja).toBeGreaterThanOrEqual(18);
   });
 });

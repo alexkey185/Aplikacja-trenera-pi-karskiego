@@ -63,7 +63,7 @@ describe('obsluzCallbackOAuth', () => {
 
   it('flow_state_not_found kończy się błędem z czytelnym kodem, bez sesji', async () => {
     const czekaj = vi.fn(async () => {});
-    const { klient, getUser, zapiszZgode } = stubKlient({
+    const { klient, exchangeCodeForSession, getUser, zapiszZgode } = stubKlient({
       bladWymiany: {
         code: 'flow_state_not_found',
         message: 'invalid flow state: flow state not found',
@@ -80,10 +80,32 @@ describe('obsluzCallbackOAuth', () => {
     expect(cel).toContain('/auth/error');
     expect(cel).toContain(`error=${KOD_BLEDU_FLOW_STATE}`);
     expect(cel).toContain('next=%2Fdruzyny');
+    expect(exchangeCodeForSession).toHaveBeenCalledTimes(1);
     expect(getUser).toHaveBeenCalledTimes(3);
     expect(czekaj).toHaveBeenCalledTimes(2);
     expect(czekaj).toHaveBeenCalledWith(200);
     expect(zapiszZgode).not.toHaveBeenCalled();
+  });
+
+  it('flow_state_not_found przy aktywnej sesji kończy się sukcesem zamiast ekranu błędu', async () => {
+    const { klient, exchangeCodeForSession, zapiszZgode } = stubKlient({
+      bladWymiany: {
+        code: 'flow_state_not_found',
+        message: 'invalid flow state: flow state not found',
+      },
+      kolejkaUzytkownikow: [{ user_metadata: {} }],
+    });
+
+    const cel = await obsluzCallbackOAuth({
+      code: 'abc',
+      next: '/zaproszenia/team-123',
+      klient,
+      czekaj: async () => {},
+    });
+
+    expect(cel).toBe('/zaproszenia/team-123');
+    expect(exchangeCodeForSession).toHaveBeenCalledTimes(1);
+    expect(zapiszZgode).toHaveBeenCalledTimes(1);
   });
 
   it('sukces loguje na `next` i zapisuje zgodę RODO', async () => {
@@ -149,7 +171,7 @@ describe('obsluzCallbackOAuth', () => {
 
   it('podwójnie użyty kod kończy się sukcesem, gdy pierwsze żądanie zapisało sesję', async () => {
     const czekaj = vi.fn(async () => {});
-    const { klient, zapiszZgode } = stubKlient({
+    const { klient, exchangeCodeForSession, zapiszZgode } = stubKlient({
       bladWymiany: {
         code: 'invalid_grant',
         message: 'code already been used',
@@ -166,6 +188,7 @@ describe('obsluzCallbackOAuth', () => {
     });
 
     expect(cel).toBe('/statystyki');
+    expect(exchangeCodeForSession).toHaveBeenCalledTimes(1);
     expect(zapiszZgode).toHaveBeenCalledTimes(1);
     expect(czekaj).toHaveBeenCalledTimes(1);
   });

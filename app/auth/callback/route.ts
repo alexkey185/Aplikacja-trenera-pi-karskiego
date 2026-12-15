@@ -25,6 +25,10 @@ function baza(request: NextRequest): string {
  * Ciasteczka sesji zapisujemy na **tej samej** odpowiedzi, którą zwracamy
  * (`utworzKlientaTrasy`), a nie przez `cookies()` z `next/headers` — dzięki
  * temu `Set-Cookie` z `exchangeCodeForSession()` na pewno jedzie z redirectem.
+ * `odpowiedz` powstaje raz, jako finalny `NextResponse.redirect(...)`, i to na
+ * ten obiekt `zapiszNaOdpowiedzi()` nakłada **wszystkie** pary z `setAll`
+ * (również te wygenerowane przez `getUser()` / zapis zgody). Nie tworzymy po
+ * wymianie kodu drugiego `NextResponse`, które zgubiłoby ciasteczka sesji.
  * Całą logikę (brak kodu, `flow_state_not_found`, podwójny `code`, cel po
  * zalogowaniu) trzyma `obsluzCallbackOAuth()`, żeby dała się przetestować bez
  * Nexta i Supabase.
@@ -47,6 +51,8 @@ export async function GET(request: NextRequest) {
     },
   });
 
+  // Jeden finalny redirect — wszystkie ciasteczka z `setAll` trafiają na ten
+  // sam obiekt odpowiedzi, więc sesja nie ginie po drodze.
   const odpowiedz = NextResponse.redirect(`${baza(request)}${cel}`);
   zapiszNaOdpowiedzi(odpowiedz);
   // Po udanym logowaniu Google kontekst zaproszenia jest już w `next` —
