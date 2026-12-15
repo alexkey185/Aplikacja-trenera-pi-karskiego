@@ -33,7 +33,7 @@ export function NewEventFAB({ desktopOnly = false }: { desktopOnly?: boolean }) 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`group fixed ${placement} z-40 h-12 w-12 items-center justify-center rounded-full bg-ok-solid text-on-ok shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:scale-110 hover:bg-ok-solid-hover active:scale-95`}
+        className={`group fixed ${placement} z-40 h-12 w-12 items-center justify-center rounded-full border border-line/50 bg-ok/85 backdrop-blur-md text-on-ok shadow-lg shadow-ok/25 ring-1 ring-inset ring-fg/15 transition-all hover:bg-ok/95 active:bg-ok hover:scale-110 active:scale-95`}
         title="Dodaj wydarzenie"
         aria-label="Dodaj wydarzenie"
         aria-haspopup="dialog"

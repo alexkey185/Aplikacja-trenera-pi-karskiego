@@ -57,11 +57,13 @@ describe('karta „Dziś” na pulpicie mobilnym', () => {
     expect(tydzien).toMatch(/border-2 border-ok\/60/);
   });
 
-  it('wolny dzień to niski wiersz z przerywaną ramką i dopiskiem „wolne”', () => {
+  it('wolny dzień to niski wiersz z przerywaną ramką i dopiskiem „wolne” po lewej', () => {
     expect(tydzien).toContain(
-      'border border-dashed border-line rounded-xl px-3.5 py-2',
+      'flex items-center justify-start gap-3 border border-dashed border-line rounded-xl px-3.5 py-2',
     );
     expect(tydzien).toMatch(/>\s*wolne\s*</);
+    // „wolne” nie może być wypychane na prawą krawędź — tam stoi FAB.
+    expect(tydzien).not.toContain('ml-auto text-[11px] font-semibold text-fg-muted');
   });
 });
 
@@ -105,13 +107,36 @@ describe('kompaktowy nagłówek powitania', () => {
   it('to niski wiersz z kwadratem herbu i powitaniem bez wykrzyknika', () => {
     const kod = bezKomentarzy(podsumowanie);
 
-    expect(kod).toContain('h-11 w-11');
-    expect(kod).toContain('rounded-2xl');
+    expect(kod).toContain('h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-1 p-1');
+    expect(kod).toContain('object-contain');
     expect(kod).toContain('powitanieTrenera(imieTrenera, false)');
     expect(kod).toContain('druzyna?.logoUrl');
     expect(kod).toContain("return litery || 'T.'");
     expect(kod).not.toContain('Logo');
     expect(kod).not.toContain('formatLiczbeWydarzen');
     expect(kod).not.toContain('CalendarDays');
+  });
+
+  it('herb pochodzi z logo_url aktywnej drużyny, a gdy jej brak — z pierwszej drużyny z logo', () => {
+    const pulpit = bezKomentarzy(
+      czytaj('app', '(app)', 'dashboard', 'page.tsx'),
+    );
+
+    expect(pulpit).toContain('activeDruzyna?.logo_url ||');
+    expect(pulpit).toContain(
+      'druzyny.find((druzyna) => Boolean(druzyna.logo_url))?.logo_url ||',
+    );
+    expect(pulpit).toContain('logoUrl: logoPulpitu');
+  });
+
+  it('górny pasek z logo i selektorem drużyny znika tylko na mobilnym Pulpicie', () => {
+    const pulpit = bezKomentarzy(
+      czytaj('app', '(app)', 'dashboard', 'page.tsx'),
+    );
+
+    expect(pulpit).toMatch(/<header className="[^"]*\bhidden\b[^"]*\bmd:block\b[^"]*">/);
+    // Pozostałe ekrany drużyny nadal dostają TopBar w nagłówku.
+    const kadra = czytaj('app', '(app)', 'kadra', 'page.tsx');
+    expect(kadra).toMatch(/actions=\{<TopBar druzyny=\{druzyny\}/);
   });
 });

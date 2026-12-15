@@ -20,6 +20,11 @@ import { zmienAktywnaDruzyne } from '@/app/(app)/actions';
  * wyłącznie w `/ustawienia` → „Wygląd”, a domyślnie działa tryb systemowy —
  * w codziennej pracy nie ma więc czego przełączać w nagłówku, a na telefonie
  * dodatkowa ikona tylko zwężała pasek obok przełącznika drużyn.
+ *
+ * Mobilny Pulpit (`< md`) celowo nie renderuje tego paska: jego grafik obejmuje
+ * wszystkie drużyny trenera, a herb stoi bezpośrednio obok powitania. Na
+ * mobilnych podstronach drużyny (`/kadra`, `/statystyki`, `/sezon` itd.) oraz
+ * na desktopie selektor zostaje bez zmian.
  */
 export function TopBar({
   druzyny = [],

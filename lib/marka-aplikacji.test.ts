@@ -182,6 +182,21 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
       );
       expect(zrodlo, `${nazwa}: stary rozmiar FAB`).not.toContain('h-14 w-14');
       expect(zrodlo, `${nazwa}: stara pozycja FAB`).not.toContain('bottom-[calc(88px');
+      expect(zrodlo, `${nazwa}: półprzezroczyste szkło`).toContain(
+        'bg-ok/85',
+      );
+      expect(zrodlo, `${nazwa}: rozmycie tła`).toContain('backdrop-blur-md');
+      expect(zrodlo, `${nazwa}: hover FAB`).toContain('hover:bg-ok/95');
+      expect(zrodlo, `${nazwa}: active FAB`).toContain('active:bg-ok');
+      expect(zrodlo, `${nazwa}: obwódka i cień`).toContain('ring-1 ring-inset ring-fg/15');
+      expect(zrodlo, `${nazwa}: cień`).toContain('shadow-lg');
+      const liniaFaba =
+        zrodlo
+          .split('\n')
+          .find((linia) => linia.includes('rounded-full') && linia.includes('bg-ok/85')) ??
+        '';
+      expect(liniaFaba, `${nazwa}: stare kryjące tło`).not.toContain('bg-ok-solid');
+      expect(liniaFaba, `${nazwa}: przygaszanie całego przycisku`).not.toContain('opacity-');
     }
   });
 
@@ -194,12 +209,26 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
       'bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)]',
     );
     expect(zrodlo).not.toContain('h-12 w-12');
+    expect(zrodlo).toContain('bg-ok/85');
+    expect(zrodlo).toContain('backdrop-blur-md');
+    expect(zrodlo).toContain('hover:bg-ok/95 active:bg-ok');
+    expect(zrodlo).toContain('ring-1 ring-inset ring-fg/15');
+    expect(zrodlo).toContain('shadow-lg');
+    const liniaFaba =
+      zrodlo
+        .split('\n')
+        .find((linia) => linia.includes('rounded-full') && linia.includes('bg-ok/85')) ??
+      '';
+    expect(liniaFaba).not.toContain('bg-ok-solid');
+    expect(liniaFaba).not.toContain('opacity-');
   });
 
   it('layout rezerwuje dolne miejsce na pasek i FAB', () => {
-    expect(czytaj('app', '(app)', 'layout.tsx')).toContain(
-      'pb-[calc(9rem_+var(--safe-bottom))]',
-    );
+    const zrodlo = czytaj('app', '(app)', 'layout.tsx');
+    expect(zrodlo).toContain('pb-[calc(9rem_+var(--safe-bottom))]');
+    // Mobilny nagłówek Pulpitu (bez górnego paska) ma oddech od krawędzi
+    // ekranu i respektuje safe area iPhone'a.
+    expect(zrodlo).toContain('pt-[max(1.25rem,var(--safe-top))]');
   });
 
   it('karta użytkownika w pasku bocznym pokazuje rolę w aktywnej drużynie', () => {

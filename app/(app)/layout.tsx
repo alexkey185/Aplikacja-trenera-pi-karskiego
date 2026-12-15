@@ -57,9 +57,12 @@ export default async function AppLayout({
         więc ostatni wiersz tygodnia kończy się z zapasem nad przyciskiem.
         overflow-x-clip - żaden ekran nie może „pływać” w poziomie.
         w-full - wymusza pełną szerokość.
+        Górny padding (`< md`) używa `max(1.25rem, var(--safe-top))`, więc wiersz
+        `[Herb] Cześć, <Imię>` na mobilnym Pulpicie ma oddech od krawędzi ekranu
+        i nie wchodzi pod notcha/Dynamic Island; od `md` działa `p-6`.
       */}
       <main className="relative z-10 w-full flex-1 md:pl-64 pb-[calc(9rem_+var(--safe-bottom))] md:pb-8">
-        <div className="w-full px-4 pb-4 pt-[max(1rem,var(--safe-top))] md:p-6">
+        <div className="w-full px-4 pb-4 pt-[max(1.25rem,var(--safe-top))] md:p-6">
           {children}
         </div>
       </main>

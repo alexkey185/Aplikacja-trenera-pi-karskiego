@@ -323,17 +323,31 @@ export default async function Dashboard({
 
   // Nazwa i kolor aktywnej drużyny — powitanie i karta frekwencji podpisują się
   // nimi, żeby było widać, czyje statystyki trener właśnie widzi.
+  //
+  // Herb w nagłówku mobilnym pochodzi z tego samego `logo_url` (bucket
+  // `club-logos`), który trener wgrywa na ekranie edycji drużyny. Najpierw
+  // aktywna drużyna, potem pierwsza drużyna trenera z wgranym logo — dopiero
+  // gdy żadna nie ma pliku, `PodsumowanieDniaMobile` rysuje monogram/tarczę `T.`.
+  const logoPulpitu =
+    activeDruzyna?.logo_url ||
+    druzyny.find((druzyna) => Boolean(druzyna.logo_url))?.logo_url ||
+    null;
+
   const druzynaPulpitu = activeDruzyna
     ? {
         nazwa: activeDruzyna.nazwa,
         kolor: activeDruzyna.kolor,
-        logoUrl: activeDruzyna.logo_url ?? null,
+        logoUrl: logoPulpitu,
       }
     : null;
 
   return (
     <div className="w-full max-w-screen-2xl">
-      <header className="mb-4 sm:mb-6 flex-shrink-0">
+      {/* Na telefonie (< md) górny pasek z logo i selektorem drużyny znika:
+          mobilny Pulpit pokazuje grafik wszystkich drużyn, a herb stoi już
+          obok powitania w `PodsumowanieDniaMobile`. Na podstronach drużyny
+          oraz od `md` nagłówek z `TopBar` zostaje bez zmian. */}
+      <header className="mb-4 hidden flex-shrink-0 sm:mb-6 md:block">
         <PageHeader
           title="Pulpit"
           icon={Zap}

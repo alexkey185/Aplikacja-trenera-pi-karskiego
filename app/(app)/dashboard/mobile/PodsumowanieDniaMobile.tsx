@@ -25,14 +25,14 @@ export function PodsumowanieDniaMobile({
 }) {
   return (
     <section aria-label="Powitanie" className="mb-3 flex items-center gap-3">
-      <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface-2">
+      <div className="flex h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-1 p-1 items-center justify-center">
         {druzyna?.logoUrl ? (
           <Image
             src={druzyna.logoUrl}
             alt=""
             width={44}
             height={44}
-            className="h-full w-full object-contain p-1"
+            className="h-full w-full object-contain"
           />
         ) : (
           <span

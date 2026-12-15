@@ -843,10 +843,15 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
       await expect(ostatniaAkcja).toBeVisible();
       const ramkaAkcji = await ostatniaAkcja.boundingBox();
       const ramkaNawigacjiPoScrollu = await dolna.boundingBox();
+      const ramkaFabaPoScrollu = await fab.boundingBox();
+      const gornaKrawedzPrzeszkod = Math.min(
+        ramkaNawigacjiPoScrollu?.y ?? Number.POSITIVE_INFINITY,
+        ramkaFabaPoScrollu?.y ?? Number.POSITIVE_INFINITY,
+      );
       expect(
         (ramkaAkcji?.y ?? 0) + (ramkaAkcji?.height ?? 0),
-        `treść chowa się pod paskiem @${ekran.nazwa}`,
-      ).toBeLessThanOrEqual(ramkaNawigacjiPoScrollu?.y ?? 0);
+        `treść chowa się pod paskiem lub FAB-em @${ekran.nazwa}`,
+      ).toBeLessThanOrEqual(gornaKrawedzPrzeszkod);
     });
   }
 });
@@ -1036,6 +1041,9 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
         );
         expect(pozaEkranem, `poziomy scroll ${motyw} @${szerokosc}`).toBeLessThanOrEqual(1);
 
+        // Mobilny Pulpit nie ma górnego paska z logo i wyborem drużyny —
+        // herb jest już częścią wiersza powitania.
+        await expect(page.getByTestId('topbar-druzyna')).toBeHidden();
         await expect(page.locator('section[aria-label="Powitanie"]')).toBeVisible();
         const dzis = page.locator('section[aria-label="Dziś"]');
         await expect(dzis).toBeVisible();
@@ -1057,6 +1065,30 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
           (ramkaFaba?.y ?? 0) + (ramkaFaba?.height ?? 0),
           `FAB nachodzi na kapsułę ${motyw} @${szerokosc}`,
         ).toBeLessThanOrEqual(ramkaNawigacji?.y ?? 0);
+
+        // Lekka przezroczystość + rozmycie tła, wyraźna obwódka i cień,
+        // a sama ikona „+” zostaje w 100% kryjąca.
+        const stylFaba = await fab.evaluate((el) => {
+          const styl = getComputedStyle(el);
+          const tlo = styl.backgroundColor;
+          const alfa =
+            tlo.match(/\/\s*([\d.]+)\)/) ?? tlo.match(/rgba\([^)]*,\s*([\d.]+)\)/);
+          const ikona = el.querySelector('svg');
+          return {
+            alfa: alfa ? Number(alfa[1]) : null,
+            blur: styl.backdropFilter,
+            opacity: styl.opacity,
+            border: parseFloat(styl.borderTopWidth),
+            shadow: styl.boxShadow,
+            ikonaOpacity: ikona ? getComputedStyle(ikona).opacity : null,
+          };
+        });
+        expect(stylFaba.alfa, `alfa tła FAB ${motyw} @${szerokosc}`).toBeCloseTo(0.85, 2);
+        expect(stylFaba.blur, `rozmycie FAB ${motyw} @${szerokosc}`).toContain('blur(');
+        expect(stylFaba.opacity, `opacity kontenera FAB ${motyw} @${szerokosc}`).toBe('1');
+        expect(stylFaba.ikonaOpacity, `opacity ikony FAB ${motyw} @${szerokosc}`).toBe('1');
+        expect(stylFaba.border, `ramka FAB ${motyw} @${szerokosc}`).toBeGreaterThanOrEqual(1);
+        expect(stylFaba.shadow, `cień FAB ${motyw} @${szerokosc}`).not.toBe('none');
 
         // Etykieta „zakończony” nie może zostać przycięta do „zakoń…”.
         const przyciete = await page

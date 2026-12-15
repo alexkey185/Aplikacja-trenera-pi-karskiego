@@ -22,7 +22,9 @@ import { WydarzenieMobile } from './WydarzenieMobile';
  * dnia (`w-12 rounded-2xl`, wyraźniejsza ramka dla najbliższego kolejnego
  * dnia), a po prawej osobne karty wydarzeń z tym samym układem co w karcie
  * „Dziś”. Dni bez zajęć są jednym niskim wierszem z przerywaną ramką
- * (`CZW 17 wolne`), żeby cały tydzień zmieścił się na ekranie bez przewijania.
+ * (`CZW 17  wolne`), żeby cały tydzień zmieścił się na ekranie bez przewijania.
+ * Etykieta `wolne` stoi po lewej, tuż obok daty — nie ucieka pod zielony FAB
+ * po prawej stronie ekranu.
  */
 export function TydzienMobile({
   dniISO,
@@ -126,7 +128,7 @@ export function TydzienMobile({
             return (
               <div
                 key={iso}
-                className="flex items-center gap-2 border border-dashed border-line rounded-xl px-3.5 py-2"
+                className="flex items-center justify-start gap-3 border border-dashed border-line rounded-xl px-3.5 py-2"
               >
                 <span className="text-[11px] font-bold uppercase tracking-wider text-fg-muted">
                   {formatDzienTyg(dzien)}
@@ -134,7 +136,7 @@ export function TydzienMobile({
                 <span className="text-sm font-black tabular-nums text-fg-soft">
                   {dzien.getDate()}
                 </span>
-                <span className="ml-auto text-[11px] font-semibold text-fg-muted">wolne</span>
+                <span className="text-[11px] font-semibold text-fg-muted">wolne</span>
               </div>
             );
           }
