@@ -69,7 +69,7 @@ describe('metadane marki Talent.', () => {
     }
   });
 
-  it('landing ma nowe metadane w <head>, a widoczne nagłówki zostają bez zmian', () => {
+  it('landing ma nowe metadane w <head> i aktualny nagłówek hero', () => {
     const html = czytaj('public', 'talent-landing-v10-intro.html');
     const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'));
 
@@ -83,8 +83,8 @@ describe('metadane marki Talent.', () => {
     expect(head).toContain('<meta property="og:image" content="https://www.talentapp.pl/opengraph-image.png">');
     expect(head).toContain('<meta name="twitter:image" content="https://www.talentapp.pl/twitter-image.png">');
 
-    // Treść widocznej sekcji nie jest częścią zadania — nagłówki zostają.
-    expect(html).toContain('<h1 id="h1"><span class="ln"><span style="--d:0">Prowadź</span>');
+    // Nagłówek hero i końcowe CTA mówią teraz to samo zdanie.
+    expect(html).toContain('<h1 id="h1"><span class="ln"><span style="--d:0">Twoja</span> <span style="--d:1">drużyna,</span>');
     expect(html).toContain('<h2 id="h2f">Twoja drużyna, Twoje zasady.</h2>');
 
     for (const fraza of STARE) {

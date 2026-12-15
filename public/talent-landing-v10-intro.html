@@ -36,10 +36,13 @@ a{color:inherit;text-decoration:none}
 header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:12px clamp(20px,5vw,72px);background:rgba(10,10,10,.6);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--l)}
 .logo{font-weight:800;font-size:24px;letter-spacing:-.05em}.logo b{color:var(--g)}
 .nv{display:flex;align-items:center;gap:22px;font-size:15px;color:var(--m)}.nv a:hover{color:#fff}
-.btn{display:inline-block;padding:14px 26px;border-radius:999px;font-weight:600;font-size:16px;background:var(--g);color:#052e16;border:1.5px solid var(--g);transition:transform .15s,filter .15s}
+.btn{display:inline-block;padding:14px 26px;border-radius:999px;font-weight:600;font-size:16px;background:var(--g);color:#052e16;border:1.5px solid var(--g);transition:transform .15s,filter .15s,box-shadow .2s}
 .btn:hover{filter:brightness(1.1);transform:translateY(-2px)}
-.btn.o{background:none;color:#f4f4f5;border-color:rgba(255,255,255,.22)}.btn.o:hover{border-color:var(--g)}
-.btn.s{padding:9px 18px;font-size:14px}
+/* Główne CTA: pełne zielone tło w kolorze kropki talent., ciemny pogrubiony napis,
+   rozmiar px-7 py-3.5 text-base i zielona poświata wzmacniana na hover. */
+.btn.main{padding:14px 28px;font-size:16px;font-weight:700;letter-spacing:-.01em;box-shadow:0 0 0 1px rgba(74,222,128,.35),0 10px 28px rgba(74,222,128,.22)}
+.btn.main:hover{filter:none;box-shadow:0 0 0 1px rgba(74,222,128,.55),0 14px 40px rgba(74,222,128,.45)}
+.btn.o{background:none;color:#f4f4f5;border-color:rgba(255,255,255,.22)}.btn.o:hover{border-color:var(--g);filter:none;box-shadow:none}
 h1,h2{line-height:1.02;letter-spacing:-.05em;font-weight:800}
 h1{font-size:clamp(40px,5.6vw,78px)}
 h2{font-size:clamp(32px,4.4vw,58px);margin-bottom:16px}
@@ -58,8 +61,6 @@ p{color:var(--m);max-width:46ch}
 .facts div{border:1px solid var(--l);border-radius:24px;padding:26px;background:rgba(255,255,255,.03);transition:border-color .3s,transform .3s}
 .facts div:hover{border-color:rgba(74,222,128,.5);transform:translateY(-3px)}
 .facts b{display:block;font-size:44px;letter-spacing:-.05em;line-height:1.1}.facts p{font-size:15px;margin-top:6px}
-.who{margin-top:44px;font-size:clamp(20px,2.6vw,30px);line-height:1.3;letter-spacing:-.03em;font-weight:600;color:#e4e4e7;max-width:30ch}
-.who small{display:block;margin-top:12px;font-size:15px;font-weight:400;letter-spacing:0;color:var(--m);max-width:60ch}
 details{border-top:1px solid var(--l);padding:18px 0}details:last-of-type{border-bottom:1px solid var(--l)}
 summary{cursor:pointer;font-weight:600;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
 summary::after{content:"+";color:var(--g);font-size:26px;line-height:1;transition:transform .25s}
@@ -75,7 +76,7 @@ footer a:hover{color:var(--g)}
 .fx.rv .t{opacity:.15;transform:translateY(28px);transition:opacity .7s,transform .7s}.fx.rv.on .t{opacity:1;transform:none}
 h1 .ln{display:block;overflow:hidden;padding-bottom:.1em}h1 .ln span{display:inline-block;transform:translateY(108%);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d)*90ms + .25s)}@keyframes up{to{transform:none}}
 .pct{margin-top:16px;font-size:15px;color:#d4d4d8}.pct b{color:var(--g);font-size:24px;letter-spacing:-.03em}
-:root{--y:#fbbf24;--b:#38bdf8;--r:#f87171}
+:root{--y:#fbbf24;--b:#38bdf8;--r:#f87171;--o:#f97316}
 .fx{pointer-events:none}.fx .t{pointer-events:auto}
 .mk{position:absolute;right:4vw;top:50%;transform:translateY(-52%);display:flex;overflow:hidden;padding:0 .05em .14em;font-weight:800;letter-spacing:-.07em;line-height:.9;font-size:clamp(84px,15.5vw,250px);color:#f4f4f5;user-select:none}
 .mk span{display:inline-block;transform:translateY(108%);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d)*90ms + .5s)}
@@ -84,37 +85,42 @@ h1 .ln{display:block;overflow:hidden;padding-bottom:.1em}h1 .ln span{display:inl
 @media(max-width:899px){.mk{right:auto;left:50%;top:21vh;transform:translate(-50%,-50%);font-size:25vw}}
 .stg{position:fixed;z-index:1;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(26px) scale(.97);transition:opacity .5s,transform .5s}
 .stg.on{opacity:1;transform:none}.stg.on .ph{pointer-events:auto}
-.ph{position:relative;width:300px;height:580px;border:10px solid #1e293b;border-radius:44px;background:#0a0e1a;overflow:hidden;flex:none;box-shadow:0 0 0 2px #334155,0 40px 90px rgba(0,0,0,.6),0 0 120px rgba(74,222,128,.14);transform:scale(var(--sc,1))}
-.ph::before{content:"";position:absolute;top:8px;left:50%;margin-left:-32px;width:64px;height:6px;border-radius:9px;background:#1e293b;z-index:3}
-.ab{position:absolute;top:0;left:0;right:0;height:50px;padding:20px 16px 0;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#94a3b8;z-index:2;background:#0a0e1a}
-.ab .lg{font-weight:800;font-size:17px;letter-spacing:-.05em;color:#f1f5f9}.ab .lg b{color:var(--g)}
-.scr{position:absolute;left:0;right:0;top:50px;bottom:50px;padding:6px 14px;opacity:0;transform:translateX(26px);transition:opacity .4s,transform .4s;pointer-events:none;overflow:hidden}
+@media(max-width:899px){.fx .t{pointer-events:none}.fx .t a,.fx .t button{pointer-events:auto}}
+.ph{position:relative;width:300px;height:580px;border:10px solid #1e293b;border-radius:44px;background:#f8fafc;overflow:hidden;flex:none;box-shadow:0 0 0 2px #334155,0 40px 90px rgba(0,0,0,.6),0 0 120px rgba(74,222,128,.14);transform:scale(var(--sc,1))}
+.ph::before{content:"";position:absolute;top:8px;left:50%;margin-left:-32px;width:64px;height:6px;border-radius:9px;background:#334155;z-index:3}
+.ab{position:absolute;top:0;left:0;right:0;height:50px;padding:20px 16px 0;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#64748b;z-index:2;background:#f8fafc;border-bottom:1px solid #e2e8f0}
+.ab .lg{font-weight:800;font-size:17px;letter-spacing:-.05em;color:#0f172a}.ab .lg b{color:var(--g)}
+.scr{position:absolute;left:0;right:0;top:50px;bottom:62px;padding:6px 12px;background:#f8fafc;color:#0f172a;opacity:0;transform:translateX(26px);transition:opacity .4s,transform .4s;pointer-events:none;overflow:hidden}
 .scr.on{opacity:1;transform:none;pointer-events:auto}
-.tb{position:absolute;left:0;right:0;bottom:0;height:50px;display:flex;border-top:1px solid #1e293b;background:#0f172a;z-index:2}
-.tb span{flex:1;display:grid;place-items:center;font-size:11px;color:#64748b;position:relative}.tb span.a{color:var(--g)}.tb span.a::before{content:"";position:absolute;top:-1px;left:25%;right:25%;height:2px;background:var(--g)}
-.srch{background:#1e293b;border-radius:10px;padding:8px 12px;font-size:12px;color:#64748b}
-.lh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#94a3b8;margin:10px 0 4px}.lh b{color:#f1f5f9;font-size:15px}
-.chip{border:1px solid #334155;border-radius:999px;padding:2px 10px;font-size:11px}
-.rw{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #1e293b;opacity:0;transform:translateX(18px);transition:opacity .4s,transform .4s}.rw.in{opacity:1;transform:none}
-.lp{width:18px;color:#64748b;font-size:11px;text-align:right}
-.rw .nm{flex:1;min-width:0;line-height:1.2}.rw b{display:block;font-size:13px;color:#f1f5f9;transition:color .2s}.rw small{font-size:11px;color:#64748b}.rw.low b{color:var(--y)}
-.dts{display:flex;gap:5px}
-.d{width:20px;height:20px;border-radius:50%;border:2px solid var(--r);background:none;padding:0;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}.d[aria-pressed=true]{background:var(--g);border-color:var(--g)}.d:active{transform:scale(.8)}
-.wd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;color:#64748b}.wd i{font-style:normal}
+.tb{position:absolute;left:12px;right:12px;bottom:8px;height:44px;display:flex;align-items:center;padding:3px;border:1px solid #e2e8f0;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 10px 24px rgba(15,23,42,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:2}
+.tb span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:8px;line-height:1;color:#64748b;padding:4px 0;border-radius:999px;letter-spacing:-.01em}
+.tb span svg{width:13px;height:13px}.tb span.a{color:#15803d;background:#dcfce7;font-weight:700}
+.srch{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:7px 11px;font-size:11px;color:#64748b}
+.lh{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#64748b;margin:9px 0 3px}.lh b{color:#0f172a;font-size:14px}
+.chip{border:1px solid #cbd5e1;border-radius:999px;padding:2px 9px;font-size:10px;color:#475569;background:#fff}
+.rw{display:flex;align-items:center;gap:7px;padding:6px 8px;margin-top:5px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 1px 2px rgba(15,23,42,.05);opacity:0;transform:translateX(18px);transition:opacity .4s,transform .4s}.rw.in{opacity:1;transform:none}
+.ini{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:#ecfdf5;color:#15803d;font-weight:800;font-size:11px;letter-spacing:-.02em;flex:none}
+.rw .nm{flex:1;min-width:0;line-height:1.2}.rw b{display:block;font-size:12px;color:#0f172a;transition:color .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rw small{display:flex;align-items:center;gap:3px;font-size:10px;color:#64748b;white-space:nowrap}.rw.low b{color:#b45309}
+.par{display:inline-flex;align-items:center;color:#2563eb;flex:none}.par svg{width:11px;height:11px;display:block}
+.dts{display:flex;gap:3px;flex:none}
+.d{width:16px;height:16px;border-radius:50%;border:0;background:var(--r);padding:0;cursor:pointer;box-shadow:0 0 0 1px rgba(15,23,42,.08);transition:background .15s,transform .15s}.d[aria-pressed=true]{background:var(--g)}.d:active{transform:scale(.8)}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:10px;color:#94a3b8}.wd i{font-style:normal}
 .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-.c{position:relative;aspect-ratio:1;display:grid;place-items:center;font-size:12px;color:#cbd5e1}.c.o{color:#475569}
+.c{position:relative;aspect-ratio:1;display:grid;place-items:center;font-size:11px;color:#334155;border-radius:8px}.c.o{color:#cbd5e1}
 .c i{position:absolute;bottom:3px;width:6px;height:6px;border-radius:50%;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1);transition-delay:calc(var(--i)*40ms)}
 .in .c i{transform:scale(1)}.c i.g{background:var(--g)}.c i.y{background:var(--y)}.c i.b{background:var(--b)}
-.c.t{border:1.5px solid var(--g);border-radius:50%;color:var(--g);font-weight:700}
-.lg2{display:flex;gap:12px;font-size:11px;color:#94a3b8;margin:10px 0}.lg2 span{display:flex;align-items:center;gap:5px}.lg2 i{width:8px;height:8px;border-radius:50%}
-.evc{border-left:4px solid var(--g);background:#1e293b;border-radius:10px;padding:9px 12px}.evc small{display:block;color:#94a3b8;font-size:11px}.evc b{font-size:14px}
-.seg{display:flex;background:#1e293b;border-radius:10px;padding:3px;font-size:11px;color:#94a3b8}.seg span{flex:1;text-align:center;padding:5px 0;border-radius:8px}.seg .a{background:#334155;color:#f1f5f9}
-.av{margin:12px 0 0}.av small{font-size:11px;color:#94a3b8}.av b{display:block;font-size:46px;font-weight:800;letter-spacing:-.05em;line-height:1;color:var(--g)}
-.bars{height:86px;display:flex;gap:8px;align-items:flex-end;border-bottom:1px solid #334155;margin-top:10px}
+.c.t{border:1.5px solid var(--g);border-radius:50%;color:#15803d;font-weight:700}
+.c.brk{background:#ffedd5;color:#c2410c;font-weight:700}
+.lg2{display:flex;gap:12px;font-size:10px;color:#475569;margin:8px 0}.lg2 span{display:flex;align-items:center;gap:5px}.lg2 i{width:8px;height:8px;border-radius:50%}
+.brkl{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;padding:4px 9px;border-radius:999px;background:#ffedd5;color:#9a3412;font-size:10px;font-weight:700}.brkl i{width:8px;height:8px;border-radius:2px;background:var(--o)}
+.evc{border:1px solid #e2e8f0;border-left:4px solid var(--g);background:#fff;border-radius:10px;padding:8px 11px;box-shadow:0 1px 2px rgba(15,23,42,.04)}.evc small{display:block;color:#64748b;font-size:10px}.evc b{font-size:13px;color:#0f172a}
+.seg{display:flex;background:#e2e8f0;border-radius:10px;padding:3px;font-size:10px;color:#64748b}.seg span{flex:1;text-align:center;padding:5px 0;border-radius:8px}.seg .a{background:#fff;color:#0f172a;font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.av{margin:12px 0 0}.av small{font-size:10px;color:#64748b}.av b{display:block;font-size:44px;font-weight:800;letter-spacing:-.05em;line-height:1;color:#16a34a}
+.bars{height:86px;display:flex;gap:8px;align-items:flex-end;border-bottom:1px solid #cbd5e1;margin-top:10px}
 .bars i{flex:1;border-radius:5px 5px 0 0;background:var(--g);height:calc(var(--h)*.95px);transform:scaleY(0);transform-origin:bottom;transition:transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i)*90ms)}
 .in .bars i{transform:scaleY(1)}
-.lab{display:flex;gap:8px;font-size:10px;color:#64748b;margin-top:3px}.lab span{flex:1;text-align:center}
-.rk{display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0}.rk b{width:96px;font-weight:600;color:#e2e8f0}.rk .br{flex:1;height:6px;background:#1e293b;border-radius:6px;overflow:hidden}.rk .br u{display:block;height:100%;width:0;background:var(--g);transition:width .9s .5s}.in .rk .br u{width:var(--w)}.rk.w2 b{color:var(--y)}.rk.w2 .br u{background:var(--y)}.rk span{width:30px;text-align:right;color:#94a3b8}
+.lab{display:flex;gap:8px;font-size:10px;color:#94a3b8;margin-top:3px}.lab span{flex:1;text-align:center}
+.rk{display:flex;align-items:center;gap:8px;font-size:11px;padding:4px 0}.rk b{width:96px;font-weight:600;color:#334155}.rk .br{flex:1;height:6px;background:#e2e8f0;border-radius:6px;overflow:hidden}.rk .br u{display:block;height:100%;width:0;background:var(--g);transition:width .9s .5s}.in .rk .br u{width:var(--w)}.rk.w2 b{color:#b45309}.rk.w2 .br u{background:var(--y)}.rk span{width:30px;text-align:right;color:#64748b}
 body.intro{overflow:hidden;height:100svh}
 /* Hero NIE jest ukrywane pod intro: panele #intro są w 100% nieprzezroczyste
    (dwa bloki #0A0A0A po 50.3% wysokości), więc użytkownik i tak widzi intro.
@@ -163,17 +169,17 @@ setTimeout(function(){if(!document.body.classList.contains('intro'))return;var e
 
 <header>
   <a class="logo" href="/" aria-label="talent. – strona główna">talent<b>.</b></a>
-  <nav class="nv" aria-label="Główna nawigacja"><a class="h" href="#faq" target="_self">Pytania</a><a class="h" href="/demo">Demo</a><a class="btn s" href="/auth/sign-up">Dołącz do testów</a></nav>
+  <nav class="nv" aria-label="Główna nawigacja"><a class="h" href="#faq" target="_self">Pytania</a><a href="/demo">Demo</a></nav>
 </header>
 
 <div class="stg" id="stg" role="group" aria-label="Podgląd aplikacji talent., dane fikcyjne">
   <div class="ph">
     <div class="ab"><span class="lg">talent<b>.</b></span><small id="ttl">Kadra</small></div>
     <div class="scr" id="s0"><div class="srch">Szukaj zawodnika</div><div class="lh"><span>Kadra, 7 zawodników</span><span class="chip">Import</span></div><div id="rl"></div></div>
-    <div class="scr" id="s1"><div class="lh" style="margin-top:4px"><b>Grudzień 2026</b><span>dziś: czwartek 3</span></div><div class="wd"><i>P</i><i>W</i><i>Ś</i><i>C</i><i>P</i><i>S</i><i>N</i></div><div class="cg" id="cg"></div><div class="lg2"><span><i style="background:var(--g)"></i>Trening</span><span><i style="background:var(--y)"></i>Mecz</span><span><i style="background:var(--b)"></i>Turniej</span></div><div class="evc"><small>Dzisiaj, 17:30</small><b>Trening Skrzatów</b></div></div>
+    <div class="scr" id="s1"><div class="lh" style="margin-top:4px"><b>Grudzień 2026</b><span>dziś: czwartek 3</span></div><div class="wd"><i>P</i><i>W</i><i>Ś</i><i>C</i><i>P</i><i>S</i><i>N</i></div><div class="cg" id="cg"></div><div class="brkl"><i></i>Przerwa świąteczna</div><div class="lg2"><span><i style="background:var(--g)"></i>Trening</span><span><i style="background:var(--y)"></i>Mecz</span><span><i style="background:var(--b)"></i>Turniej</span></div><div class="evc"><small>Dzisiaj, 17:30</small><b>Trening Skrzatów</b></div></div>
     <div class="scr" id="s2"><div class="seg"><span>30 dni</span><span class="a">3 mies.</span><span>Sezon</span><span>Całość</span></div><div class="av"><small>Średnia frekwencja</small><b id="avg">0%</b></div><div class="bars" id="bars"></div><div class="lab" id="lab"></div><div class="lh" style="margin-top:12px"><span>Ranking i lista do poprawy</span></div>
       <div class="rk" style="--w:96%"><b>Czarek Cichy</b><div class="br"><u></u></div><span>96%</span></div><div class="rk" style="--w:88%"><b>Filip Fijał</b><div class="br"><u></u></div><span>88%</span></div><div class="rk w2" style="--w:42%"><b>Dawid Dąbrowski</b><div class="br"><u></u></div><span>42%</span></div></div>
-    <div class="tb"><span>Dzisiaj</span><span>Kadra</span><span>Kalendarz</span><span>Statystyki</span></div>
+    <div class="tb" role="navigation" aria-label="Nawigacja aplikacji"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Pulpit</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Kadra</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Kalendarz</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>Statystyki</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Ustawienia</span></div>
   </div>
 </div>
 
@@ -181,21 +187,20 @@ setTimeout(function(){if(!document.body.classList.contains('intro'))return;var e
   <section class="fx" data-shape="mark" aria-labelledby="h1">
     <div class="mk" aria-hidden="true"><span style="--d:0">t</span><span style="--d:1">a</span><span style="--d:2">l</span><span style="--d:3">e</span><span style="--d:4">n</span><span style="--d:5">t</span><span class="g" style="--d:6">.</span></div>
     <div class="t">
-      <h1 id="h1"><span class="ln"><span style="--d:0">Prowadź</span> <span style="--d:1">drużynę,</span></span><span class="ln"><span style="--d:2">nie</span> <span style="--d:3">papiery.</span></span></h1>
-      <p class="lead">talent. to aplikacja dla trenerów piłki młodzieżowej. Kadra, kalendarz i frekwencja w jednym miejscu, a statystyki liczą się same. Rodzic dostaje link zaproszenia, widzi plan i deklaruje obecność dziecka jednym kliknięciem — bez instalacji ze sklepu.</p>
-      <div class="cta"><a class="btn" href="/auth/sign-up">Dołącz do testów</a><a class="btn o" href="/demo">Zobacz demo bez logowania</a></div>
-      <p class="hint">Za darmo na czas testów. Przesuń kursor po kropkach albo kliknij, żeby je rozsypać.</p>
+      <h1 id="h1"><span class="ln"><span style="--d:0">Twoja</span> <span style="--d:1">drużyna,</span></span> <span class="ln"><span style="--d:2">Twoje</span> <span style="--d:3">zasady.</span></span></h1>
+      <p class="lead">talent. to aplikacja dla trenerów — nie tylko piłki nożnej. Kadra, kalendarz i frekwencja w jednym miejscu, a statystyki liczą się same. Rodzic dostaje link zaproszenia, widzi plan i deklaruje obecność dziecka jednym kliknięciem.</p>
+      <div class="cta"><a class="btn main" href="/demo">Zobacz demo bez logowania →</a></div>
     </div>
   </section>
 
   <section class="fx" data-shape="roster" aria-labelledby="h2a">
     <div class="t"><h2 id="h2a">Każdy zawodnik w jednym miejscu.</h2>
-      <p>Rocznik, pozycja, numer i kropki frekwencji z ostatnich treningów. Zielona to obecność, czerwona to nieobecność, a żółte nazwisko oznacza frekwencję poniżej 70%. Całą listę wczytasz z pliku.</p><p class="pct">Frekwencja drużyny: <b id="rp">0%</b>. Kliknij kropkę w telefonie, żeby zmienić obecność.</p></div>
+      <p>Rocznik, pozycja i kropki frekwencji z ostatnich treningów — zielona to obecność, czerwona nieobecność. Od razu widzisz, kto regularnie trenuje, a kto ostatnio wypada z rytmu. Całą kadrę wczytasz z pliku, a jasny motyw sprawia, że listę wygodnie czytasz nawet w pełnym słońcu na boisku.</p><p class="pct">Frekwencja drużyny: <b id="rp">0%</b>. Kliknij kropkę w telefonie, żeby zmienić obecność.</p></div>
   </section>
 
   <section class="fx" data-shape="cal" aria-labelledby="h2b">
-    <div class="t"><h2 id="h2b">Cały tydzień na jednym ekranie.</h2>
-      <p>Treningi na zielono, sparingi na żółto, turnieje na niebiesko. Wydarzenia cykliczne edytujesz raz, a kalendarz wyeksportujesz do PDF, kiedy potrzebujesz kartki.</p></div>
+    <div class="t"><h2 id="h2b">Cały miesiąc na jednym ekranie.</h2>
+      <p>Treningi, mecze i turnieje w jednym kalendarzu — każde wydarzenie ma swój kolor, a całą serię dodasz i zmienisz za jednym razem. Łatwo zaznaczysz też przerwy świąteczne, ferie i wakacje, żeby nie zaburzały statystyk. Każda zmiana od razu pojawia się w telefonach rodziców.</p></div>
   </section>
 
   <section class="fx" data-shape="stats" aria-labelledby="h2c">
@@ -215,29 +220,28 @@ setTimeout(function(){if(!document.body.classList.contains('intro'))return;var e
     <div class="in">
       <h2 id="h2d">Z myślą o danych dzieci.</h2>
       <div class="facts">
-        <div><b>Tylko potrzebne dane</b><p>Imię i nazwisko, rocznik, pozycja, numer i obecność. Bez zbędnych informacji.</p></div>
+        <div><b>Tylko potrzebne dane</b><p>Imię i nazwisko, rocznik, pozycja i obecność. Bez zbędnych informacji.</p></div>
         <div><b>Dostęp dla zaproszonych</b><p>Kierownik zaprasza trenerów i rodziców, nadaje role i w każdej chwili odbiera dostęp.</p></div>
         <div><b>Kilka drużyn, jedno konto</b><p>Przełączaj drużyny i zarządzaj nimi w jednym miejscu.</p></div>
       </div>
-      <p class="who">„Szukam trenerów do testów.”<small>Adam, twórca talent. W zamian za darmowy dostęp proszę o szczerą opinię.</small></p>
     </div>
   </section>
 
   <section class="solid" id="faq" aria-labelledby="h2e" style="padding-top:0;border:0">
     <div class="in" style="max-width:760px">
       <h2 id="h2e">Najczęstsze pytania</h2>
-      <details><summary>Ile to kosztuje?</summary><p>Na czas testów aplikacja jest darmowa. W zamian proszę o szczerą opinię, co poprawić.</p></details>
-      <details><summary>Na jakich urządzeniach działa talent.?</summary><p>Na telefonie i komputerze, w przeglądarce. Możesz dodać ją do ekranu głównego telefonu, bez sklepu z aplikacjami.</p></details>
-      <details><summary>Czy rodzice mają dostęp do aplikacji?</summary><p>Tak. Trener zaprasza rodzica z karty zawodnika — linkiem wysłanym na WhatsApp albo e-mailem (ważny 7 dni). Rodzic po zalogowaniu widzi wyłącznie swoje dziecko: plan treningów i meczów, jego frekwencję oraz kafel zgłoszenia obecności. Aplikacji nie trzeba instalować ze sklepu — wystarczy dodać ją do ekranu głównego telefonu.</p></details>
-      <details><summary>Jak rodzic zgłasza nieobecność?</summary><p>Jednym kliknięciem: „Obecny” albo „Nieobecny” z powodem (choroba, wyjazd, sprawy rodzinne, inne). Zgłoszenie można poprawić w każdej chwili — na liście obecności widać zawsze ostatni zapis, więc trener dostaje aktualną decyzję, a nie stos sprzecznych wiadomości na WhatsAppie. Zgłoszona nieobecność przychodzi do trenera jako powiadomienie.</p></details>
-      <details><summary>Jakie dane zawodników są w aplikacji?</summary><p>Imię i nazwisko, rocznik, pozycja, numer i obecność na treningach. Szczegóły opisuje polityka prywatności.</p></details>
+      <details><summary>Ile to kosztuje?</summary><p>Korzystanie z aplikacji jest bezpłatne — zarówno dla trenera, jak i dla rodziców. Bez podpinania karty i ukrytych opłat.</p></details>
+      <details><summary>Na jakich urządzeniach działa talent.?</summary><p>Na telefonie i komputerze, w przeglądarce — w motywie jasnym lub ciemnym. Możesz dodać ją do ekranu głównego telefonu, bez sklepu z aplikacjami.</p></details>
+      <details><summary>Czy rodzice mają dostęp do aplikacji?</summary><p>Tak. Trener zaprasza rodzica z karty zawodnika — linkiem wysłanym przez komunikator albo e-mailem (ważnym 7 dni). Po zalogowaniu rodzic widzi wyłącznie swoje dziecko: plan zajęć i meczów, jego frekwencję oraz szybkie potwierdzanie obecności. Aplikacji nie trzeba instalować ze sklepu — wystarczy dodać ją do ekranu głównego telefonu.</p></details>
+      <details><summary>Jak rodzic potwierdza obecność lub zgłasza nieobecność?</summary><p>Jednym kliknięciem: „Obecny” albo „Nieobecny” z powodem (choroba, wyjazd, sprawy rodzinne, inne). Decyzję można zmienić w dowolnym momencie przed rozpoczęciem zajęć — trener zawsze widzi aktualny stan bez przekopywania się przez wiadomości w komunikatorze i dostaje powiadomienie na telefon.</p></details>
+      <details><summary>Jakie dane zawodników są w aplikacji?</summary><p>Imię i nazwisko, rocznik, pozycja i obecność na zajęciach. Szczegóły opisuje polityka prywatności.</p></details>
     </div>
   </section>
 
   <section class="fx end" data-shape="ring" aria-labelledby="h2f">
     <div class="t"><h2 id="h2f">Twoja drużyna, Twoje zasady.</h2>
-      <p>Sprawdź demo w minutę albo dołącz do testów i poprowadź kolejny trening bez kartki.</p>
-      <div class="cta"><a class="btn" href="/auth/sign-up">Dołącz do testów</a><a class="btn o" href="/demo">Zobacz demo</a></div></div>
+      <p>Sprawdź demo w minutę i zobacz, jak łatwo prowadzić drużynę bez kartki i wiadomości rozsypanych po grupach.</p>
+      <div class="cta"><a class="btn main" href="/demo">Zobacz demo →</a></div></div>
   </section>
 </main>
 
@@ -309,7 +313,8 @@ let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(build,200)}
 /* app phone */
 const $=id=>document.getElementById(id),stg=$("stg");
 const PL=[["Antoni Adamski","2018, pomocnik"],["Bruno Bielski","2020, napastnik"],["Czarek Cichy","2020, pomocnik"],["Dawid Dąbrowski","2021, bramkarz"],["Filip Fijał","2020, napastnik"],["Gabriel Górecki","2019, obrońca"],["Hubert Hajduk","2020, pomocnik"]];
-$("rl").innerHTML=PL.map((p,i)=>'<div class="rw"><span class="lp">'+(i+1)+'</span><div class="nm"><b>'+p[0]+'</b><small>'+p[1]+'</small></div><div class="dts">'+att[i].map((v,j)=>'<button type="button" class="d" data-i="'+i+'" data-j="'+j+'" aria-pressed="false" aria-label="'+p[0]+', trening '+(j+1)+': nieobecny"></button>').join("")+'</div></div>').join("");
+const PAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>';
+$("rl").innerHTML=PL.map((p,i)=>{const ini=p[0].split(" ").map(w=>w[0]).join("");return '<div class="rw"><span class="ini">'+ini+'</span><div class="nm"><b>'+p[0]+'</b><small>'+p[1]+'<span class="par" title="Rodzic podpięty" aria-label="Rodzic podpięty">'+PAR+'</span></small></div><div class="dts">'+att[i].map((v,j)=>'<button type="button" class="d" data-i="'+i+'" data-j="'+j+'" aria-pressed="false" aria-label="'+p[0]+', trening '+(j+1)+': nieobecny"></button>').join("")+'</div></div>'}).join("");
 const rows=[...document.querySelectorAll(".rw")],ds=[...document.querySelectorAll(".d")];let tm=[];
 function sd(b,on){b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("aria-label",PL[b.dataset.i][0]+", trening "+(+b.dataset.j+1)+": "+(on?"obecny":"nieobecny"))}
 function lw(){rows.forEach((r,i)=>r.classList.toggle("low",low(i)))}
@@ -318,9 +323,9 @@ function rAnim(){tm.forEach(clearTimeout);tm=[];rows.forEach(r=>r.classList.remo
   rows.forEach((r,i)=>T(()=>r.classList.add("in"),120+i*70));
   ds.forEach(b=>T(()=>{sd(b,att[b.dataset.i][b.dataset.j]);lw();rpu()},500+(+b.dataset.i*4+ +b.dataset.j)*45))}
 $("rl").addEventListener("click",e=>{const b=e.target.closest(".d");if(!b)return;const a=att[b.dataset.i];a[b.dataset.j]^=1;sd(b,a[b.dataset.j]);lw();rpu()});
-let ch="";for(let k=0;k<35;k++){const d=k-0;let n=k===0?30:k<=31?k:k-31,o=k===0||k>31,e="";
+let ch="";for(let k=0;k<35;k++){const d=k-0;let n=k===0?30:k<=31?k:k-31,o=k===0||k>31,e="",brk=!o&&n>=24&&n<=31;
   if(!o){const w=n%7;if((w===1||w===3)&&n<=23)e="g";else if(w===5&&n%7===5&&[5,12,19].includes(n))e="y";else if(n===20)e="b"}
-  ch+='<span class="c'+(o?" o":"")+(n===3&&!o?" t":"")+'" style="--i:'+k+'">'+n+(e?'<i class="'+e+'" style="--i:'+k+'"></i>':"")+"</span>"}
+  ch+='<span class="c'+(o?" o":"")+(n===3&&!o?" t":"")+(brk?" brk":"")+'" style="--i:'+k+'">'+n+(e?'<i class="'+e+'" style="--i:'+k+'"></i>':"")+"</span>"}
 $("cg").innerHTML=ch;
 function cAnim(){const e=$("s1");e.classList.remove("in");setTimeout(()=>e.classList.add("in"),60)}
 const MB=[["cze",62],["lip",70],["sie",66],["wrz",78],["paź",85],["lis",81]];
