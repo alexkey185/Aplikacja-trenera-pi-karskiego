@@ -16,7 +16,7 @@ export function NewTeamFAB() {
   return (
     <Link
       href="/druzyny/nowa"
-      className="group fixed bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))_+_68px)] right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-ok-solid text-on-ok shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:scale-110 hover:bg-ok-solid-hover active:scale-95 md:bottom-8 md:right-8"
+      className="group fixed bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-ok-solid text-on-ok shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:scale-110 hover:bg-ok-solid-hover active:scale-95 md:bottom-8 md:right-8"
       title="Dodaj nową drużynę"
       aria-label="Dodaj nową drużynę"
     >

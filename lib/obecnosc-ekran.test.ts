@@ -29,7 +29,7 @@ const wierszBezKomentarzy = wiersz.replace(/\/\*[\s\S]*?\*\//g, '');
 const SKROTY_PULPITU = [
   ['app', '(app)', 'dashboard', 'desktop', 'PanelBocznyDesktop.tsx'],
   ['app', '(app)', 'dashboard', 'mobile', 'StopkaMobile.tsx'],
-  ['app', '(app)', 'dashboard', 'mobile', 'TydzienMobile.tsx'],
+  ['app', '(app)', 'dashboard', 'mobile', 'WydarzenieMobile.tsx'],
   ['components', 'dashboard', 'ObecnoscDoSprawdzenia.tsx'],
 ] as const;
 

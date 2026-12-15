@@ -324,7 +324,11 @@ export default async function Dashboard({
   // Nazwa i kolor aktywnej drużyny — powitanie i karta frekwencji podpisują się
   // nimi, żeby było widać, czyje statystyki trener właśnie widzi.
   const druzynaPulpitu = activeDruzyna
-    ? { nazwa: activeDruzyna.nazwa, kolor: activeDruzyna.kolor }
+    ? {
+        nazwa: activeDruzyna.nazwa,
+        kolor: activeDruzyna.kolor,
+        logoUrl: activeDruzyna.logo_url ?? null,
+      }
     : null;
 
   return (

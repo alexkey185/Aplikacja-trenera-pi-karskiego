@@ -99,15 +99,19 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
   });
 
   it('wiersz listy ma JEDNĄ pigułkę — bez drugiej plakietki i bez podpisu', () => {
-    for (const plik of [panelBoczny, stopkaMobile, tydzienMobile]) {
+    for (const plik of [panelBoczny, stopkaMobile]) {
       expect(plik).toMatch(/<PigulkaFrekwencji podsumowanie=\{pigulki\[trening\.id\]\} \/>/);
       expect(plik).not.toMatch(/LicznikiWydarzenia/);
       expect(plik).not.toMatch(/LicznikDeklaracji/);
       expect(plik).not.toMatch(/>\s*deklaracje\s*<\/span>/);
     }
-    // Karta „Dzisiaj” na telefonie nie powtarza juz listy wydarzen: pierwszy
-    // wiersz tygodnia to od teraz zawsze dzisiaj, wiec karta zostaje samym
-    // powitaniem z licznikiem, a frekwencje widac w pigulce przy wydarzeniu.
+    // Mobilny harmonogram używa własnej pigułki z ikonami trzech stanów,
+    // ale nadal dostaje te same scalone dane `pigulki[id]`.
+    expect(tydzienMobile).toMatch(
+      /<WydarzenieMobile[\s\S]*?podsumowanie=\{pigulki\[trening\.id\]\}/,
+    );
+    expect(tydzienMobile).not.toMatch(/LicznikDeklaracji/);
+    // Karta powitania nie dubluje listy wydarzen ani licznikow.
     expect(podsumowanieDnia).not.toMatch(/LicznikDeklaracji/);
     expect(podsumowanieDnia).not.toMatch(/kalendarz\/\$\{wydarzenie\.id\}/);
   });
@@ -124,21 +128,21 @@ describe('mobilna lista dni', () => {
     // a dzisiejszy plan trzeba bylo wypatrywac w srodku listy. Kolejnosc liczy
     // `dniOdDzisiaj`, a naglowek pokazuje realny zakres widocznych dni.
     expect(tydzienMobile).toMatch(/dniOdDzisiaj\(dniISO, dzisISO\)/);
-    expect(tydzienMobile).toMatch(/\{dniWidoczne\.map\(\(iso\) => \{/);
+    expect(tydzienMobile).toMatch(/\{dniReszty\.map\(\(iso\) => \{/);
     expect(tydzienMobile).not.toMatch(/\{dniISO\.map\(/);
     expect(tydzienMobile).not.toMatch(/poniedzialekISO/);
   });
 
   it('karta powitania nie dubluje dzisiejszych wydarzen ani licznikow', () => {
-    // Lista wydarzen zniknela z karty razem z pierwszym wierszem tygodnia,
-    // ktory jest dzisiaj — inaczej te same zajecia staly w dwoch miejscach.
-    // Licznik dnia i pigułka tygodnia tez zniknely: liczba wydarzen dnia stoi
-    // w zielonej karcie „Dziś”, a plan tygodnia widać w liście dni.
-    expect(podsumowanieDnia).not.toMatch(/\.map\(/);
+    // Nagłówek to teraz niski wiersz z herbem i powitaniem — bez karty,
+    // licznika dnia, pigułki tygodnia i bez listy wydarzeń (te są w karcie
+    // „Dziś” w `TydzienMobile`).
+    expect(podsumowanieDnia).not.toMatch(/\{(?:dniReszty|dzisiejsze|wydarzenia)\.map/);
     expect(podsumowanieDnia).not.toMatch(/formatLiczbeWydarzen/);
     expect(podsumowanieDnia).not.toContain('dzisiajEvents');
     expect(podsumowanieDnia).not.toContain('liczbaWydarzenWTygodniu');
-    expect(podsumowanieDnia).toMatch(/Dzisiaj · \{dataDzis\}/);
+    expect(podsumowanieDnia).toContain('powitanieTrenera(imieTrenera, false)');
+    expect(podsumowanieDnia).not.toContain('Dzisiaj ·');
   });
 });
 

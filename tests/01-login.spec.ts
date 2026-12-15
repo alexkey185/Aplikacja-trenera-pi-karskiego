@@ -31,14 +31,14 @@ test.describe('Logowanie', () => {
     await page.waitForURL(/(dashboard|druzyny\/nowa)/, { timeout: 20000 });
     
     if (page.url().includes('/dashboard')) {
-      // Pulpit nie ma <h1> — pierwszą sekcją jest karta powitania trenera.
+      // Pulpit nie ma <h1> — pierwszą sekcją jest powitanie trenera.
       await expect(page.locator('section[aria-label="Powitanie"]')).toBeVisible({
         timeout: 10000,
       });
       // Powitanie jest personalne, gdy konto ma imię w metadanych
-      // („Cześć, Adam!”), a bez niego wraca do „Cześć trenerze!” — test
+      // („Cześć, Adam”), a bez niego wraca do „Cześć trenerze” — test
       // akceptuje oba warianty, bo konto testowe może mieć dowolne metadane.
-      await expect(page.getByText(/Cześć(, \S+)?( trenerze)?!/).first()).toBeVisible();
+      await expect(page.getByText(/Cześć(, \S+)?( trenerze)?!?/).first()).toBeVisible();
     }
   });
 });

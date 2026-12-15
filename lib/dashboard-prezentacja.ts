@@ -8,6 +8,7 @@
  * poprawka (np. odmiana „wydarzeń”) wymagała dwóch identycznych zmian.
  * Tu nie ma JSX-a i Reacta — tylko dane wejściowe → dane wyjściowe.
  */
+import { DAYS_LONG, MONTHS_PL_GENITIVE, parseISO } from './dates';
 import type { TreningZObecnoscia } from './dashboard-types';
 
 /** Kolor kropki / tła dla koloru drużyny z bazy (`text`, nullable). */
@@ -140,16 +141,27 @@ export function formatLiczbeWydarzen(liczba: number): string {
  * Pierwsza litera idzie na wielką: w metadanych da się zapisać „adam”
  * (formularz tego nie wymusza), a powitanie z małej litery czyta się jak błąd.
  */
-export function powitanieTrenera(imie?: string | null): string {
+export function powitanieTrenera(imie?: string | null, wykrzyknik = true): string {
   const czyste = imie?.trim();
-  if (!czyste) return 'Cześć trenerze!';
+  const koncowka = wykrzyknik ? '!' : '';
+  if (!czyste) return `Cześć trenerze${koncowka}`;
 
-  return `Cześć, ${czyste.charAt(0).toUpperCase()}${czyste.slice(1)}!`;
+  return `Cześć, ${czyste.charAt(0).toUpperCase()}${czyste.slice(1)}${koncowka}`;
 }
 
 /** Krótka nazwa dnia tygodnia bez kropki („pon”, „wt”, …). */
 export function formatDzienTyg(data: Date): string {
   return data.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
+}
+
+/**
+ * Długa etykieta dnia bez przecinka i z małej litery: „poniedziałek 14 grudnia”.
+ * Używana w nagłówku karty „Dziś” na telefonie, gdzie dzień i data stoją obok
+ * siebie w jednej linii zielonego paska.
+ */
+export function formatDzienDlugoPL(iso: string): string {
+  const data = parseISO(iso);
+  return `${DAYS_LONG[data.getDay()].toLowerCase()} ${data.getDate()} ${MONTHS_PL_GENITIVE[data.getMonth()]}`;
 }
 
 /**

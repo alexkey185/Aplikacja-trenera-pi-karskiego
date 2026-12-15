@@ -3,106 +3,115 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Strażnik karty „Dziś” w mobilnej liście dni (`mobile/TydzienMobile.tsx`).
+ * Strażnik nowego mobilnego harmonogramu tygodnia (`TydzienMobile.tsx`,
+ * `WydarzenieMobile.tsx`, `PodsumowanieDniaMobile.tsx`).
  *
- * Trener zgłosił, że dzisiejszy dzień ginął w liście identycznych, szarych
- * wierszy — w środę trzeba było wypatrywać go w połowie ekranu. Karta ma być
- * jedynym mocnym punktem zaczepienia: zielony nagłówek z datą, etykietą
- * „Dziś” i liczbą wydarzeń, a pod nim lista na neutralnym tle.
- *
- * Test czyta źródło, bo vitest chodzi w środowisku `node`, bez DOM — a chodzi
- * o układ klas (tokeny motywu, separator, cel dotyku), nie o render. Ten sam
- * mechanizm pilnuje reszty pulpitu w `lib/pulpit-liczniki.test.ts`.
+ * Vitest chodzi w środowisku `node`, bez DOM — pilnujemy więc układu klas,
+ * użycia wspólnych helperów i tokenów motywu zamiast renderu.
  */
 
-const zrodlo = readFileSync(
-  join('app', '(app)', 'dashboard', 'mobile', 'TydzienMobile.tsx'),
-  'utf8',
-).replace(/\r\n/g, '\n');
+const czytaj = (...czesci: string[]) =>
+  readFileSync(join(...czesci), 'utf8').replace(/\r\n/g, '\n');
+const bezKomentarzy = (zrodlo: string) =>
+  zrodlo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
-const startDzis = zrodlo.indexOf('if (isToday)');
-const startInne = zrodlo.indexOf(
-  'return (\n            <div key={iso} className="rounded-2xl border border-line',
+const tydzien = czytaj('app', '(app)', 'dashboard', 'mobile', 'TydzienMobile.tsx');
+const wydarzenie = czytaj(
+  'app',
+  '(app)',
+  'dashboard',
+  'mobile',
+  'WydarzenieMobile.tsx',
+);
+const podsumowanie = czytaj(
+  'app',
+  '(app)',
+  'dashboard',
+  'mobile',
+  'PodsumowanieDniaMobile.tsx',
 );
 
-/** Wyłącznie gałąź dzisiejszego dnia — reszta listy ma wyglądać jak dotąd. */
-const kartaDzis = zrodlo.slice(startDzis, startInne);
-/** Pozostałe dni: szary wiersz z kafelkami wydarzeń (bez zielonego akcentu). */
-const pozostaleDni = zrodlo.slice(startInne);
-
 describe('karta „Dziś” na pulpicie mobilnym', () => {
-  it('odcina się od listy ramką akcentową i cieniem', () => {
-    expect(startDzis).toBeGreaterThan(-1);
-    expect(startInne).toBeGreaterThan(startDzis);
-    // Ramka i cień z tokenów (`ok`), nie z palety Tailwinda: w jasnym motywie
-    // `--color-ok` jest ciemną zielenią, w ciemnym — jasną, więc akcent jest
-    // widoczny w obu. `overflow-hidden` przycina nagłówek do zaokrągleń.
-    expect(kartaDzis).toMatch(/overflow-hidden rounded-2xl border border-ok\/\d+/);
-    expect(kartaDzis).toMatch(/shadow-lg shadow-ok\/\d+/);
-    expect(kartaDzis).toMatch(/bg-surface-1/);
-    // Żadnych literalnych zieleni z palety Tailwinda.
-    expect(kartaDzis).not.toMatch(/\b(?:bg|text|border|shadow)-(?:green|emerald)-\d{3}/);
+  it('ma zieloną ramkę border-2 i zielony pasek z „Dziś” oraz datą', () => {
+    expect(tydzien).toMatch(/border-2 border-ok/);
+    expect(tydzien).toMatch(/bg-gradient-to-br from-ok to-ok-strong/);
+    expect(tydzien).toMatch(/<h2[^>]*>Dziś<\/h2>/);
+    expect(tydzien).toContain('formatDzienDlugoPL(dzisISO)');
+    expect(tydzien).not.toMatch(/\b(?:bg|text|border|shadow)-(?:green|emerald)-\d{3}/);
   });
 
-  it('nagłówek stoi na akcencie, a jego tekst jest czytelny w obu motywach', () => {
-    expect(kartaDzis).toMatch(/bg-gradient-to-br from-ok to-ok-strong/);
-    // Plakietka dnia: tło karty + `fg`. W jasnym motywie biała plakietka
-    // z grafitowym numerem, w ciemnym ciemna z białym — w obu > 10:1.
-    expect(kartaDzis).toMatch(/rounded-xl bg-surface-1 text-fg/);
-    // Etykieta i pigułka biorą kolor wnętrza karty, nie `fg`: na ciemnej
-    // zieleni jasnego motywu `fg` dawał 3:1. Pigułka jest półprzezroczysta.
-    expect(kartaDzis).toMatch(/text-sm font-black uppercase tracking-widest text-surface-1/);
-    expect(kartaDzis).toMatch(/rounded-full bg-overlay-3[^"]*text-surface-1/);
-    // Etykieta mówi „Dziś”, a nie tylko „dzień tygodnia jak każdy inny”.
-    expect(kartaDzis).toMatch(/>\s*Dziś\s*</);
+  it('wydarzenia dnia są rozdzielone separatorem i korzystają ze wspólnego wiersza', () => {
+    expect(tydzien).toMatch(/divide-y divide-line/);
+    expect(tydzien).toMatch(
+      /<WydarzenieMobile[\s\S]*?podsumowanie=\{pigulki\[trening\.id\]\}/,
+    );
+    expect(tydzien).toContain('isEventStartPassed(trening.data, trening.godzina, teraz)');
+    expect(tydzien).toContain('<WydarzenieMobile');
   });
 
-  it('liczbę wydarzeń odmienia wspólny helper, a dzień wolny kończy kartę', () => {
-    // „1 wydarzenie”, „3 wydarzenia”, „5 wydarzeń” — nie „1 wydarzenia”.
-    expect(kartaDzis).toMatch(/formatLiczbeWydarzen\(wydarzenia\.length\)/);
-    expect(kartaDzis).toMatch(/'wolne'/);
-    // Brak wydarzeń = sama zielona belka; lista pojawia się warunkowo, więc
-    // karta nie rośnie w pionie o pusty kontener.
-    expect(kartaDzis).toMatch(/\{wydarzenia\.length > 0 && \(\s*<div className="divide-y divide-line">/);
+  it('pozostałe dni mają dwie kolumny: kafelek w-12 i osobne karty wydarzeń', () => {
+    expect(tydzien).toMatch(/grid-cols-\[3rem_minmax\(0,1fr\)\]/);
+    expect(tydzien).toContain('w-12');
+    expect(tydzien).toContain('rounded-2xl');
+    expect(tydzien).toContain('najblizszy');
+    expect(tydzien).toMatch(/border-2 border-ok\/60/);
   });
 
-  it('wydarzenia leżą na powierzchni karty i są rozdzielone separatorem', () => {
-    // Kafelek w kafelku przy trzech wydarzeniach zamieniałby kartę w stos
-    // pudełek, a kolor drużyny na zieleni traciłby kontrast.
-    expect(kartaDzis).toMatch(/divide-y divide-line/);
-    expect(kartaDzis).not.toMatch(/border-l-4/);
-    expect(kartaDzis).not.toMatch(/bg-surface-0/);
+  it('wolny dzień to niski wiersz z przerywaną ramką i dopiskiem „wolne”', () => {
+    expect(tydzien).toContain(
+      'border border-dashed border-line rounded-xl px-3.5 py-2',
+    );
+    expect(tydzien).toMatch(/>\s*wolne\s*</);
+  });
+});
+
+describe('wiersz wydarzenia i pigułka obecności', () => {
+  it('pokazuje pasek drużyny, godzinę, tytuł, rocznik, miejsce i status', () => {
+    expect(wydarzenie).toContain('getKolorDruzyny(trening.druzyna_kolor)');
+    expect(wydarzenie).toContain('trening.godzina.slice(0, 5)');
+    expect(wydarzenie).toMatch(/font-extrabold[^"]*tabular-nums/);
+    expect(wydarzenie).toContain('formatTypWydarzenia(trening.typ)');
+    expect(wydarzenie).toContain('getKolorBadge(');
+    expect(wydarzenie).toContain('{trening.miejsce &&');
+    expect(wydarzenie).toContain('zakończony');
+    expect(wydarzenie).toContain("linkObecnosci(trening.id, 'pulpit')");
+    expect(wydarzenie).not.toContain('flex-wrap');
   });
 
-  it('wiersz ma cel dotyku 44 px, jedną linię i nie ścina pigułki frekwencji', () => {
-    expect(kartaDzis).toMatch(/flex min-h-11 items-center justify-between gap-2 px-3 py-1\.5/);
-    expect(kartaDzis).not.toContain('flex-wrap');
-    // Tytuł jest jedynym elementem, który się ucina — reszta wiersza jest
-    // `shrink-0`, więc długa nazwa rywala nie wypycha liczb.
-    expect(kartaDzis).toMatch(/min-w-0 flex-1 truncate/);
-    expect(kartaDzis).toMatch(/w-11 flex-shrink-0 text-\[13px\] font-bold tabular-nums/);
-    expect(kartaDzis).toMatch(/flex shrink-0 items-center gap-1\.5/);
-    expect((kartaDzis.match(/flex-shrink-0/g) ?? []).length).toBeGreaterThanOrEqual(3);
-    // Plakietka drużyny bez rocznika podpisuje się nazwą — bez limitu
-    // szerokości wypchnęłaby pigułkę frekwencji za krawędź karty.
-    expect(zrodlo).toMatch(/max-w-\[5\.5rem\] flex-shrink-0 truncate rounded-md border/);
+  it('status miejsca nie ucina etykiety „zakończony” wielokropkiem', () => {
+    expect(wydarzenie).toMatch(
+      /<span className="min-w-0 truncate">\{trening\.miejsce\}<\/span>/,
+    );
+    expect(wydarzenie).toMatch(
+      /className="flex-shrink-0 whitespace-nowrap[^"]*">\s*zakończony/,
+    );
   });
 
-  it('zostawia jedną pigułkę frekwencji na wiersz — bez własnych klas', () => {
-    const pigułki = kartaDzis.match(/<PigulkaFrekwencji[^/]*\/>/g) ?? [];
-    expect(pigułki).toEqual(['<PigulkaFrekwencji podsumowanie={pigulki[trening.id]} />']);
-    expect(kartaDzis).toMatch(/<ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" \/>/);
-    // Skrót do obecności nadal niesie miejsce powrotu (test w
-    // `lib/obecnosc-ekran.test.ts` pilnuje tego dla całej listy).
-    expect(kartaDzis).toMatch(/linkObecnosci\(trening\.id, 'pulpit'\)/);
+  it('ma trzy stany: zakończone, deklaracje przed startem i sama kadra', () => {
+    expect(wydarzenie).toContain('symbol="✓"');
+    expect(wydarzenie).toContain('symbol="✕"');
+    expect(wydarzenie).toContain('symbol="?"');
+    expect(wydarzenie).toContain('{kadra} zaw.');
+    expect(wydarzenie).toContain('zakonczone ? [] : [`${bezOdpowiedzi} bez odpowiedzi`]');
+    expect(wydarzenie).toContain('bg-ok/15 text-ok-soft');
+    expect(wydarzenie).toContain('bg-danger/15 text-danger-soft');
+    expect(wydarzenie).toContain('bg-overlay-2 text-fg-soft');
+    expect(wydarzenie).toContain('role="img"');
+    expect(wydarzenie).toContain('aria-label={`Frekwencja: ${opis}`}');
   });
+});
 
-  it('pozostałe dni tygodnia zostają szarymi wierszami', () => {
-    // Bez akcentu: gdyby każdy dzień miał zieloną ramkę, dzisiejszy przestałby
-    // być punktem zaczepienia.
-    expect(pozostaleDni).not.toMatch(/border-ok/);
-    expect(pozostaleDni).not.toMatch(/from-ok/);
-    expect(pozostaleDni).toMatch(/border-l-4/);
-    expect(pozostaleDni).toMatch(/getKolorBorder\(/);
+describe('kompaktowy nagłówek powitania', () => {
+  it('to niski wiersz z kwadratem herbu i powitaniem bez wykrzyknika', () => {
+    const kod = bezKomentarzy(podsumowanie);
+
+    expect(kod).toContain('h-11 w-11');
+    expect(kod).toContain('rounded-2xl');
+    expect(kod).toContain('powitanieTrenera(imieTrenera, false)');
+    expect(kod).toContain('druzyna?.logoUrl');
+    expect(kod).toContain("return litery || 'T.'");
+    expect(kod).not.toContain('Logo');
+    expect(kod).not.toContain('formatLiczbeWydarzen');
+    expect(kod).not.toContain('CalendarDays');
   });
 });

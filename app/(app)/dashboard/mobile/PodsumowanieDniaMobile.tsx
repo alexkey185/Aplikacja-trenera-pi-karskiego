@@ -1,46 +1,70 @@
-import { CalendarDays } from 'lucide-react';
+import Image from 'next/image';
 import { powitanieTrenera } from '@/lib/dashboard-prezentacja';
+import type { DruzynaPulpitu } from '@/lib/dashboard-types';
 
 /**
- * Karta powitania w widoku mobilnym pulpitu: powitanie i dzisiejsza data.
+ * Kompaktowy nagłówek mobilnego pulpitu: herb drużyny i powitanie.
  *
- * Licznika dzisiejszych wydarzeń ani pigułki „X wydarzeń do końca tygodnia”
- * tu nie ma — liczba wydarzeń dnia stoi w zielonej karcie „Dziś” poniżej,
- * a plan tygodnia widać w liście dni pod nagłówkiem. Karta ma zostać lekkim
- * paskiem nad planem, a nie drugim podsumowaniem.
+ * Wcześniej powitanie stało w osobnej karcie z ramką i licznikami. Teraz to
+ * niski wiersz na górze ekranu — bez tła karty, bez licznika dzisiejszych
+ * wydarzeń i bez pigułki „X wydarzeń do końca tygodnia”. Liczba zajęć dnia
+ * należy do karty „Dziś” poniżej, a cały plan tygodnia mieści się w jednym
+ * harmonogramie.
  *
- * Plakietki aktywnej drużyny też nie ma: nazwa drużyny stoi w przełączniku
- * w nagłówku (ona decyduje o frekwencji w karcie poniżej), a lista dni pokazuje
- * wydarzenia wszystkich drużyn trenera. Tak jak na desktopie nie ma tu pustego
- * stanu „Dziś brak zajęć”: gdy dzień jest wolny, karta pokazuje samo powitanie.
+ * Brak herbu nie pokazuje technicznego napisu „Logo”: w zaokrąglonym kwadracie
+ * pojawia się monogram drużyny albo tarcza `T.` marki Talent.
  */
 export function PodsumowanieDniaMobile({
-  dzisISO,
   imieTrenera = null,
+  druzyna = null,
 }: {
-  dzisISO: string;
   /** Imię trenera z metadanych konta — powitanie personalne zamiast ogólnego. */
   imieTrenera?: string | null;
+  /** Aktywna drużyna: herb albo monogram w kwadracie obok powitania. */
+  druzyna?: DruzynaPulpitu | null;
 }) {
-  const dataDzis = new Date(dzisISO + 'T00:00:00').toLocaleDateString('pl-PL', {
-    day: 'numeric',
-    month: 'long',
-  });
-
   return (
-    <section
-      aria-label="Podsumowanie dnia"
-      className="mb-3 rounded-2xl border border-surface-3/70 bg-surface-1/80 p-3"
-    >
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-green-500/10 text-ok">
-          <CalendarDays className="h-5 w-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-bold text-fg">{powitanieTrenera(imieTrenera)}</h2>
-          <p className="mt-0.5 text-xs text-fg-muted">Dzisiaj · {dataDzis}</p>
-        </div>
+    <section aria-label="Powitanie" className="mb-3 flex items-center gap-3">
+      <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface-2">
+        {druzyna?.logoUrl ? (
+          <Image
+            src={druzyna.logoUrl}
+            alt=""
+            width={44}
+            height={44}
+            className="h-full w-full object-contain p-1"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="text-sm font-black leading-none tracking-tight text-ok"
+          >
+            {monogramDruzyny(druzyna?.nazwa)}
+          </span>
+        )}
       </div>
+      <h2 className="min-w-0 truncate text-lg font-black leading-tight text-fg">
+        {powitanieTrenera(imieTrenera, false)}
+      </h2>
     </section>
   );
+}
+
+/**
+ * Dwie pierwsze litery nazwy drużyny (bez rocznika), a przy braku nazwy —
+ * tarcza `T.`. Dzięki temu kwadrat nigdy nie jest pusty i nie zawiera napisu
+ * „Logo”, który wcześniej bywał technicznym fallbackiem.
+ */
+function monogramDruzyny(nazwa?: string | null): string {
+  const slowa =
+    nazwa
+      ?.trim()
+      .split(/\s+/)
+      .filter((slowo) => slowo && !/^\d{4}$/.test(slowo)) ?? [];
+  const litery = slowa
+    .map((slowo) => slowo.charAt(0))
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  return litery || 'T.';
 }

@@ -166,12 +166,14 @@ export function StopkaMobile({
         </Link>
       </section>
 
+      {/* FAB szybkiego dodawania wydarzenia: 56 px, tuż nad pływającą kapsułą
+          nawigacji (`bottom` = 8 px + safe area + 72 px, czyli ~10 px zapasu). */}
       <Link
         href="/kalendarz/nowy"
         aria-label="Dodaj wydarzenie"
-        className="fixed bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))_+_68px)] right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-ok-solid text-on-ok shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:bg-ok-solid-hover active:scale-95"
+        className="fixed bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-ok-solid text-on-ok shadow-[0_0_30px_var(--color-ok-glow)] transition-all hover:bg-ok-solid-hover active:scale-95"
       >
-        <Plus className="h-5 w-5" strokeWidth={3} />
+        <Plus className="h-6 w-6" strokeWidth={3} />
       </Link>
     </>
   );

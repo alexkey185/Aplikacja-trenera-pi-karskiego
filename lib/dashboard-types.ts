@@ -36,6 +36,8 @@ export type TreningZObecnoscia = {
 export type DruzynaPulpitu = {
   nazwa: string;
   kolor: string;
+  /** Herb drużyny — nagłówek mobilny pokazuje go obok powitania. */
+  logoUrl?: string | null;
 };
 
 export type AttendanceToCheck = {

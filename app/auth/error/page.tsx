@@ -37,6 +37,7 @@ export default async function ErrorPage({
   const surowy = (raw ?? '').toLowerCase();
   const zuzytyLink =
     params.powod === 'link' || WZOR_ZUZYTY_LINK.test(surowy);
+  const bladStanuOAuth = kod === 'flow_state_not_found';
 
   return (
     <div className="bg-surface-1/80 backdrop-blur-md border border-red-400/30 rounded-3xl p-6 shadow-2xl shadow-black/60 text-center">
@@ -52,6 +53,13 @@ export default async function ErrorPage({
           ? 'Ten link był już użyty (czasem robi to automatycznie program pocztowy). Jeśli konto zostało już potwierdzone, po prostu zaloguj się poniżej.'
           : message}
       </p>
+
+      {bladStanuOAuth && (
+        <p className="text-xs text-fg-faint leading-relaxed mb-4 max-w-xs mx-auto">
+          Upewnij się, że masz włączoną obsługę plików cookie oraz wyłączony VPN
+          lub tryb prywatny z blokadą śledzenia, a następnie spróbuj ponownie.
+        </p>
+      )}
 
       {zuzytyLink && (
         <p className="text-xs text-fg-faint leading-relaxed mb-6 max-w-xs mx-auto">

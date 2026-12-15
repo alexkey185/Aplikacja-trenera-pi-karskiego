@@ -42,19 +42,14 @@ export function DashboardAndroid({
   );
 
   return (
-    // pb-32: FAB „+” stoi na `bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+68px)]`
-    // i ma 48 px wysokości, więc bez safe area sięga 124 px od dołu ekranu.
-    // Przy mniejszym paddingu ostatnie wiersze kończyły się pod przyciskiem
-    // i nie dało się ich przewinąć nad niego.
+    // pb-32: FAB „+” ma teraz 56 px i stoi ~10 px nad pływającą kapsułą
+    // nawigacji (`bottom` = 8 px + safe area + 72 px), więc sięga 136 px od
+    // dołu ekranu. Zapas w `<main>` (layout) i tutaj chroni ostatni wiersz
+    // tygodnia przed schowaniem pod przyciskiem.
     <div data-wariant-pulpitu="android" className="pb-32">
-      <ObecnoscDoSprawdzenia wydarzenia={attendanceToCheck} wariant="mobile" />
+      <PodsumowanieDniaMobile imieTrenera={imieTrenera} druzyna={druzyna} />
 
-      {jestWTygodniu && (
-        <PodsumowanieDniaMobile
-          dzisISO={dzisISO}
-          imieTrenera={imieTrenera}
-        />
-      )}
+      <ObecnoscDoSprawdzenia wydarzenia={attendanceToCheck} wariant="mobile" />
 
       <TydzienMobile
         dniISO={dniISO}

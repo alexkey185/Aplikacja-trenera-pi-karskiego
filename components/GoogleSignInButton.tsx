@@ -56,10 +56,16 @@ export function GoogleSignInButton({
     zapiszCookieZaproszenia(next);
 
     try {
+      // Cel powrotu liczymy z AKTUALNEGO adresu przeglądarki, a nie ze
+      // sztywnej zmiennej środowiskowej: musi to być ten sam host, na którym
+      // Supabase zapisało cookie PKCE `code_verifier` (www vs bez www to dla
+      // ciasteczek dwa różne adresy i przyczyna `flow_state_not_found`).
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+          redirectTo,
           queryParams: {
             // Zawsze pokazuj wybór konta: przy wspólnym komputerze albo
             // telefonie OAuth potrafi po cichu użyć poprzedniego konta,

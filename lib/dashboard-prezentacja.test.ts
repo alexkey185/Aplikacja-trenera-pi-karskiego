@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   etykietaDruzyny,
+  formatDzienDlugoPL,
   formatDzienTyg,
   formatLiczbeWydarzen,
   formatTypWydarzenia,
@@ -69,6 +70,13 @@ describe('powitanieTrenera', () => {
     expect(powitanieTrenera()).toBe('Cześć trenerze!');
     expect(powitanieTrenera(null)).toBe('Cześć trenerze!');
     expect(powitanieTrenera('   ')).toBe('Cześć trenerze!');
+  });
+
+  it('mobilny naglowek prosi o wersje bez wykrzyknika', () => {
+    // Nagłówek telefonu to krótki wiersz „Cześć, Adam”, a nie osobna karta
+    // z wykrzyknikiem.
+    expect(powitanieTrenera('Adam', false)).toBe('Cześć, Adam');
+    expect(powitanieTrenera(null, false)).toBe('Cześć trenerze');
   });
 });
 
@@ -275,6 +283,13 @@ describe('dniOdDzisiaj', () => {
 describe('formatDzienTyg', () => {
   it('zwraca krotka nazwe dnia bez kropki', () => {
     expect(formatDzienTyg(new Date('2026-12-07T00:00:00'))).toBe('pon');
+  });
+});
+
+describe('formatDzienDlugoPL', () => {
+  it('sklada maly dzien tygodnia z data bez przecinka', () => {
+    expect(formatDzienDlugoPL('2026-12-14')).toBe('poniedziałek 14 grudnia');
+    expect(formatDzienDlugoPL('2026-12-20')).toBe('niedziela 20 grudnia');
   });
 });
 

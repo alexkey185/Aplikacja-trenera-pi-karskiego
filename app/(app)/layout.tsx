@@ -50,16 +50,15 @@ export default async function AppLayout({
       {/* 
         md:pl-64 - tylko na desktopie robi miejsce na menu boczne.
         pb - na telefonie robi miejsce na pływającą kapsułę nawigacji
-        (56 px wysokości: pozycja 46 px + `p-1` 8 px + ramka 2 px, plus
-        8 px marginesu) oraz na FAB (48 px wysokości i 12 px odstępu nad
-        paskiem, czyli 124 px od dołu bez safe area). Sam padding `<main>`
-        ma `7.5rem` (120 px) + safe area, a wewnętrzny kontener dokłada
-        `pb-4` (16 px), więc ostatnia karta kończy się 136 px nad dolną
-        krawędzią — 12 px ponad górną krawędzią FAB-a i z zapasem nad paskiem.
+        (48 px pozycji + `p-1.5` 12 px + ramka 2 px = 62 px, plus 8 px
+        marginesu od dołu) oraz na FAB (56 px wysokości, ~10 px nad paskiem,
+        czyli 136 px od dołu bez safe area). Sam padding `<main>` ma `9rem`
+        (144 px) + safe area, a wewnętrzny kontener dokłada `pb-4` (16 px),
+        więc ostatni wiersz tygodnia kończy się z zapasem nad przyciskiem.
         overflow-x-clip - żaden ekran nie może „pływać” w poziomie.
         w-full - wymusza pełną szerokość.
       */}
-      <main className="relative z-10 w-full flex-1 md:pl-64 pb-[calc(7.5rem_+var(--safe-bottom))] md:pb-8">
+      <main className="relative z-10 w-full flex-1 md:pl-64 pb-[calc(9rem_+var(--safe-bottom))] md:pb-8">
         <div className="w-full px-4 pb-4 pt-[max(1rem,var(--safe-top))] md:p-6">
           {children}
         </div>
