@@ -38,7 +38,7 @@ export default async function RodzicLayout({
         Logo | nawigacja rodzica (od `md`) | skrót do panelu trenera.
 
         Na telefonie pigułki nawigacji znikają, bo ich miejsce zajmuje
-        `RodzicBottomNav` — trzy pozycje z celem dotyku 54 px zamiast linków
+        `RodzicBottomNav` — trzy pozycje z celem dotyku 48 px zamiast linków
         wielkości 28 px wpakowanych w nagłówek. W nagłówku zostaje logo
         i opcjonalny skrót do panelu trenera (sama ikona, nazwę trzyma
         `aria-label`). Wylogowanie mieszka w `/rodzic/ustawienia` — ikona
@@ -75,11 +75,12 @@ export default async function RodzicLayout({
         </div>
       </header>
 
-      {/* Pływająca kapsuła nawigacji zajmuje 10 px marginesu + ~62 px
-          wysokości + safe area — padding `<main>` zostawia ~20 px prześwitu
-          nad jej górną krawędzią. `overflow-x-clip` na wrapperze wyżej
-          blokuje poziome „pływanie” strony. */}
-      <main className="relative z-10 w-full flex-1 pb-[calc(5.75rem_+_var(--safe-bottom))] md:pb-10">
+      {/* Pływająca kapsuła nawigacji ma 62 px wysokości i leży przy samej
+          dolnej krawędzi + safe area. Padding `<main>` 5rem (80 px) + `p-4`
+          (16 px) na wewnętrznym kontenerze zostawia 34 px prześwitu nad jej
+          górną krawędzią. `overflow-x-clip` na wrapperze wyżej blokuje
+          poziome „pływanie” strony. */}
+      <main className="relative z-10 w-full flex-1 pb-[calc(5rem_+_var(--safe-bottom))] md:pb-10">
         <div className="mx-auto w-full max-w-4xl p-4 md:p-6">{children}</div>
       </main>
 

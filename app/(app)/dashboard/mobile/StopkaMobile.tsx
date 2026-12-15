@@ -37,7 +37,7 @@ export function StopkaMobile() {
       </section>
 
       {/* FAB szybkiego dodawania wydarzenia: 56 px, tuż nad pływającą kapsułą
-          nawigacji (`bottom` = 8 px + safe area + 72 px, czyli ~10 px zapasu). */}
+          nawigacji (`bottom` = safe area + 72 px, czyli ~10 px zapasu nad 62 px paska). */}
       <Link
         href="/kalendarz/nowy"
         aria-label="Dodaj wydarzenie"

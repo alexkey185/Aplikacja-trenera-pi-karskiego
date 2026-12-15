@@ -7,8 +7,9 @@ import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
  * Poprawki dotyczące wyłącznie iPhone'a zmieniaj tutaj; Android ma osobny plik
  * `MobilnaNawigacjaAndroid.tsx`. Tak jak na Androidzie kapsuła ma 12 px
  * marginesu bocznego (`mx-3`), pełne zaokrąglenie, szkło i ramkę `border-line`.
- * Dół to `0.5rem + env(safe-area-inset-bottom)`, więc Home Indicator (~34 px)
- * dostaje dodatkowy odstęp i kapsuła nie wchodzi pod pasek systemowy.
+ * Dół to `env(safe-area-inset-bottom)`, więc Home Indicator (~34 px) dostaje
+ * swój odstęp, a kapsuła leży maksymalnie nisko bez wchodzenia pod pasek
+ * systemowy.
  *
  * Aktywna pozycja świeci zieloną poświatą wokół ikony i zielonym podpisem.
  */
@@ -20,7 +21,7 @@ export function MobilnaNawigacjaIos({
     <nav
       aria-label="Nawigacja (dolna)"
       data-platforma="ios"
-      className="fixed inset-x-0 bottom-[calc(0.5rem_+_env(safe-area-inset-bottom))] z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
         {MOBILNE_POZYCJE.map((item) => {

@@ -191,7 +191,8 @@ test.describe('Wąski telefon (360 px)', () => {
     await expect(dolna).toBeVisible();
 
     // Pływająca kapsuła: 12 px marginesu z każdej strony (`mx-3`), pełne
-    // zaokrąglenie i minimalne 8 px odstępu od dolnej krawędzi (bez safe-area).
+    // zaokrąglenie, 62 px wysokości i pozycja przy samej dolnej krawędzi
+    // (bez safe-area).
     const widok = await page.evaluate(() => ({
       szerokosc: document.documentElement.clientWidth,
       wysokosc: window.innerHeight,
@@ -204,8 +205,9 @@ test.describe('Wąski telefon (360 px)', () => {
     ).toBeLessThanOrEqual(1);
     const odstepPaskaOdDolu =
       widok.wysokosc - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
-    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(7);
-    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(9);
+    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(0);
+    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(1);
+    expect(Math.round(ramkaNawigacji?.height ?? 0)).toBe(62);
     const promien = parseFloat(
       await dolna.evaluate((el) => getComputedStyle(el).borderRadius),
     );
@@ -384,7 +386,7 @@ test.describe('Wąski telefon (360 px)', () => {
     await expect(fab).toBeVisible();
     await expect(fab).toHaveAttribute('href', '/druzyny/nowa');
 
-    // Nowy FAB sięga 136 px od dołu ekranu — `pb-32` (128 px) listy musi dać
+    // Nowy FAB sięga 128 px od dołu ekranu — `pb-32` (128 px) listy musi dać
     // zapas nad przyciskiem, inaczej zasłania „Ustaw jako aktywną” i ołówek
     // ostatniej drużyny.
     const lista = page.getByTestId('lista-druzyn');
@@ -694,13 +696,13 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const ramkaNawigacji = await dolna.boundingBox();
     expect(ramkaNawigacji).not.toBeNull();
 
-    // Kapsuła stoi 8 px + 34 px safe-area nad dolną krawędzią ekranu i ma
-    // 12 px marginesu bocznego (przy 390 px = 366 px).
+    // Kapsuła leży przy samej dolnej krawędzi i respektuje wyłącznie 34 px
+    // safe-area; ma 12 px marginesu bocznego (przy 390 px = 366 px).
     const widok = await page.evaluate(() => document.documentElement.clientWidth);
     const odstepPaskaOdDolu =
       844 - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
-    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(41);
-    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(43);
+    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(33);
+    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(35);
     expect(ramkaNawigacji?.x ?? 0).toBeGreaterThanOrEqual(11);
     expect(ramkaNawigacji?.x ?? 0).toBeLessThanOrEqual(13);
     expect(Math.abs((ramkaNawigacji?.width ?? 0) - (widok - 24))).toBeLessThanOrEqual(1);
@@ -708,9 +710,9 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const lista = dolna.locator('ul');
     const ramkaListy = await lista.boundingBox();
     const odstepDolu = 844 - ((ramkaListy?.y ?? 0) + (ramkaListy?.height ?? 0));
-    // Kapsuła: safe area 34 px + 0.5rem 8 px + border 1 px + `p-1.5` 6 px = 49 px.
-    expect(odstepDolu).toBeGreaterThanOrEqual(48);
-    expect(odstepDolu).toBeLessThanOrEqual(50);
+    // Kapsuła: safe area 34 px + border 1 px + `p-1.5` 6 px = 41 px.
+    expect(odstepDolu).toBeGreaterThanOrEqual(40);
+    expect(odstepDolu).toBeLessThanOrEqual(42);
 
     // FAB ma stać nad paskiem, a nie nachodzić na jego górną krawędź.
     const fab = page.getByRole('link', { name: 'Dodaj wydarzenie', exact: true });
@@ -719,13 +721,14 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
       ramkaNawigacji?.y ?? 0,
     );
 
-    // Główne `pb` rezerwuje 7.5rem + 34 px (120 + 34 = 154 px), a wewnętrzny
+    // Główne `pb` rezerwuje 8.5rem + 34 px (136 + 34 = 170 px), a wewnętrzny
     // kontener dokłada pb-4, więc ostatnia karta nie chowa się pod kapsułą
     // po przewinięciu na sam dół.
     const paddingMain = await page
       .locator('main')
       .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
-    expect(paddingMain).toBeGreaterThanOrEqual(154);
+    expect(paddingMain).toBeGreaterThanOrEqual(169);
+    expect(paddingMain).toBeLessThanOrEqual(171);
 
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(50);
@@ -803,8 +806,9 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
       ).toBeLessThanOrEqual(1);
       const odstepOdDolu =
         widok.wysokosc - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
-      expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeGreaterThanOrEqual(7);
-      expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeLessThanOrEqual(9);
+      expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeGreaterThanOrEqual(0);
+      expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeLessThanOrEqual(1);
+      expect(Math.round(ramkaNawigacji?.height ?? 0), `wysokość kapsuły @${ekran.nazwa}`).toBe(62);
 
       const etykiety = dolna.locator('ul a span');
       await expect(etykiety).toHaveCount(5);
@@ -941,11 +945,15 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
         expect(
           odstepPaska,
           `odstęp paska od dołu ${motyw} @${ekran.nazwa}`,
-        ).toBeGreaterThanOrEqual(7);
+        ).toBeGreaterThanOrEqual(0);
         expect(
           odstepPaska,
           `odstęp paska od dołu ${motyw} @${ekran.nazwa}`,
-        ).toBeLessThanOrEqual(9);
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.round(ramkaNawigacji?.height ?? 0),
+          `wysokość paska ${motyw} @${ekran.nazwa}`,
+        ).toBe(62);
 
         const pozycje = await dolna.locator('ul a').evaluateAll((els) =>
           els.map((el) => {
@@ -1192,9 +1200,10 @@ test.describe('iPhone — serwer wybiera wariant iOS', () => {
     const ramka = await dolna.boundingBox();
     expect(ramka).not.toBeNull();
     const odstepOdDolu = 844 - ((ramka?.y ?? 0) + (ramka?.height ?? 0));
-    // Nowa kapsuła: 0.5rem (8 px) + Home Indicator (34 px) = 42 px.
-    expect(odstepOdDolu).toBeGreaterThanOrEqual(41);
-    expect(odstepOdDolu).toBeLessThanOrEqual(43);
+    // Kapsuła przy samej dolnej krawędzi: tylko Home Indicator (34 px).
+    expect(odstepOdDolu).toBeGreaterThanOrEqual(33);
+    expect(odstepOdDolu).toBeLessThanOrEqual(35);
+    expect(Math.round(ramka?.height ?? 0)).toBe(62);
   });
 });
 

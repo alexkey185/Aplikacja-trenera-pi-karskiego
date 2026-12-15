@@ -78,7 +78,7 @@ describe('układ karty instalacji', () => {
 
   it('na telefonie zajmuje pełną szerokość z czystym marginesem nad dolną nawigacją', () => {
     expect(KLASY_KARTY).toContain('inset-x-3');
-    expect(KLASY_KARTY).toContain('bottom-[calc(5.5rem_+_var(--safe-bottom))]');
+    expect(KLASY_KARTY).toContain('bottom-[calc(5rem_+_var(--safe-bottom))]');
     // Ponad FAB-em (`z-40`), żeby karta przykrywała go czysto, a nie stała obok.
     expect(KLASY_KARTY).toContain('z-[60]');
   });
@@ -93,9 +93,9 @@ describe('układ karty instalacji', () => {
   });
 
   it('na desktopie wraca do prawego dolnego rogu z rozsądną szerokością', () => {
-    expect(KLASY_KARTY).toContain('sm:right-6');
-    expect(KLASY_KARTY).toContain('sm:bottom-6');
-    expect(KLASY_KARTY).toContain('sm:max-w-sm');
+    expect(KLASY_KARTY).toContain('md:right-6');
+    expect(KLASY_KARTY).toContain('md:bottom-6');
+    expect(KLASY_KARTY).toContain('md:max-w-sm');
   });
 
   it('ma krótki, konkretny tekst zamiast ogólników', () => {

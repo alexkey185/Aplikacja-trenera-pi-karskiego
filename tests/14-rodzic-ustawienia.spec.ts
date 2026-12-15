@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { login } from './helpers';
 import { posprzatajDaneRodzica, przygotujDaneRodzica, type DaneRodzica } from './rodzic-dane';
 
 /**
@@ -8,7 +9,8 @@ import { posprzatajDaneRodzica, przygotujDaneRodzica, type DaneRodzica } from '.
  * rodzic mógł tylko zgłosić nieobecność i się wylogować. Ten test pilnuje,
  * żeby po dodaniu obu rzeczy nadal dało się z nich korzystać jedną ręką:
  *   • dolny pasek jest widoczny, a pigułki z nagłówka schowane,
- *   • każda pozycja paska ma min. 44 px wysokości (WCAG 2.5.5),
+ *   • każda pozycja paska ma 48 px wysokości (WCAG 2.5.5) i identyczną
+ *     geometrię jak pasek trenera (62 px, przy samej dolnej krawędzi),
  *   • strona nie przewija się w poziomie na 390 px,
  *   • `/rodzic/ustawienia` ma motyw, push, profil, hasło i wylogowanie,
  *   • karta powiadomień jest jedna (bez karty w karcie i bez powtórzonego opisu),
@@ -16,6 +18,124 @@ import { posprzatajDaneRodzica, przygotujDaneRodzica, type DaneRodzica } from '.
  *   • przełącznik motywu działa też w tym module,
  *   • wylogowanie nadal kończy sesję.
  */
+type PozycjaPaska = {
+  wysokosc: number;
+  ikona: number;
+  ikonaWysokosc: number;
+  etykieta: string;
+  rozmiar: number;
+  nowrap: string;
+  touchAction: string;
+  aktywna: boolean;
+};
+
+type MetrykiPaska = {
+  pozycja: string;
+  wysokosc: number;
+  odstepOdDolu: number;
+  x: number;
+  szerokosc: number;
+  promien: number;
+  padding: number;
+  border: number;
+  tlo: string;
+  alfaTla: number | null;
+  blur: string;
+  cien: string;
+  paddingMain: number;
+  pozycje: PozycjaPaska[];
+};
+
+async function zmierzPasek(
+  page: Page,
+  rola: 'rodzic' | 'trener',
+): Promise<MetrykiPaska> {
+  const nazwa = rola === 'rodzic' ? 'Nawigacja rodzica (dolna)' : 'Nawigacja (dolna)';
+  const nav = page.getByRole('navigation', { name: nazwa });
+  await expect(nav).toBeVisible();
+
+  const kontener = await nav.evaluate((el) => {
+    const styl = getComputedStyle(el);
+    const ramka = el.getBoundingClientRect();
+    const alfa = (kolor: string) => {
+      const trafienie =
+        kolor.match(/\/\s*([\d.]+)\)/) ?? kolor.match(/rgba\([^)]*,\s*([\d.]+)\)/);
+      return trafienie ? Number(trafienie[1]) : null;
+    };
+    return {
+      pozycja: styl.position,
+      wysokosc: Math.round(ramka.height * 100) / 100,
+      odstepOdDolu: Math.round((window.innerHeight - ramka.bottom) * 100) / 100,
+      x: Math.round(ramka.left * 100) / 100,
+      szerokosc: Math.round(ramka.width * 100) / 100,
+      promien: parseFloat(styl.borderTopLeftRadius),
+      padding: parseFloat(styl.paddingTop),
+      border: parseFloat(styl.borderTopWidth),
+      tlo: styl.backgroundColor,
+      alfaTla: alfa(styl.backgroundColor),
+      blur: styl.backdropFilter,
+      cien: styl.boxShadow,
+    };
+  });
+
+  const pozycje = await nav.locator('ul a').evaluateAll((elementy) =>
+    elementy.map((el) => {
+      const ramka = el.getBoundingClientRect();
+      const ikona = el.querySelector('svg');
+      const etykieta = el.querySelector('span');
+      const ikonaRamka = ikona?.getBoundingClientRect();
+      const stylEtykiety = etykieta ? getComputedStyle(etykieta) : null;
+      return {
+        wysokosc: Math.round(ramka.height * 100) / 100,
+        ikona: Math.round((ikonaRamka?.width ?? 0) * 100) / 100,
+        ikonaWysokosc: Math.round((ikonaRamka?.height ?? 0) * 100) / 100,
+        etykieta: etykieta?.textContent?.trim() ?? '',
+        rozmiar: stylEtykiety ? parseFloat(stylEtykiety.fontSize) : 0,
+        nowrap: stylEtykiety?.whiteSpace ?? '',
+        touchAction: getComputedStyle(el).touchAction,
+        aktywna: el.getAttribute('aria-current') === 'page',
+      };
+    }),
+  );
+
+  const paddingMain = await page
+    .locator('main')
+    .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+
+  return { ...kontener, paddingMain, pozycje };
+}
+
+function sprawdzPasek(metryki: MetrykiPaska, rola: 'rodzic' | 'trener', opis: string) {
+  expect(metryki.pozycja, `${opis}: position`).toBe('fixed');
+  expect(Math.round(metryki.wysokosc), `${opis}: wysokość paska`).toBe(62);
+  expect(metryki.odstepOdDolu, `${opis}: przy dolnej krawędzi`).toBeGreaterThanOrEqual(0);
+  expect(metryki.odstepOdDolu, `${opis}: przy dolnej krawędzi`).toBeLessThanOrEqual(1);
+  expect(Math.abs(metryki.x - 12), `${opis}: margines boczny`).toBeLessThanOrEqual(1);
+  expect(metryki.promien, `${opis}: pełne zaokrąglenie`).toBeGreaterThanOrEqual(
+    metryki.wysokosc / 2 - 1,
+  );
+  expect(Math.round(metryki.padding), `${opis}: wewnętrzny padding`).toBe(6);
+  expect(Math.round(metryki.border), `${opis}: ramka`).toBe(1);
+  expect(metryki.alfaTla, `${opis}: przezroczystość tła`).toBeCloseTo(0.8, 2);
+  expect(metryki.blur, `${opis}: rozmycie tła`).toContain('blur(12px)');
+  expect(metryki.cien, `${opis}: cień`).not.toBe('none');
+  expect(Math.round(metryki.paddingMain), `${opis}: padding <main>`).toBe(
+    rola === 'rodzic' ? 80 : 136,
+  );
+  expect(metryki.pozycje, `${opis}: liczba pozycji`).toHaveLength(rola === 'rodzic' ? 3 : 5);
+  for (const pozycja of metryki.pozycje) {
+    expect(Math.round(pozycja.wysokosc), `${opis}: cel dotyku`).toBe(48);
+    expect(Math.round(pozycja.ikona), `${opis}: szerokość ikony`).toBe(18);
+    expect(Math.round(pozycja.ikonaWysokosc), `${opis}: wysokość ikony`).toBe(18);
+    // Globalny limit czytelności podnosi `text-[10px]` do 12 px — tak samo
+    // jak w pasku trenera.
+    expect(Math.round(pozycja.rozmiar), `${opis}: rozmiar etykiety`).toBe(12);
+    expect(pozycja.nowrap, `${opis}: etykieta bez łamania`).toBe('nowrap');
+    expect(pozycja.touchAction, `${opis}: touch-action`).toBe('manipulation');
+  }
+  expect(metryki.pozycje.filter((pozycja) => pozycja.aktywna), `${opis}: aktywna pozycja`).toHaveLength(1);
+}
+
 test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -57,7 +177,7 @@ test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
 
     for (const link of await dolna.locator('a').all()) {
       const ramka = await link.boundingBox();
-      expect(ramka?.height ?? 0, 'cel dotyku dolnej nawigacji').toBeGreaterThanOrEqual(44);
+      expect(Math.round(ramka?.height ?? 0), 'cel dotyku dolnej nawigacji').toBe(48);
     }
 
     // Pasek jest `fixed` — nie może rozpychać layoutu w poziomie.
@@ -116,5 +236,76 @@ test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
 
     await page.waitForURL(/auth\/login/, { timeout: 20000 });
     await expect(page.locator('input[type="email"]')).toBeVisible();
+  });
+
+  test('oba panele: identyczna wysokość i pozycja paska na 360×740 i 390×844', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const widoki = [
+      { width: 360, height: 740 },
+      { width: 390, height: 844 },
+    ] as const;
+    const trasy = {
+      rodzic: ['/rodzic', '/rodzic/kalendarz'],
+      trener: ['/kadra', '/dashboard'],
+    } as const;
+
+    for (const motyw of ['light', 'dark'] as const) {
+      const zebrane: Record<'rodzic' | 'trener', Record<string, MetrykiPaska>> = {
+        rodzic: {},
+        trener: {},
+      };
+
+      await page.context().clearCookies();
+      await zalogujRodzica(page);
+      await page.goto('/rodzic/ustawienia');
+      await page.getByTestId(`theme-option-${motyw}`).click();
+      await expect(page.locator('html')).toHaveClass(new RegExp(motyw));
+
+      for (const widok of widoki) {
+        await page.setViewportSize(widok);
+        for (const trasa of trasy.rodzic) {
+          await page.goto(trasa);
+          const opis = `rodzic ${motyw} ${widok.width}×${widok.height} ${trasa}`;
+          const metryki = await zmierzPasek(page, 'rodzic');
+          sprawdzPasek(metryki, 'rodzic', opis);
+          zebrane.rodzic[`${motyw}:${widok.width}`] = metryki;
+        }
+      }
+
+      await page.context().clearCookies();
+      await login(page);
+      await page.goto('/ustawienia');
+      await page.getByTestId(`theme-option-${motyw}`).click();
+      await expect(page.locator('html')).toHaveClass(new RegExp(motyw));
+
+      for (const widok of widoki) {
+        await page.setViewportSize(widok);
+        for (const trasa of trasy.trener) {
+          await page.goto(trasa);
+          const opis = `trener ${motyw} ${widok.width}×${widok.height} ${trasa}`;
+          const metryki = await zmierzPasek(page, 'trener');
+          sprawdzPasek(metryki, 'trener', opis);
+          zebrane.trener[`${motyw}:${widok.width}`] = metryki;
+        }
+      }
+
+      for (const widok of widoki) {
+        const klucz = `${motyw}:${widok.width}`;
+        const rodzic = zebrane.rodzic[klucz];
+        const trener = zebrane.trener[klucz];
+        expect(rodzic.wysokosc, `wysokość paska ${klucz}`).toBe(trener.wysokosc);
+        expect(rodzic.odstepOdDolu, `pozycja paska ${klucz}`).toBe(trener.odstepOdDolu);
+        expect(rodzic.x, `margines boczny ${klucz}`).toBe(trener.x);
+        expect(rodzic.szerokosc, `szerokość paska ${klucz}`).toBe(trener.szerokosc);
+        expect(rodzic.promien, `zaokrąglenie ${klucz}`).toBe(trener.promien);
+        expect(rodzic.padding, `padding ${klucz}`).toBe(trener.padding);
+        expect(rodzic.border, `ramka ${klucz}`).toBe(trener.border);
+        expect(rodzic.tlo, `tło ${klucz}`).toBe(trener.tlo);
+        expect(rodzic.blur, `blur ${klucz}`).toBe(trener.blur);
+        expect(rodzic.cien, `cień ${klucz}`).toBe(trener.cien);
+      }
+    }
   });
 });

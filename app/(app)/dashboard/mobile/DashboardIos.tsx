@@ -25,7 +25,7 @@ export function DashboardIos({
   imieTrenera = null,
 }: WlasciwosciPulpituMobile) {
   return (
-    // Dolny odstęp: 8rem (128 px) + safe area. FAB „+” sięga 136 px od dołu
+    // Dolny odstęp: 8rem (128 px) + safe area. FAB „+” sięga 128 px od dołu
     // ekranu, a pływająca kapsuła nawigacji stoi niżej — zapas w `<main>`
     // (layout) i tutaj trzyma przyciski Kadra/Plan z dala od obu elementów.
     <div

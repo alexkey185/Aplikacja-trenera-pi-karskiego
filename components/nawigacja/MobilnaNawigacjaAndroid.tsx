@@ -7,7 +7,8 @@ import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
  * Poprawki dotyczące wyłącznie Androida zmieniaj tutaj; iPhone ma osobny plik
  * `MobilnaNawigacjaIos.tsx`. Kapsuła ma 12 px marginesu bocznego (`mx-3`),
  * pełne zaokrąglenie, szkło (`bg-surface-1/80` + `backdrop-blur-md`), ramkę
- * `border-line` i cień. Dół respektuje safe area: `0.5rem + env(...)`.
+ * `border-line` i cień. Dół leży bezpośrednio przy krawędzi ekranu i respektuje
+ * wyłącznie safe area: `env(safe-area-inset-bottom)`.
  *
  * Pięć kompaktowych zakładek ma min. 48 px wysokości (cel dotyku powyżej
  * 44×44 px). Aktywna pozycja dostaje zieloną poświatę wokół ikony i zielony
@@ -22,7 +23,7 @@ export function MobilnaNawigacjaAndroid({
     <nav
       aria-label="Nawigacja (dolna)"
       data-platforma="android"
-      className="fixed inset-x-0 bottom-[calc(0.5rem_+_env(safe-area-inset-bottom))] z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
         {MOBILNE_POZYCJE.map((item) => {

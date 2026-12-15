@@ -120,11 +120,12 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
       ['android', nawigacjeMobilne()[0]],
       ['ios', nawigacjeMobilne()[1]],
     ] as const) {
-      // Kapsuła odklejona od krawędzi: 12 px marginesu bocznego (`mx-3`),
-      // pełne zaokrąglenie, szkło, ramka i cień, dół 0.5rem + safe area.
+      // Kapsuła przy samej dolnej krawędzi: 12 px marginesu bocznego (`mx-3`),
+      // pełne zaokrąglenie, szkło, ramka i cień, dół tylko safe area.
       expect(zrodlo, `wariant ${platforma}`).toContain(
-        'fixed inset-x-0 bottom-[calc(0.5rem_+_env(safe-area-inset-bottom))] z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden',
+        'fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden',
       );
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('bottom-[calc(0.5rem');
       expect(zrodlo, `wariant ${platforma}`).not.toContain('bg-surface-1/85');
 
       // Aktywna pozycja: zielona poświata wokół ikony i zielony podpis.
@@ -157,14 +158,37 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     }
   });
 
-  it('dolna nawigacja rodzica ma to samo półprzezroczyste szkło co trener', () => {
+  it('dolna nawigacja rodzica jest 1:1 z paskiem trenera', () => {
     const zrodlo = czytaj('components', 'RodzicBottomNav.tsx');
 
+    // Kontener identyczny co do klasy z oba warianty trenera: ta sama pozycja
+    // przy dolnej krawędzi, margines boczny, szkło, ramka, cień i padding.
     expect(zrodlo).toContain(
-      'fixed inset-x-3 bottom-[calc(0.625rem_+_var(--safe-bottom))] z-40 rounded-full border border-line bg-surface-1/80 shadow-xl backdrop-blur-md md:hidden',
+      'fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden',
+    );
+    // Trzy zakładki z tym samym celem dotyku (48 px), ikonami 18 px i
+    // podpisami 10 px co pięć zakładek trenera.
+    expect(zrodlo).toContain('grid-cols-3 items-center gap-0.5');
+    expect(zrodlo).toContain('min-h-[48px]');
+    expect(zrodlo).toContain('h-[18px] w-[18px]');
+    expect(zrodlo).toContain('text-[10px]');
+    expect(zrodlo).toContain('touch-manipulation');
+    expect(zrodlo).toContain('whitespace-nowrap');
+    // Aktywna zakładka ma tę samą zieloną poświatę i pierścień co u trenera.
+    expect(zrodlo).toContain(
+      'bg-ok/15 shadow-[0_0_14px_var(--color-ok-glow)] ring-1 ring-ok/30',
     );
     expect(zrodlo).toContain('aria-label="Nawigacja rodzica (dolna)"');
+    expect(zrodlo).toContain('aria-label={item.label}');
     expect(zrodlo).toContain("aria-current={isActive ? 'page' : undefined}");
+    // Stara, wyższa kapsuła rodzica (10 px od dołu, 54 px cele, 32 px ikona).
+    expect(zrodlo).not.toContain('bottom-[calc(0.625rem');
+    expect(zrodlo).not.toContain('inset-x-3');
+    expect(zrodlo).not.toContain('min-h-[54px]');
+    expect(zrodlo).not.toContain('h-8 w-8');
+    expect(zrodlo).not.toContain('h-5 w-5');
+    expect(zrodlo).not.toContain('text-[11px]');
+    expect(zrodlo).not.toContain('shadow-xl backdrop-blur-md');
     expect(zrodlo).not.toContain('bg-surface-1/90');
     expect(zrodlo).not.toContain('backdrop-blur-xl');
   });
@@ -198,8 +222,9 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(wspolny).not.toContain('opacity-');
     expect(wspolny).not.toContain('mask-image');
     expect(wspolny).toContain(
-      'bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)]',
+      'bottom-[calc(env(safe-area-inset-bottom)_+_4.5rem)]',
     );
+    expect(wspolny).not.toContain('bottom-[calc(0.5rem');
 
     const faby = [
       ['NewEventFAB', czytaj('components', 'NewEventFAB.tsx')],
@@ -241,10 +266,18 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
 
   it('layout rezerwuje dolne miejsce na pasek i FAB', () => {
     const zrodlo = czytaj('app', '(app)', 'layout.tsx');
-    expect(zrodlo).toContain('pb-[calc(9rem_+var(--safe-bottom))]');
+    expect(zrodlo).toContain('pb-[calc(8.5rem_+var(--safe-bottom))]');
+    expect(zrodlo).toContain('md:pb-8');
     // Mobilny nagłówek Pulpitu (bez górnego paska) ma oddech od krawędzi
     // ekranu i respektuje safe area iPhone'a.
     expect(zrodlo).toContain('pt-[max(1.25rem,var(--safe-top))]');
+  });
+
+  it('layout rodzica rezerwuje dolne miejsce na obniżony pasek', () => {
+    const zrodlo = czytaj('app', '(rodzic)', 'layout.tsx');
+    expect(zrodlo).toContain('pb-[calc(5rem_+_var(--safe-bottom))]');
+    expect(zrodlo).not.toContain('5.75rem');
+    expect(zrodlo).toContain('md:pb-10');
   });
 
   it('karta użytkownika w pasku bocznym pokazuje rolę w aktywnej drużynie', () => {

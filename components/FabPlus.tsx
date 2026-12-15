@@ -14,9 +14,9 @@ import { Plus } from 'lucide-react';
 export const KLASA_FAB_SZKLO =
   'group fixed z-40 h-14 w-14 rounded-full fab-liquid-glass focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ok';
 
-/** Pozycja na telefonie: nad pływającą kapsułą nawigacji (z zapasem na safe area). */
+/** Pozycja na telefonie: 10 px nad kapsułą nawigacji (72 px + safe area). */
 export const POZYCJA_FAB_MOBILNA =
-  'bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5';
+  'bottom-[calc(env(safe-area-inset-bottom)_+_4.5rem)] right-5';
 
 /** Pozycja na desktopie — ten sam róg co dotychczas. */
 export const POZYCJA_FAB_DESKTOP = 'md:bottom-8 md:right-8';
