@@ -12,18 +12,27 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
+import { czyKontoDemo } from '@/lib/demo-guard';
 import { createClient } from '@/lib/supabase/server';
 
 /**
- * Kończy sesję i wraca na ekran logowania.
+ * Kończy sesję: zwykły użytkownik wraca na ekran logowania, a konto demo na
+ * stronę główną.
  *
  * Poza `signOut()` czyścimy cookie aktywnej drużyny — bez tego po zalogowaniu
  * na inne konto aplikacja pokazałaby drużynę poprzedniego użytkownika.
+ * Rozpoznanie demo jest wspólne z resztą akcji (`lib/demo-guard.ts`) i musi
+ * nastąpić przed `signOut()`, bo wtedy sesja jeszcze istnieje.
  */
 export async function wyloguj() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const isDemo = czyKontoDemo(user);
+
   await supabase.auth.signOut();
   const cookieStore = await cookies();
   cookieStore.delete(ACTIVE_DRUZYNA_COOKIE);
-  redirect('/auth/login');
+  redirect(isDemo ? '/' : '/auth/login');
 }

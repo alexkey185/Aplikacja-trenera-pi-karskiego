@@ -288,7 +288,7 @@ export default async function Profil() {
           className="w-full flex items-center justify-center gap-2 bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg font-semibold py-3.5 rounded-2xl text-sm transition-all"
         >
           <LogOut className="w-4 h-4" />
-          Wyloguj się
+          {isDemo ? 'Zakończ demo' : 'Wyloguj się'}
         </button>
       </form>
 

@@ -135,7 +135,7 @@ export default async function RodzicUstawieniaPage() {
         </section>
 
         <section className="animate-fadeIn">
-          <WylogujButton />
+          <WylogujButton isDemo={isDemo} />
         </section>
 
         {!isDemo ? (

@@ -8,6 +8,7 @@ import { wyczyscKolejke } from '@/lib/offline-obecnosc';
 
 type Props = {
   className?: string;
+  isDemo?: boolean;
 };
 
 /**
@@ -21,12 +22,13 @@ type Props = {
  * przycisk w `/rodzic/ustawienia` wystarcza, a ikona obok logo zbierała
  * przypadkowe dotknięcia.
  */
-export function WylogujButton({ className = '' }: Props) {
+export function WylogujButton({ className = '', isDemo = false }: Props) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Akcja kończy się `redirect('/auth/login')`, więc nie ma stanu sukcesu —
-  // po potwierdzeniu spinner kreci się do przejścia na ekran logowania.
+  // Akcja kończy się redirectem (`/` dla demo, `/auth/login` dla zwykłego
+  // konta), więc nie ma stanu sukcesu — po potwierdzeniu spinner kręci się
+  // do przejścia na docelowy ekran.
   const potwierdz = async () => {
     setLoading(true);
     // Wspólny telefon: kolejka obecności nie może przejść na następne konto.
@@ -42,20 +44,30 @@ export function WylogujButton({ className = '' }: Props) {
         className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-overlay-1 py-3.5 text-sm font-semibold text-fg-soft transition-all hover:border-line-strong hover:bg-overlay-2 hover:text-fg ${className}`}
       >
         <LogOut className="w-4 h-4" />
-        Wyloguj się
+        {isDemo ? 'Zakończ demo' : 'Wyloguj się'}
       </button>
 
       <ConfirmDialog
         open={open}
         variant="info"
-        title="Wylogować się?"
-        confirmLabel={loading ? 'Wylogowywanie...' : 'Wyloguj'}
+        title={isDemo ? 'Zakończyć demo?' : 'Wylogować się?'}
+        confirmLabel={
+          isDemo
+            ? loading
+              ? 'Kończenie...'
+              : 'Zakończ demo'
+            : loading
+              ? 'Wylogowywanie...'
+              : 'Wyloguj'
+        }
         cancelLabel="Zostań"
         loading={loading}
         message={
           <span className="flex items-center gap-2">
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Zakończysz sesję na tym urządzeniu i wrócisz do ekranu logowania.
+            {isDemo
+              ? 'Zakończysz sesję demo i wrócisz na stronę główną.'
+              : 'Zakończysz sesję na tym urządzeniu i wrócisz do ekranu logowania.'}
           </span>
         }
         onCancel={() => {

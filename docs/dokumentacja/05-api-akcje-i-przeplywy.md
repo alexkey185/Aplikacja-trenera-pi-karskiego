@@ -78,7 +78,7 @@ trenera jako „Nieobecny · Choroba”), wydarzenie musi dotyczyć drużyny dzi
 
 | Plik | Akcja | Uprawnienia | Efekt |
 | --- | --- | --- | --- |
-| `lib/auth-akcje.ts` | `wyloguj()` | zalogowany | `signOut`, czyści cookie drużyny, redirect `/auth/login` |
+| `lib/auth-akcje.ts` | `wyloguj()` | zalogowany | `signOut`, czyści cookie drużyny, redirect `/auth/login` (zwykłe konto) lub `/` (konto demo) |
 | `lib/profil-akcje.ts` | `aktualizujProfil(formData)` | zalogowany | `updateUser` (imię/nazwisko), rewalidacja obu paneli — jedno miejsce zapisu dla `/ustawienia`, `/profil` i `/rodzic/ustawienia` |
 | `lib/konto-akcje.ts` | `usunKonto()` | zalogowany, nie demo | usunięcie konta: logo ze Storage + `auth.admin.deleteUser`, czyści cookie drużyny, redirect `/` |
 | `app/(app)/profil/logo-actions.ts` | `uploadLogo(druzynaId, formData)` | `requireTeamRole(['admin'])`; 10/h | 2 MB, PNG/JPG/WEBP, Storage + `logo_url?t=` |
