@@ -1021,7 +1021,7 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
     await login(page);
   });
 
-  test('powitanie, karta Dziś i tydzień mieszczą się bez poziomego scrolla', async ({
+  test('powitanie, karta Dziś, tydzień i skróty Kadra/Dane mieszczą się bez poziomego scrolla', async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -1054,6 +1054,18 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
         await expect(page.getByRole('link', { name: 'Następny tydzień' })).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Wróć do bieżącego' })).toHaveCount(0);
         await expect(page.locator('main a[href^="/dashboard?w="]')).toHaveCount(0);
+
+        // Mobilny Pulpit nie ma karty FREKWENCJA ani listy NADCHODZĄCE.
+        await expect(page.locator('main').getByText(/Frekwencja ·/i)).toHaveCount(0);
+        await expect(page.locator('main').getByText(/^Nadchodzące$/i)).toHaveCount(0);
+
+        // Pod tygodniem zostają dwa skróty obok siebie.
+        const skrotKadra = page.locator('main a[href="/kadra"]:visible').last();
+        const skrotDane = page.locator('main a[href="/statystyki"]:visible').last();
+        await expect(skrotKadra).toBeVisible();
+        await expect(skrotDane).toBeVisible();
+        await expect(skrotKadra).toHaveText(/Kadra/);
+        await expect(skrotDane).toHaveText(/Dane/);
 
         // Wiersze wydarzeń (karta Dziś i karty pozostałych dni) mają min. 44 px.
         const zaMale = await page
@@ -1117,6 +1129,35 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
           .getByText('zakończony', { exact: true })
           .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
         expect(przyciete, `ucięty status ${motyw} @${szerokosc}`).toBe(0);
+
+        // Po przewinięciu na sam dół skróty Kadra/Dane mają oddech nad
+        // pływającą kapsułą i zielonym FAB-em, w jednym wierszu obok siebie.
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.waitForTimeout(80);
+        const ramkaKadra = await skrotKadra.boundingBox();
+        const ramkaDane = await skrotDane.boundingBox();
+        const ramkaNawigacjiDol = await dolna.boundingBox();
+        const ramkaFabaDol = await fab.boundingBox();
+        const gornaKrawedzPrzeszkod = Math.min(
+          ramkaNawigacjiDol?.y ?? Number.POSITIVE_INFINITY,
+          ramkaFabaDol?.y ?? Number.POSITIVE_INFINITY,
+        );
+        expect(
+          (ramkaKadra?.y ?? 0) + (ramkaKadra?.height ?? 0),
+          `Kadra pod paskiem lub FAB-em ${motyw} @${szerokosc}`,
+        ).toBeLessThanOrEqual(gornaKrawedzPrzeszkod);
+        expect(
+          (ramkaDane?.y ?? 0) + (ramkaDane?.height ?? 0),
+          `Dane pod paskiem lub FAB-em ${motyw} @${szerokosc}`,
+        ).toBeLessThanOrEqual(gornaKrawedzPrzeszkod);
+        expect(
+          Math.abs((ramkaKadra?.y ?? 0) - (ramkaDane?.y ?? 0)),
+          `Kadra i Dane w jednym wierszu ${motyw} @${szerokosc}`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          (ramkaKadra?.x ?? 0) + (ramkaKadra?.width ?? 0),
+          `Kadra obok Dane ${motyw} @${szerokosc}`,
+        ).toBeLessThanOrEqual(ramkaDane?.x ?? 0);
       }
     }
   });

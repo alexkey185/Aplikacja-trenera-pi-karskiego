@@ -14,16 +14,12 @@ import type {
  */
 export type WlasciwosciPulpituMobile = {
   dniISO: string[];
-  niedzielaISO: string;
   dzisISO: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
-  frekwencjaMiesiaca: { obecni: number; total: number };
   attendanceToCheck: AttendanceToCheck[];
   /** Pigułki frekwencji per wydarzenie — deklaracje rodziców + wpisy trenera. */
   pigulki?: Record<number, PodsumowanieFrekwencji>;
   druzyna?: DruzynaPulpitu | null;
   /** Imię trenera z metadanych konta — karta powitania mówi „Cześć, Adam!”. */
   imieTrenera?: string | null;
-  /** Lista dni i „Nadchodzące” obejmują wydarzenia wszystkich drużyn trenera. */
-  grafikWszystkichDruzyn?: boolean;
 };

@@ -55,6 +55,9 @@ describe('ładowanie tras w (app) — szkielet, nie logo', () => {
     expect(zrodlo).toContain('divide-y divide-line');
     expect(zrodlo).toContain('border-dashed border-line');
     expect(zrodlo).toContain('h-11 w-11');
+    // Pod tygodniem stoją już tylko skróty Kadra / Dane — bez szkieletów
+    // karty FREKWENCJA i listy NADCHODZĄCE.
+    expect(zrodlo).toContain('mt-3 grid grid-cols-2 gap-2');
 
     // Szkielet jest dekoracją — czytnik ekranu ma dostać jeden komunikat.
     expect(zrodlo).toContain('aria-hidden="true"');

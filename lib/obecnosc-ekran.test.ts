@@ -28,7 +28,6 @@ const wierszBezKomentarzy = wiersz.replace(/\/\*[\s\S]*?\*\//g, '');
 /** Skróty do listy obecności z pulpitu — wszystkie muszą nieść miejsce powrotu. */
 const SKROTY_PULPITU = [
   ['app', '(app)', 'dashboard', 'desktop', 'PanelBocznyDesktop.tsx'],
-  ['app', '(app)', 'dashboard', 'mobile', 'StopkaMobile.tsx'],
   ['app', '(app)', 'dashboard', 'mobile', 'WydarzenieMobile.tsx'],
   ['components', 'dashboard', 'ObecnoscDoSprawdzenia.tsx'],
 ] as const;

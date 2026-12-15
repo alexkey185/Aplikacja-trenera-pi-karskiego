@@ -319,8 +319,9 @@ export default async function Dashboard({
     toISO(addDays(poniedzialek, i)),
   );
 
-  // Nazwa i kolor aktywnej drużyny — powitanie i karta frekwencji podpisują się
-  // nimi, żeby było widać, czyje statystyki trener właśnie widzi.
+  // Nazwa i kolor aktywnej drużyny — powitanie oraz karta frekwencji na
+  // desktopie podpisują się nimi, żeby było widać, czyje statystyki trener
+  // właśnie widzi.
   //
   // Herb w nagłówku mobilnym pochodzi z tego samego `logo_url` (bucket
   // `club-logos`), który trener wgrywa na ekranie edycji drużyny. Najpierw
@@ -358,28 +359,22 @@ export default async function Dashboard({
         device === 'ios' ? (
           <DashboardIos
             dniISO={dni}
-            niedzielaISO={doTygodnia}
             dzisISO={dzisStr}
             eventMap={eventMap}
-            frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
             attendanceToCheck={attendanceToCheck}
             pigulki={pigulki}
             druzyna={druzynaPulpitu}
             imieTrenera={imieTrenera}
-            grafikWszystkichDruzyn={druzyny.length > 1}
           />
         ) : (
           <DashboardAndroid
             dniISO={dni}
-            niedzielaISO={doTygodnia}
             dzisISO={dzisStr}
             eventMap={eventMap}
-            frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
             attendanceToCheck={attendanceToCheck}
             pigulki={pigulki}
             druzyna={druzynaPulpitu}
             imieTrenera={imieTrenera}
-            grafikWszystkichDruzyn={druzyny.length > 1}
           />
         )
       ) : (

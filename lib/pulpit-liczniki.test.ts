@@ -99,12 +99,10 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
   });
 
   it('wiersz listy ma JEDNĄ pigułkę — bez drugiej plakietki i bez podpisu', () => {
-    for (const plik of [panelBoczny, stopkaMobile]) {
-      expect(plik).toMatch(/<PigulkaFrekwencji podsumowanie=\{pigulki\[trening\.id\]\} \/>/);
-      expect(plik).not.toMatch(/LicznikiWydarzenia/);
-      expect(plik).not.toMatch(/LicznikDeklaracji/);
-      expect(plik).not.toMatch(/>\s*deklaracje\s*<\/span>/);
-    }
+    expect(panelBoczny).toMatch(/<PigulkaFrekwencji podsumowanie=\{pigulki\[trening\.id\]\} \/>/);
+    expect(panelBoczny).not.toMatch(/LicznikiWydarzenia/);
+    expect(panelBoczny).not.toMatch(/LicznikDeklaracji/);
+    expect(panelBoczny).not.toMatch(/>\s*deklaracje\s*<\/span>/);
     // Mobilny harmonogram używa własnej pigułki z ikonami trzech stanów,
     // ale nadal dostaje te same scalone dane `pigulki[id]`.
     expect(tydzienMobile).toMatch(
@@ -143,6 +141,25 @@ describe('mobilna lista dni', () => {
     expect(podsumowanieDnia).not.toContain('liczbaWydarzenWTygodniu');
     expect(podsumowanieDnia).toContain('powitanieTrenera(imieTrenera, false)');
     expect(podsumowanieDnia).not.toContain('Dzisiaj ·');
+  });
+
+  it('stopka mobile ma tylko skróty Kadra/Dane i nie renderuje usuniętych sekcji', () => {
+    expect(stopkaMobile).not.toContain('Frekwencja ·');
+    expect(stopkaMobile).not.toContain('Nadchodzące');
+    expect(stopkaMobile).not.toContain('PigulkaFrekwencji');
+    expect(stopkaMobile).not.toContain('nadchodzace');
+    expect(stopkaMobile).toContain('grid-cols-2');
+    expect(stopkaMobile).toContain('Kadra');
+    expect(stopkaMobile).toContain('Dane');
+    // Warianty mobilne nie liczą już „Nadchodzących” ani nie przekazują
+    // usuniętych propsów do stopki.
+    for (const zrodlo of dashboardMobile) {
+      expect(zrodlo).not.toContain('niedzielaISO');
+      expect(zrodlo).not.toContain('frekwencjaMiesiaca');
+      expect(zrodlo).not.toContain('wybierzNadchodzace');
+      expect(zrodlo).toContain('pb-[calc(8rem_+env(safe-area-inset-bottom))]');
+      expect(zrodlo).toContain('<StopkaMobile />');
+    }
   });
 });
 
@@ -198,15 +215,12 @@ describe('pulpit scala deklaracje rodziców z wpisami trenera', () => {
     expect(pulpitPage).toMatch(/isEventStartPassed\(termin\.data, termin\.godzina, teraz\)/);
   });
 
-  it('pigułki docierają do obu widoków pulpitu (desktop, Android, iOS)', () => {
+  it('pigułki docierają do widoków pulpitu (desktop, Android, iOS)', () => {
     expect(dashboardClient).toMatch(/<PanelBocznyDesktop[\s\S]*?pigulki=\{pigulki\}/);
     for (const [wariant, zrodlo] of [
       ['Android', dashboardMobile[0]],
       ['iOS', dashboardMobile[1]],
     ] as const) {
-      expect(zrodlo, `wariant ${wariant}`).toMatch(
-        /<StopkaMobile[\s\S]*?pigulki=\{pigulki\}/,
-      );
       expect(zrodlo, `wariant ${wariant}`).toMatch(
         /<TydzienMobile[\s\S]*?pigulki=\{pigulki\}/,
       );

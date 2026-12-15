@@ -8,11 +8,11 @@
  * kliknięcie. Wordmark został tam, gdzie naprawdę znaczy „start aplikacji” —
  * na `/start`.
  *
- * Blok mobilny odwzorowuje realny układ `DashboardMobile`: kartę powitalną
- * („Cześć, …!” + „Dzisiaj · data”), jednolinijkowy nagłówek tygodnia i wiersze
- * dni z kwadratem daty. Dzięki temu treść wskakuje w miejsca, które już stoją — bez przeskoku
- * layoutu. Wcześniej telefon dostawał siatkę siedmiu kolumn z desktopu, która
- * przy 360 px wypełniała cały ekran pulsującymi prostokątami.
+ * Blok mobilny odwzorowuje realny układ mobilnego Pulpitu: niski wiersz
+ * powitania z herbem, kartę „Dziś”, wiersze reszty tygodnia i dolne skróty
+ * `Kadra` / `Dane`. Dzięki temu treść wskakuje w miejsca, które już stoją —
+ * bez przeskoku layoutu. Wcześniej telefon dostawał siatkę siedmiu kolumn
+ * z desktopu, która przy 360 px wypełniała cały ekran pulsującymi prostokątami.
  *
  * Od `md` zostaje szkielet dwukolumnowy: zapowiada układ tygodnia i zapobiega
  * przeskokowi, gdy wskoczą prawdziwe dane.
@@ -53,6 +53,13 @@ export default function DashboardLoading() {
             </div>
           </div>
           <div className="h-9 animate-pulse rounded-xl border border-dashed border-line bg-surface-2/40" />
+        </div>
+
+        {/* Dolne skróty Kadra / Dane — mobilny Pulpit nie ma już pod nimi
+            karty frekwencji ani listy nadchodzących wydarzeń. */}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="h-11 animate-pulse rounded-xl border border-line bg-surface-2/60" />
+          <div className="h-11 animate-pulse rounded-xl border border-line bg-surface-2/60" />
         </div>
       </div>
 
