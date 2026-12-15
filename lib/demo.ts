@@ -3,6 +3,8 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 import type { User } from '@supabase/supabase-js';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getDzisISO } from '@/lib/dates';
+import { graniceMiesiacaDemo } from '@/lib/demo-harmonogram';
 
 const LEGACY_TEST_EMAIL = 'test@test.pl';
 
@@ -125,7 +127,26 @@ export async function ensureDemoSeeded(): Promise<User> {
     throw new Error(`Nie udało się sprawdzić danych demo: ${error.message}`);
   }
 
-  if (!team) {
+  let needsReset = !team;
+  if (team) {
+    // Harmonogram demo obejmuje wyłącznie bieżący miesiąc. Gdy na przełomie
+    // miesięcy poranny cron jeszcze nie zdążył go odświeżyć, sam seed nie może
+    // zostawić pustego kalendarza — wtedy resetujemy dane od razu.
+    const { pierwszyDzien, ostatniDzien } = graniceMiesiacaDemo(getDzisISO());
+    const { count, error: scheduleError } = await admin
+      .from('treningi')
+      .select('id', { count: 'exact', head: true })
+      .eq('druzyna_id', team.id)
+      .gte('data', pierwszyDzien)
+      .lte('data', ostatniDzien);
+
+    if (scheduleError) {
+      throw new Error(`Nie udało się sprawdzić harmonogramu demo: ${scheduleError.message}`);
+    }
+    needsReset = (count ?? 0) === 0;
+  }
+
+  if (needsReset) {
     const { error: resetError } = await admin.rpc('reset_demo_data');
     if (resetError) {
       throw new Error(`Nie udało się przygotować danych demo: ${resetError.message}`);

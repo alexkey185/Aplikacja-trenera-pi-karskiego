@@ -119,9 +119,9 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 - Właściciel drużyny ma rolę kierownika; kierownik może edytować ustawienia i skład trenerów. Trener może prowadzić kadrę, wydarzenia i obecności, ale nie może edytować ustawień ani zarządzać członkami.
 - Zaproszenia są generowane jako jednorazowe linki ważne 7 dni. Skopiuj link z ustawień drużyny i wyślij go zapraszanej osobie własnym kanałem. Dołączenie wymaga zalogowania na zaproszony adres e-mail.
 - Właściciel może zapraszać kierowników i trenerów; kierownicy mogą zapraszać tylko trenerów.
-- Historia migracji w bazie zgadza się z repozytorium: **14 plików w `supabase/migrations` = 14 wersji w bazie** (stan na 2026-12-11, `npm run check:migrations:drift` → `exit 0`). Przed wdrożeniem uruchom tę bramkę: gdy pokaże brakujące wersje, wgraj je `supabase db push` (albo workflow „Migracje DB”), a gdy schemat już jest w bazie, a brakuje tylko wpisu w historii — `supabase migration repair --status applied <wersja> --linked`.
+- Historia migracji w bazie zgadza się z repozytorium: **16 plików w `supabase/migrations` = 16 wersji w bazie** (stan na 2026-12-15, `npm run check:migrations:drift` → `exit 0`). Przed wdrożeniem uruchom tę bramkę: gdy pokaże brakujące wersje, wgraj je `supabase db push` (albo workflow „Migracje DB”), a gdy schemat już jest w bazie, a brakuje tylko wpisu w historii — `supabase migration repair --status applied <wersja> --linked`.
 - Demo tworzy osobne konto z fikcyjnymi danymi. Dodaj do środowiska serwerowego Vercel `SUPABASE_SERVICE_ROLE_KEY` oraz długi, losowy `CRON_SECRET`. `DEMO_ACCOUNT_EMAIL` może pozostać `demo@example.com` albo zostać ustawiony na dedykowany, nieużywany adres.
-- Vercel uruchamia reset demo codziennie o 04:00 UTC. Pierwsze wejście na `/demo` utworzy konto i przykładową drużynę, jeśli jeszcze ich nie ma.
+- Vercel uruchamia reset demo codziennie o 04:00 UTC. Reset generuje bieżący miesiąc w strefie Europe/Warsaw: treningi w poniedziałki, środy i piątki o 17:00, mecze w niedziele o 11:00 (pięciu rywali w rotacji), wyniki i obecności tylko dla wydarzeń z przeszłości (obecność 80%, statusy `obecny`/`nieobecny`). Pierwsze wejście na `/demo` utworzy konto i przykładową drużynę, jeśli jeszcze ich nie ma.
 
 ## Mobilny interfejs trenera
 
