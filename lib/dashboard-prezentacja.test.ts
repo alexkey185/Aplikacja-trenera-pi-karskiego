@@ -267,8 +267,8 @@ describe('dniOdDzisiaj', () => {
   });
 
   it('poza ogladanym tygodniem nie zmienia kolejnosci', () => {
-    // Strzalki ‹ › otwieraja historie albo plan na przyszlosc — tam nie ma
-    // "dzisiaj", wiec dni zostaja w kolejnosci kalendarzowej.
+    // Poza ogladanym tygodniem nie ma "dzisiaj" w zestawie dni, wiec helper
+    // zostawia dni w kolejnosci kalendarzowej (np. dla innego zakresu danych).
     expect(dniOdDzisiaj(tydzien, '2026-12-20')).toEqual(tydzien);
     expect(dniOdDzisiaj(tydzien, '2026-11-30')).toEqual(tydzien);
   });

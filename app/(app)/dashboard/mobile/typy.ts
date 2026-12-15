@@ -15,9 +15,6 @@ import type {
 export type WlasciwosciPulpituMobile = {
   dniISO: string[];
   niedzielaISO: string;
-  prevWeek: string;
-  nextWeek: string;
-  jestWTygodniu: boolean;
   dzisISO: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
   frekwencjaMiesiaca: { obecni: number; total: number };

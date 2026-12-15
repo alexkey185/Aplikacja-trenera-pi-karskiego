@@ -171,9 +171,9 @@ export function StopkaMobile({
       <Link
         href="/kalendarz/nowy"
         aria-label="Dodaj wydarzenie"
-        className="fixed bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border border-line/50 bg-ok/85 backdrop-blur-md text-on-ok shadow-lg shadow-ok/25 ring-1 ring-inset ring-fg/15 transition-all hover:bg-ok/95 active:bg-ok active:scale-95"
+        className="fixed bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border border-ok/40 bg-ok/60 backdrop-blur-md text-fg shadow-lg shadow-ok/25 ring-1 ring-inset ring-fg/20 transition-all hover:bg-ok/80 active:bg-ok/90 active:scale-95"
       >
-        <Plus className="h-6 w-6" strokeWidth={3} />
+        <Plus className="h-6 w-6 opacity-100" strokeWidth={2.5} />
       </Link>
     </>
   );

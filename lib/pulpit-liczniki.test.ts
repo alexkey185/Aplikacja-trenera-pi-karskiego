@@ -126,7 +126,7 @@ describe('mobilna lista dni', () => {
   it('startuje od dzisiaj i leci kolejnymi dniami', () => {
     // W srode pierwszym wierszem byl poniedzialek, czyli dni, ktore juz minely,
     // a dzisiejszy plan trzeba bylo wypatrywac w srodku listy. Kolejnosc liczy
-    // `dniOdDzisiaj`, a naglowek pokazuje realny zakres widocznych dni.
+    // `dniOdDzisiaj`, bez wiersza nawigacji tygodnia nad karta „Dziś”.
     expect(tydzienMobile).toMatch(/dniOdDzisiaj\(dniISO, dzisISO\)/);
     expect(tydzienMobile).toMatch(/\{dniReszty\.map\(\(iso\) => \{/);
     expect(tydzienMobile).not.toMatch(/\{dniISO\.map\(/);

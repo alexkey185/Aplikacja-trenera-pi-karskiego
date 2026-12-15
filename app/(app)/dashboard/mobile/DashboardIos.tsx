@@ -20,9 +20,6 @@ import type { WlasciwosciPulpituMobile } from './typy';
 export function DashboardIos({
   dniISO,
   niedzielaISO,
-  prevWeek,
-  nextWeek,
-  jestWTygodniu,
   dzisISO,
   eventMap,
   frekwencjaMiesiaca,
@@ -52,9 +49,6 @@ export function DashboardIos({
 
       <TydzienMobile
         dniISO={dniISO}
-        prevWeek={prevWeek}
-        nextWeek={nextWeek}
-        jestWTygodniu={jestWTygodniu}
         dzisISO={dzisISO}
         eventMap={eventMap}
         pigulki={pigulki}

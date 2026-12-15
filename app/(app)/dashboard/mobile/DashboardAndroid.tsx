@@ -21,9 +21,6 @@ import type { WlasciwosciPulpituMobile } from './typy';
 export function DashboardAndroid({
   dniISO,
   niedzielaISO,
-  prevWeek,
-  nextWeek,
-  jestWTygodniu,
   dzisISO,
   eventMap,
   frekwencjaMiesiaca,
@@ -53,9 +50,6 @@ export function DashboardAndroid({
 
       <TydzienMobile
         dniISO={dniISO}
-        prevWeek={prevWeek}
-        nextWeek={nextWeek}
-        jestWTygodniu={jestWTygodniu}
         dzisISO={dzisISO}
         eventMap={eventMap}
         pigulki={pigulki}

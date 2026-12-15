@@ -1,5 +1,3 @@
-import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   dniOdDzisiaj,
   formatDzienDlugoPL,
@@ -13,6 +11,10 @@ import { WydarzenieMobile } from './WydarzenieMobile';
 
 /**
  * Tygodniowy harmonogram mobilnego pulpitu: karta „Dziś” i pozostałe dni.
+ *
+ * Mobilny Pulpit zawsze pokazuje bieżący tydzień — bez wiersza nawigacji ze
+ * strzałkami i zakresem dat. Dzięki temu karta „Dziś” stoi bezpośrednio pod
+ * powitaniem, a cały tydzień mieści się wyżej na ekranie.
  *
  * Dzisiejszy dzień jest jedynym mocnym punktem zaczepienia — ma zieloną ramkę
  * (`border-2 border-ok`) i zielony pasek z dniem tygodnia oraz datą. Pod nim
@@ -28,17 +30,11 @@ import { WydarzenieMobile } from './WydarzenieMobile';
  */
 export function TydzienMobile({
   dniISO,
-  prevWeek,
-  nextWeek,
-  jestWTygodniu,
   dzisISO,
   eventMap,
   pigulki = {},
 }: {
   dniISO: string[];
-  prevWeek: string;
-  nextWeek: string;
-  jestWTygodniu: boolean;
   dzisISO: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
   /** Pigułki frekwencji per id wydarzenia — deklaracje rodziców + wpisy trenera. */
@@ -46,78 +42,37 @@ export function TydzienMobile({
 }) {
   const dniTygodnia = dniOdDzisiaj(dniISO, dzisISO);
   const dniReszty = dniTygodnia.filter((iso) => iso !== dzisISO);
-  const pierwszyDzien = new Date((dniTygodnia[0] ?? dzisISO) + 'T00:00:00');
-  const ostatniDzien = new Date(
-    (dniTygodnia[dniTygodnia.length - 1] ?? dzisISO) + 'T00:00:00',
-  );
   const teraz = new Date();
-  const pokazDzis = dniISO.includes(dzisISO);
   const dzisiejsze = sortujPoGodzinie(eventMap[dzisISO] ?? []);
   const nastepnyDzien = dniReszty[0] ?? null;
 
   return (
     <>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <Link
-          href={`/dashboard?w=${prevWeek}`}
-          aria-label="Poprzedni tydzień"
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface-2 text-fg-soft active:bg-surface-3"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </Link>
-
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <div className="text-sm font-bold leading-tight text-fg">
-            {pierwszyDzien.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })}
-            {' — '}
-            {ostatniDzien.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })}
-          </div>
-          {!jestWTygodniu && (
-            <Link
-              href="/dashboard"
-              className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ok"
-            >
-              Wróć do bieżącego
-            </Link>
-          )}
+      <section
+        aria-label="Dziś"
+        className="mb-3 overflow-hidden rounded-2xl border-2 border-ok bg-surface-1 shadow-lg shadow-ok/10"
+      >
+        <div className="flex items-baseline gap-2 bg-gradient-to-br from-ok to-ok-strong px-3.5 py-2 text-surface-1">
+          <h2 className="text-sm font-black uppercase tracking-widest">Dziś</h2>
+          <span className="text-xs font-bold">{formatDzienDlugoPL(dzisISO)}</span>
         </div>
 
-        <Link
-          href={`/dashboard?w=${nextWeek}`}
-          aria-label="Następny tydzień"
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface-2 text-fg-soft active:bg-surface-3"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </Link>
-      </div>
-
-      {pokazDzis && (
-        <section
-          aria-label="Dziś"
-          className="mb-3 overflow-hidden rounded-2xl border-2 border-ok bg-surface-1 shadow-lg shadow-ok/10"
-        >
-          <div className="flex items-baseline gap-2 bg-gradient-to-br from-ok to-ok-strong px-3.5 py-2 text-surface-1">
-            <h2 className="text-sm font-black uppercase tracking-widest">Dziś</h2>
-            <span className="text-xs font-bold">{formatDzienDlugoPL(dzisISO)}</span>
+        {dzisiejsze.length === 0 ? (
+          <p className="px-3.5 py-3 text-sm text-fg-muted">Dziś nic nie zaplanowano.</p>
+        ) : (
+          <div className="divide-y divide-line">
+            {dzisiejsze.map((trening) => (
+              <WydarzenieMobile
+                key={trening.id}
+                trening={trening}
+                podsumowanie={pigulki[trening.id]}
+                zakonczone={isEventStartPassed(trening.data, trening.godzina, teraz)}
+                className="px-2.5 py-2.5"
+              />
+            ))}
           </div>
-
-          {dzisiejsze.length === 0 ? (
-            <p className="px-3.5 py-3 text-sm text-fg-muted">Dziś nic nie zaplanowano.</p>
-          ) : (
-            <div className="divide-y divide-line">
-              {dzisiejsze.map((trening) => (
-                <WydarzenieMobile
-                  key={trening.id}
-                  trening={trening}
-                  podsumowanie={pigulki[trening.id]}
-                  zakonczone={isEventStartPassed(trening.data, trening.godzina, teraz)}
-                  className="px-2.5 py-2.5"
-                />
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+        )}
+      </section>
 
       <div className="mb-3 space-y-2">
         {dniReszty.map((iso) => {

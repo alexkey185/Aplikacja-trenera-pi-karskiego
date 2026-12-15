@@ -182,20 +182,23 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
       );
       expect(zrodlo, `${nazwa}: stary rozmiar FAB`).not.toContain('h-14 w-14');
       expect(zrodlo, `${nazwa}: stara pozycja FAB`).not.toContain('bottom-[calc(88px');
-      expect(zrodlo, `${nazwa}: półprzezroczyste szkło`).toContain(
-        'bg-ok/85',
-      );
+      expect(zrodlo, `${nazwa}: półprzezroczyste szkło`).toContain('bg-ok/60');
       expect(zrodlo, `${nazwa}: rozmycie tła`).toContain('backdrop-blur-md');
-      expect(zrodlo, `${nazwa}: hover FAB`).toContain('hover:bg-ok/95');
-      expect(zrodlo, `${nazwa}: active FAB`).toContain('active:bg-ok');
-      expect(zrodlo, `${nazwa}: obwódka i cień`).toContain('ring-1 ring-inset ring-fg/15');
+      expect(zrodlo, `${nazwa}: hover FAB`).toContain('hover:bg-ok/80');
+      expect(zrodlo, `${nazwa}: active FAB`).toContain('active:bg-ok/90');
+      expect(zrodlo, `${nazwa}: obwódka FAB`).toContain('border border-ok/40');
+      expect(zrodlo, `${nazwa}: obwódka i cień`).toContain('ring-1 ring-inset ring-fg/20');
+      expect(zrodlo, `${nazwa}: ikona 100% krycia`).toContain('opacity-100');
+      expect(zrodlo, `${nazwa}: grubość ikony`).toContain('strokeWidth={2.5}');
       expect(zrodlo, `${nazwa}: cień`).toContain('shadow-lg');
       const liniaFaba =
         zrodlo
           .split('\n')
-          .find((linia) => linia.includes('rounded-full') && linia.includes('bg-ok/85')) ??
+          .find((linia) => linia.includes('rounded-full') && linia.includes('bg-ok/60')) ??
         '';
+      expect(liniaFaba, `${nazwa}: kontrast ikony na szkle`).toContain('text-fg');
       expect(liniaFaba, `${nazwa}: stare kryjące tło`).not.toContain('bg-ok-solid');
+      expect(liniaFaba, `${nazwa}: stara przezroczystość`).not.toContain('bg-ok/85');
       expect(liniaFaba, `${nazwa}: przygaszanie całego przycisku`).not.toContain('opacity-');
     }
   });
@@ -209,17 +212,22 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
       'bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)]',
     );
     expect(zrodlo).not.toContain('h-12 w-12');
-    expect(zrodlo).toContain('bg-ok/85');
+    expect(zrodlo).toContain('bg-ok/60');
     expect(zrodlo).toContain('backdrop-blur-md');
-    expect(zrodlo).toContain('hover:bg-ok/95 active:bg-ok');
-    expect(zrodlo).toContain('ring-1 ring-inset ring-fg/15');
+    expect(zrodlo).toContain('hover:bg-ok/80 active:bg-ok/90');
+    expect(zrodlo).toContain('border border-ok/40');
+    expect(zrodlo).toContain('ring-1 ring-inset ring-fg/20');
+    expect(zrodlo).toContain('opacity-100');
+    expect(zrodlo).toContain('strokeWidth={2.5}');
     expect(zrodlo).toContain('shadow-lg');
     const liniaFaba =
       zrodlo
         .split('\n')
-        .find((linia) => linia.includes('rounded-full') && linia.includes('bg-ok/85')) ??
+        .find((linia) => linia.includes('rounded-full') && linia.includes('bg-ok/60')) ??
       '';
+    expect(liniaFaba).toContain('text-fg');
     expect(liniaFaba).not.toContain('bg-ok-solid');
+    expect(liniaFaba).not.toContain('bg-ok/85');
     expect(liniaFaba).not.toContain('opacity-');
   });
 

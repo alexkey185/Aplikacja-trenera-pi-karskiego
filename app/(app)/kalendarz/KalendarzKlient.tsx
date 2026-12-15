@@ -545,9 +545,9 @@ export function KalendarzKlient({
       <Link
         href={`/kalendarz/nowy?data=${wybrany}`}
         aria-label="Dodaj wydarzenie"
-        className="fixed bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-line/50 bg-ok/85 backdrop-blur-md text-on-ok shadow-lg shadow-ok/25 ring-1 ring-inset ring-fg/15 transition-all hover:bg-ok/95 active:bg-ok hover:scale-105 active:scale-95 md:bottom-8 md:right-8"
+        className="fixed bottom-[calc(0.5rem_+_env(safe-area-inset-bottom)_+_4.5rem)] right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-ok/40 bg-ok/60 backdrop-blur-md text-fg shadow-lg shadow-ok/25 ring-1 ring-inset ring-fg/20 transition-all hover:bg-ok/80 active:bg-ok/90 hover:scale-105 active:scale-95 md:bottom-8 md:right-8"
       >
-        <Plus className="h-5 w-5" strokeWidth={3} />
+        <Plus className="h-5 w-5 opacity-100" strokeWidth={2.5} />
       </Link>
     </div>
   );

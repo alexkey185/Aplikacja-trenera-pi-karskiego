@@ -1048,6 +1048,13 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
         const dzis = page.locator('section[aria-label="Dziś"]');
         await expect(dzis).toBeVisible();
 
+        // Mobilny Pulpit zawsze pokazuje bieżący tydzień — bez wiersza
+        // z zakresem dat i strzałkami zmiany tygodnia.
+        await expect(page.getByRole('link', { name: 'Poprzedni tydzień' })).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Następny tydzień' })).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Wróć do bieżącego' })).toHaveCount(0);
+        await expect(page.locator('main a[href^="/dashboard?w="]')).toHaveCount(0);
+
         // Wiersze wydarzeń (karta Dziś i karty pozostałych dni) mają min. 44 px.
         const zaMale = await page
           .locator('main section[aria-label="Dziś"] a, main .grid a')
@@ -1073,20 +1080,35 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
           const tlo = styl.backgroundColor;
           const alfa =
             tlo.match(/\/\s*([\d.]+)\)/) ?? tlo.match(/rgba\([^)]*,\s*([\d.]+)\)/);
+          const krawedz = styl.borderTopColor;
+          const alfaKrawedzi =
+            krawedz.match(/\/\s*([\d.]+)\)/) ??
+            krawedz.match(/rgba\([^)]*,\s*([\d.]+)\)/);
           const ikona = el.querySelector('svg');
           return {
             alfa: alfa ? Number(alfa[1]) : null,
+            alfaKrawedzi: alfaKrawedzi ? Number(alfaKrawedzi[1]) : null,
             blur: styl.backdropFilter,
+            kolor: styl.color,
             opacity: styl.opacity,
             border: parseFloat(styl.borderTopWidth),
             shadow: styl.boxShadow,
             ikonaOpacity: ikona ? getComputedStyle(ikona).opacity : null,
+            ikonaStroke: ikona?.getAttribute('stroke-width') ?? null,
           };
         });
-        expect(stylFaba.alfa, `alfa tła FAB ${motyw} @${szerokosc}`).toBeCloseTo(0.85, 2);
+        expect(stylFaba.alfa, `alfa tła FAB ${motyw} @${szerokosc}`).toBeCloseTo(0.6, 2);
+        expect(stylFaba.alfaKrawedzi, `alfa obwódki FAB ${motyw} @${szerokosc}`).toBeCloseTo(
+          0.4,
+          2,
+        );
         expect(stylFaba.blur, `rozmycie FAB ${motyw} @${szerokosc}`).toContain('blur(');
+        expect(stylFaba.kolor, `kolor ikony FAB ${motyw} @${szerokosc}`).toBe(
+          motyw === 'light' ? 'rgb(15, 23, 42)' : 'rgb(255, 255, 255)',
+        );
         expect(stylFaba.opacity, `opacity kontenera FAB ${motyw} @${szerokosc}`).toBe('1');
         expect(stylFaba.ikonaOpacity, `opacity ikony FAB ${motyw} @${szerokosc}`).toBe('1');
+        expect(stylFaba.ikonaStroke, `grubość kreski FAB ${motyw} @${szerokosc}`).toBe('2.5');
         expect(stylFaba.border, `ramka FAB ${motyw} @${szerokosc}`).toBeGreaterThanOrEqual(1);
         expect(stylFaba.shadow, `cień FAB ${motyw} @${szerokosc}`).not.toBe('none');
 

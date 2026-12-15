@@ -65,6 +65,38 @@ describe('karta „Dziś” na pulpicie mobilnym', () => {
     // „wolne” nie może być wypychane na prawą krawędź — tam stoi FAB.
     expect(tydzien).not.toContain('ml-auto text-[11px] font-semibold text-fg-muted');
   });
+
+  it('mobilny tydzień nie ma wiersza nawigacji ze strzałkami ani zakresu dat', () => {
+    const kod = bezKomentarzy(tydzien);
+
+    expect(kod).not.toContain('Poprzedni tydzień');
+    expect(kod).not.toContain('Następny tydzień');
+    expect(kod).not.toContain('Wróć do bieżącego');
+    expect(kod).not.toContain('ChevronLeft');
+    expect(kod).not.toContain('ChevronRight');
+    expect(kod).not.toContain('/dashboard?w=');
+    expect(kod).not.toContain('prevWeek');
+    expect(kod).not.toContain('nextWeek');
+    expect(kod).not.toContain('jestWTygodniu');
+    expect(kod).not.toContain('pierwszyDzien');
+    expect(kod).not.toContain('ostatniDzien');
+
+    // Karta „Dziś” jest pierwszym elementem harmonogramu — bez wiersza nad nią.
+    const odReturn = kod.indexOf('return (');
+    const pierwszaSekcja = kod.indexOf('<section');
+    expect(odReturn).toBeGreaterThan(-1);
+    expect(pierwszaSekcja).toBeGreaterThan(odReturn);
+    expect(kod.slice(odReturn, pierwszaSekcja)).not.toContain('<div');
+  });
+
+  it('strona liczy mobilny tydzień zawsze od bieżącego poniedziałku', () => {
+    const pulpit = bezKomentarzy(czytaj('app', '(app)', 'dashboard', 'page.tsx'));
+
+    expect(pulpit).toContain('const poniedzialek = getMonday(teraz);');
+    expect(pulpit).not.toContain('getMonday(parseISO(params.w))');
+    // `?w=` nadal przesuwa wyłącznie okno desktopu.
+    expect(pulpit).toMatch(/srodekOkna = params\.w/);
+  });
 });
 
 describe('wiersz wydarzenia i pigułka obecności', () => {

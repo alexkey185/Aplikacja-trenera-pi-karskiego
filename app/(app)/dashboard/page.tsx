@@ -75,15 +75,14 @@ export default async function Dashboard({
   const dzisStr = getDzisISO();
 
   // Dwa widoki, dwa różne zakresy:
-  //  • mobile ogląda tydzień kalendarzowy (poniedziałek–niedziela) i listę
-  //    od dzisiaj w przód — bez zmian,
+  //  • mobile zawsze ogląda BIEŻĄCY tydzień kalendarzowy (poniedziałek–niedziela)
+  //    i listę od dzisiaj w przód — bez paska zmiany tygodnia,
   //  • desktop ogląda 7-dniowe okno WYŚRODKOWANE na dniu (`oknoSiedmiuDni`),
   //    domyślnie na dzisiaj, więc „DZIŚ” stoi zawsze czwartym kafelkiem.
-  //    `?w=` przesuwa środek okna o tydzień w tył/w przód.
-  let poniedzialek = getMonday(teraz);
+  //    `?w=` przesuwa środek okna o tydzień w tył/w przód (tylko desktop).
+  const poniedzialek = getMonday(teraz);
   let srodekOkna = dzisStr;
   if (params.w && isValidISO(params.w)) {
-    poniedzialek = getMonday(parseISO(params.w));
     srodekOkna = params.w;
   }
 
@@ -313,13 +312,12 @@ export default async function Dashboard({
       a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina),
   );
 
-  // Lista mobilna to cały tydzień kalendarzowy (pon–niedz), jak dotąd —
-  // desktop dostaje gotowe 7-dniowe okno wyśrodkowane na `srodekOkna`
+  // Lista mobilna to zawsze bieżący tydzień kalendarzowy (pon–niedz),
+  // a desktop dostaje gotowe 7-dniowe okno wyśrodkowane na `srodekOkna`
   // (domyślnie dzisiejszym dniu).
   const dni = Array.from({ length: 7 }, (_, i) =>
     toISO(addDays(poniedzialek, i)),
   );
-  const jestWTygodniu = dzisStr >= odTygodnia && dzisStr <= doTygodnia;
 
   // Nazwa i kolor aktywnej drużyny — powitanie i karta frekwencji podpisują się
   // nimi, żeby było widać, czyje statystyki trener właśnie widzi.
@@ -361,9 +359,6 @@ export default async function Dashboard({
           <DashboardIos
             dniISO={dni}
             niedzielaISO={doTygodnia}
-            prevWeek={toISO(addDays(poniedzialek, -7))}
-            nextWeek={toISO(addDays(poniedzialek, 7))}
-            jestWTygodniu={jestWTygodniu}
             dzisISO={dzisStr}
             eventMap={eventMap}
             frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
@@ -377,9 +372,6 @@ export default async function Dashboard({
           <DashboardAndroid
             dniISO={dni}
             niedzielaISO={doTygodnia}
-            prevWeek={toISO(addDays(poniedzialek, -7))}
-            nextWeek={toISO(addDays(poniedzialek, 7))}
-            jestWTygodniu={jestWTygodniu}
             dzisISO={dzisStr}
             eventMap={eventMap}
             frekwencjaMiesiaca={{ obecni: miesObecni, total: miesTotal }}
