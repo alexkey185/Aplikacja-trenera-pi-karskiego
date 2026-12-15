@@ -41,6 +41,16 @@ describe('publiczny landing', () => {
     expect(html).toMatch(/\.btn\.main:hover\{[^}]*box-shadow:[^}]*rgba\(74,222,128,\.45\)/);
   });
 
+  it('ekran statystyk ma ciemny wariant makiety telefonu z paletą aplikacji', () => {
+    expect(html).toContain('<div class="ph" id="ph">');
+    expect(html).toMatch(/\.ph\.dark\{[^}]*background:#020617/);
+    expect(html).toMatch(/\.ph\.dark \.scr\{[^}]*background:#020617/);
+    expect(html).toMatch(/\.ph\.dark \.rw\{[^}]*background:#0f172a/);
+    expect(html).toMatch(/\.ph\.dark \.seg\{[^}]*background:#0f172a/);
+    expect(html).toMatch(/\.ph\.dark \.av b\{[^}]*color:#4ade80/);
+    expect(html).toContain('$("ph").classList.toggle("dark",k===2);');
+  });
+
   it('kadra i kalendarz mają aktualne opisy oraz jasne, interaktywne makiety', () => {
     expect(html).toContain('<h2 id="h2a">Każdy zawodnik w jednym miejscu.</h2>');
     expect(html).toContain(

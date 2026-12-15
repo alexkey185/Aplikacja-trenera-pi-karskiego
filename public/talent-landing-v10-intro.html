@@ -121,6 +121,38 @@ h1 .ln{display:block;overflow:hidden;padding-bottom:.1em}h1 .ln span{display:inl
 .in .bars i{transform:scaleY(1)}
 .lab{display:flex;gap:8px;font-size:10px;color:#94a3b8;margin-top:3px}.lab span{flex:1;text-align:center}
 .rk{display:flex;align-items:center;gap:8px;font-size:11px;padding:4px 0}.rk b{width:96px;font-weight:600;color:#334155}.rk .br{flex:1;height:6px;background:#e2e8f0;border-radius:6px;overflow:hidden}.rk .br u{display:block;height:100%;width:0;background:var(--g);transition:width .9s .5s}.in .rk .br u{width:var(--w)}.rk.w2 b{color:#b45309}.rk.w2 .br u{background:var(--y)}.rk span{width:30px;text-align:right;color:#64748b}
+/* Ciemny wariant makiety telefonu (ekran statystyk). Paleta jak w aplikacji:
+   surface-0 #020617, surface-1 #0f172a, surface-2 #1e293b, tekst biały. */
+.ph.dark{background:#020617;box-shadow:0 0 0 2px #334155,0 40px 90px rgba(0,0,0,.6),0 0 120px rgba(74,222,128,.22)}
+.ph.dark .ab{background:#0f172a;border-bottom-color:rgba(255,255,255,.1);color:rgba(255,255,255,.55)}
+.ph.dark .ab .lg{color:#fff}
+.ph.dark .scr{background:#020617;color:#fff}
+.ph.dark .tb{background:rgba(15,23,42,.94);border-color:rgba(255,255,255,.1);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.ph.dark .tb span{color:rgba(255,255,255,.55)}
+.ph.dark .tb span.a{color:#4ade80;background:rgba(74,222,128,.15)}
+.ph.dark .srch{background:#0f172a;border-color:rgba(255,255,255,.1);color:rgba(255,255,255,.55)}
+.ph.dark .chip{border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.72);background:rgba(255,255,255,.05)}
+.ph.dark .lh{color:rgba(255,255,255,.55)}.ph.dark .lh b{color:#fff}
+.ph.dark .rw{background:#0f172a;border-color:rgba(255,255,255,.1);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.ph.dark .ini{background:rgba(74,222,128,.15);color:#4ade80}
+.ph.dark .rw b{color:#fff}.ph.dark .rw small{color:rgba(255,255,255,.55)}.ph.dark .rw.low b{color:#fbbf24}
+.ph.dark .par{color:#60a5fa}
+.ph.dark .d{box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.ph.dark .wd{color:rgba(255,255,255,.52)}
+.ph.dark .c{color:#cbd5e1}.ph.dark .c.o{color:rgba(255,255,255,.25)}
+.ph.dark .c.t{color:#4ade80}
+.ph.dark .c.brk{background:rgba(249,115,22,.18);color:#fdba74}
+.ph.dark .lg2{color:rgba(255,255,255,.55)}
+.ph.dark .brkl{background:rgba(249,115,22,.18);color:#fdba74}
+.ph.dark .evc{border-color:rgba(255,255,255,.1);border-left-color:var(--g);background:#0f172a;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.ph.dark .evc small{color:rgba(255,255,255,.55)}.ph.dark .evc b{color:#fff}
+.ph.dark .seg{background:#0f172a;color:rgba(255,255,255,.55)}
+.ph.dark .seg .a{background:#1e293b;color:#fff;box-shadow:none}
+.ph.dark .av small{color:rgba(255,255,255,.55)}.ph.dark .av b{color:#4ade80}
+.ph.dark .bars{border-bottom-color:rgba(255,255,255,.1)}
+.ph.dark .lab{color:rgba(255,255,255,.52)}
+.ph.dark .rk b{color:rgba(255,255,255,.85)}.ph.dark .rk .br{background:rgba(255,255,255,.1)}.ph.dark .rk span{color:rgba(255,255,255,.55)}
+.ph.dark .rk.w2 b{color:#fbbf24}
 body.intro{overflow:hidden;height:100svh}
 /* Hero NIE jest ukrywane pod intro: panele #intro są w 100% nieprzezroczyste
    (dwa bloki #0A0A0A po 50.3% wysokości), więc użytkownik i tak widzi intro.
@@ -173,7 +205,7 @@ setTimeout(function(){if(!document.body.classList.contains('intro'))return;var e
 </header>
 
 <div class="stg" id="stg" role="group" aria-label="Podgląd aplikacji talent., dane fikcyjne">
-  <div class="ph">
+  <div class="ph" id="ph">
     <div class="ab"><span class="lg">talent<b>.</b></span><small id="ttl">Kadra</small></div>
     <div class="scr" id="s0"><div class="srch">Szukaj zawodnika</div><div class="lh"><span>Kadra, 7 zawodników</span><span class="chip">Import</span></div><div id="rl"></div></div>
     <div class="scr" id="s1"><div class="lh" style="margin-top:4px"><b>Grudzień 2026</b><span>dziś: czwartek 3</span></div><div class="wd"><i>P</i><i>W</i><i>Ś</i><i>C</i><i>P</i><i>S</i><i>N</i></div><div class="cg" id="cg"></div><div class="brkl"><i></i>Przerwa świąteczna</div><div class="lg2"><span><i style="background:var(--g)"></i>Trening</span><span><i style="background:var(--y)"></i>Mecz</span><span><i style="background:var(--b)"></i>Turniej</span></div><div class="evc"><small>Dzisiaj, 17:30</small><b>Trening Skrzatów</b></div></div>
@@ -334,6 +366,7 @@ function sAnim(){const e=$("s2");e.classList.remove("in");$("avg").textContent="
   if(calm){$("avg").textContent="81%";return}const a=performance.now();(function f(t){const k=Math.min((t-a)/1200,1);$("avg").textContent=Math.round(81*(1-Math.pow(1-k,3)))+"%";if(k<1)requestAnimationFrame(f)})(a)}
 const MP={roster:0,cal:1,stats:2},TT=["Kadra","Kalendarz","Statystyki"],tabs=[...document.querySelectorAll(".tb span")];
 function app(n){const k=MP[n];stg.classList.toggle("on",k!==undefined);if(k===undefined)return;
+  $("ph").classList.toggle("dark",k===2);
   [0,1,2].forEach(i=>$("s"+i).classList.toggle("on",i===k));tabs.forEach((t,i)=>t.classList.toggle("a",i===k+1));$("ttl").textContent=TT[k];[rAnim,cAnim,sAnim][k]()}
 /* intro */
 const ONCE=false;let go;const ready=new Promise(x=>go=x);
