@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AppBackground } from '@/components/AppBackground';
@@ -8,6 +9,7 @@ import { RodzicBottomNav } from '@/components/RodzicBottomNav';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
 import { getAuthUserId } from '@/lib/auth';
+import { getRodzicPanel } from '@/lib/rodzic';
 
 const LINKI_NAWIGACJI = [
   { href: '/rodzic', label: 'Panel' },
@@ -30,26 +32,36 @@ export default async function RodzicLayout({
   const userId = await getAuthUserId();
   if (!userId) redirect('/auth/login');
 
+  // Herb klubu w górnym wierszu obok wordmarka `talent.`: pierwszy niepusty
+  // `logo_url` drużyn dzieci (rodzeństwo w jednym klubie dzieli jeden plik).
+  // `getRodzicPanel` jest cache'owany, więc strona panelu nie wykonuje drugiego
+  // zapytania. Gdy klub nie ma herbu, kafelek pokazuje tarczę `T.` marki.
+  const { dzieci } = await getRodzicPanel();
+  const herbKlubu = dzieci.find((dziecko) => dziecko.druzynaLogoUrl) ?? null;
+
   return (
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-surface-0">
       <AppBackground />
 
       {/*
-        Logo | nawigacja rodzica (od `md`) | skrót do panelu trenera.
+        Wordmark | nawigacja rodzica (od `md`) | skrót do panelu trenera | herb.
 
         Na telefonie pigułki nawigacji znikają, bo ich miejsce zajmuje
         `RodzicBottomNav` — trzy pozycje z celem dotyku 48 px zamiast linków
-        wielkości 28 px wpakowanych w nagłówek. W nagłówku zostaje logo
-        i opcjonalny skrót do panelu trenera (sama ikona, nazwę trzyma
-        `aria-label`). Wylogowanie mieszka w `/rodzic/ustawienia` — ikona
-        w prawym górnym rogu stała obok logo na wyciągnięcie palca i kończyła
-        sesję przy przypadkowym dotknięciu.
+        wielkości 28 px wpakowanych w nagłówek. W nagłówku zostaje wordmark
+        i prawa grupa: opcjonalny skrót do panelu trenera (sama ikona, nazwę
+        trzyma `aria-label`) oraz kafelek herbu 60×60. Wylogowanie mieszka
+        w `/rodzic/ustawienia` — ikona w prawym górnym rogu stała obok logo na
+        wyciągnięcie palca i kończyła sesję przy przypadkowym dotknięciu.
       */}
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 pt-[calc(1.25rem_+_var(--safe-top))] md:px-6">
-        <Link href="/rodzic" className="text-3xl font-black tracking-tighter text-fg">
+      <header className="relative z-10 flex items-center justify-between gap-3 px-4 pt-[calc(1.25rem_+_var(--safe-top))] md:px-6">
+        <Link
+          href="/rodzic"
+          className="shrink-0 whitespace-nowrap text-3xl font-black tracking-tighter text-fg"
+        >
           talent<span className="text-ok">.</span>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <nav
             aria-label="Nawigacja rodzica"
             className="hidden items-center gap-1 rounded-xl border border-line bg-surface-1/70 p-1 md:flex"
@@ -72,6 +84,31 @@ export default async function RodzicLayout({
           <Suspense fallback={null}>
             <PanelTreneraLink />
           </Suspense>
+          {/* Herb wypełnia cały kafelek od krawędzi do krawędzi — bez ramki,
+              tła i paddingu. Brak wgranego logo to tarcza `T.` marki Talent. */}
+          <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-2xl">
+            {herbKlubu?.druzynaLogoUrl ? (
+              <Image
+                src={herbKlubu.druzynaLogoUrl}
+                alt={`Herb klubu ${herbKlubu.druzynaNazwa}`}
+                width={60}
+                height={60}
+                className="block h-full w-full object-cover"
+              />
+            ) : (
+              // Ikona PWA ma ciemne tło od krawędzi do krawędzi — jako zwykły
+              // <img> nie przechodzi przez optymalizator SVG Nexta i nie wymaga
+              // `dangerouslyAllowSVG`.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src="/icons/icon.svg"
+                alt=""
+                width={60}
+                height={60}
+                className="block h-full w-full object-cover"
+              />
+            )}
+          </div>
         </div>
       </header>
 

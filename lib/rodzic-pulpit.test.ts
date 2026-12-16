@@ -20,6 +20,7 @@ import { POWODY_NIEOBECNOSCI } from './deklaracje';
  */
 
 const rodzic = join('app', '(rodzic)', 'rodzic');
+const layoutRodzica = readFileSync(join('app', '(rodzic)', 'layout.tsx'), 'utf8');
 const pulpit = readFileSync(join(rodzic, 'page.tsx'), 'utf8');
 const szybka = readFileSync(join(rodzic, 'ObecnoscSzybka.tsx'), 'utf8');
 const akcjeRodzica = readFileSync(join(rodzic, 'actions.ts'), 'utf8');
@@ -117,24 +118,34 @@ describe('pulpit rodzica', () => {
     expect(daneRodzica).toContain('druzynaLogoUrl: druzyna?.logo_url ?? null,');
   });
 
-  it('herb klubu stoi po prawej powitania jako pełny kafelek 60×60', () => {
-    expect(pulpit).toContain("import Image from 'next/image';");
-    expect(pulpit).toContain('flex animate-fadeIn items-start justify-between gap-3');
-    expect(pulpit).toContain(
-      'const herbyKlubow = new Map<string, { url: string; nazwaKlubu: string }>();',
+  it('herb klubu stoi w górnym wierszu obok wordmarka talent.', () => {
+    expect(layoutRodzica).toContain("import Image from 'next/image';");
+    expect(layoutRodzica).toContain("import { getRodzicPanel } from '@/lib/rodzic';");
+    expect(layoutRodzica).toContain('const { dzieci } = await getRodzicPanel();');
+    expect(layoutRodzica).toContain(
+      'const herbKlubu = dzieci.find((dziecko) => dziecko.druzynaLogoUrl) ?? null;',
     );
-    expect(pulpit).toContain('!herbyKlubow.has(dziecko.druzynaLogoUrl)');
-    expect(pulpit).toContain('const herbKlubu = herbyKlubow.values().next().value ?? null;');
-    expect(pulpit).toContain('{herbKlubu && (');
+    expect(layoutRodzica).toContain('flex items-center justify-between gap-3');
+    expect(layoutRodzica).toContain('talent<span className="text-ok">.</span>');
+    expect(layoutRodzica).toContain('<div className="flex shrink-0 items-center gap-2">');
+    expect(layoutRodzica).toMatch(/<Suspense fallback=\{null\}>\s*<PanelTreneraLink \/>/);
 
     const kafelek =
-      /<div className="h-\[60px\] w-\[60px\][^"]*">[\s\S]*?<\/div>/.exec(pulpit)?.[0] ?? '';
+      /<div className="h-\[60px\] w-\[60px\][^"]*">[\s\S]*?<\/div>/.exec(layoutRodzica)?.[0] ?? '';
     expect(kafelek).toContain('shrink-0 overflow-hidden rounded-2xl');
     expect(kafelek).toContain('block h-full w-full object-cover');
-    expect(kafelek).toContain('alt={`Herb klubu ${herbKlubu.nazwaKlubu}`}');
+    expect(kafelek).toContain('alt={`Herb klubu ${herbKlubu.druzynaNazwa}`}');
+    expect(kafelek).toContain('src="/icons/icon.svg"');
     // Pełne wypełnienie: zero obramowania, obwódki, tła i paddingu.
     expect(kafelek).not.toMatch(/\b(?:border|ring|bg-surface-\d|p-\d|p-\[)/);
-    // Brak herbu nie rysuje placeholdera ani tarczy `T.`.
-    expect(pulpit).not.toContain('/icons/icon.svg');
+  });
+
+  it('Cześć! zajmuje pełną szerokość pod górnym wierszem', () => {
+    expect(pulpit).not.toContain("import Image from 'next/image';");
+    expect(pulpit).not.toContain('herbyKlubow');
+    expect(pulpit).not.toContain('herbKlubu');
+    expect(pulpit).not.toContain('flex animate-fadeIn items-start justify-between gap-3');
+    expect(pulpit).toContain('mt-3 mb-5 animate-fadeIn sm:mb-6');
+    expect(pulpit).toMatch(/>\s*Cześć!\s*<\/h1>/);
   });
 });
