@@ -4,19 +4,9 @@ import { getDruzyny, getActiveDruzynaId } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
 import { ActivateTeamButton } from '@/components/ActivateTeamButton';
+import { LogoDruzyny } from '@/components/LogoDruzyny';
 import { ArrowLeft, Users, Plus, Pencil, Check } from 'lucide-react';
 import { NewTeamFAB } from '@/components/NewTeamFAB';
-
-const KOLORY: Record<string, string> = {
-  green: 'from-green-400 to-green-700',
-  blue: 'from-blue-400 to-blue-700',
-  purple: 'from-purple-400 to-purple-700',
-  orange: 'from-orange-400 to-orange-700',
-  red: 'from-red-400 to-red-700',
-  yellow: 'from-yellow-400 to-yellow-700',
-  pink: 'from-pink-400 to-pink-700',
-  slate: 'from-fg-muted to-surface-3',
-};
 
 export default async function DruzynyPage() {
   const [druzyny, activeId] = await Promise.all([
@@ -94,19 +84,19 @@ export default async function DruzynyPage() {
         >
             {druzyny.map((d) => {
               const isActive = d.id === activeId;
-              const gradient = KOLORY[d.kolor] ?? KOLORY.green;
               const count = countMap[d.id] ?? 0;
-              const inicjal = d.nazwa.charAt(0).toUpperCase();
               const isAdmin = d.rola === 'admin';
               
               return (
                 <div key={d.id} className={`group relative flex items-center gap-4 backdrop-blur-md border rounded-2xl p-4 transition-all ${isActive ? 'bg-overlay-1 border-green-400/40 shadow-lg shadow-green-500/10' : 'bg-overlay-1 border-line hover:bg-overlay-2 hover:border-line-strong'}`}>
                   {isActive && <div className="absolute left-0 top-3 bottom-3 w-1 rounded-r bg-green-500" />}
 
-                  <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${gradient} flex items-center justify-center flex-shrink-0 font-black text-lg text-fg shadow-lg overflow-hidden`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- logo leży w Supabase Storage pod dowolnym hostem, next/image wymagałby remotePatterns z wildcardem */}
-                    {d.logo_url ? <img src={d.logo_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain p-1" /> : inicjal}
-                  </div>
+                  <LogoDruzyny
+                    logoUrl={d.logo_url}
+                    alt=""
+                    szerokosc={48}
+                    className="h-12 w-12 rounded-2xl"
+                  />
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">

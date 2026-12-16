@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CalendarDays, Sparkles, Users } from 'lucide-react';
+import { LogoDruzyny } from '@/components/LogoDruzyny';
 import {
   formatLiczbeWydarzen,
   getKolorBadge,
@@ -63,13 +64,21 @@ export function PodsumowanieDniaDesktop({
       />
 
       <div className="relative flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-green-500/30 bg-green-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ok-strong">
-            <Sparkles className="h-3 w-3" aria-hidden />
-            {powitanieTrenera(imieTrenera)}
-          </span>
+        <div className="flex min-w-0 items-center gap-3">
+          <LogoDruzyny
+            logoUrl={druzyna?.logoUrl ?? null}
+            alt=""
+            szerokosc={44}
+            className="h-11 w-11 rounded-2xl"
+          />
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-green-500/30 bg-green-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ok-strong">
+              <Sparkles className="h-3 w-3" aria-hidden />
+              {powitanieTrenera(imieTrenera)}
+            </span>
 
-          <p className="mt-2 text-2xl font-black leading-tight text-fg lg:text-3xl">{data}</p>
+            <p className="mt-2 text-2xl font-black leading-tight text-fg lg:text-3xl">{data}</p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">

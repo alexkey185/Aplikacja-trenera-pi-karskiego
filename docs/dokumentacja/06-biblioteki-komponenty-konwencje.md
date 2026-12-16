@@ -120,7 +120,8 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `RodzicBottomNav` | klient | dolna nawigacja rodzica (3 pozycje, min. 54 px) — ten sam pływający, zaokrąglony pasek z cieniem i rozmyciem co `BottomNav` trenera, aktywna pozycja z własnym tłem i `aria-current`; E2E (`tests/14-rodzic-ustawienia.spec.ts`) łapie pasek po `aria-label`, nie po klasach |
 | `TopBar` | klient | przełącznik drużyny (portal), skrót „Zarządzaj drużynami”; gdy trener nie ma jeszcze żadnej drużyny, lista mówi „Nie masz jeszcze drużyn”, a przycisk prowadzi prosto do `/druzyny/nowa` jako „Dodaj drużynę” |
 | `PageHeader` | RSC | tytuł ekranu, ikona, logo drużyny, slot akcji |
-| `PageHeaderLogo` | RSC | logo/awatar w nagłówku |
+| `PageHeaderLogo` | RSC | logo/awatar w nagłówku (herb albo tarcza `T.`, full-bleed w czystym zaokrąglonym kontenerze) |
+| `LogoDruzyny` | RSC/klient | wspólny herb drużyny (`logo_url`) albo znak `T.` — `object-cover` w `overflow-hidden`, bez ramki, tła i paddingu; używany w nagłówkach, `TopBar`, kartach drużyn, uploadzie i zaproszeniu |
 | `BackButton` | klient | powrót (`router.back()` z fallbackiem) |
 | `FormField` | RSC | etykieta + błąd + pole |
 | `AuthField` | klient | pole formularzy auth (ikona, błąd, autocomplete) |

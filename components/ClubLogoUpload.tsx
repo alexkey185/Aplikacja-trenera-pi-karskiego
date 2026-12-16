@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Upload, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Upload, Loader2 } from 'lucide-react';
 import { uploadLogo } from '@/app/(app)/profil/logo-actions';
+import { LogoDruzyny } from '@/components/LogoDruzyny';
 import { toast } from 'sonner';
 
 export function ClubLogoUpload({ druzynaId, currentLogo }: { druzynaId: string; currentLogo: string | null; }) {
@@ -58,9 +59,13 @@ export function ClubLogoUpload({ druzynaId, currentLogo }: { druzynaId: string; 
 
   return (
     <div className="flex items-center gap-4">
-      <div className="relative w-20 h-20 rounded-2xl bg-surface-2 border-2 border-dashed border-line-strong flex items-center justify-center overflow-hidden shrink-0">
-        {/* eslint-disable-next-line @next/next/no-img-element -- podgląd to blob: URL z canvasu, next/image nie obsługuje blobów */}
-        {preview ? <img src={preview} alt="Logo klubu" className="w-full h-full object-contain p-1" /> : <ImageIcon className="w-8 h-8 text-fg-faint" />}
+      <div className="relative h-20 w-20 shrink-0">
+        <LogoDruzyny
+          logoUrl={preview}
+          alt="Logo klubu"
+          szerokosc={160}
+          className="h-20 w-20 rounded-2xl"
+        />
         {isPending && <div className="absolute inset-0 bg-surface-1/80 flex items-center justify-center"><Loader2 className="w-5 h-5 text-ok animate-spin" /></div>}
       </div>
       <div className="flex-1">

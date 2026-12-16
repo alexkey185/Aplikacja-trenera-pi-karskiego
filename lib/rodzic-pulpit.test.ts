@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { POWODY_NIEOBECNOSCI } from './deklaracje';
@@ -25,6 +25,7 @@ const pulpit = readFileSync(join(rodzic, 'page.tsx'), 'utf8');
 const szybka = readFileSync(join(rodzic, 'ObecnoscSzybka.tsx'), 'utf8');
 const akcjeRodzica = readFileSync(join(rodzic, 'actions.ts'), 'utf8');
 const daneRodzica = readFileSync(join('lib', 'rodzic.ts'), 'utf8');
+const nawigacjaRodzica = readFileSync(join('components', 'RodzicBottomNav.tsx'), 'utf8');
 
 describe('pulpit rodzica', () => {
   it('wita samym „Cześć!”, bez imienia z profilu', () => {
@@ -148,5 +149,28 @@ describe('pulpit rodzica', () => {
     expect(pulpit).not.toContain('flex animate-fadeIn items-start justify-between gap-3');
     expect(pulpit).toContain('mt-3 mb-5 animate-fadeIn sm:mb-6');
     expect(pulpit).toMatch(/>\s*Cześć!\s*<\/h1>/);
+  });
+
+  it('kalendarz i layout współdzielą jedno pobranie dzieci (React.cache)', () => {
+    expect(daneRodzica).toContain('export const getDzieciRodzica = cache(');
+    expect(daneRodzica).toContain('const lista = await getDzieciRodzica();');
+    expect(layoutRodzica).toContain('const dzieci = await getDzieciRodzica();');
+    expect(layoutRodzica).not.toContain('getRodzicPanel');
+
+    const kalendarz = daneRodzica.slice(daneRodzica.indexOf('export const getRodzicKalendarz'));
+    expect(kalendarz).toContain('const dzieci = await getDzieciRodzica();');
+    expect(kalendarz).not.toContain('getRodzicPanel');
+    // Runda 2: wydarzenia + okresy wolne, runda 3: tylko dla treningIds, równolegle.
+    expect(kalendarz).toContain("from('okresy_wolne')");
+    expect(kalendarz).toContain('if (idsWydarzen.length > 0)');
+    expect(kalendarz).toContain("from('deklaracje_obecnosci')");
+    expect(kalendarz).toContain('getWpisyObecnosci(idsWydarzen)');
+    expect(kalendarz).toMatch(/Promise\.all\(\[[\s\S]*from\('deklaracje_obecnosci'\)[\s\S]*getWpisyObecnosci\(idsWydarzen\)/);
+  });
+
+  it('przejście na Kalendarz ma własny szkielet i jawny prefetch RSC', () => {
+    expect(existsSync(join(rodzic, 'kalendarz', 'loading.tsx'))).toBe(true);
+    expect(nawigacjaRodzica).toContain('prefetch={true}');
+    expect(nawigacjaRodzica).toContain('href={item.href}');
   });
 });

@@ -4,12 +4,12 @@ import { useState, useRef, useEffect, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation'; // <-- DODANY IMPORT
-import { Users, ChevronDown, Check, Settings, Plus } from 'lucide-react';
+import { ChevronDown, Check, Settings, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { LogoDruzyny } from '@/components/LogoDruzyny';
 import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
-import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import type { Druzyna } from '@/lib/druzyny-types';
 import { zmienAktywnaDruzyne } from '@/app/(app)/actions';
 
@@ -160,14 +160,24 @@ export function TopBar({
                   opacity: isPending ? 0.5 : 1
                 }}
               >
-                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingRight: '8px' }}>
-                  <span
-                    aria-hidden
-                    className={`mr-2 inline-block h-2 w-2 flex-shrink-0 rounded-full align-middle ${getKolorDruzyny(
-                      d.kolor,
-                    )}`}
+                <span
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    minWidth: 0,
+                    paddingRight: '8px',
+                  }}
+                >
+                  <LogoDruzyny
+                    logoUrl={d.logo_url}
+                    alt=""
+                    szerokosc={48}
+                    className="h-6 w-6 rounded-lg"
                   />
-                  {d.nazwa}
+                  <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {d.nazwa}
+                  </span>
                 </span>
                 {d.id === activeId && <Check size={16} />}
               </button>
@@ -231,7 +241,12 @@ export function TopBar({
         }
         className="flex min-h-[44px] min-w-0 max-w-full touch-manipulation items-center gap-[6px] rounded-xl border border-surface-3 bg-surface-2 px-[10px] py-[8px] text-[13px] text-fg transition-colors hover:bg-surface-3 disabled:opacity-50 md:min-h-0 md:gap-2 md:px-4 md:py-2 md:text-sm"
       >
-        <Users className="w-4 h-4 text-ok flex-shrink-0" />
+        <LogoDruzyny
+          logoUrl={activeDruzyna?.logo_url ?? null}
+          alt=""
+          szerokosc={40}
+          className="h-5 w-5 rounded-lg"
+        />
         {/* Szerokość liczona z viewportu, nie ze sztywnego limitu: przy 120px
             „KS Wielopole 2014” ucinało się do „KS Wielopole 2…”, choć w nagłówku
             było miejsce (logo 56 px + odstęp). Rezerwa 176 px jest w `px`, więc

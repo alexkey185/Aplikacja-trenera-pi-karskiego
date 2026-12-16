@@ -19,8 +19,6 @@ const POMIJANE_KATALOGI = new Set(['node_modules', '.next', '.git', 'test-result
 
 /** Pliki w całości zwolnione z reguły. */
 const WYJATKI_PLIKOW = [
-  // Wgrane logo klubu leży na białej ramce w obu motywach.
-  'components/PageHeaderLogo.tsx',
   // Oficjalne kolory „G” Google'a są częścią znaku marki, nie motywu.
   'components/GoogleSignInButton.tsx',
   // `themeColor` trafia do <meta>, zanim powstanie DOM i zmienne CSS.

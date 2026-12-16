@@ -321,13 +321,14 @@ wysyła tylko zaproszenie **dla rodzica** z karty zawodnika (§4.3, `lib/email.t
 
 ## 3. Panel rodzica `(rodzic)`
 
-Layout: nagłówek z logo, nawigacja pigułkowa od `md`, dolna nawigacja na
-telefonie (Panel / Kalendarz / Ustawienia, min. 56 px, `prefetch` RSC jawnie
-włączony, żeby przejście na Kalendarz reagowało natychmiast), opcjonalny skrót
-„Panel trenera” dla rodzica, który jest też kadrą. Dane dzieci (wraz z drużyną
-i `logo_url`) pobiera wspólne, cache'owane per żądanie `getDzieciRodzica()`
-(`lib/rodzic.ts`) — layout i strona nie odpytują `zawodnik_opiekunowie` /
-`druzyny` drugi raz.
+Layout: nagłówek z logo (herb klubu albo tarcza `T.` w pełnym wypełnieniu
+kafelka 60×60, bez ramki, tła i paddingu), nawigacja pigułkowa od `md`, dolna
+nawigacja na telefonie (Panel / Kalendarz / Ustawienia, min. 56 px, `prefetch`
+RSC jawnie włączony, żeby przejście na Kalendarz reagowało natychmiast),
+opcjonalny skrót „Panel trenera” dla rodzica, który jest też kadrą. Dane dzieci
+(wraz z drużyną i `logo_url`) pobiera wspólne, cache'owane per żądanie
+`getDzieciRodzica()` (`lib/rodzic.ts`) — layout i strona nie odpytują
+`zawodnik_opiekunowie` / `druzyny` drugi raz.
 
 | Trasa | Co pokazuje |
 | --- | --- |

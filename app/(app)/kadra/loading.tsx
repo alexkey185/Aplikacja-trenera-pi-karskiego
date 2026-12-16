@@ -21,7 +21,7 @@ export default function KadraLoading() {
       <header className="mb-6">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-12 w-12 animate-pulse rounded-2xl border border-line bg-surface-2/70" />
+            <div className="h-12 w-12 animate-pulse rounded-2xl bg-surface-2/70" />
             <div>
               <div className="mb-2 h-6 w-52 animate-pulse rounded-lg bg-surface-3" />
               <div className="h-3 w-32 animate-pulse rounded bg-surface-3/60" />

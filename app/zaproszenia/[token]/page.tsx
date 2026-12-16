@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { LogoDruzyny } from '@/components/LogoDruzyny';
 import { maskujNumer } from '@/lib/zaproszenia';
 import { emailZaproszeniaPasuje } from '@/lib/auth/zaproszenie-przeplyw';
 import { przegladarkaWbudowana } from '@/lib/instalacja';
@@ -43,6 +44,10 @@ export default async function TeamInvitePage({
 
   const invite = activeInvites?.[0] ?? null;
   const teamName = invite?.team_name ?? null;
+  const { data: druzynaZaproszenia } = invite?.druzyna_id
+    ? await admin.from('druzyny').select('logo_url').eq('id', invite.druzyna_id).maybeSingle()
+    : { data: null };
+  const teamLogoUrl = druzynaZaproszenia?.logo_url ?? null;
   const isActive = Boolean(invite);
   const rola = invite?.rola ?? null;
   const isParentInvite = rola === 'rodzic';
@@ -93,7 +98,16 @@ export default async function TeamInvitePage({
   return (
     <main className="flex min-h-dvh items-center justify-center bg-surface-0 p-4 text-fg">
       <section className="w-full max-w-md rounded-3xl border border-line bg-surface-1/90 p-6 shadow-2xl">
-        <h1 className="text-xl font-bold">Zaproszenie do drużyny</h1>
+        <div className="flex items-center gap-3">
+          <LogoDruzyny
+            logoUrl={teamLogoUrl}
+            nazwa={teamName}
+            alt={teamName ? `Herb klubu ${teamName}` : ''}
+            szerokosc={48}
+            className="h-12 w-12 rounded-2xl"
+          />
+          <h1 className="text-xl font-bold">Zaproszenie do drużyny</h1>
+        </div>
 
         {!isActive || !teamName ? (
           <div className="mt-3 space-y-4">
