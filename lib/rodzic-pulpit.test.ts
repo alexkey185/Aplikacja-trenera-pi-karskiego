@@ -114,14 +114,15 @@ describe('pulpit rodzica', () => {
 
   it('dane panelu pobierają logo_url drużyny dziecka', () => {
     expect(daneRodzica).toContain('druzynaLogoUrl: string | null;');
-    expect(daneRodzica).toContain('druzyna:druzyny(id, nazwa, kolor, logo_url)');
+    expect(daneRodzica).toContain('druzyna:druzyny(id, nazwa, rocznik, kolor, logo_url)');
     expect(daneRodzica).toContain('druzynaLogoUrl: druzyna?.logo_url ?? null,');
   });
 
   it('herb klubu stoi w górnym wierszu obok wordmarka talent.', () => {
     expect(layoutRodzica).toContain("import Image from 'next/image';");
-    expect(layoutRodzica).toContain("import { getRodzicPanel } from '@/lib/rodzic';");
-    expect(layoutRodzica).toContain('const { dzieci } = await getRodzicPanel();');
+    expect(layoutRodzica).toContain("import { getDzieciRodzica } from '@/lib/rodzic';");
+    expect(layoutRodzica).toContain('const dzieci = await getDzieciRodzica();');
+    expect(layoutRodzica).not.toContain('getRodzicPanel');
     expect(layoutRodzica).toContain(
       'const herbKlubu = dzieci.find((dziecko) => dziecko.druzynaLogoUrl) ?? null;',
     );

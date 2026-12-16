@@ -317,14 +317,18 @@ wysyła tylko zaproszenie **dla rodzica** z karty zawodnika (§4.3, `lib/email.t
 ## 3. Panel rodzica `(rodzic)`
 
 Layout: nagłówek z logo, nawigacja pigułkowa od `md`, dolna nawigacja na
-telefonie (Panel / Kalendarz / Ustawienia, min. 56 px), opcjonalny skrót
-„Panel trenera” dla rodzica, który jest też kadrą.
+telefonie (Panel / Kalendarz / Ustawienia, min. 56 px, `prefetch` RSC jawnie
+włączony, żeby przejście na Kalendarz reagowało natychmiast), opcjonalny skrót
+„Panel trenera” dla rodzica, który jest też kadrą. Dane dzieci (wraz z drużyną
+i `logo_url`) pobiera wspólne, cache'owane per żądanie `getDzieciRodzica()`
+(`lib/rodzic.ts`) — layout i strona nie odpytują `zawodnik_opiekunowie` /
+`druzyny` drugi raz.
 
 | Trasa | Co pokazuje |
 | --- | --- |
 | `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem (kafelek z ikoną typu + data z godziną razem — bez skrótów typu „MEC”) |
 | `/rodzic/dziecko/[id]` | kartę dziecka, historię obecności, historię deklaracji (30), najbliższe zajęcia, kontakt do trenera (`mailto:`) |
-| `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera, deklaracjami oraz okresami wolnymi i świętami |
+| `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera, deklaracjami oraz okresami wolnymi i świętami; własny `loading.tsx` (szkielet paska miesiąca, siatki 7 kolumn i listy) pokazuje się od razu po tapnięciu zakładki |
 | `/rodzic/ustawienia` | **profil na samej górze**, potem motyw, informacja o push (rodzic nie włącza pusha), zmiana hasła, wylogowanie, usunięcie konta |
 
 Zasady panelu rodzica:
@@ -357,6 +361,11 @@ Zasady panelu rodzica:
 - Push o deklaracjach obecności (nieobecność **i** potwierdzenie obecności)
   dostaje **kadra**, nie rodzic; dlatego w ustawieniach rodzica jest tylko
   wyjaśnienie w tej samej karcie, bez przycisku włączania.
+- `/rodzic/kalendarz` pobiera wydarzenia miesiąca i okresy wolne równolegle
+  (`Promise.all`), a wpisy `obecnosc` i `deklaracje_obecnosci` wyłącznie dla
+  `trening_id` z tego miesiąca — też równolegle; przy pustym miesiącu oba
+  zapytania są pomijane. `druzynaIds`/`zawodnikIds` pochodzą z jednego,
+  współdzielonego `getDzieciRodzica()`.
 - `/rodzic/kalendarz` rysuje **tę samą siatkę co trener**
   (`components/SiatkaMiesiaca.tsx`): numer dnia zamiast godziny w kratce, kropki
   wydarzeń w kolorach drużyn, bursztynowe okresy wolne (ferie, przerwa

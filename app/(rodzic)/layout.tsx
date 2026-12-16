@@ -9,7 +9,7 @@ import { RodzicBottomNav } from '@/components/RodzicBottomNav';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
 import { getAuthUserId } from '@/lib/auth';
-import { getRodzicPanel } from '@/lib/rodzic';
+import { getDzieciRodzica } from '@/lib/rodzic';
 
 const LINKI_NAWIGACJI = [
   { href: '/rodzic', label: 'Panel' },
@@ -34,9 +34,10 @@ export default async function RodzicLayout({
 
   // Herb klubu w górnym wierszu obok wordmarka `talent.`: pierwszy niepusty
   // `logo_url` drużyn dzieci (rodzeństwo w jednym klubie dzieli jeden plik).
-  // `getRodzicPanel` jest cache'owany, więc strona panelu nie wykonuje drugiego
-  // zapytania. Gdy klub nie ma herbu, kafelek pokazuje tarczę `T.` marki.
-  const { dzieci } = await getRodzicPanel();
+  // `getDzieciRodzica` jest cache'owany per żądanie, więc layout i strona
+  // (panel albo kalendarz) czytają `zawodnik_opiekunowie`/`druzyny` tylko raz.
+  // Gdy klub nie ma herbu, kafelek pokazuje tarczę `T.` marki.
+  const dzieci = await getDzieciRodzica();
   const herbKlubu = dzieci.find((dziecko) => dziecko.druzynaLogoUrl) ?? null;
 
   return (

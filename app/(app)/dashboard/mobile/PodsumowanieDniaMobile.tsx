@@ -21,7 +21,7 @@ export function PodsumowanieDniaMobile({
 }: {
   /** Imię trenera z metadanych konta — powitanie personalne zamiast ogólnego. */
   imieTrenera?: string | null;
-  /** Aktywna drużyna: herb albo monogram w kwadracie obok powitania. */
+  /** Aktywna drużyna: herb albo tarcza `T.` w kwadracie obok powitania. */
   druzyna?: DruzynaPulpitu | null;
 }) {
   return (

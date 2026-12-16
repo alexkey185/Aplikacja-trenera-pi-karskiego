@@ -8,7 +8,7 @@ import {
   type RozstrzygniecieFrekwencji,
   type StatusDeklaracji,
 } from '@/lib/deklaracje';
-import { getWpisyObecnosci } from '@/lib/deklaracje-trener';
+import { getWpisyObecnosci, type WpisObecnosciWydarzenia } from '@/lib/deklaracje-trener';
 import { sortujOkresy, type OkresWolny } from '@/lib/okresy-wolne';
 import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
 
@@ -26,7 +26,12 @@ export type Frekwencja = {
   procent: number;
 };
 
-export type MojeDziecko = {
+/**
+ * Dziecko opiekuna wraz z drużyną. Wspólny, cache'owany w obrębie żądania
+ * zestaw danych dla layoutu `(rodzic)`, kalendarza i panelu — dzięki temu
+ * `zawodnik_opiekunowie` i `druzyny` są odpytywane tylko raz na żądanie HTTP.
+ */
+export type DzieckoRodzica = {
   id: number;
   imie: string;
   nazwisko: string;
@@ -38,6 +43,9 @@ export type MojeDziecko = {
   druzynaKolor: string;
   /** Herb drużyny z publicznego bucketa `club-logos` — `null`, gdy klub go nie wgrał. */
   druzynaLogoUrl: string | null;
+};
+
+export type MojeDziecko = DzieckoRodzica & {
   frekwencja: Frekwencja;
 };
 
@@ -88,69 +96,99 @@ const PUSTA_FREKWENCJA: Frekwencja = {
   procent: 0,
 };
 
+/**
+ * Runda 1 dla całego panelu rodzica: opieka + zawodnik + drużyna w JEDNYM
+ * zapytaniu PostgREST. Funkcja jest `cache()`-owana per żądanie HTTP, więc
+ * layout `(rodzic)`, `getRodzicPanel` i `getRodzicKalendarz` korzystają z tego
+ * samego wyniku — `zawodnik_opiekunowie` i `druzyny` pytamy tylko raz.
+ */
+export const getDzieciRodzica = cache(async (): Promise<DzieckoRodzica[]> => {
+  const userId = await getAuthUserId();
+  if (!userId) return [];
+
+  const supabase = await createClient();
+
+  const { data: opieki, error: opiekiError } = await supabase
+    .from('zawodnik_opiekunowie')
+    .select(
+      'zawodnik:zawodnicy!inner(id, imie, nazwisko, numer, pozycja, rocznik, druzyna_id, druzyna:druzyny(id, nazwa, rocznik, kolor, logo_url))',
+    )
+    .eq('user_id', userId);
+
+  if (opiekiError) {
+    throw new Error(`Nie udało się pobrać powiązań z dziećmi: ${opiekiError.message}`);
+  }
+
+  type ZawodnikZDruzyna = {
+    id: number;
+    imie: string;
+    nazwisko: string;
+    numer: number | null;
+    pozycja: string | null;
+    rocznik: number | null;
+    druzyna_id: string;
+    druzyna: {
+      id: string;
+      nazwa: string;
+      rocznik: number | null;
+      kolor: string;
+      logo_url: string | null;
+    } | null;
+  };
+
+  // Ten sam zawodnik nie może trafić na listę dwa razy (klucz tabeli to
+  // `(zawodnik_id, user_id)`, ale deduplikacja jest tańsza niż zaufanie).
+  const wedlugId = new Map<number, ZawodnikZDruzyna>();
+  for (const opieka of (opieki ?? []) as unknown as Array<{ zawodnik: ZawodnikZDruzyna | null }>) {
+    if (opieka.zawodnik) wedlugId.set(opieka.zawodnik.id, opieka.zawodnik);
+  }
+
+  // Kolejność jak wcześniej (`order nazwisko`), tylko sortowana lokalnie —
+  // PostgREST nie sortuje po zagnieżdżonym zasobie.
+  const lista = [...wedlugId.values()].sort((a, b) =>
+    a.nazwisko.localeCompare(b.nazwisko, 'pl'),
+  );
+
+  return lista.map((zawodnik) => {
+    const druzyna = zawodnik.druzyna;
+    return {
+      id: zawodnik.id,
+      imie: zawodnik.imie,
+      nazwisko: zawodnik.nazwisko,
+      numer: zawodnik.numer,
+      pozycja: zawodnik.pozycja,
+      rocznik: zawodnik.rocznik,
+      druzynaId: zawodnik.druzyna_id,
+      druzynaNazwa: druzyna?.nazwa ?? 'Drużyna',
+      druzynaKolor: druzyna?.kolor ?? 'green',
+      druzynaLogoUrl: druzyna?.logo_url ?? null,
+    };
+  });
+});
+
 export const getRodzicPanel = cache(
   async (): Promise<{ dzieci: MojeDziecko[]; wydarzenia: WydarzenieRodzica[] }> => {
-    const userId = await getAuthUserId();
-    if (!userId) return { dzieci: [], wydarzenia: [] };
+    const lista = await getDzieciRodzica();
+    if (lista.length === 0) return { dzieci: [], wydarzenia: [] };
 
     const supabase = await createClient();
 
-    // ══ Runda 1: opieka + zawodnik + drużyna w JEDNYM zapytaniu ══
-    //
-    // Wcześniej to były dwa round-tripy: najpierw `zawodnik_opiekunowie`
-    // (same `zawodnik_id`), potem `zawodnicy` po tej liście, a osobno jeszcze
-    // `druzyny`. PostgREST umie to złożyć jednym JOIN-em, więc rodzic czeka
-    // na pierwsze dane o dwie rundy krócej.
-    //
-    // `!inner` jest tylko przy zawodniku (wiersz bez zawodnika nic nie wnosi).
-    // Drużyna wchodzi jako zwykłe zagnieżdżenie: gdyby RLS jej nie pokazał,
-    // dziecko ma zostać na liście z nazwą „Drużyna”, tak jak wcześniej.
-    const { data: opieki, error: opiekiError } = await supabase
-      .from('zawodnik_opiekunowie')
-      .select(
-        'zawodnik:zawodnicy!inner(id, imie, nazwisko, numer, pozycja, rocznik, druzyna_id, druzyna:druzyny(id, nazwa, kolor, logo_url))',
-      )
-      .eq('user_id', userId);
-
-    if (opiekiError) {
-      throw new Error(`Nie udało się pobrać powiązań z dziećmi: ${opiekiError.message}`);
-    }
-
-    type ZawodnikZDruzyna = {
-      id: number;
-      imie: string;
-      nazwisko: string;
-      numer: number | null;
-      pozycja: string | null;
-      rocznik: number | null;
-      druzyna_id: string;
-      druzyna: { id: string; nazwa: string; kolor: string; logo_url: string | null } | null;
-    };
-
-    // Ten sam zawodnik nie może trafić na listę dwa razy (klucz tabeli to
-    // `(zawodnik_id, user_id)`, ale deduplikacja jest tańsza niż zaufanie).
-    const wedlugId = new Map<number, ZawodnikZDruzyna>();
-    for (const opieka of (opieki ?? []) as unknown as Array<{ zawodnik: ZawodnikZDruzyna | null }>) {
-      if (opieka.zawodnik) wedlugId.set(opieka.zawodnik.id, opieka.zawodnik);
-    }
-
-    // Kolejność jak wcześniej (`order nazwisko`), tylko sortowana lokalnie —
-    // PostgREST nie sortuje po zagnieżdżonym zasobie.
-    const lista = [...wedlugId.values()].sort((a, b) =>
-      a.nazwisko.localeCompare(b.nazwisko, 'pl'),
-    );
-    if (lista.length === 0) return { dzieci: [], wydarzenia: [] };
-
     const zawodnikIds = lista.map((zawodnik) => zawodnik.id);
-    const druzynaIds = Array.from(new Set(lista.map((zawodnik) => zawodnik.druzyna_id)));
+    const druzynaIds = Array.from(new Set(lista.map((zawodnik) => zawodnik.druzynaId)));
 
-    // Drużyny przyszły razem z zawodnikami — nie ma po co pytać o nie drugi raz.
+    // Drużyny są już w wyniku `getDzieciRodzica()` — nie ma po co pytać o nie
+    // drugi raz. Mapa zachowuje kształt używany przez resztę funkcji.
     const druzynyMap = new Map<
       string,
       { id: string; nazwa: string; kolor: string; logo_url: string | null }
     >();
     for (const zawodnik of lista) {
-      if (zawodnik.druzyna) druzynyMap.set(zawodnik.druzyna.id, zawodnik.druzyna);
+      druzynyMap.set(zawodnik.druzynaId, {
+        id: zawodnik.druzynaId,
+        nazwa: zawodnik.druzynaNazwa,
+        kolor: zawodnik.druzynaKolor,
+        logo_url: zawodnik.druzynaLogoUrl,
+      });
     }
 
     // „Najbliższe zajęcia” to zajęcia, które jeszcze się nie zaczęły.
@@ -192,7 +230,7 @@ export const getRodzicPanel = cache(
 
     const dzieci: MojeDziecko[] = lista.map((zawodnik) => {
       const stat = statystykiMap.get(zawodnik.id) ?? { ...PUSTA_FREKWENCJA };
-      const druzyna = druzynyMap.get(zawodnik.druzyna_id);
+      const druzyna = druzynyMap.get(zawodnik.druzynaId);
       return {
         id: zawodnik.id,
         imie: zawodnik.imie,
@@ -200,7 +238,7 @@ export const getRodzicPanel = cache(
         numer: zawodnik.numer,
         pozycja: zawodnik.pozycja,
         rocznik: zawodnik.rocznik,
-        druzynaId: zawodnik.druzyna_id,
+        druzynaId: zawodnik.druzynaId,
         druzynaNazwa: druzyna?.nazwa ?? 'Drużyna',
         druzynaKolor: druzyna?.kolor ?? 'green',
         druzynaLogoUrl: druzyna?.logo_url ?? null,
@@ -246,7 +284,7 @@ export const getRodzicPanel = cache(
       druzynaId: trening.druzyna_id,
       druzynaNazwa: druzynyMap.get(trening.druzyna_id)?.nazwa ?? 'Drużyna',
       dzieci: lista
-        .filter((zawodnik) => zawodnik.druzyna_id === trening.druzyna_id)
+        .filter((zawodnik) => zawodnik.druzynaId === trening.druzyna_id)
         .map((zawodnik) => {
           const deklaracja = (deklaracje ?? []).find(
             (wpis) => wpis.zawodnik_id === zawodnik.id && wpis.trening_id === trening.id,
@@ -529,7 +567,7 @@ export type RodzicKalendarz = {
   miesiacIdx: number;
   od: string;
   do: string;
-  dzieci: MojeDziecko[];
+  dzieci: DzieckoRodzica[];
   wydarzenia: WydarzenieKalendarza[];
   /**
    * Przerwy świąteczne i ferie drużyn dzieci — kalendarz maluje je na
@@ -579,7 +617,7 @@ export function zakresMiesiaca(miesiac: string | undefined): {
 export const getRodzicKalendarz = cache(
   async (miesiac: string | undefined): Promise<RodzicKalendarz> => {
     const zakres = zakresMiesiaca(miesiac);
-    const { dzieci } = await getRodzicPanel();
+    const dzieci = await getDzieciRodzica();
     if (dzieci.length === 0) return { ...zakres, dzieci: [], wydarzenia: [], okresyWolne: [] };
 
     const supabase = await createClient();
@@ -617,22 +655,41 @@ export const getRodzicKalendarz = cache(
     // pokazujemy go bez zaznaczonych przerw (tak jak w panelu trenera).
     if (okresyError) console.error('Nie udało się pobrać okresów wolnych:', okresyError.message);
 
-    const idsWydarzen = (treningi ?? []).map((trening) => trening.id);
-    const { data: wierszeDeklaracji, error: deklaracjeError } = idsWydarzen.length
-      ? await supabase
+    const lista = treningi ?? [];
+    const idsWydarzen = lista.map((trening) => trening.id);
+
+    // Oba odczyty dotyczą WYŁĄCZNIE wydarzeń z tego miesiąca i lecą równolegle
+    // w jednym `Promise.all`. Przy pustym miesiącu nie odpytujemy bazy wcale —
+    // wcześniej lista obecności i deklaracje i tak startowały z pustym zbiorem.
+    let wierszeDeklaracji: {
+      trening_id: number;
+      zawodnik_id: number;
+      status: string;
+      updated_at: string | null;
+    }[] = [];
+    let statusy: WpisObecnosciWydarzenia[] = [];
+
+    if (idsWydarzen.length > 0) {
+      const [deklaracjeRes, statusyRes] = await Promise.all([
+        supabase
           .from('deklaracje_obecnosci')
           .select('trening_id, zawodnik_id, status, updated_at')
           .in('trening_id', idsWydarzen)
-          .in('zawodnik_id', zawodnikIds)
-      : { data: [], error: null };
+          .in('zawodnik_id', zawodnikIds),
+        // Lista obecności trenera — z czasem zapisu, żeby kafelki wydarzeń
+        // mogły pokazać nowszy wpis trenera zamiast starszej deklaracji.
+        getWpisyObecnosci(idsWydarzen),
+      ]);
 
-    if (deklaracjeError) {
-      throw new Error(`Nie udało się pobrać deklaracji obecności: ${deklaracjeError.message}`);
+      if (deklaracjeRes.error) {
+        throw new Error(
+          `Nie udało się pobrać deklaracji obecności: ${deklaracjeRes.error.message}`,
+        );
+      }
+
+      wierszeDeklaracji = deklaracjeRes.data ?? [];
+      statusy = statusyRes;
     }
-
-    // Lista obecności trenera — z czasem zapisu, żeby kafelki wydarzeń mogły
-    // pokazać nowszy wpis trenera zamiast starszej deklaracji rodzica.
-    const statusy = await getWpisyObecnosci(idsWydarzen);
 
     const dzieciMap = new Map(dzieci.map((dziecko) => [dziecko.id, dziecko]));
     const druzynyMap = new Map(dzieci.map((dziecko) => [dziecko.druzynaId, dziecko.druzynaNazwa]));
@@ -640,7 +697,6 @@ export const getRodzicKalendarz = cache(
     const dotyczyDruzyny = (zawodnikId: number, druzynaId: string) =>
       dzieciMap.get(zawodnikId)?.druzynaId === druzynaId;
 
-    const lista = treningi ?? [];
     const wydarzenia: WydarzenieKalendarza[] = lista.map((trening) => ({
       id: trening.id,
       data: trening.data,

@@ -52,6 +52,7 @@ export function RodzicBottomNav() {
             <li key={item.href} className="min-w-0">
               <Link
                 href={item.href}
+                prefetch={true}
                 aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
                 onPointerDown={() => setWybor({ href: item.href, sciezka: pathname })}
