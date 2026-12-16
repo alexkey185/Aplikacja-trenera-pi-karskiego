@@ -50,8 +50,8 @@ const PRZYCISK =
   'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors disabled:opacity-60';
 
 const NEUTRALNY = 'border-line bg-overlay-1 text-fg-soft hover:bg-overlay-2 hover:text-fg';
-const WYBRANY_OBECNY = 'border-green-500/60 bg-green-500/20 text-ok-soft';
-const WYBRANY_NIEOBECNY = 'border-red-500/60 bg-red-500/20 text-danger-soft';
+const WYBRANY_OBECNY = 'border-ok-pill-line bg-ok-pill-bg text-ok-strong';
+const WYBRANY_NIEOBECNY = 'border-danger-pill-line bg-danger-pill-bg text-danger-strong';
 
 export function ObecnoscSzybka({
   zawodnikId,
@@ -228,47 +228,53 @@ export function ObecnoscSzybka({
 
       {/* Powody tylko przy widocznej nieobecności — po kliknięciu „Obecny”
           (przez rodzica albo przez trenera na liście obecności) panel znika
-          razem ze statusem, więc obecny nigdy nie dostaje listy powodów. */}
+          razem ze statusem, więc obecny nigdy nie dostaje listy powodów.
+          Układ 2: nagłówek z „Wyczyść” i równa siatka 2×2 — cztery powody
+          w dwóch wierszach zamiast trzech nierównych. */}
       {widocznaNieobecnosc && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 p-2">
-          <form action={ustawAkcja} className="flex flex-wrap items-center gap-1.5">
-            {ukrytePola}
-            <input type="hidden" name="status" value="nieobecny" />
-            <span className="text-[10px] font-bold uppercase tracking-widest text-fg-muted">
+        <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2/60 p-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-fg-muted">
               Powód
             </span>
-            {POWODY_NIEOBECNOSCI.map((powodnik) => (
+            <form action={usunAkcja}>
+              {ukrytePola}
               <button
-                key={powodnik.value}
                 type="submit"
-                name="powod"
-                value={powodnik.value}
-                disabled={ustawianie}
-                aria-pressed={powod === powodnik.value}
-                className={`inline-flex min-h-9 items-center rounded-lg border px-2.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
-                  powod === powodnik.value
-                    ? 'border-red-400/60 bg-red-500/25 text-danger-soft'
-                    : 'border-yellow-400/40 bg-yellow-500/15 text-warn-soft hover:bg-yellow-500/25'
-                }`}
+                disabled={usuwanie}
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-fg-muted transition-colors hover:bg-overlay-2 hover:text-fg disabled:opacity-50"
               >
-                {powodnik.label}
+                {usuwanie && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
+                Wyczyść
               </button>
-            ))}
-            {ustawianie && (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-warn-soft" aria-hidden />
-            )}
-          </form>
+            </form>
+          </div>
 
-          <form action={usunAkcja}>
+          <form action={ustawAkcja} className="flex flex-col gap-1.5">
             {ukrytePola}
-            <button
-              type="submit"
-              disabled={usuwanie}
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-fg-muted transition-colors hover:bg-overlay-2 hover:text-fg disabled:opacity-50"
-            >
-              {usuwanie && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
-              Wyczyść
-            </button>
+            <input type="hidden" name="status" value="nieobecny" />
+            <div className="grid grid-cols-2 gap-2">
+              {POWODY_NIEOBECNOSCI.map((powodnik) => (
+                <button
+                  key={powodnik.value}
+                  type="submit"
+                  name="powod"
+                  value={powodnik.value}
+                  disabled={ustawianie}
+                  aria-pressed={powod === powodnik.value}
+                  className={`inline-flex min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-lg border px-2 text-[11px] font-semibold leading-tight transition-colors disabled:opacity-50 ${
+                    powod === powodnik.value
+                      ? 'border-danger-pill-line bg-danger-pill-bg text-danger-strong'
+                      : 'border-warn/40 bg-warn/10 text-warn-strong hover:bg-warn/20'
+                  }`}
+                >
+                  {powodnik.label}
+                </button>
+              ))}
+            </div>
+            {ustawianie && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-warn-strong" aria-hidden />
+            )}
           </form>
         </div>
       )}

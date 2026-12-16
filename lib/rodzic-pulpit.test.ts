@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { POWODY_NIEOBECNOSCI } from './deklaracje';
 
 /**
  * Strażnik pulpitu rodzica — uwagi z testów z trenerem:
@@ -65,5 +66,47 @@ describe('pulpit rodzica', () => {
     // Wymuszony powód blokował jedno-kliknięciowe przełączenie.
     expect(akcjeRodzica).toContain('powodNieobecnosci(');
     expect(akcjeRodzica).not.toContain("'Wybierz powód nieobecności.'");
+  });
+
+  it('karta DZIŚ ma neutralne tło i zieloną ramkę (Styl B)', () => {
+    // Pełne zielone wypełnienie karty gryzło się z czerwonym „Nieobecny”
+    // i żółtymi pigułkami powodów. Dzisiejszy dzień wyróżnia zielona ramka,
+    // pigułka DZIŚ i akcent ikony typu — tło jest takie jak w pozostałych
+    // kartach, więc kolory statusów i powodów są czytelne.
+    expect(pulpit).toContain("'border-2 border-ok/65 bg-surface-1'");
+    expect(pulpit).toContain("'border border-line bg-surface-1'");
+    expect(pulpit).not.toContain('bg-green-500/[0.07]');
+    expect(pulpit).not.toContain('border-green-500/50');
+    expect(pulpit).toContain('border-ok-pill-line bg-ok-pill-bg text-ok-strong');
+    expect(pulpit).toContain("dzisiejsze ? 'border-ok/45 bg-ok/10' : stylTypu.ramka");
+    expect(pulpit).toContain("dzisiejsze ? 'text-ok' : stylTypu.ikona");
+  });
+
+  it('powody tworzą równą siatkę 2×2 z „Wyczyść” w nagłówku (Układ 2)', () => {
+    // Nagłówek z etykietą po lewej i cofnięciem deklaracji po prawej,
+    // a pod nim wszystkie cztery powody w dwóch równych rzędach.
+    expect(szybka).toContain('flex items-center justify-between gap-2');
+    expect(szybka).toContain('grid grid-cols-2 gap-2');
+    expect(szybka).toContain('min-h-[40px]');
+    expect(szybka).toContain('min-h-[32px]');
+    expect(szybka).toContain('px-2');
+    expect(szybka).toContain('Wyczyść');
+    // Kolejność z `POWODY_NIEOBECNOSCI` daje wiersze:
+    // Choroba | Wyjazd oraz Sprawy rodzinne | Inne.
+    expect(POWODY_NIEOBECNOSCI.map((powodnik) => powodnik.label)).toEqual([
+      'Choroba',
+      'Wyjazd',
+      'Sprawy rodzinne',
+      'Inne',
+    ]);
+  });
+
+  it('komponent szybkiej obecności używa wyłącznie tokenów motywu', () => {
+    // Żadnych literałów palety Tailwinda — kolory statusów i powodów
+    // pochodzą z tokenów `--color-*` w app/globals.css.
+    expect(szybka).not.toMatch(
+      /\b(?:bg|border|text|from|to|via)-(?:green|red|yellow|amber|rose|emerald|slate|gray|zinc|neutral|stone)-\d{2,3}/,
+    );
+    expect(szybka).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });

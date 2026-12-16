@@ -35,10 +35,10 @@ const TYP_LABEL: Record<string, string> = {
  * niebiesko. Ikona (a nie skrót „MEC”) niesie informację o typie.
  */
 const STYL_TYPU: Record<string, { ramka: string; ikona: string }> = {
-  trening: { ramka: 'border-green-500/40 bg-green-500/10', ikona: 'text-ok' },
-  mecz: { ramka: 'border-yellow-500/40 bg-yellow-500/10', ikona: 'text-warn' },
-  sparing: { ramka: 'border-orange-500/40 bg-orange-500/10', ikona: 'text-fun' },
-  turniej: { ramka: 'border-blue-500/40 bg-blue-500/10', ikona: 'text-info' },
+  trening: { ramka: 'border-ok/40 bg-ok/10', ikona: 'text-ok' },
+  mecz: { ramka: 'border-warn/40 bg-warn/10', ikona: 'text-warn' },
+  sparing: { ramka: 'border-fun/40 bg-fun/10', ikona: 'text-fun' },
+  turniej: { ramka: 'border-info/40 bg-info/10', ikona: 'text-info' },
 };
 
 export default async function RodzicPage() {
@@ -191,13 +191,19 @@ export default async function RodzicPage() {
                   // Rodzic jedzie na miejsce pierwszy raz — link do Map oszczędza
                   // przepisywania adresu na telefonie (`null` = brak miejsca).
                   const linkMapy = linkDoMapy(wydarzenie.miejsce);
+                  // Styl B: dzisiejsza karta ma neutralne tło jak pozostałe —
+                  // wyróżnia ją zielona ramka, pigułka DZIŚ i akcent ikony typu.
+                  // Pełne zielone tło gryzło się z czerwonym „Nieobecny”
+                  // i żółtymi pigułkami powodów.
+                  const dzisiejsze = znacznik?.pilny === true;
+                  const stylTypu = STYL_TYPU[wydarzenie.typ] ?? STYL_TYPU.trening;
                   return (
                   <li
                     key={wydarzenie.id}
-                    className={`rounded-2xl border px-3.5 py-3 shadow-lg shadow-black/30 sm:px-4 ${
-                      znacznik?.pilny
-                        ? 'border-green-500/50 bg-green-500/[0.07]'
-                        : 'border-line bg-surface-1/80'
+                    className={`rounded-2xl px-3.5 py-3 shadow-lg shadow-black/30 sm:px-4 ${
+                      dzisiejsze
+                        ? 'border-2 border-ok/65 bg-surface-1'
+                        : 'border border-line bg-surface-1'
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -209,12 +215,12 @@ export default async function RodzicPage() {
                       <div
                         aria-hidden="true"
                         className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border ${
-                          (STYL_TYPU[wydarzenie.typ] ?? STYL_TYPU.trening).ramka
+                          dzisiejsze ? 'border-ok/45 bg-ok/10' : stylTypu.ramka
                         }`}
                       >
                         <IkonaTypu
                           typ={wydarzenie.typ}
-                          className={`h-5 w-5 ${(STYL_TYPU[wydarzenie.typ] ?? STYL_TYPU.trening).ikona}`}
+                          className={`h-5 w-5 ${dzisiejsze ? 'text-ok' : stylTypu.ikona}`}
                         />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -238,7 +244,7 @@ export default async function RodzicPage() {
                             <span
                               className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest ${
                                 znacznik.pilny
-                                  ? 'border-green-400/40 bg-green-500/20 text-ok-soft'
+                                  ? 'border-ok-pill-line bg-ok-pill-bg text-ok-strong'
                                   : 'border-line bg-overlay-1 text-fg-muted'
                               }`}
                             >
