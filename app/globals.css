@@ -39,9 +39,10 @@
   --color-ok-strong: #86efac;
   --color-ok-soft: #bbf7d0;
 
-  /* Wypełnienie głównych przycisków akcji (CTA) i kolor tekstu na nim.
-     Osobne tokeny, bo sam `--color-ok` służy też do tekstu i ikon na
-     powierzchni — na przycisku potrzebujemy pary o kontraście AA. */
+  /* Wypełnienie głównych przycisków akcji (CTA), zielonego segmentu pigułki
+     frekwencji i kolor tekstu na nim. Osobne tokeny, bo sam `--color-ok`
+     służy też do tekstu i ikon na powierzchni — na wypełnieniu potrzebujemy
+     pary o kontraście AA. */
   --color-ok-solid: #22c55e;
   --color-ok-solid-hover: #4ade80;
   --color-on-ok: #052e16;
@@ -53,6 +54,10 @@
   --color-danger: #f87171;
   --color-danger-strong: #fca5a5;
   --color-danger-soft: #fecaca;
+  /* Mocne wypełnienie czerwonego segmentu pigułki frekwencji i kontrastowy
+     tekst na nim — białe cyfry mają AA na `#dc2626` również w ciemnym motywie. */
+  --color-danger-solid: #dc2626;
+  --color-on-danger: #ffffff;
   --color-warn: #fbbf24;
   --color-warn-strong: #fcd34d;
   --color-warn-soft: #fde68a;
@@ -138,6 +143,8 @@ html.light {
   --color-danger: #b91c1c;
   --color-danger-strong: #991b1b;
   --color-danger-soft: #7f1d1d;
+  --color-danger-solid: #b91c1c;
+  --color-on-danger: #ffffff;
   --color-warn: #b45309;
   --color-warn-strong: #92400e;
   --color-warn-soft: #78350f;

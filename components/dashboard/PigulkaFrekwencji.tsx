@@ -1,7 +1,8 @@
 import { maFrekwencje, type PodsumowanieFrekwencji } from '@/lib/deklaracje';
 
 /** Stały rozmiar każdego z trzech segmentów — 1- i 2-cyfrowe liczby nie zmieniają pigułki. */
-const KLASA_SEGMENTU = 'flex h-5 w-6 shrink-0 items-center justify-center';
+const KLASA_SEGMENTU =
+  'flex h-5 w-6 shrink-0 items-center justify-center font-extrabold tabular-nums';
 
 /**
  * Pigułka frekwencji przy wydarzeniu: same liczby w trzech równych kolumnach —
@@ -31,11 +32,15 @@ const KLASA_SEGMENTU = 'flex h-5 w-6 shrink-0 items-center justify-center';
  * odpowiedzi: 7”); `title` każdego segmentu powtarza jego znaczenie.
  *
  * Kontrast pod słońcem: na boisku ekran telefonu jest ledwo widoczny, a to
- * 11-pikselowe cyfry. Dlatego segmenty mają mocniejsze wypełnienie (15%),
- * grubszy krój (`font-extrabold`) i tekst w wariancie `-soft`, czyli
- * najbardziej skrajnym odcieniu w obu paletach. Szara liczba idzie na
- * `text-fg-soft`, bo `fg-muted` gubiło się na jasnym tle. Przedzielniki
- * pochodzą z `divide-line-strong`, żeby podział był czytelny również w słońcu.
+ * 11-pikselowe cyfry. Dlatego pierwszy segment ma pełne, nasycone wypełnienie
+ * `bg-ok-solid` z ciemnym tekstem `text-on-ok` w ciemnym motywie i białym
+ * w jasnym, a drugi analogiczne `bg-danger-solid` z `text-on-danger` — obie
+ * pary mają kontrast AA i są znacznie wyraźniejsze od dawnych pastelowych
+ * połówek przezroczystości. Trzeci segment zostaje neutralny (`bg-surface-2`
+ * z `text-fg`), żeby szara liczba nie konkurowała z zieloną i czerwoną.
+ * Wszystkie trzy mają gruby krój (`font-extrabold`) i `tabular-nums`.
+ * Przedzielniki pochodzą z `divide-line-strong`, a obwódka z `border-line-strong`,
+ * żeby podział i krawędź pigułki były czytelne również w słońcu.
  */
 export function PigulkaFrekwencji({
   podsumowanie,
@@ -58,23 +63,23 @@ export function PigulkaFrekwencji({
       role="img"
       aria-label={opis}
       title={opis}
-      className={`inline-grid shrink-0 grid-cols-3 divide-x divide-line-strong overflow-hidden whitespace-nowrap rounded-full border border-line bg-overlay-1 text-[11px] font-extrabold leading-none tabular-nums ${className}`.trim()}
+      className={`inline-grid shrink-0 grid-cols-3 divide-x divide-line-strong overflow-hidden whitespace-nowrap rounded-full border border-line-strong bg-surface-2 text-[11px] font-extrabold leading-none tabular-nums ${className}`.trim()}
     >
       <span
         title={`Obecni: ${obecni}`}
-        className={`${KLASA_SEGMENTU} bg-ok/15 text-ok-soft`}
+        className={`${KLASA_SEGMENTU} bg-ok-solid text-on-ok`}
       >
         {obecni}
       </span>
       <span
         title={`Nieobecni: ${nieobecni}`}
-        className={`${KLASA_SEGMENTU} bg-danger/15 text-danger-soft`}
+        className={`${KLASA_SEGMENTU} bg-danger-solid text-on-danger`}
       >
         {nieobecni}
       </span>
       <span
         title={`Brak odpowiedzi: ${bezOdpowiedzi}`}
-        className={`${KLASA_SEGMENTU} bg-overlay-2 text-fg-soft`}
+        className={`${KLASA_SEGMENTU} bg-surface-2 text-fg`}
       >
         {bezOdpowiedzi}
       </span>

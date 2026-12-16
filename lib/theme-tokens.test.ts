@@ -132,6 +132,16 @@ describe('paleta motywów (app/globals.css)', () => {
     }
   });
 
+  it('cyfry pigułki frekwencji mają kontrast AA na nasyconym wypełnieniu', () => {
+    // Zielony i czerwony segment pigułki to pełne wypełnienie — cyfry muszą
+    // być czytelne w obu motywach, a szary segment nie może zniknąć na karcie.
+    for (const paleta of [ciemne, jasne]) {
+      expect(kontrast(paleta, '--color-on-ok', '--color-ok-solid')).toBeGreaterThanOrEqual(4.5);
+      expect(kontrast(paleta, '--color-on-danger', '--color-danger-solid')).toBeGreaterThanOrEqual(4.5);
+      expect(kontrast(paleta, '--color-fg', '--color-surface-2')).toBeGreaterThanOrEqual(7);
+    }
+  });
+
   it('pierścień fokusu ma kontrast >= 3 na obu powierzchniach (WCAG 2.4.11)', () => {
     for (const paleta of [ciemne, jasne]) {
       for (const powierzchnia of ['--color-surface-0', '--color-surface-1'] as const) {

@@ -71,10 +71,11 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
     expect(pigulka).not.toContain('✗');
     expect(pigulka).not.toContain('✕');
     expect(pigulka).not.toContain('symbol=');
-    expect(pigulka).toMatch(/bg-ok\/15[^`"]*text-ok-soft/);
-    expect(pigulka).toMatch(/bg-danger\/15[^`"]*text-danger-soft/);
-    expect(pigulka).toMatch(/bg-overlay-2[^`"]*text-fg-soft/);
+    expect(pigulka).toMatch(/bg-ok-solid[^`"]*text-on-ok/);
+    expect(pigulka).toMatch(/bg-danger-solid[^`"]*text-on-danger/);
+    expect(pigulka).toMatch(/bg-surface-2[^`"]*text-fg/);
     expect(pigulka).toMatch(/text-\[11px\] font-extrabold/);
+    expect(pigulka).toMatch(/font-extrabold tabular-nums/);
     // Kolor nie jest jedynym nosnikiem znaczenia: `title` kazdego segmentu
     // i `aria-label` calej pigulki mowia to samo slowami.
     expect(pigulka).toContain('title={`Obecni: ${obecni}`}');
@@ -93,8 +94,8 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
     // zielony, czerwony i szary segment „skacza” miedzy wierszami, a strzalka
     // po prawej nie ma stalego odstepu.
     expect(pigulka).toContain('inline-grid shrink-0 grid-cols-3');
-    expect(pigulka).toContain(
-      "const KLASA_SEGMENTU = 'flex h-5 w-6 shrink-0 items-center justify-center'",
+    expect(pigulka).toMatch(
+      /const KLASA_SEGMENTU =\s+'flex h-5 w-6 shrink-0 items-center justify-center font-extrabold tabular-nums';/,
     );
     expect(pigulka).toContain('tabular-nums');
     expect(pigulka).toContain('whitespace-nowrap');
