@@ -114,19 +114,23 @@ describe('wiersz wydarzenia i pigułka obecności', () => {
     expect(wydarzenie).toContain('const tytul = formatTypWydarzenia(trening.typ);');
     expect(wydarzenie).not.toContain('vs.');
     expect(wydarzenie).toContain('getKolorBadge(');
-    expect(wydarzenie).toContain('{miejsce &&');
-    expect(wydarzenie).toContain('zakończony');
+    expect(wydarzenie).toContain('miejsce ?');
+    expect(wydarzenie).toContain("zakonczone ? 'zakończony' : null");
+    expect(wydarzenie).toContain('aria-label={opisDlaCzytnika}');
     expect(wydarzenie).toContain("linkObecnosci(trening.id, 'pulpit')");
     expect(wydarzenie).not.toContain('flex-wrap');
     // Wyszarzenie po czasie nie blokuje klikalności — link zostaje.
     expect(wydarzenie).toContain("zakonczone ? 'opacity-60' : ''");
   });
 
-  it('status miejsca nie ucina etykiety „zakończony” wielokropkiem', () => {
-    expect(wydarzenie).toContain('<span className="min-w-0 truncate">{miejsce}</span>');
-    expect(wydarzenie).toMatch(
-      /className="shrink-0 whitespace-nowrap[^"]*">\s*zakończony/,
+  it('nie pokazuje napisu „zakończony” — miejsce ma pełną szerokość, a brak miejsca nie tworzy pustej linii', () => {
+    expect(wydarzenie).not.toMatch(/>\s*zakończony\s*</);
+    expect(wydarzenie).not.toContain('whitespace-nowrap');
+    expect(wydarzenie).toContain(
+      '<span className="block min-w-0 truncate text-[11px] leading-tight text-fg-muted">',
     );
+    expect(wydarzenie).toContain(') : miejsce ? (');
+    expect(wydarzenie).toContain(') : null}');
   });
 
   it('pigułka to wspólny komponent z samymi liczbami w trzech równych segmentach', () => {

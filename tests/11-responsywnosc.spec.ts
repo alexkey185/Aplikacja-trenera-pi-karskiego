@@ -1135,11 +1135,13 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
         expect(stylFaba.border, `ramka FAB ${motyw} @${szerokosc}`).toBeGreaterThanOrEqual(1);
         expect(stylFaba.shadow, `cień FAB ${motyw} @${szerokosc}`).not.toBe('none');
 
-        // Etykieta „zakończony” nie może zostać przycięta do „zakoń…”.
-        const przyciete = await page
-          .getByText('zakończony', { exact: true })
-          .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
-        expect(przyciete, `ucięty status ${motyw} @${szerokosc}`).toBe(0);
+        // Wiersze wydarzeń po czasie są wyszarzone, ale bez tekstowego
+        // dopisku „zakończony” (informacja zostaje w aria-label linku).
+        const widoczneZakonczone = await page.getByText('zakończony', { exact: true }).count();
+        expect(
+          widoczneZakonczone,
+          `widoczny status „zakończony” ${motyw} @${szerokosc}`,
+        ).toBe(0);
 
         // Po przewinięciu na sam dół skróty Kadra/Plan mają oddech nad
         // pływającą kapsułą i szklanym FAB-em, w jednym wierszu obok siebie.

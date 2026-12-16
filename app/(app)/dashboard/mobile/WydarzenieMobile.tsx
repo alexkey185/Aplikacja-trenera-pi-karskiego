@@ -42,9 +42,22 @@ export function WydarzenieMobile({
   const mecz = oznaczenieMeczu(trening);
   const miejsce = trening.miejsce?.trim();
 
+  // Napis „zakończony” znika z ekranu — wiersz po czasie jest wyszarzony
+  // (`opacity-60`), a informację dla czytników ekranu niesie `aria-label`.
+  const opisDlaCzytnika = [
+    tytul,
+    `o ${godzina}`,
+    etykieta ? `drużyna ${etykieta}` : null,
+    mecz ? `${mecz.opis}: ${mecz.etykieta}` : miejsce ? `miejsce: ${miejsce}` : null,
+    zakonczone ? 'zakończony' : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return (
     <Link
       href={linkObecnosci(trening.id, 'pulpit')}
+      aria-label={opisDlaCzytnika}
       className={`flex min-h-14 items-stretch gap-2 active:bg-surface-2 ${
         zakonczone ? 'opacity-60' : ''
       } ${className}`.trim()}
@@ -83,22 +96,12 @@ export function WydarzenieMobile({
               {mecz.skrot}
             </span>
             <span className="min-w-0 truncate text-xs text-fg-muted">{mecz.etykieta}</span>
-            {zakonczone && (
-              <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-fg-faint">
-                zakończony
-              </span>
-            )}
           </span>
-        ) : (
-          <span className="flex min-w-0 items-center gap-1.5 text-[11px] leading-tight text-fg-muted">
-            {miejsce && <span className="min-w-0 truncate">{miejsce}</span>}
-            {zakonczone && (
-              <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-fg-faint">
-                zakończony
-              </span>
-            )}
+        ) : miejsce ? (
+          <span className="block min-w-0 truncate text-[11px] leading-tight text-fg-muted">
+            {miejsce}
           </span>
-        )}
+        ) : null}
       </span>
       <span className="flex flex-shrink-0 items-center gap-1">
         <PigulkaFrekwencji podsumowanie={podsumowanie} />
