@@ -23,6 +23,7 @@ const rodzic = join('app', '(rodzic)', 'rodzic');
 const pulpit = readFileSync(join(rodzic, 'page.tsx'), 'utf8');
 const szybka = readFileSync(join(rodzic, 'ObecnoscSzybka.tsx'), 'utf8');
 const akcjeRodzica = readFileSync(join(rodzic, 'actions.ts'), 'utf8');
+const daneRodzica = readFileSync(join('lib', 'rodzic.ts'), 'utf8');
 
 describe('pulpit rodzica', () => {
   it('wita samym „Cześć!”, bez imienia z profilu', () => {
@@ -108,5 +109,32 @@ describe('pulpit rodzica', () => {
       /\b(?:bg|border|text|from|to|via)-(?:green|red|yellow|amber|rose|emerald|slate|gray|zinc|neutral|stone)-\d{2,3}/,
     );
     expect(szybka).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+
+  it('dane panelu pobierają logo_url drużyny dziecka', () => {
+    expect(daneRodzica).toContain('druzynaLogoUrl: string | null;');
+    expect(daneRodzica).toContain('druzyna:druzyny(id, nazwa, kolor, logo_url)');
+    expect(daneRodzica).toContain('druzynaLogoUrl: druzyna?.logo_url ?? null,');
+  });
+
+  it('herb klubu stoi po prawej powitania jako pełny kafelek 60×60', () => {
+    expect(pulpit).toContain("import Image from 'next/image';");
+    expect(pulpit).toContain('flex animate-fadeIn items-start justify-between gap-3');
+    expect(pulpit).toContain(
+      'const herbyKlubow = new Map<string, { url: string; nazwaKlubu: string }>();',
+    );
+    expect(pulpit).toContain('!herbyKlubow.has(dziecko.druzynaLogoUrl)');
+    expect(pulpit).toContain('const herbKlubu = herbyKlubow.values().next().value ?? null;');
+    expect(pulpit).toContain('{herbKlubu && (');
+
+    const kafelek =
+      /<div className="h-\[60px\] w-\[60px\][^"]*">[\s\S]*?<\/div>/.exec(pulpit)?.[0] ?? '';
+    expect(kafelek).toContain('shrink-0 overflow-hidden rounded-2xl');
+    expect(kafelek).toContain('block h-full w-full object-cover');
+    expect(kafelek).toContain('alt={`Herb klubu ${herbKlubu.nazwaKlubu}`}');
+    // Pełne wypełnienie: zero obramowania, obwódki, tła i paddingu.
+    expect(kafelek).not.toMatch(/\b(?:border|ring|bg-surface-\d|p-\d|p-\[)/);
+    // Brak herbu nie rysuje placeholdera ani tarczy `T.`.
+    expect(pulpit).not.toContain('/icons/icon.svg');
   });
 });

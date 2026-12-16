@@ -36,6 +36,8 @@ export type MojeDziecko = {
   druzynaId: string;
   druzynaNazwa: string;
   druzynaKolor: string;
+  /** Herb drużyny z publicznego bucketa `club-logos` — `null`, gdy klub go nie wgrał. */
+  druzynaLogoUrl: string | null;
   frekwencja: Frekwencja;
 };
 
@@ -106,7 +108,7 @@ export const getRodzicPanel = cache(
     const { data: opieki, error: opiekiError } = await supabase
       .from('zawodnik_opiekunowie')
       .select(
-        'zawodnik:zawodnicy!inner(id, imie, nazwisko, numer, pozycja, rocznik, druzyna_id, druzyna:druzyny(id, nazwa, kolor))',
+        'zawodnik:zawodnicy!inner(id, imie, nazwisko, numer, pozycja, rocznik, druzyna_id, druzyna:druzyny(id, nazwa, kolor, logo_url))',
       )
       .eq('user_id', userId);
 
@@ -122,7 +124,7 @@ export const getRodzicPanel = cache(
       pozycja: string | null;
       rocznik: number | null;
       druzyna_id: string;
-      druzyna: { id: string; nazwa: string; kolor: string } | null;
+      druzyna: { id: string; nazwa: string; kolor: string; logo_url: string | null } | null;
     };
 
     // Ten sam zawodnik nie może trafić na listę dwa razy (klucz tabeli to
@@ -143,7 +145,10 @@ export const getRodzicPanel = cache(
     const druzynaIds = Array.from(new Set(lista.map((zawodnik) => zawodnik.druzyna_id)));
 
     // Drużyny przyszły razem z zawodnikami — nie ma po co pytać o nie drugi raz.
-    const druzynyMap = new Map<string, { id: string; nazwa: string; kolor: string }>();
+    const druzynyMap = new Map<
+      string,
+      { id: string; nazwa: string; kolor: string; logo_url: string | null }
+    >();
     for (const zawodnik of lista) {
       if (zawodnik.druzyna) druzynyMap.set(zawodnik.druzyna.id, zawodnik.druzyna);
     }
@@ -198,6 +203,7 @@ export const getRodzicPanel = cache(
         druzynaId: zawodnik.druzyna_id,
         druzynaNazwa: druzyna?.nazwa ?? 'Drużyna',
         druzynaKolor: druzyna?.kolor ?? 'green',
+        druzynaLogoUrl: druzyna?.logo_url ?? null,
         frekwencja: {
           ...stat,
           procent: stat.total > 0 ? Math.round((stat.obecny / stat.total) * 100) : 0,

@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react';
 import { getRodzicPanel } from '@/lib/rodzic';
@@ -45,6 +46,21 @@ export default async function RodzicPage() {
   const panel = await getRodzicPanel();
   const { dzieci, wydarzenia } = panel;
 
+  // Herb klubu obok powitania: unikalne, niepuste `logo_url` drużyn dzieci
+  // (rodzeństwo w tym samym klubie dzieli jeden plik). Na wąskim ekranie
+  // pokazujemy główny herb pierwszego dziecka — drugi kafelek ściskałby
+  // podtytuł i łamał „Cześć!” na 360 px.
+  const herbyKlubow = new Map<string, { url: string; nazwaKlubu: string }>();
+  for (const dziecko of dzieci) {
+    if (dziecko.druzynaLogoUrl && !herbyKlubow.has(dziecko.druzynaLogoUrl)) {
+      herbyKlubow.set(dziecko.druzynaLogoUrl, {
+        url: dziecko.druzynaLogoUrl,
+        nazwaKlubu: dziecko.druzynaNazwa,
+      });
+    }
+  }
+  const herbKlubu = herbyKlubow.values().next().value ?? null;
+
   // Rodzic, który przerwał rejestrację przed ostatnim kliknięciem, trafiał tutaj
   // na „poproś trenera o nowy link” — choć token zaproszenia nadal siedzi
   // w metadanych jego konta i sam link często działa. Pytamy o to tylko wtedy,
@@ -53,15 +69,31 @@ export default async function RodzicPage() {
 
   return (
     <div className="w-full">
-      <div className="mb-5 animate-fadeIn sm:mb-6">
-        {/* Powitanie BEZ imienia — konta rodziców często zapisują w profilu
-            „tata”/„mama” zamiast imienia i pulpit witał wtedy „Cześć, tata!”. */}
-        <h1 className="text-2xl font-bold leading-tight text-fg drop-shadow-lg md:text-3xl">
-          Cześć!
-        </h1>
-        <p className="mt-1 text-sm text-fg-muted">
-          Tu zobaczysz swoje dzieci, ich frekwencję i najbliższe wydarzenia.
-        </p>
+      <div className="mb-5 flex animate-fadeIn items-start justify-between gap-3 sm:mb-6">
+        <div className="min-w-0 flex-1">
+          {/* Powitanie BEZ imienia — konta rodziców często zapisują w profilu
+              „tata”/„mama” zamiast imienia i pulpit witał wtedy „Cześć, tata!”. */}
+          <h1 className="text-2xl font-bold leading-tight text-fg drop-shadow-lg md:text-3xl">
+            Cześć!
+          </h1>
+          <p className="mt-1 text-sm text-fg-muted">
+            Tu zobaczysz swoje dzieci, ich frekwencję i najbliższe wydarzenia.
+          </p>
+        </div>
+        {/* Herb wypełnia cały kafelek od krawędzi do krawędzi — bez ramki,
+            tła i paddingu. Gdy klub nie ma logo, slot w ogóle nie powstaje
+            (napis `talent.` jest już w pasku nad powitaniem). */}
+        {herbKlubu && (
+          <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-2xl">
+            <Image
+              src={herbKlubu.url}
+              alt={`Herb klubu ${herbKlubu.nazwaKlubu}`}
+              width={60}
+              height={60}
+              className="block h-full w-full object-cover"
+            />
+          </div>
+        )}
       </div>
 
       {dzieci.length === 0 ? (
