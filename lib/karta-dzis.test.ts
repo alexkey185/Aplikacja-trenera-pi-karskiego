@@ -157,11 +157,16 @@ describe('kompaktowy nagłówek powitania', () => {
   it('to niski wiersz z kwadratem herbu i powitaniem bez wykrzyknika', () => {
     const kod = bezKomentarzy(podsumowanie);
 
-    expect(kod).toContain('h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-1 p-1');
-    expect(kod).toContain('object-contain');
+    // Pełne wypełnienie kafelka: bez obramowania, jasnego tła i paddingu —
+    // ani herb, ani tarcza `T.` nie mają wokół siebie jasnej obwódki.
+    expect(kod).toContain('h-11 w-11 shrink-0 overflow-hidden rounded-2xl');
+    expect(kod).not.toContain('border border-line bg-surface-1 p-1');
+    expect(kod).not.toContain('object-contain');
+    expect(kod).toContain('block h-full w-full object-cover');
+    expect(kod).toContain('src="/icons/icon.svg"');
     expect(kod).toContain('powitanieTrenera(imieTrenera, false)');
     expect(kod).toContain('druzyna?.logoUrl');
-    expect(kod).toContain("return litery || 'T.'");
+    expect(kod).not.toContain('monogramDruzyny');
     expect(kod).not.toContain('Logo');
     expect(kod).not.toContain('formatLiczbeWydarzen');
     expect(kod).not.toContain('CalendarDays');

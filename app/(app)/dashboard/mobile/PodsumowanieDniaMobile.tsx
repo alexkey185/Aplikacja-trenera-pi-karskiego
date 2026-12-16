@@ -12,7 +12,8 @@ import type { DruzynaPulpitu } from '@/lib/dashboard-types';
  * harmonogramie.
  *
  * Brak herbu nie pokazuje technicznego napisu „Logo”: w zaokrąglonym kwadracie
- * pojawia się monogram drużyny albo tarcza `T.` marki Talent.
+ * pojawia się tarcza `T.` marki Talent (ikona PWA z ciemnym tłem), wypełniająca
+ * cały kafelek od krawędzi do krawędzi — bez jasnej ramki, tła i paddingu.
  */
 export function PodsumowanieDniaMobile({
   imieTrenera = null,
@@ -25,22 +26,27 @@ export function PodsumowanieDniaMobile({
 }) {
   return (
     <section aria-label="Powitanie" className="mb-3 flex items-center gap-3">
-      <div className="flex h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-1 p-1 items-center justify-center">
+      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-2xl">
         {druzyna?.logoUrl ? (
           <Image
             src={druzyna.logoUrl}
             alt=""
             width={44}
             height={44}
-            className="h-full w-full object-contain"
+            className="block h-full w-full object-cover"
           />
         ) : (
-          <span
-            aria-hidden="true"
-            className="text-sm font-black leading-none tracking-tight text-ok"
-          >
-            {monogramDruzyny(druzyna?.nazwa)}
-          </span>
+          // Ikona PWA ma ciemne tło od krawędzi do krawędzi — jako zwykły
+          // <img> nie przechodzi przez optymalizator SVG Nexta i nie wymaga
+          // `dangerouslyAllowSVG`.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src="/icons/icon.svg"
+            alt=""
+            width={44}
+            height={44}
+            className="block h-full w-full object-cover"
+          />
         )}
       </div>
       <h2 className="min-w-0 truncate text-lg font-black leading-tight text-fg">
@@ -48,23 +54,4 @@ export function PodsumowanieDniaMobile({
       </h2>
     </section>
   );
-}
-
-/**
- * Dwie pierwsze litery nazwy drużyny (bez rocznika), a przy braku nazwy —
- * tarcza `T.`. Dzięki temu kwadrat nigdy nie jest pusty i nie zawiera napisu
- * „Logo”, który wcześniej bywał technicznym fallbackiem.
- */
-function monogramDruzyny(nazwa?: string | null): string {
-  const slowa =
-    nazwa
-      ?.trim()
-      .split(/\s+/)
-      .filter((slowo) => slowo && !/^\d{4}$/.test(slowo)) ?? [];
-  const litery = slowa
-    .map((slowo) => slowo.charAt(0))
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-  return litery || 'T.';
 }
