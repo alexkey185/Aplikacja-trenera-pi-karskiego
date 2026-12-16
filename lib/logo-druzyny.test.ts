@@ -46,10 +46,13 @@ describe('LogoDruzyny — full-bleed herb lub tarcza T.', () => {
     expect(topBar).toContain('LogoDruzyny');
     expect(topBar).not.toContain('<Users');
 
+    // Desktop nie dubluje herbu przy powitaniu — stoi on już w `PageHeader`
+    // nad kartą (`Pulpit`) i w `TopBar`. Herb obok `Cześć, <Imię>` zostaje
+    // wyłącznie w widoku mobilnym (< md), gdzie górny nagłówek znika.
     const desktop = bezKomentarzy(
       czytaj('app', '(app)', 'dashboard', 'desktop', 'PodsumowanieDniaDesktop.tsx'),
     );
-    expect(desktop).toContain('LogoDruzyny');
+    expect(desktop).not.toContain('LogoDruzyny');
 
     const druzyny = bezKomentarzy(czytaj('app', '(app)', 'druzyny', 'page.tsx'));
     expect(druzyny).toContain('LogoDruzyny');
