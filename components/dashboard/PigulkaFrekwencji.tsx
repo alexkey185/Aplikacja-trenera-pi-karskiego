@@ -32,15 +32,16 @@ const KLASA_SEGMENTU =
  * odpowiedzi: 7”); `title` każdego segmentu powtarza jego znaczenie.
  *
  * Kontrast pod słońcem: na boisku ekran telefonu jest ledwo widoczny, a to
- * 11-pikselowe cyfry. Dlatego pierwszy segment ma pełne, nasycone wypełnienie
- * `bg-ok-solid` z ciemnym tekstem `text-on-ok` w ciemnym motywie i białym
- * w jasnym, a drugi analogiczne `bg-danger-solid` z `text-on-danger` — obie
- * pary mają kontrast AA i są znacznie wyraźniejsze od dawnych pastelowych
- * połówek przezroczystości. Trzeci segment zostaje neutralny (`bg-surface-2`
- * z `text-fg`), żeby szara liczba nie konkurowała z zieloną i czerwoną.
+ * 11-pikselowe cyfry. Zamiast pełnego, przygniatającego bloku koloru pierwszy
+ * segment ma średnio nasycony tint (`bg-ok-pill-bg`, 22% w jasnym i 28%
+ * w ciemnym motywie) z ciemnymi lub jasnymi cyframi `text-ok-strong`, a drugi
+ * analogicznie `bg-danger-pill-bg` z `text-danger-strong`. Obie pary mają
+ * kontrast AA na tintowym tle. Trzeci segment zostaje neutralny (`bg-surface-2`
+ * z `text-fg-muted`), żeby szara liczba nie konkurowała z zieloną i czerwoną.
  * Wszystkie trzy mają gruby krój (`font-extrabold`) i `tabular-nums`.
- * Przedzielniki pochodzą z `divide-line-strong`, a obwódka z `border-line-strong`,
- * żeby podział i krawędź pigułki były czytelne również w słońcu.
+ * Subtelne linie między segmentami (`border-ok-pill-line`,
+ * `border-danger-pill-line`) i krawędź `border-line` dają trzem częściom
+ * zbliżoną wagę wizualną — pigułka nie dzieli się optycznie na pół.
  */
 export function PigulkaFrekwencji({
   podsumowanie,
@@ -63,23 +64,23 @@ export function PigulkaFrekwencji({
       role="img"
       aria-label={opis}
       title={opis}
-      className={`inline-grid shrink-0 grid-cols-3 divide-x divide-line-strong overflow-hidden whitespace-nowrap rounded-full border border-line-strong bg-surface-2 text-[11px] font-extrabold leading-none tabular-nums ${className}`.trim()}
+      className={`inline-grid shrink-0 grid-cols-3 overflow-hidden whitespace-nowrap rounded-full border border-line bg-surface-2 text-[11px] font-extrabold leading-none tabular-nums ${className}`.trim()}
     >
       <span
         title={`Obecni: ${obecni}`}
-        className={`${KLASA_SEGMENTU} bg-ok-solid text-on-ok`}
+        className={`${KLASA_SEGMENTU} border-r border-ok-pill-line bg-ok-pill-bg text-ok-strong`}
       >
         {obecni}
       </span>
       <span
         title={`Nieobecni: ${nieobecni}`}
-        className={`${KLASA_SEGMENTU} bg-danger-solid text-on-danger`}
+        className={`${KLASA_SEGMENTU} border-r border-danger-pill-line bg-danger-pill-bg text-danger-strong`}
       >
         {nieobecni}
       </span>
       <span
         title={`Brak odpowiedzi: ${bezOdpowiedzi}`}
-        className={`${KLASA_SEGMENTU} bg-surface-2 text-fg`}
+        className={`${KLASA_SEGMENTU} bg-surface-2 text-fg-muted`}
       >
         {bezOdpowiedzi}
       </span>

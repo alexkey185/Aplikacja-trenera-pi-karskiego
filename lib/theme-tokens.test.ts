@@ -132,13 +132,40 @@ describe('paleta motywów (app/globals.css)', () => {
     }
   });
 
-  it('cyfry pigułki frekwencji mają kontrast AA na nasyconym wypełnieniu', () => {
-    // Zielony i czerwony segment pigułki to pełne wypełnienie — cyfry muszą
-    // być czytelne w obu motywach, a szary segment nie może zniknąć na karcie.
-    for (const paleta of [ciemne, jasne]) {
-      expect(kontrast(paleta, '--color-on-ok', '--color-ok-solid')).toBeGreaterThanOrEqual(4.5);
-      expect(kontrast(paleta, '--color-on-danger', '--color-danger-solid')).toBeGreaterThanOrEqual(4.5);
-      expect(kontrast(paleta, '--color-fg', '--color-surface-2')).toBeGreaterThanOrEqual(7);
+  it('cyfry pigułki frekwencji mają kontrast AA na tintowym tle w obu motywach', () => {
+    // Segmenty pigułki to średnio nasycony tint (22% jasny / 28% ciemny),
+    // a nie pełny blok koloru. Cyfry muszą mieć AA na tincie nałożonym na
+    // powierzchnię karty, a szary segment nie może zniknąć na `surface-2`.
+    const zakresy: Record<'ciemne' | 'jasne', [number, number]> = {
+      ciemne: [0.25, 0.3],
+      jasne: [0.2, 0.25],
+    };
+
+    for (const [nazwa, paleta] of [
+      ['ciemne', ciemne],
+      ['jasne', jasne],
+    ] as const) {
+      const [min, max] = zakresy[nazwa];
+      for (const [tekst, tlo, linia] of [
+        ['--color-ok-strong', '--color-ok-pill-bg', '--color-ok-pill-line'],
+        ['--color-danger-strong', '--color-danger-pill-bg', '--color-danger-pill-line'],
+      ] as const) {
+        const tint = parsuj(paleta[tlo]);
+        expect(tint.a, `${nazwa}: krycie ${tlo}`).toBeGreaterThanOrEqual(min);
+        expect(tint.a, `${nazwa}: krycie ${tlo}`).toBeLessThanOrEqual(max);
+        expect(parsuj(paleta[linia]).a, `${nazwa}: krycie ${linia}`).toBeGreaterThanOrEqual(0.3);
+
+        const tloNaKarcie = naTle(tint, parsuj(paleta['--color-surface-1']));
+        const cyfry = naTle(parsuj(paleta[tekst]), tloNaKarcie);
+        const [jasniejszy, ciemniejszy] = [luminancja(cyfry), luminancja(tloNaKarcie)].sort(
+          (x, y) => y - x,
+        );
+        expect(
+          (jasniejszy + 0.05) / (ciemniejszy + 0.05),
+          `${nazwa}: ${tekst} na ${tlo}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(kontrast(paleta, '--color-fg-muted', '--color-surface-2')).toBeGreaterThanOrEqual(4.5);
     }
   });
 

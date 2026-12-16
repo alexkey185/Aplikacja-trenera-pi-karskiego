@@ -71,9 +71,12 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
     expect(pigulka).not.toContain('✗');
     expect(pigulka).not.toContain('✕');
     expect(pigulka).not.toContain('symbol=');
-    expect(pigulka).toMatch(/bg-ok-solid[^`"]*text-on-ok/);
-    expect(pigulka).toMatch(/bg-danger-solid[^`"]*text-on-danger/);
-    expect(pigulka).toMatch(/bg-surface-2[^`"]*text-fg/);
+    expect(pigulka).toMatch(/bg-ok-pill-bg[^`"]*text-ok-strong/);
+    expect(pigulka).toMatch(/bg-danger-pill-bg[^`"]*text-danger-strong/);
+    expect(pigulka).toMatch(/bg-surface-2[^`"]*text-fg-muted/);
+    expect(pigulka).toContain('border-ok-pill-line');
+    expect(pigulka).toContain('border-danger-pill-line');
+    expect(pigulka).toMatch(/rounded-full border border-line bg-surface-2/);
     expect(pigulka).toMatch(/text-\[11px\] font-extrabold/);
     expect(pigulka).toMatch(/font-extrabold tabular-nums/);
     // Kolor nie jest jedynym nosnikiem znaczenia: `title` kazdego segmentu

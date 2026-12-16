@@ -39,13 +39,17 @@
   --color-ok-strong: #86efac;
   --color-ok-soft: #bbf7d0;
 
-  /* Wypełnienie głównych przycisków akcji (CTA), zielonego segmentu pigułki
-     frekwencji i kolor tekstu na nim. Osobne tokeny, bo sam `--color-ok`
-     służy też do tekstu i ikon na powierzchni — na wypełnieniu potrzebujemy
-     pary o kontraście AA. */
+  /* Wypełnienie głównych przycisków akcji (CTA) i kolor tekstu na nim.
+     Osobne tokeny, bo sam `--color-ok` służy też do tekstu i ikon na
+     powierzchni — na wypełnieniu potrzebujemy pary o kontraście AA. */
   --color-ok-solid: #22c55e;
   --color-ok-solid-hover: #4ade80;
   --color-on-ok: #052e16;
+  /* Tło i linia zielonego segmentu pigułki frekwencji — średnio nasycony
+     tint (28% w ciemnym motywie) zamiast pełnego bloku koloru, żeby pigułka
+     nie dominowała nad godziną i tytułem wydarzenia. */
+  --color-ok-pill-bg: rgba(74, 222, 128, 0.28);
+  --color-ok-pill-line: rgba(74, 222, 128, 0.35);
   /* Poświata pod pływającym FAB-em — wcześniej surowe `rgba(34,197,94,0.4)`
      w klasie Tailwinda, które nie reagowało na jasny motyw. */
   --color-ok-glow: rgba(34, 197, 94, 0.4);
@@ -54,10 +58,13 @@
   --color-danger: #f87171;
   --color-danger-strong: #fca5a5;
   --color-danger-soft: #fecaca;
-  /* Mocne wypełnienie czerwonego segmentu pigułki frekwencji i kontrastowy
-     tekst na nim — białe cyfry mają AA na `#dc2626` również w ciemnym motywie. */
+  /* Mocne wypełnienie akcji niebezpiecznych i kontrastowy tekst na nim. */
   --color-danger-solid: #dc2626;
   --color-on-danger: #ffffff;
+  /* Tło i linia czerwonego segmentu pigułki frekwencji — analogicznie do
+     zielonego: 28% tintu w ciemnym motywie. */
+  --color-danger-pill-bg: rgba(248, 113, 113, 0.28);
+  --color-danger-pill-line: rgba(248, 113, 113, 0.35);
   --color-warn: #fbbf24;
   --color-warn-strong: #fcd34d;
   --color-warn-soft: #fde68a;
@@ -138,6 +145,10 @@ html.light {
   --color-ok-solid: #15803d;
   --color-ok-solid-hover: #166534;
   --color-on-ok: #ffffff;
+  /* W jasnym motywie tint jest lżejszy (22%), a cyfry ciemniejsze
+     (`--color-ok-strong`), żeby miały kontrast AA na pastelowym tle. */
+  --color-ok-pill-bg: rgba(21, 128, 61, 0.22);
+  --color-ok-pill-line: rgba(21, 128, 61, 0.35);
   --color-ok-glow: rgba(21, 128, 61, 0.35);
   --color-shadow: rgba(15, 23, 42, 0.28);
   --color-danger: #b91c1c;
@@ -145,6 +156,8 @@ html.light {
   --color-danger-soft: #7f1d1d;
   --color-danger-solid: #b91c1c;
   --color-on-danger: #ffffff;
+  --color-danger-pill-bg: rgba(185, 28, 28, 0.22);
+  --color-danger-pill-line: rgba(185, 28, 28, 0.35);
   --color-warn: #b45309;
   --color-warn-strong: #92400e;
   --color-warn-soft: #78350f;
