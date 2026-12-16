@@ -39,6 +39,7 @@ export function KadraList({
           <li
             key={z.id}
             data-search={`${z.imie} ${z.nazwisko} ${z.numer ?? ''} ${z.pozycja ?? ''}`.toLowerCase()}
+            data-imie={z.imie}
             data-nazwisko={z.nazwisko}
             data-rocznik={z.rocznik ?? 0}
             data-obecni={fr.obecni}

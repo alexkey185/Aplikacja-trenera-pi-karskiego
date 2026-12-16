@@ -3,24 +3,25 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search, ArrowUpDown, Users, Upload } from 'lucide-react';
-
-type SortKey = 'frekwencja' | 'rocznik' | 'alpha';
+import {
+  DOMYSLNY_SORT_KADRY,
+  ETYKIETY_SORT_KADRY,
+  porownajAlpha,
+  porownajFrekwencje,
+  porownajRocznik,
+  type KierunekSortowaniaKadry,
+} from '@/lib/kadra-sortowanie';
 
 /**
  * Kolejność chipów = kolejność, jakiej oczekuje trener: najpierw kto chodzi
  * najczęściej (frekwencja), potem rocznik, na końcu alfabetycznie. Sortowania
  * po numerze koszulki nie ma — numery są opcjonalne i mieszają listę bez
- * wartości dla planowania składu.
+ * wartości dla planowania składu. Domyślnie aktywna jest Frekwencja — ten sam
+ * klucz sortuje listę już na serwerze, więc hydracja nie zmienia kolejności.
  */
-const SORT_LABELS: Record<SortKey, string> = {
-  frekwencja: 'Frekwencja',
-  rocznik: 'Rocznik',
-  alpha: 'Alfabetycznie',
-};
-
 export function KadraToolbar() {
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState<SortKey>('alpha');
+  const [sort, setSort] = useState<KierunekSortowaniaKadry>(DOMYSLNY_SORT_KADRY);
   const deferredQ = useDeferredValue(q);
   const pasekSortowania = useRef<HTMLDivElement>(null);
   const [moznaPrzewinac, setMoznaPrzewinac] = useState(false);
@@ -70,24 +71,17 @@ export function KadraToolbar() {
       if (match) visibleCount += 1;
     }
 
-    // 2) Sort
-    items.sort((a, b) => {
-      if (sort === 'alpha') {
-        return (a.dataset.nazwisko ?? '').localeCompare(
-          b.dataset.nazwisko ?? '',
-          'pl',
-        );
-      }
-      if (sort === 'rocznik') {
-        return Number(b.dataset.rocznik ?? 0) - Number(a.dataset.rocznik ?? 0);
-      }
-      // frekwencja
-      const pa =
-        Number(a.dataset.obecni ?? 0) / Math.max(1, Number(a.dataset.total ?? 0));
-      const pb =
-        Number(b.dataset.obecni ?? 0) / Math.max(1, Number(b.dataset.total ?? 0));
-      return pb - pa;
+    // 2) Sort — ten sam komparator co w renderze serwerowym (`lib/kadra-sortowanie`).
+    const porownaj =
+      sort === 'alpha' ? porownajAlpha : sort === 'rocznik' ? porownajRocznik : porownajFrekwencje;
+    const dane = (li: HTMLLIElement) => ({
+      imie: li.dataset.imie ?? '',
+      nazwisko: li.dataset.nazwisko ?? '',
+      rocznik: Number(li.dataset.rocznik ?? 0) || null,
+      obecni: Number(li.dataset.obecni ?? 0),
+      total: Number(li.dataset.total ?? 0),
     });
+    items.sort((a, b) => porownaj(dane(a), dane(b)));
     for (const li of items) list.appendChild(li);
 
     // Renumber ordinals
@@ -164,20 +158,21 @@ export function KadraToolbar() {
             ref={pasekSortowania}
             className="flex gap-1 overflow-x-auto pb-1 -mx-3 px-3 sm:gap-1.5 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
           >
-            {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => {
+            {(Object.keys(ETYKIETY_SORT_KADRY) as KierunekSortowaniaKadry[]).map((key) => {
               const active = sort === key;
               return (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setSort(key)}
+                  aria-pressed={active}
                   className={`flex min-h-[44px] flex-shrink-0 touch-manipulation items-center rounded-full border px-3 text-[11px] font-semibold transition-colors sm:px-3 md:min-h-0 md:px-4 md:py-2 md:text-xs ${
                     active
                       ? 'bg-green-500/15 border-green-400/50 text-ok'
                       : 'bg-overlay-1 border-line text-fg-soft hover:bg-overlay-2 hover:border-line-strong'
                   }`}
                 >
-                  {SORT_LABELS[key]}
+                  {ETYKIETY_SORT_KADRY[key]}
                 </button>
               );
             })}

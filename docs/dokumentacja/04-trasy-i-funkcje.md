@@ -150,8 +150,13 @@ przekierowuje go na `/auth/login`, a konto z rolą wyłącznie `rodzic` layout
 
 ### 2.2 `/kadra` — lista zawodników
 
-- Sortowanie po nazwisku, wyszukiwarka (klient), ostatnie 5 treningów jako
-  kropki statusów, procent frekwencji z RPC, znacznik „ma konto rodzica”.
+- Domyślnie sortowanie po **Frekwencji** (malejąco od najwyższego procentu,
+  zawodnik bez odbytych zajęć = 0%, remisy po nazwisku i imieniu) — ta sama
+  kolejność obowiązuje już w SSR (`lib/kadra-sortowanie.ts`) i w toolbarze, więc
+  hydracja nie przestawia listy. Pigułki pozwalają przełączyć na **Rocznik**
+  (malejąco) albo **Alfabetycznie** (`aria-pressed`), wyszukiwarka filtruje po
+  stronie klienta, ostatnie 5 treningów to kropki statusów, procent frekwencji
+  pochodzi z RPC, a znacznik „ma konto rodzica” z `zawodnik_opiekunowie`.
 - Nad listą pasek `KontaRodzicow`: „Brak podpiętych rodziców” (albo
   „5 z 12 zawodników ma konto rodzica”) + zdanie „Zaproś ich z karty
   zawodnika, żeby mogli zgłaszać obecność” i link do `/instalacja`.

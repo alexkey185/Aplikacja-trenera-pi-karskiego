@@ -54,6 +54,42 @@ test.describe('Kadra', () => {
     await expect(page.locator('#kadra-empty-search')).toBeHidden();
   });
 
+  test('domyślnie aktywuje Frekwencję i sortuje malejąco', async ({ page }) => {
+    await page.goto('/kadra');
+    await waitForPage(page);
+
+    const frekwencja = page.getByRole('button', { name: 'Frekwencja', exact: true });
+    const rocznik = page.getByRole('button', { name: 'Rocznik', exact: true });
+    await expect(frekwencja).toHaveAttribute('aria-pressed', 'true');
+    await expect(rocznik).toHaveAttribute('aria-pressed', 'false');
+
+    const pozycje = page.locator('li[data-search]');
+    if ((await pozycje.count()) < 2) {
+      test.skip(true, 'Za mało zawodników w bazie, żeby sprawdzić sortowanie');
+    }
+
+    const proporcje = await pozycje.evaluateAll((els) =>
+      els.map((el) => {
+        const d = (el as HTMLElement).dataset;
+        return Number(d.obecni ?? 0) / Math.max(1, Number(d.total ?? 0));
+      }),
+    );
+    const oczekiwane = [...proporcje].sort((a, b) => b - a);
+
+    await expect
+      .poll(
+        async () =>
+          await pozycje.evaluateAll((els) =>
+            els.map((el) => {
+              const d = (el as HTMLElement).dataset;
+              return Number(d.obecni ?? 0) / Math.max(1, Number(d.total ?? 0));
+            }),
+          ),
+        { timeout: 5000 },
+      )
+      .toEqual(oczekiwane);
+  });
+
   test('sortowanie działa', async ({ page }) => {
     await page.goto('/kadra');
     await waitForPage(page);
@@ -65,6 +101,9 @@ test.describe('Kadra', () => {
 
     // Sortowanie jest przyciskami w toolbarze (bez zmiany URL-a)
     await page.getByRole('button', { name: 'Rocznik', exact: true }).click();
+    await expect(
+      page.getByRole('button', { name: 'Rocznik', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
 
     // Po sortowaniu po roczniku lista jest uporządkowana malejąco
     await expect

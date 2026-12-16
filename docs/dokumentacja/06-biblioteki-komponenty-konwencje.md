@@ -77,6 +77,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/powiadomienia-tresci.ts` | treść (nieobecność **i** obecność), tag, licznik zgłoszeń, okno deduplikacji 2 min — tylko dla potwierdzeń obecności |
 | `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, `policzDeklaracje()`, best effort |
 | `lib/konta-rodzicow.ts` | `etykietaKontRodzicow()`, `procentKontRodzicow()`, `czyPokazywacKafel()` (czyste) — kafel „Konta rodziców” w `/kadra`; liczy zawodników z podpiętym rodzicem, **nie** subskrypcje push (te dostaje wyłącznie kadra) |
+| `lib/kadra-sortowanie.ts` | komparatory listy kadry: `porownajFrekwencje()` (domyślny, malejąco, remisy po nazwisku i imieniu), `porownajRocznik()`, `porownajAlpha()`, `sortujKadre()` — wspólne dla SSR `/kadra` i pigułek w `KadraToolbar` |
 
 Zasady push:
 

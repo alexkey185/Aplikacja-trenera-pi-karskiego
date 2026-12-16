@@ -16,6 +16,7 @@ import { KadraList } from './KadraList';
 import { KontaRodzicow } from './KontaRodzicow';
 import { NewPlayerFAB } from '@/components/NewPlayerFAB';
 import { odmianaZawodnikow } from '@/lib/odmiana';
+import { DOMYSLNY_SORT_KADRY, sortujKadre } from '@/lib/kadra-sortowanie';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,10 +89,15 @@ export default async function Kadra() {
     });
   }
 
-  const sortedZawodnicy = [...zawodnicy].sort(
-    (a, b) =>
-      a.nazwisko.localeCompare(b.nazwisko, 'pl') ||
-      a.imie.localeCompare(b.imie, 'pl'),
+  // Już na serwerze lista jest w domyślnym porządku (Frekwencja) — ten sam
+  // komparator działa potem w `KadraToolbar`, więc hydracja nie przestawia
+  // wierszy na ekranie.
+  const sortedZawodnicy = sortujKadre(
+    zawodnicy.map((zawodnik) => {
+      const frekwencja = frekwencjaMap.get(zawodnik.id) ?? { obecni: 0, total: 0 };
+      return { ...zawodnik, ...frekwencja };
+    }),
+    DOMYSLNY_SORT_KADRY,
   );
 
   // RLS zwraca powiązania tylko z drużyn, w których jestem trenerem, ale
