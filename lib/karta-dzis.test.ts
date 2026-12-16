@@ -51,7 +51,7 @@ describe('karta „Dziś” na pulpicie mobilnym', () => {
 
   it('data jest nagłówkiem nad pełnowymiarowymi kartami — bez bocznej plakietki', () => {
     expect(tydzien).toMatch(
-      /<h3 className="text-xs font-bold uppercase tracking-wide text-fg-muted">/,
+      /<h3 className="mb-1\.5 px-1 text-xs font-bold uppercase tracking-wide text-fg-muted">/,
     );
     expect(tydzien).toContain('{formatDzienNaglowekPL(iso)}');
     expect(tydzien).not.toContain('grid-cols-[3rem_minmax(0,1fr)]');
@@ -60,16 +60,15 @@ describe('karta „Dziś” na pulpicie mobilnym', () => {
     expect(tydzien).toContain('rounded-2xl border border-line bg-surface-1 px-2.5 py-2.5');
   });
 
-  it('wolny dzień to Wariant A: data, linia i wyróżnione „wolne”', () => {
-    expect(tydzien).toContain(
-      '<span aria-hidden="true" className="h-px flex-1 bg-line" />',
-    );
-    expect(tydzien).toContain(
-      'className="shrink-0 text-xs font-bold tracking-wide text-ok">wolne</span>',
+  it('wolny dzień to Wariant B: nagłówek daty i niski pasek z samym „wolne”', () => {
+    expect(tydzien).toMatch(
+      /<div className="flex items-center rounded-xl border border-line bg-surface-2 px-3\.5 py-2">\s*<span className="text-xs font-bold tracking-wide text-fg-muted">wolne<\/span>\s*<\/div>/,
     );
     expect(tydzien).toMatch(/>\s*wolne\s*</);
+    expect(tydzien).not.toContain('h-px flex-1 bg-line');
     expect(tydzien).not.toContain('Brak zaplanowanych zajęć');
     expect(tydzien).not.toContain('border-dashed');
+    expect(tydzien).not.toMatch(/text-ok[^`"]*>wolne/);
   });
 
   it('mobilny tydzień nie ma wiersza nawigacji ze strzałkami ani zakresu dat', () => {

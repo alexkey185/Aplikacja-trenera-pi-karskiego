@@ -21,8 +21,8 @@ export default function DashboardLoading() {
   return (
     <>
       {/* Telefon: powitanie, karta „Dziś”, a pod nią cztery dni okna
-          „dziś + 4” — nagłówki dat z kartami wydarzeń oraz wiersze dni
-          wolnych (data, linia, `wolne`). */}
+          „dziś + 4” — nagłówki dat z kartami wydarzeń oraz dni wolne
+          (nagłówek daty i niski pasek `wolne`). */}
       <div className="md:hidden" aria-hidden="true">
         <div className="mb-3 flex items-center gap-3">
           <div className="h-11 w-11 flex-shrink-0 animate-pulse rounded-2xl bg-surface-2/70" />
@@ -50,11 +50,10 @@ export default function DashboardLoading() {
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="space-y-1.5">
               {i % 2 === 1 ? (
-                <div className="flex items-center gap-2">
-                  <div className="h-3 w-32 flex-shrink-0 animate-pulse rounded bg-surface-2/60" />
-                  <div className="h-px flex-1 bg-surface-2/40" />
-                  <div className="h-3 w-10 flex-shrink-0 animate-pulse rounded bg-ok/20" />
-                </div>
+                <>
+                  <div className="h-3 w-32 animate-pulse rounded bg-surface-2/60" />
+                  <div className="h-9 animate-pulse rounded-xl border border-line bg-surface-2/60" />
+                </>
               ) : (
                 <>
                   <div className="h-3 w-32 animate-pulse rounded bg-surface-2/60" />

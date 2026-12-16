@@ -167,8 +167,8 @@ export function formatDzienDlugoPL(iso: string): string {
 /**
  * Nagłówek daty nad listą wydarzeń dnia: „PIĄTEK, 18 GRUDNIA”.
  *
- * Ten sam format obowiązuje nagłówek dnia z wydarzeniami i wiersz dnia
- * wolnego (Wariant A), dzięki czemu oba typy dni wyrównują się do jednej osi.
+ * Ten sam format obowiązuje nagłówek dnia z wydarzeniami i nagłówek dnia
+ * wolnego (Wariant B), dzięki czemu oba typy dni wyrównują się do jednej osi.
  */
 export function formatDzienNaglowekPL(iso: string): string {
   const data = parseISO(iso);
@@ -290,8 +290,8 @@ export const DNI_PULPITU_MOBILNEGO = 5;
  * Okno mobilnego pulpitu: dzisiaj oraz dokładnie 4 kolejne dni kalendarzowe.
  *
  * Lista nie zależy od dnia tygodnia ani od tego, czy w kolejnych dniach są
- * wydarzenia — dni wolne też dostają swój wiersz (Wariant A). Dzięki temu
- * trener zawsze widzi ten sam horyzont planu, także w środku tygodnia.
+ * wydarzenia — dni wolne też dostają nagłówek daty i pasek `wolne` (Wariant B).
+ * Dzięki temu trener zawsze widzi ten sam horyzont planu, także w środku tygodnia.
  */
 export function dniPulpituMobilnego(dzisISO: string): string[] {
   const start = parseISO(dzisISO);

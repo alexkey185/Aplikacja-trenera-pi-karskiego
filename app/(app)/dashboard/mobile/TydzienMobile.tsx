@@ -21,9 +21,9 @@ import { WydarzenieMobile } from './WydarzenieMobile';
  *
  * Pozostałe dni nie mają już bocznej plakietki daty: data jest nagłówkiem nad
  * pełnowymiarowymi kartami wydarzeń (`PIĄTEK, 18 GRUDNIA`). Dzień bez zajęć
- * to wiersz Wariantu A — ta sama data po lewej, pozioma linia pośrodku
- * i wyróżnione typograficznie `wolne` po prawej (bez ramki i bez
- * dodatkowego dopisku o braku zajęć).
+ * to Wariant B — identyczny nagłówek daty u góry i niski, stonowany pasek
+ * z samym napisem `wolne` pod spodem (bez kropki, bez pigułki wokół słowa
+ * i bez dodatkowego dopisku o braku zajęć).
  */
 export function TydzienMobile({
   dniISO,
@@ -76,34 +76,29 @@ export function TydzienMobile({
         {dniReszty.map((iso) => {
           const wydarzenia = sortujPoGodzinie(eventMap[iso] ?? []);
 
-          if (wydarzenia.length === 0) {
-            return (
-              <div key={iso} className="flex min-w-0 items-center gap-2">
-                <span className="shrink-0 text-xs font-bold uppercase tracking-wide text-fg-muted">
-                  {formatDzienNaglowekPL(iso)}
-                </span>
-                <span aria-hidden="true" className="h-px flex-1 bg-line" />
-                <span className="shrink-0 text-xs font-bold tracking-wide text-ok">wolne</span>
-              </div>
-            );
-          }
-
           return (
-            <div key={iso} className="space-y-1.5">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-fg-muted">
+            <div key={iso} className="min-w-0">
+              <h3 className="mb-1.5 px-1 text-xs font-bold uppercase tracking-wide text-fg-muted">
                 {formatDzienNaglowekPL(iso)}
               </h3>
-              <div className="space-y-1.5">
-                {wydarzenia.map((trening) => (
-                  <WydarzenieMobile
-                    key={trening.id}
-                    trening={trening}
-                    podsumowanie={pigulki[trening.id]}
-                    zakonczone={isEventStartPassed(trening.data, trening.godzina, teraz)}
-                    className="rounded-2xl border border-line bg-surface-1 px-2.5 py-2.5"
-                  />
-                ))}
-              </div>
+
+              {wydarzenia.length === 0 ? (
+                <div className="flex items-center rounded-xl border border-line bg-surface-2 px-3.5 py-2">
+                  <span className="text-xs font-bold tracking-wide text-fg-muted">wolne</span>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {wydarzenia.map((trening) => (
+                    <WydarzenieMobile
+                      key={trening.id}
+                      trening={trening}
+                      podsumowanie={pigulki[trening.id]}
+                      zakonczone={isEventStartPassed(trening.data, trening.godzina, teraz)}
+                      className="rounded-2xl border border-line bg-surface-1 px-2.5 py-2.5"
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}
