@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   etykietaDruzyny,
   formatDzienDlugoPL,
+  formatDzienNaglowekPL,
   formatDzienTyg,
   formatLiczbeWydarzen,
   formatTypWydarzenia,
@@ -11,9 +12,11 @@ import {
   kolorPaskaFrekwencji,
   obliczProcentFrekwencji,
   odmienPoLiczbie,
+  oznaczenieMeczu,
   powitanieTrenera,
   sortujPoGodzinie,
   dniOdDzisiaj,
+  dniPulpituMobilnego,
   wybierzDniMobile,
   wybierzNadchodzace,
 } from './dashboard-prezentacja';
@@ -290,6 +293,91 @@ describe('formatDzienDlugoPL', () => {
   it('sklada maly dzien tygodnia z data bez przecinka', () => {
     expect(formatDzienDlugoPL('2026-12-14')).toBe('poniedziałek 14 grudnia');
     expect(formatDzienDlugoPL('2026-12-20')).toBe('niedziela 20 grudnia');
+  });
+});
+
+describe('formatDzienNaglowekPL', () => {
+  it('formatuje dzien i date wielkimi literami — wspolnie dla dni z zajęciami i wolnych', () => {
+    expect(formatDzienNaglowekPL('2026-12-18')).toBe('PIĄTEK, 18 GRUDNIA');
+    expect(formatDzienNaglowekPL('2026-12-20')).toBe('NIEDZIELA, 20 GRUDNIA');
+    expect(formatDzienNaglowekPL('2026-12-17')).toBe('CZWARTEK, 17 GRUDNIA');
+  });
+});
+
+describe('dniPulpituMobilnego', () => {
+  it('zawsze zwraca dzisiaj i dokladnie 4 kolejne dni kalendarzowe', () => {
+    expect(dniPulpituMobilnego('2026-12-18')).toEqual([
+      '2026-12-18',
+      '2026-12-19',
+      '2026-12-20',
+      '2026-12-21',
+      '2026-12-22',
+    ]);
+  });
+
+  it('przechodzi przez granice miesiaca, roku i zmiany czasu', () => {
+    expect(dniPulpituMobilnego('2026-12-30')).toEqual([
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+    ]);
+    const okno = dniPulpituMobilnego('2026-03-29');
+    expect(okno).toHaveLength(5);
+    expect(new Set(okno).size).toBe(5);
+    expect(okno[4]).toBe('2026-04-02');
+  });
+});
+
+describe('oznaczenieMeczu', () => {
+  it('mecz u siebie ma szary skrot D i nazwe rywala', () => {
+    expect(
+      oznaczenieMeczu(
+        trening({
+          typ: 'mecz',
+          is_home: true,
+          przeciwnik: ' Orzeł Zaborze ',
+        }),
+      ),
+    ).toEqual({ skrot: 'D', opis: 'Mecz u siebie', etykieta: 'Orzeł Zaborze' });
+  });
+
+  it('sparing na wyjezdzie ma skrot W i nazwe rywala', () => {
+    expect(
+      oznaczenieMeczu(
+        trening({
+          typ: 'sparing',
+          is_home: false,
+          przeciwnik: 'Piast Gliwice',
+        }),
+      ),
+    ).toEqual({ skrot: 'W', opis: 'Mecz na wyjeździe', etykieta: 'Piast Gliwice' });
+  });
+
+  it('brak is_home (starsze wydarzenie) traktuje jak mecz u siebie', () => {
+    expect(
+      oznaczenieMeczu(trening({ typ: 'mecz', is_home: null, przeciwnik: 'Raków' })),
+    ).toEqual({ skrot: 'D', opis: 'Mecz u siebie', etykieta: 'Raków' });
+  });
+
+  it('bez przeciwnika pokazuje miejsce wydarzenia albo opis strony', () => {
+    expect(
+      oznaczenieMeczu(
+        trening({ typ: 'mecz', is_home: true, przeciwnik: '  ', miejsce: 'Boisko szkolne' }),
+      ),
+    ).toEqual({ skrot: 'D', opis: 'Mecz u siebie', etykieta: 'Boisko szkolne' });
+    expect(
+      oznaczenieMeczu(trening({ typ: 'sparing', is_home: false, przeciwnik: null, miejsce: null })),
+    ).toEqual({ skrot: 'W', opis: 'Mecz na wyjeździe', etykieta: 'na wyjeździe' });
+    expect(
+      oznaczenieMeczu(trening({ typ: 'mecz', is_home: true, przeciwnik: null, miejsce: null })),
+    ).toEqual({ skrot: 'D', opis: 'Mecz u siebie', etykieta: 'u siebie' });
+  });
+
+  it('zwykly trening nie dostaje znaczka meczu', () => {
+    expect(oznaczenieMeczu(trening({ typ: 'trening', przeciwnik: 'Orzeł' }))).toBeNull();
+    expect(oznaczenieMeczu(trening({ typ: 'inne' }))).toBeNull();
   });
 });
 

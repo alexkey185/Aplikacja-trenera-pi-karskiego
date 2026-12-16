@@ -36,7 +36,7 @@ describe('karta „Dziś” na pulpicie mobilnym', () => {
     expect(tydzien).toMatch(/border-2 border-ok/);
     expect(tydzien).toMatch(/bg-gradient-to-br from-ok to-ok-strong/);
     expect(tydzien).toMatch(/<h2[^>]*>Dziś<\/h2>/);
-    expect(tydzien).toContain('formatDzienDlugoPL(dzisISO)');
+    expect(tydzien).toContain('formatDzienNaglowekPL(dzisISO)');
     expect(tydzien).not.toMatch(/\b(?:bg|text|border|shadow)-(?:green|emerald)-\d{3}/);
   });
 
@@ -49,21 +49,27 @@ describe('karta „Dziś” na pulpicie mobilnym', () => {
     expect(tydzien).toContain('<WydarzenieMobile');
   });
 
-  it('pozostałe dni mają dwie kolumny: kafelek w-12 i osobne karty wydarzeń', () => {
-    expect(tydzien).toMatch(/grid-cols-\[3rem_minmax\(0,1fr\)\]/);
-    expect(tydzien).toContain('w-12');
-    expect(tydzien).toContain('rounded-2xl');
-    expect(tydzien).toContain('najblizszy');
-    expect(tydzien).toMatch(/border-2 border-ok\/60/);
+  it('data jest nagłówkiem nad pełnowymiarowymi kartami — bez bocznej plakietki', () => {
+    expect(tydzien).toMatch(
+      /<h3 className="text-xs font-bold uppercase tracking-wide text-fg-muted">/,
+    );
+    expect(tydzien).toContain('{formatDzienNaglowekPL(iso)}');
+    expect(tydzien).not.toContain('grid-cols-[3rem_minmax(0,1fr)]');
+    expect(tydzien).not.toContain('w-12');
+    expect(tydzien).not.toContain('najblizszy');
+    expect(tydzien).toContain('rounded-2xl border border-line bg-surface-1 px-2.5 py-2.5');
   });
 
-  it('wolny dzień to niski wiersz z przerywaną ramką i dopiskiem „wolne” po lewej', () => {
+  it('wolny dzień to Wariant A: data, linia i wyróżnione „wolne”', () => {
     expect(tydzien).toContain(
-      'flex items-center justify-start gap-3 border border-dashed border-line rounded-xl px-3.5 py-2',
+      '<span aria-hidden="true" className="h-px flex-1 bg-line" />',
+    );
+    expect(tydzien).toContain(
+      'className="shrink-0 text-xs font-bold tracking-wide text-ok">wolne</span>',
     );
     expect(tydzien).toMatch(/>\s*wolne\s*</);
-    // „wolne” nie może być wypychane na prawą krawędź — tam stoi FAB.
-    expect(tydzien).not.toContain('ml-auto text-[11px] font-semibold text-fg-muted');
+    expect(tydzien).not.toContain('Brak zaplanowanych zajęć');
+    expect(tydzien).not.toContain('border-dashed');
   });
 
   it('mobilny tydzień nie ma wiersza nawigacji ze strzałkami ani zakresu dat', () => {
@@ -89,49 +95,62 @@ describe('karta „Dziś” na pulpicie mobilnym', () => {
     expect(kod.slice(odReturn, pierwszaSekcja)).not.toContain('<div');
   });
 
-  it('strona liczy mobilny tydzień zawsze od bieżącego poniedziałku', () => {
+  it('strona liczy mobilne okno zawsze od dzisiaj przez 4 kolejne dni', () => {
     const pulpit = bezKomentarzy(czytaj('app', '(app)', 'dashboard', 'page.tsx'));
 
-    expect(pulpit).toContain('const poniedzialek = getMonday(teraz);');
-    expect(pulpit).not.toContain('getMonday(parseISO(params.w))');
+    expect(pulpit).toContain('const dniMobile = dniPulpituMobilnego(dzisStr);');
+    expect(pulpit).not.toContain('getMonday');
     // `?w=` nadal przesuwa wyłącznie okno desktopu.
     expect(pulpit).toMatch(/srodekOkna = params\.w/);
+    expect(pulpit).toMatch(/<DashboardAndroid[\s\S]*?dniISO=\{dniMobile\}/);
+    expect(pulpit).toMatch(/<DashboardIos[\s\S]*?dniISO=\{dniMobile\}/);
   });
 });
 
 describe('wiersz wydarzenia i pigułka obecności', () => {
-  it('pokazuje pasek drużyny, godzinę, tytuł, rocznik, miejsce i status', () => {
+  it('pokazuje pasek drużyny, godzinę, tytuł, rocznik, drugą linię i strzałkę', () => {
     expect(wydarzenie).toContain('getKolorDruzyny(trening.druzyna_kolor)');
     expect(wydarzenie).toContain('trening.godzina.slice(0, 5)');
     expect(wydarzenie).toMatch(/font-extrabold[^"]*tabular-nums/);
-    expect(wydarzenie).toContain('formatTypWydarzenia(trening.typ)');
+    expect(wydarzenie).toContain('const tytul = formatTypWydarzenia(trening.typ);');
+    expect(wydarzenie).not.toContain('vs.');
     expect(wydarzenie).toContain('getKolorBadge(');
-    expect(wydarzenie).toContain('{trening.miejsce &&');
+    expect(wydarzenie).toContain('{miejsce &&');
     expect(wydarzenie).toContain('zakończony');
     expect(wydarzenie).toContain("linkObecnosci(trening.id, 'pulpit')");
     expect(wydarzenie).not.toContain('flex-wrap');
+    // Wyszarzenie po czasie nie blokuje klikalności — link zostaje.
+    expect(wydarzenie).toContain("zakonczone ? 'opacity-60' : ''");
   });
 
   it('status miejsca nie ucina etykiety „zakończony” wielokropkiem', () => {
+    expect(wydarzenie).toContain('<span className="min-w-0 truncate">{miejsce}</span>');
     expect(wydarzenie).toMatch(
-      /<span className="min-w-0 truncate">\{trening\.miejsce\}<\/span>/,
-    );
-    expect(wydarzenie).toMatch(
-      /className="flex-shrink-0 whitespace-nowrap[^"]*">\s*zakończony/,
+      /className="shrink-0 whitespace-nowrap[^"]*">\s*zakończony/,
     );
   });
 
-  it('ma trzy stany: zakończone, deklaracje przed startem i sama kadra', () => {
-    expect(wydarzenie).toContain('symbol="✓"');
-    expect(wydarzenie).toContain('symbol="✕"');
-    expect(wydarzenie).toContain('symbol="?"');
-    expect(wydarzenie).toContain('{kadra} zaw.');
-    expect(wydarzenie).toContain('zakonczone ? [] : [`${bezOdpowiedzi} bez odpowiedzi`]');
-    expect(wydarzenie).toContain('bg-ok/15 text-ok-soft');
-    expect(wydarzenie).toContain('bg-danger/15 text-danger-soft');
-    expect(wydarzenie).toContain('bg-overlay-2 text-fg-soft');
-    expect(wydarzenie).toContain('role="img"');
-    expect(wydarzenie).toContain('aria-label={`Frekwencja: ${opis}`}');
+  it('pigułka to wspólny komponent z samymi liczbami w trzech równych segmentach', () => {
+    expect(wydarzenie).toContain('<PigulkaFrekwencji podsumowanie={podsumowanie} />');
+    expect(wydarzenie).not.toContain('PigulkaObecnosciMobile');
+    expect(wydarzenie).not.toContain('symbol=');
+    expect(wydarzenie).not.toContain('✓');
+    expect(wydarzenie).not.toContain('✕');
+    expect(wydarzenie).not.toMatch(/symbol="\?/);
+  });
+
+  it('mecz i sparing mają szary znacznik D/W oraz rywala w drugiej linii', () => {
+    expect(wydarzenie).toContain('oznaczenieMeczu(trening)');
+    expect(wydarzenie).toContain(
+      'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-line bg-surface-2 text-[10px] font-bold text-fg-muted',
+    );
+    expect(wydarzenie).toContain('aria-label={mecz.opis}');
+    expect(wydarzenie).toContain('title={mecz.opis}');
+    expect(wydarzenie).toContain('{mecz.skrot}');
+    expect(wydarzenie).toContain(
+      '<span className="min-w-0 truncate text-xs text-fg-muted">{mecz.etykieta}</span>',
+    );
+    expect(wydarzenie).not.toMatch(/\b(?:bg|text|border)-(?:green|amber|emerald|zinc|slate|gray)-\d{3}/);
   });
 });
 

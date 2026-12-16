@@ -69,8 +69,8 @@ describe('podział wersji mobilnych na Android i iOS', () => {
     expect(zrodlo).toContain("import { DashboardIos } from './mobile/DashboardIos'");
     expect(zrodlo).toMatch(/widokMobilny = device !== 'desktop'/);
     expect(zrodlo).toContain("device === 'ios'");
-    expect(zrodlo).toMatch(/<DashboardAndroid[\s\S]*?dniISO=\{dni\}/);
-    expect(zrodlo).toMatch(/<DashboardIos[\s\S]*?dniISO=\{dni\}/);
+    expect(zrodlo).toMatch(/<DashboardAndroid[\s\S]*?dniISO=\{dniMobile\}/);
+    expect(zrodlo).toMatch(/<DashboardIos[\s\S]*?dniISO=\{dniMobile\}/);
   });
 
   it('warianty pulpitu mają własne pliki, a stary DashboardMobile nie wrócił', () => {

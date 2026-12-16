@@ -20,7 +20,9 @@
 export default function DashboardLoading() {
   return (
     <>
-      {/* Telefon: kompaktowe powitanie, karta „Dziś” i wiersze reszty tygodnia. */}
+      {/* Telefon: powitanie, karta „Dziś”, a pod nią cztery dni okna
+          „dziś + 4” — nagłówki dat z kartami wydarzeń oraz wiersze dni
+          wolnych (data, linia, `wolne`). */}
       <div className="md:hidden" aria-hidden="true">
         <div className="mb-3 flex items-center gap-3">
           <div className="h-11 w-11 flex-shrink-0 animate-pulse rounded-2xl bg-surface-2/70" />
@@ -38,21 +40,29 @@ export default function DashboardLoading() {
                   <div className="h-3.5 w-28 animate-pulse rounded bg-surface-2/60" />
                   <div className="mt-2 h-3 w-36 animate-pulse rounded bg-surface-2/40" />
                 </div>
-                <div className="h-6 w-12 animate-pulse rounded-full bg-surface-2/60" />
+                <div className="grid h-5 w-[4.5rem] flex-shrink-0 grid-cols-3 overflow-hidden rounded-full border border-line bg-surface-2/60" />
               </div>
             ))}
           </div>
         </div>
 
-        <div className="space-y-2">
-          <div className="flex items-start gap-2">
-            <div className="h-12 w-12 flex-shrink-0 animate-pulse rounded-2xl bg-surface-2/70" />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="h-14 animate-pulse rounded-2xl border border-line bg-surface-1/60" />
-              <div className="h-14 animate-pulse rounded-2xl border border-line bg-surface-1/60" />
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="space-y-1.5">
+              {i % 2 === 1 ? (
+                <div className="flex items-center gap-2">
+                  <div className="h-3 w-32 flex-shrink-0 animate-pulse rounded bg-surface-2/60" />
+                  <div className="h-px flex-1 bg-surface-2/40" />
+                  <div className="h-3 w-10 flex-shrink-0 animate-pulse rounded bg-ok/20" />
+                </div>
+              ) : (
+                <>
+                  <div className="h-3 w-32 animate-pulse rounded bg-surface-2/60" />
+                  <div className="h-14 animate-pulse rounded-2xl border border-line bg-surface-1/60" />
+                </>
+              )}
             </div>
-          </div>
-          <div className="h-9 animate-pulse rounded-xl border border-dashed border-line bg-surface-2/40" />
+          ))}
         </div>
 
         {/* Dolne skróty Kadra / Plan — mobilny Pulpit nie ma już pod nimi

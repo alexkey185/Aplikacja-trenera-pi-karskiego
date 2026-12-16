@@ -1,7 +1,8 @@
 ﻿import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
-import { getDzisISO, getMonday, addDays, toISO, isEventStartPassed, oknoSiedmiuDni, isValidISO, parseISO } from '@/lib/dates';
+import { getDzisISO, addDays, toISO, isEventStartPassed, oknoSiedmiuDni, isValidISO, parseISO } from '@/lib/dates';
+import { dniPulpituMobilnego } from '@/lib/dashboard-prezentacja';
 import { getAuthUser } from '@/lib/auth';
 import { daneProfilu } from '@/lib/profil';
 import { DashboardClient } from './dashboardClient';
@@ -75,20 +76,19 @@ export default async function Dashboard({
   const dzisStr = getDzisISO();
 
   // Dwa widoki, dwa różne zakresy:
-  //  • mobile zawsze ogląda BIEŻĄCY tydzień kalendarzowy (poniedziałek–niedziela)
-  //    i listę od dzisiaj w przód — bez paska zmiany tygodnia,
+  //  • mobile zawsze ogląda okno „dziś + 4 dni” (5 dni kalendarzowych od dziś)
+  //    — bez paska zmiany tygodnia i niezależnie od dnia tygodnia,
   //  • desktop ogląda 7-dniowe okno WYŚRODKOWANE na dniu (`oknoSiedmiuDni`),
   //    domyślnie na dzisiaj, więc „DZIŚ” stoi zawsze czwartym kafelkiem.
   //    `?w=` przesuwa środek okna o tydzień w tył/w przód (tylko desktop).
-  const poniedzialek = getMonday(teraz);
   let srodekOkna = dzisStr;
   if (params.w && isValidISO(params.w)) {
     srodekOkna = params.w;
   }
 
-  const niedziela = addDays(poniedzialek, 6);
-  const odTygodnia = toISO(poniedzialek);
-  const doTygodnia = toISO(niedziela);
+  const dniMobile = dniPulpituMobilnego(dzisStr);
+  const odMobilnego = dniMobile[0];
+  const doMobilnego = dniMobile[dniMobile.length - 1];
 
   const dniOkna = oknoSiedmiuDni(srodekOkna);
   const odOkna = dniOkna[0];
@@ -99,12 +99,14 @@ export default async function Dashboard({
   if (!druzynaId) redirect('/druzyny/nowa');
 
   // Platforma decyduje o zakresie zapytania i o wariancie widoku: desktop
-  // pobiera dokładnie wyświetlane 7 dni, Android i iOS — cały tydzień
-  // pon–niedz i osobny komponent mobilny.
+  // pobiera dokładnie wyświetlane 7 dni, Android i iOS — okno „dziś + 4 dni”
+  // i osobny komponent mobilny. `dzisStr` pochodzi z `getDzisISO()`
+  // (Europe/Warsaw), więc RPC `BETWEEN` obejmuje pełny dzisiejszy dzień od
+  // jego początku aż do końca czwartego dnia do przodu.
   const device = await getDevice();
   const widokMobilny = device !== 'desktop';
-  const odWidoku = widokMobilny ? odTygodnia : odOkna;
-  const doWidoku = widokMobilny ? doTygodnia : doOkna;
+  const odWidoku = widokMobilny ? odMobilnego : odOkna;
+  const doWidoku = widokMobilny ? doMobilnego : doOkna;
 
   const [activeDruzyna, druzyny, authUser] = await Promise.all([
     getActiveDruzyna(),
@@ -312,12 +314,9 @@ export default async function Dashboard({
       a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina),
   );
 
-  // Lista mobilna to zawsze bieżący tydzień kalendarzowy (pon–niedz),
-  // a desktop dostaje gotowe 7-dniowe okno wyśrodkowane na `srodekOkna`
-  // (domyślnie dzisiejszym dniu).
-  const dni = Array.from({ length: 7 }, (_, i) =>
-    toISO(addDays(poniedzialek, i)),
-  );
+  // Lista mobilna to zawsze okno „dziś + 4 dni” (`dniMobile`), a desktop
+  // dostaje gotowe 7-dniowe okno wyśrodkowane na `srodekOkna` (domyślnie
+  // dzisiejszym dniu).
 
   // Nazwa i kolor aktywnej drużyny — powitanie oraz karta frekwencji na
   // desktopie podpisują się nimi, żeby było widać, czyje statystyki trener
@@ -358,7 +357,7 @@ export default async function Dashboard({
       {widokMobilny ? (
         device === 'ios' ? (
           <DashboardIos
-            dniISO={dni}
+            dniISO={dniMobile}
             dzisISO={dzisStr}
             eventMap={eventMap}
             attendanceToCheck={attendanceToCheck}
@@ -368,7 +367,7 @@ export default async function Dashboard({
           />
         ) : (
           <DashboardAndroid
-            dniISO={dni}
+            dniISO={dniMobile}
             dzisISO={dzisStr}
             eventMap={eventMap}
             attendanceToCheck={attendanceToCheck}

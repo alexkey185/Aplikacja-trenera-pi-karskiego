@@ -25,8 +25,6 @@ const WYJATKI_PLIKOW = [
   'components/GoogleSignInButton.tsx',
   // `themeColor` trafia do <meta>, zanim powstanie DOM i zmienne CSS.
   'app/layout.tsx',
-  // Wyłącznie komentarze z przykładami odcieni pigułki frekwencji.
-  'components/dashboard/PigulkaFrekwencji.tsx',
 ];
 
 /** Fragmenty klas, które są świadomą decyzją produktową, nie przeoczeniem. */

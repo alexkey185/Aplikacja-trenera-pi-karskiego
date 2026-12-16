@@ -8,7 +8,7 @@
  * poprawka (np. odmiana „wydarzeń”) wymagała dwóch identycznych zmian.
  * Tu nie ma JSX-a i Reacta — tylko dane wejściowe → dane wyjściowe.
  */
-import { DAYS_LONG, MONTHS_PL_GENITIVE, parseISO } from './dates';
+import { DAYS_LONG, MONTHS_PL_GENITIVE, addDays, parseISO, toISO } from './dates';
 import type { TreningZObecnoscia } from './dashboard-types';
 
 /** Kolor kropki / tła dla koloru drużyny z bazy (`text`, nullable). */
@@ -165,6 +165,52 @@ export function formatDzienDlugoPL(iso: string): string {
 }
 
 /**
+ * Nagłówek daty nad listą wydarzeń dnia: „PIĄTEK, 18 GRUDNIA”.
+ *
+ * Ten sam format obowiązuje nagłówek dnia z wydarzeniami i wiersz dnia
+ * wolnego (Wariant A), dzięki czemu oba typy dni wyrównują się do jednej osi.
+ */
+export function formatDzienNaglowekPL(iso: string): string {
+  const data = parseISO(iso);
+  const dzien = DAYS_LONG[data.getDay()].toUpperCase();
+  const miesiac = MONTHS_PL_GENITIVE[data.getMonth()].toUpperCase();
+  return `${dzien}, ${data.getDate()} ${miesiac}`;
+}
+
+/**
+ * Oznaczenie meczu/sparingu dla drugiego wiersza karty mobilnej.
+ *
+ * `is_home` jest `NULL` dla wydarzeń zapisanych przed wprowadzeniem pola —
+ * traktujemy je jak mecz u siebie, tak samo jak `lib/sezon-para.ts`.
+ * Gdy trener nie wpisał przeciwnika, etykieta nie zostaje pusta: pokazuje
+ * miejsce wydarzenia, a bez niego czytelny opis strony (`u siebie` / `na wyjeździe`).
+ */
+export type OznaczenieMeczu = {
+  skrot: 'D' | 'W';
+  opis: 'Mecz u siebie' | 'Mecz na wyjeździe';
+  etykieta: string;
+};
+
+export function oznaczenieMeczu(wydarzenie: {
+  typ?: string | null;
+  przeciwnik?: string | null;
+  miejsce?: string | null;
+  is_home?: boolean | null;
+}): OznaczenieMeczu | null {
+  const typ = wydarzenie.typ?.trim().toLowerCase();
+  if (typ !== 'mecz' && typ !== 'sparing') return null;
+
+  const uSiebie = wydarzenie.is_home ?? true;
+  const skrot = uSiebie ? 'D' : 'W';
+  const opis = uSiebie ? 'Mecz u siebie' : 'Mecz na wyjeździe';
+  const przeciwnik = wydarzenie.przeciwnik?.trim();
+  const miejsce = wydarzenie.miejsce?.trim();
+  const etykieta = przeciwnik || miejsce || (uSiebie ? 'u siebie' : 'na wyjeździe');
+
+  return { skrot, opis, etykieta };
+}
+
+/**
  * Nazwa typu wydarzenia do wyświetlenia: „Mecz”, „Trening”, „Sparing”…
  *
  * Wielka litera trafia wyłącznie na początek. Wiersze wydarzeń używały wcześniej
@@ -235,6 +281,23 @@ export function dniOdDzisiaj(dniISO: readonly string[], dzisISO: string): string
   const startIdx = dniISO.indexOf(dzisISO);
   if (startIdx <= 0) return [...dniISO];
   return dniISO.slice(startIdx);
+}
+
+/** Liczba dni w oknie mobilnego pulpitu: dzisiaj + 4 kolejne dni kalendarzowe. */
+export const DNI_PULPITU_MOBILNEGO = 5;
+
+/**
+ * Okno mobilnego pulpitu: dzisiaj oraz dokładnie 4 kolejne dni kalendarzowe.
+ *
+ * Lista nie zależy od dnia tygodnia ani od tego, czy w kolejnych dniach są
+ * wydarzenia — dni wolne też dostają swój wiersz (Wariant A). Dzięki temu
+ * trener zawsze widzi ten sam horyzont planu, także w środku tygodnia.
+ */
+export function dniPulpituMobilnego(dzisISO: string): string[] {
+  const start = parseISO(dzisISO);
+  return Array.from({ length: DNI_PULPITU_MOBILNEGO }, (_, indeks) =>
+    toISO(addDays(start, indeks)),
+  );
 }
 
 /**

@@ -62,40 +62,52 @@ const libDeklaracjeTrener = readFileSync(join('lib', 'deklaracje-trener.ts'), 'u
 
 describe('pigułka frekwencji przy wydarzeniu', () => {
   it('ma trzy stany w kolorach — same liczby, bez ikon', () => {
-    // Same liczby: w wierszu mobilnym fajka, krzyzyk i zegar plus trzy cyfry
+    // Same liczby: w wierszu mobilnym fajka, krzyzyk i pytajnik plus trzy cyfry
     // nie miescily sie w jednej linii, a kolor niesie te informacje sam.
     // Zielony = obecny, czerwony = nieobecny, szary = jeszcze bez odpowiedzi —
-    // te same kolory co na ekranie obecnosci.
+    // te same kolory co na ekranie obecnosci, wylacznie z tokenow motywu.
     expect(pigulka).not.toMatch(/lucide-react/);
-    // 15% wypelnienia + wariant `-soft` (w jasnym motywie najciemniejszy,
-    // w ciemnym najjasniejszy) + `font-extrabold`: 11-pikselowe cyfry musza
-    // byc czytelne na boisku w sloncu. `fg-muted` (65% krycia) gubilo sie
-    // na jasnym tle, a `bg-line` nie dzielil segmentow.
-    expect(pigulka).toMatch(/bg-green-500\/15[^"]*text-ok-soft/);
-    expect(pigulka).toMatch(/bg-red-500\/15[^"]*text-danger-soft/);
-    expect(pigulka).toMatch(/bg-overlay-2[^"]*text-fg-soft/);
+    expect(pigulka).not.toContain('✓');
+    expect(pigulka).not.toContain('✗');
+    expect(pigulka).not.toContain('✕');
+    expect(pigulka).not.toContain('symbol=');
+    expect(pigulka).toMatch(/bg-ok\/15[^`"]*text-ok-soft/);
+    expect(pigulka).toMatch(/bg-danger\/15[^`"]*text-danger-soft/);
+    expect(pigulka).toMatch(/bg-overlay-2[^`"]*text-fg-soft/);
     expect(pigulka).toMatch(/text-\[11px\] font-extrabold/);
     // Kolor nie jest jedynym nosnikiem znaczenia: `title` kazdego segmentu
     // i `aria-label` calej pigulki mowia to samo slowami.
-    expect(pigulka).toMatch(/title=\{etykietaLicznika\('obecny', obecni\)\}/);
-    expect(pigulka).toMatch(/title=\{etykietaLicznika\('nieobecny', nieobecni\)\}/);
-    expect(pigulka).toContain('title={`${bezOdpowiedzi} bez odpowiedzi`}');
+    expect(pigulka).toContain('title={`Obecni: ${obecni}`}');
+    expect(pigulka).toContain('title={`Nieobecni: ${nieobecni}`}');
+    expect(pigulka).toContain('title={`Brak odpowiedzi: ${bezOdpowiedzi}`}');
+    expect(pigulka).toContain(
+      'const opis = `Obecni: ${obecni}, nieobecni: ${nieobecni}, brak odpowiedzi: ${bezOdpowiedzi}`;',
+    );
     // Cyfry bez kontekstu nic nie mowia czytnikowi ekranu.
     expect(pigulka).toMatch(/role="img"/);
-    expect(pigulka).toContain('aria-label={`Frekwencja: ${opis}`}');
-    expect(pigulka).toMatch(/etykietaLicznika\('obecny'/);
-    expect(pigulka).toMatch(/etykietaLicznika\('nieobecny'/);
+    expect(pigulka).toContain('aria-label={opis}');
+  });
+
+  it('ma trzy rowne kolumny o stalej szerokosci i wysokosci', () => {
+    // 1- i 2-cyfrowe liczby nie moga zmieniac wymiaru pigulki — inaczej
+    // zielony, czerwony i szary segment „skacza” miedzy wierszami, a strzalka
+    // po prawej nie ma stalego odstepu.
+    expect(pigulka).toContain('inline-grid shrink-0 grid-cols-3');
+    expect(pigulka).toContain(
+      "const KLASA_SEGMENTU = 'flex h-5 w-6 shrink-0 items-center justify-center'",
+    );
+    expect(pigulka).toContain('tabular-nums');
+    expect(pigulka).toContain('whitespace-nowrap');
   });
 
   it('jest jednolinijkowa i znika, gdy nie ma żadnych danych', () => {
     // Trzy segmenty w kolumnie piętrzyłyby się jeden pod drugim i puchłaby od
-    // nich cała karta. Brak danych to brak pigułki — „0 / 0” sugerowałoby,
+    // nich cała karta. Brak danych to brak pigułki — „0 │ 0 │ 0” sugerowałoby,
     // że frekwencja jest zerowa.
     expect(pigulka).not.toMatch(/flex-col/);
-    expect(pigulka).toMatch(/whitespace-nowrap/);
     expect(pigulka).toMatch(/if \(!maFrekwencje\(podsumowanie\)\) return null/);
-    expect(pigulka).toMatch(/obecni > 0 &&/);
-    expect(pigulka).toMatch(/bezOdpowiedzi > 0 &&/);
+    expect(pigulka).not.toMatch(/obecni > 0 &&/);
+    expect(pigulka).not.toMatch(/bezOdpowiedzi > 0 &&/);
   });
 
   it('wiersz listy ma JEDNĄ pigułkę — bez drugiej plakietki i bez podpisu', () => {
@@ -103,8 +115,8 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
     expect(panelBoczny).not.toMatch(/LicznikiWydarzenia/);
     expect(panelBoczny).not.toMatch(/LicznikDeklaracji/);
     expect(panelBoczny).not.toMatch(/>\s*deklaracje\s*<\/span>/);
-    // Mobilny harmonogram używa własnej pigułki z ikonami trzech stanów,
-    // ale nadal dostaje te same scalone dane `pigulki[id]`.
+    // Mobilny harmonogram używa tej samej pigułki trzech stanów (bez ikon)
+    // i nadal dostaje te same scalone dane `pigulki[id]`.
     expect(tydzienMobile).toMatch(
       /<WydarzenieMobile[\s\S]*?podsumowanie=\{pigulki\[trening\.id\]\}/,
     );
@@ -122,13 +134,13 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
 
 describe('mobilna lista dni', () => {
   it('startuje od dzisiaj i leci kolejnymi dniami', () => {
-    // W srode pierwszym wierszem byl poniedzialek, czyli dni, ktore juz minely,
-    // a dzisiejszy plan trzeba bylo wypatrywac w srodku listy. Kolejnosc liczy
-    // `dniOdDzisiaj`, bez wiersza nawigacji tygodnia nad karta „Dziś”.
+    // Kolejnosc liczy `dniOdDzisiaj`, a strona przekazuje okno „dziś + 4 dni”
+    // (5 dni) — bez wiersza nawigacji tygodnia nad karta „Dziś”.
     expect(tydzienMobile).toMatch(/dniOdDzisiaj\(dniISO, dzisISO\)/);
     expect(tydzienMobile).toMatch(/\{dniReszty\.map\(\(iso\) => \{/);
     expect(tydzienMobile).not.toMatch(/\{dniISO\.map\(/);
     expect(tydzienMobile).not.toMatch(/poniedzialekISO/);
+    expect(pulpitPage).toContain('dniPulpituMobilnego(dzisStr)');
   });
 
   it('karta powitania nie dubluje dzisiejszych wydarzen ani licznikow', () => {

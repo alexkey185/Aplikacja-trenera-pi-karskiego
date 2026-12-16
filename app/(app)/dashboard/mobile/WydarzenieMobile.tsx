@@ -1,21 +1,24 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { PigulkaFrekwencji } from '@/components/dashboard/PigulkaFrekwencji';
 import {
   etykietaDruzyny,
   formatTypWydarzenia,
   getKolorBadge,
   getKolorDruzyny,
+  oznaczenieMeczu,
 } from '@/lib/dashboard-prezentacja';
 import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 import type { TreningZObecnoscia } from '@/lib/dashboard-types';
 import { linkObecnosci } from '@/lib/obecnosc-powrot';
 
 /**
- * Wiersz wydarzenia w mobilnym harmonogramie tygodnia.
+ * Wiersz wydarzenia w mobilnym harmonogramie pulpitu.
  *
- * Ten sam układ trafia do karty „Dziś” i do osobnych kart pozostałych dni:
- * pionowy pasek drużyny, godzina, tytuł z pigułką rocznika, miejsce ze statusem
- * „zakończony”, a po prawej pigułka obecności i strzałka do szczegółów.
+ * Ten sam układ trafia do karty „Dziś” i do kart pozostałych dni:
+ * pionowy pasek drużyny, godzina, tytuł z pigułką rocznika, druga linia
+ * (miejsce treningu albo szary znacznik `D`/`W` z rywalem), a po prawej
+ * pigułka frekwencji i strzałka do szczegółów.
  *
  * Pasek drużyny jest osobnym elementem, a nie `border-l-4` karty: dzięki temu
  * w karcie „Dziś” wiersze mogą być rozdzielone `divide-y`, zachowując ten sam
@@ -29,20 +32,22 @@ export function WydarzenieMobile({
 }: {
   trening: TreningZObecnoscia;
   podsumowanie?: PodsumowanieFrekwencji;
-  /** Wydarzenie już się rozpoczęło/odbyło — pokazujemy obecnych i nieobecnych. */
+  /** Wydarzenie już się rozpoczęło/odbyło — wiersz jest przygaszony, ale klikalny. */
   zakonczone: boolean;
   className?: string;
 }) {
   const etykieta = etykietaDruzyny(trening);
   const godzina = trening.godzina.slice(0, 5);
-  const tytul = `${formatTypWydarzenia(trening.typ)}${
-    trening.przeciwnik ? ` vs. ${trening.przeciwnik}` : ''
-  }`;
+  const tytul = formatTypWydarzenia(trening.typ);
+  const mecz = oznaczenieMeczu(trening);
+  const miejsce = trening.miejsce?.trim();
 
   return (
     <Link
       href={linkObecnosci(trening.id, 'pulpit')}
-      className={`flex min-h-14 items-stretch gap-2 active:bg-surface-2 ${className}`.trim()}
+      className={`flex min-h-14 items-stretch gap-2 active:bg-surface-2 ${
+        zakonczone ? 'opacity-60' : ''
+      } ${className}`.trim()}
     >
       <span
         aria-hidden="true"
@@ -66,107 +71,39 @@ export function WydarzenieMobile({
             </span>
           )}
         </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-[11px] leading-tight text-fg-muted">
-          {trening.miejsce && <span className="min-w-0 truncate">{trening.miejsce}</span>}
-          {zakonczone && (
-            <span className="flex-shrink-0 whitespace-nowrap text-[10px] font-semibold text-fg-faint">
-              zakończony
+
+        {mecz ? (
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
+            <span
+              role="img"
+              aria-label={mecz.opis}
+              title={mecz.opis}
+              className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-line bg-surface-2 text-[10px] font-bold text-fg-muted"
+            >
+              {mecz.skrot}
             </span>
-          )}
-        </span>
+            <span className="min-w-0 truncate text-xs text-fg-muted">{mecz.etykieta}</span>
+            {zakonczone && (
+              <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-fg-faint">
+                zakończony
+              </span>
+            )}
+          </span>
+        ) : (
+          <span className="flex min-w-0 items-center gap-1.5 text-[11px] leading-tight text-fg-muted">
+            {miejsce && <span className="min-w-0 truncate">{miejsce}</span>}
+            {zakonczone && (
+              <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-fg-faint">
+                zakończony
+              </span>
+            )}
+          </span>
+        )}
       </span>
       <span className="flex flex-shrink-0 items-center gap-1">
-        <PigulkaObecnosciMobile podsumowanie={podsumowanie} zakonczone={zakonczone} />
-        <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" />
+        <PigulkaFrekwencji podsumowanie={podsumowanie} />
+        <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" aria-hidden="true" />
       </span>
     </Link>
   );
-}
-
-/**
- * Statusowa pigułka obecności w wierszu mobilnym.
- *
- * Trzy stany wynikają z fazy wydarzenia i danych, które już mamy w `pigulki`:
- *  • po rozpoczęciu — obecni i nieobecni (`✓ 6 │ ✕ 10`),
- *  • przed wydarzeniem z deklaracjami — obecni, nieobecni i bez odpowiedzi,
- *  • przed wydarzeniem bez deklaracji — sama wielkość kadry (`16 zaw.`).
- *
- * Ikony są tylko wizualne; pełny opis dla czytnika ekranu niesie `aria-label`.
- * Kolory pochodzą z tokenów motywu (`ok`, `danger`, `overlay`), więc pigułka
- * czyta się w obu motywach.
- */
-function PigulkaObecnosciMobile({
-  podsumowanie,
-  zakonczone,
-}: {
-  podsumowanie?: PodsumowanieFrekwencji;
-  zakonczone: boolean;
-}) {
-  const obecni = podsumowanie?.obecni ?? 0;
-  const nieobecni = podsumowanie?.nieobecni ?? 0;
-  const bezOdpowiedzi = Math.max(podsumowanie?.bezOdpowiedzi ?? 0, 0);
-  const maDeklaracje = obecni + nieobecni > 0;
-  const kadra = obecni + nieobecni + bezOdpowiedzi;
-
-  if (!zakonczone && !maDeklaracje) {
-    return (
-      <span
-        role="img"
-        aria-label={`${kadra} zawodników w kadrze`}
-        title={`${kadra} zawodników w kadrze`}
-        className="inline-flex flex-shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-overlay-1 px-2 py-1 text-[10px] font-bold leading-none tabular-nums text-fg-soft"
-      >
-        {kadra} zaw.
-      </span>
-    );
-  }
-
-  const opis = [
-    `${obecni} obecnych`,
-    `${nieobecni} nieobecnych`,
-    ...(zakonczone ? [] : [`${bezOdpowiedzi} bez odpowiedzi`]),
-  ].join(', ');
-
-  return (
-    <span
-      role="img"
-      aria-label={`Frekwencja: ${opis}`}
-      className="inline-flex flex-shrink-0 items-center overflow-hidden whitespace-nowrap rounded-full border border-line bg-overlay-1 text-[10px] font-extrabold leading-none tabular-nums"
-    >
-      <SegmentPigulki symbol="✓" liczba={obecni} klasa="bg-ok/15 text-ok-soft" />
-      <PrzedzielnikPigulki />
-      <SegmentPigulki symbol="✕" liczba={nieobecni} klasa="bg-danger/15 text-danger-soft" />
-      {!zakonczone && (
-        <>
-          <PrzedzielnikPigulki />
-          <SegmentPigulki
-            symbol="?"
-            liczba={bezOdpowiedzi}
-            klasa="bg-overlay-2 text-fg-soft"
-          />
-        </>
-      )}
-    </span>
-  );
-}
-
-function SegmentPigulki({
-  symbol,
-  liczba,
-  klasa,
-}: {
-  symbol: string;
-  liczba: number;
-  klasa: string;
-}) {
-  return (
-    <span className={`inline-flex items-center gap-0.5 px-1 py-[5px] ${klasa}`}>
-      <span aria-hidden="true">{symbol}</span>
-      <span>{liczba}</span>
-    </span>
-  );
-}
-
-function PrzedzielnikPigulki() {
-  return <span aria-hidden="true" className="h-3 w-px self-center bg-line-strong" />;
 }

@@ -105,21 +105,24 @@ describe('ruchome okno 7 dni na desktopie', () => {
     expect(pulpitPage).toMatch(/ostatniDzienISO=\{doOkna\}/);
   });
 
-  it('desktop pobiera dokładnie wyświetlane 7 dni, mobile dalej cały tydzień', () => {
+  it('desktop pobiera dokładnie wyświetlane 7 dni, mobile okno dziś + 4 dni', () => {
     // Zakres RPC wybiera urządzenie: bez tego siatka desktopu pokazywałaby
     // dni bez wydarzeń (zapytanie szło tylko za poniedziałek–niedzielę).
     expect(pulpitPage).toMatch(/widokMobilny = device !== 'desktop'/);
-    expect(pulpitPage).toMatch(/const odWidoku = widokMobilny \? odTygodnia : odOkna/);
-    expect(pulpitPage).toMatch(/const doWidoku = widokMobilny \? doTygodnia : doOkna/);
+    expect(pulpitPage).toMatch(/const dniMobile = dniPulpituMobilnego\(dzisStr\)/);
+    expect(pulpitPage).toMatch(/const odMobilnego = dniMobile\[0\]/);
+    expect(pulpitPage).toMatch(/const doMobilnego = dniMobile\[dniMobile\.length - 1\]/);
+    expect(pulpitPage).toMatch(/const odWidoku = widokMobilny \? odMobilnego : odOkna/);
+    expect(pulpitPage).toMatch(/const doWidoku = widokMobilny \? doMobilnego : doOkna/);
     expect(pulpitPage).toMatch(/p_od: odWidoku/);
     expect(pulpitPage).toMatch(/p_do: doWidoku/);
     // „Nadchodzące” zaczynają się dzień po ostatnim dniu widoku.
     expect(pulpitPage).toMatch(/p_od: toISO\(addDays\(parseISO\(doWidoku\), 1\)\)/);
-    // Oba warianty mobilne (Android i iOS) dostają tydzień poniedziałek–niedziela,
+    // Oba warianty mobilne (Android i iOS) dostają okno „dziś + 4 dni”,
     // a `device === 'ios'` wybiera właściwy widok.
     expect(pulpitPage).toMatch(/device === 'ios'/);
-    expect(pulpitPage).toMatch(/<DashboardAndroid[\s\S]*?dniISO=\{dni\}/);
-    expect(pulpitPage).toMatch(/<DashboardIos[\s\S]*?dniISO=\{dni\}/);
+    expect(pulpitPage).toMatch(/<DashboardAndroid[\s\S]*?dniISO=\{dniMobile\}/);
+    expect(pulpitPage).toMatch(/<DashboardIos[\s\S]*?dniISO=\{dniMobile\}/);
   });
 
   it('siatka przygasza minione dni i akcentuje dzisiejszy kafelek', () => {

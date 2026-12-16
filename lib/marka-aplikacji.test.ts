@@ -50,10 +50,14 @@ describe('ładowanie tras w (app) — szkielet, nie logo', () => {
     expect(zrodlo).toContain('animate-pulse');
 
     // Kształt z prawdziwego widoku mobilnego: niski wiersz powitania
-    // (`h-11 w-11`), zielona karta „Dziś” i wiersze tygodnia z przerywaną ramką.
+    // (`h-11 w-11`), zielona karta „Dziś”, pigułka 3-kolumnowa i cztery dni
+    // okna „dziś + 4” — nagłówki z kartami oraz wiersze Wariantu A (data,
+    // linia, `wolne`).
     expect(zrodlo).toContain('border-ok/30');
     expect(zrodlo).toContain('divide-y divide-line');
-    expect(zrodlo).toContain('border-dashed border-line');
+    expect(zrodlo).toContain('w-[4.5rem]');
+    expect(zrodlo).toContain('Array.from({ length: 4 })');
+    expect(zrodlo).toContain('h-px flex-1 bg-surface-2/40');
     expect(zrodlo).toContain('h-11 w-11');
     // Pod tygodniem stoją już tylko skróty Kadra / Plan — bez szkieletów
     // karty FREKWENCJA i listy NADCHODZĄCE.
