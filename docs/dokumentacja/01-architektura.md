@@ -259,14 +259,18 @@ a `/` ma `max-age=300, s-maxage=3600`.
 | `global-error.tsx` | `app/global-error.tsx` | błąd poza layoutem |
 | `not-found.tsx` | `app/not-found.tsx`, `(app)/not-found.tsx` | brak zasobu |
 | Tłumaczenie błędów | `lib/errors.ts` | `getErrorMessage()` mapuje kody Supabase na polskie komunikaty |
-| Sentry | `instrumentation.ts`, `instrumentation-client.ts` | startuje tylko z `NEXT_PUBLIC_SENTRY_DSN`; w przeglądarce SDK (~133 kB gzip) wczytuje się **leniwie** po `load`, a błędy z pierwszych sekund czekają w buforze; `dataCollection` wyłącza dane osobowe |
-| Web Vitals | `components/WebVitalsReporter.tsx` | do Sentry trafiają tylko metryki „poor” (SDK ładowany dynamicznie, poza ścieżką startu) |
+| Sentry | `instrumentation.ts`, `instrumentation-client.ts` | startuje tylko z `NEXT_PUBLIC_SENTRY_DSN`; w przeglądarce SDK (~133 kB gzip) wczytuje się **leniwie** w pierwszej wolnej chwili (`requestIdleCallback`, limit 3,5 s), a błędy z pierwszych sekund czekają w buforze; `dataCollection` wyłącza dane osobowe |
+| Web Vitals | `components/WebVitalsReporter.tsx`, `lib/sentry-mostek.ts` | do Sentry trafiają tylko metryki „poor” (wysyłka przez mostek `window.__talentSentry`; SDK nadal ładowany leniwie, poza ścieżką startu) |
 | Logi funkcji | `console.error` z prefiksami `[push]`, `[powiadomienia]`, `[deklaracje]` | każda ścieżka raportująca do Sentry ma też log |
 
 ## 11. Wydajność i bezpieczeństwo
 
-- **Budżet bundla**: chunk ≤ 550 KB, cały JS klienta ≤ 3000 KB
+- **Budżet bundla**: chunk ≤ 550 KB, First Load JS trasy ≤ 1000 KB, cały JS klienta ≤ 2900 KB
   (`scripts/check-bundle-budget.mjs`, po `npm run build`).
+- **Kopie SDK Sentry**: Next 16 (webpack) buduje `instrumentation-client` w obu warstwach klienta
+  (`main-app` dla App Routera i `main` dla Pages Routera). W `.next/static/chunks` są więc dwie kopie SDK;
+  strony App Routera ładują tylko tę z `main-app`. Limit całości (2900 KB) uwzględnia obie — nie da się
+  ich rozdzielić z kodu aplikacji.
 - **Start na wolnym łączu** (pomiar Playwright + CDP `Network.emulateNetworkConditions`,
   ścieżka przez fallback `/start` → nagłówek pulpitu, 390×844; manifest PWA startuje
   obecnie bezpośrednio z `/dashboard`):

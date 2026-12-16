@@ -141,7 +141,7 @@ pipeline na czerwono.
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |
 | Build | `npm run build` | kod + placeholdery env | błąd kompilacji/prerenderingu | działa |
-| Budżet bundla | `npm run check:budget` | `.next/static/chunks` **po** buildzie | chunk > 550 KB lub suma > 3000 KB | działa |
+| Budżet bundla | `npm run check:budget` | `.next/static/chunks` **po** buildzie | chunk > 550 KB, First Load JS trasy > 1000 KB lub suma > 2900 KB | działa |
 | Dryf migracji | `npm run check:migrations:drift` | `supabase migration list` vs pliki | migracja w repo, której nie ma w bazie | exit 0 + ostrzeżenie |
 | Typy vs schemat | `npm run types:check` | żywy schemat vs `database.types.ts` | plik starszy niż schemat | exit 0 + ostrzeżenie |
 | Lint funkcji w bazie | `npm run db:lint` | `supabase db lint` (`plpgsql_check`) na funkcjach w bazie | błąd plpgsql w ciele funkcji (zły typ, nieistniejąca kolumna) | exit 0 + ostrzeżenie |
@@ -167,7 +167,7 @@ wersji (2.122.0 i 65.7.0), bo `latest` potrafi wskazać wydanie wstępne.
 
 ## 6. Budżet bundla i wydajność
 
-- Limity: chunk ≤ **550 KB**, cały JS klienta ≤ **3000 KB**.
+- Limity: chunk ≤ **550 KB**, First Load JS trasy ≤ **1000 KB**, cały JS klienta ≤ **2900 KB**.
 - Po przekroczeniu: `npm run analyze` (raport `.next/analyze/*.html`) i szukanie
   najcięższych importów; typowi podejrzani: `lucide-react` (jest
   optymalizowany), `@supabase/supabase-js`, duże komponenty klienckie.

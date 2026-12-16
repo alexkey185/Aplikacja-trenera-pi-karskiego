@@ -188,4 +188,16 @@ export default withSentryConfig(withAnalyzer(nextConfig), {
   silent: !process.env.CI,
   widenClientFileUpload: false,
   sourcemaps: { deleteSourcemapsAfterUpload: true },
+  // SDK jest ładowany leniwie, ale i tak siedzi w chunkach — usuwamy z niego
+  // martwy kod. Replays są wyłączone w `instrumentation-client.ts`
+  // (`replaysSessionSampleRate: 0`, `replaysOnErrorSampleRate: 0`), więc
+  // nagrywanie iframe'ów, shadow DOM i worker kompresji są zbędne.
+  // `excludeTracing` celowo zostaje wyłączone: transakcje i spany nawigacji
+  // (tracesSampleRate 0.05) są częścią monitoringu.
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+    excludeReplayWorker: true,
+  },
 });

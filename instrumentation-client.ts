@@ -24,10 +24,20 @@
  *
  * `instrumentation-client.ts` uruchamia się przed hydratacją, więc łapie też
  * błędy sprzed przejęcia strony przez Reacta — ta właściwość zostaje.
+ *
+ * To JEDYNE miejsce w przeglądarce z importem `@sentry/nextjs`. Inne moduły
+ * (np. raport web-vitals) korzystają z mostka `window.__talentSentry`, żeby
+ * był jeden punkt ładowania SDK i jedna kolejka zdarzeń.
  */
+import type { MostekSentry, OpcjeWiadomosciSentry } from './lib/sentry-mostek';
+
 const DSN = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 type Sdk = typeof import('@sentry/nextjs');
+
+type ZdarzenieWBuforze =
+  | { typ: 'wyjatek'; wartosc: unknown }
+  | { typ: 'wiadomosc'; wiadomosc: string; opcje?: OpcjeWiadomosciSentry };
 
 /** Ile zdarzeń trzymamy, zanim SDK się wczyta (żeby bufor nie rósł w nieskończoność). */
 const LIMIT_BUFORA = 20;
@@ -44,11 +54,23 @@ type OknoZIdle = Window & {
   requestIdleCallback?: (callback: () => void, opcje?: { timeout: number }) => number;
 };
 
-const bufor: unknown[] = [];
+const bufor: ZdarzenieWBuforze[] = [];
 let sdk: Sdk | null = null;
 
-function zapamietaj(blad: unknown) {
-  if (bufor.length < LIMIT_BUFORA) bufor.push(blad);
+function zapamietaj(zdarzenie: ZdarzenieWBuforze) {
+  if (bufor.length < LIMIT_BUFORA) bufor.push(zdarzenie);
+}
+
+/**
+ * Mostek dla kodu aplikacji (np. WebVitalsReporter): przed wczytaniem SDK
+ * wiadomość trafia do kolejki, a potem leci już prosto do Sentry.
+ */
+function obsluzWiadomosc(wiadomosc: string, opcje?: OpcjeWiadomosciSentry) {
+  if (sdk) {
+    sdk.captureMessage(wiadomosc, opcje);
+    return;
+  }
+  zapamietaj({ typ: 'wiadomosc', wiadomosc, opcje });
 }
 
 function wczytajSdk() {
@@ -80,7 +102,13 @@ function wczytajSdk() {
 
       sdk = Sentry;
       // Zdarzenia z pierwszych sekund (np. błąd hydratacji) lecą dopiero teraz.
-      for (const blad of bufor.splice(0)) Sentry.captureException(blad);
+      for (const zdarzenie of bufor.splice(0)) {
+        if (zdarzenie.typ === 'wyjatek') {
+          Sentry.captureException(zdarzenie.wartosc);
+        } else {
+          Sentry.captureMessage(zdarzenie.wiadomosc, zdarzenie.opcje);
+        }
+      }
     })
     .catch(() => {
       // Chunka z SDK mogło nie być (zerwane łącze, stary cache) — monitoring
@@ -99,8 +127,15 @@ function wWolnejChwili() {
 }
 
 if (DSN) {
-  window.addEventListener('error', (event) => zapamietaj(event.error ?? event.message));
-  window.addEventListener('unhandledrejection', (event) => zapamietaj(event.reason));
+  const mostek: MostekSentry = { captureMessage: obsluzWiadomosc };
+  window.__talentSentry = mostek;
+
+  window.addEventListener('error', (event) =>
+    zapamietaj({ typ: 'wyjatek', wartosc: event.error ?? event.message }),
+  );
+  window.addEventListener('unhandledrejection', (event) =>
+    zapamietaj({ typ: 'wyjatek', wartosc: event.reason }),
+  );
 
   // Bez czekania na `load`: strona może być kompletna dopiero po kilku
   // sekundach na słabym łączu, a my chcemy oddać wątek natychmiast po

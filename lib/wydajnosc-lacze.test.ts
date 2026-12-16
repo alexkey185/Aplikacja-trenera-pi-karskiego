@@ -28,6 +28,7 @@ const czytaj = (...czesci: string[]) => readFileSync(join(KORZEN, ...czesci), 'u
 const konfiguracja = () => czytaj('next.config.ts');
 const instrumentacja = () => czytaj('instrumentation-client.ts');
 const webVitals = () => czytaj('components', 'WebVitalsReporter.tsx');
+const mostekSentry = () => czytaj('lib', 'sentry-mostek.ts');
 const nawigacja = () =>
   [
     czytaj('components', 'BottomNav.tsx'),
@@ -81,13 +82,25 @@ describe('szybkość na wolnym łączu', () => {
     expect(kod).toContain("addEventListener('error'");
     expect(kod).toContain("addEventListener('unhandledrejection'");
     expect(zrodlo).toContain('captureException');
+
+    // Mostek dla innych modułów klienckich — jedyna droga do SDK w przeglądarce.
+    expect(kod).toContain('window.__talentSentry =');
+    expect(zrodlo).toContain('captureMessage');
   });
 
-  it('raport słabych web-vitals też nie ciągnie SDK na start', () => {
+  it('raport słabych web-vitals nie otwiera własnego importu SDK', () => {
     const kod = bezKomentarzy(webVitals());
 
+    // Statyczny import wciąga SDK na start, a dynamiczny otwiera drugi punkt
+    // importu obok instrumentation-client.ts. Ma iść przez mostek.
     expect(kod).not.toMatch(/from\s+'@sentry\/nextjs'/);
-    expect(kod).toContain("import('@sentry/nextjs')");
+    expect(kod).not.toMatch(/import\s*\(\s*['"]@sentry\/nextjs['"]\s*\)/);
+    expect(kod).toContain("from '@/lib/sentry-mostek'");
+    expect(kod).toContain('wyslijWiadomoscDoSentry(');
+
+    const mostek = bezKomentarzy(mostekSentry());
+    expect(mostek).not.toContain('@sentry/nextjs');
+    expect(mostek).toContain('window.__talentSentry?.captureMessage');
 
     // Wysyłamy wyłącznie metryki „poor” — inaczej ruch rósłby bez potrzeby.
     expect(kod).toContain("metric.rating !== 'poor'");

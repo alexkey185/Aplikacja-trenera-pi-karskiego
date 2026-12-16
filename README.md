@@ -381,7 +381,7 @@ npm run check:rpc                 # każde `.rpc()`/`.from()` z kodu ma twórcę
 npm run check:migrations:drift    # pliki migracji w repo ↔ historia migracji w żywej bazie
 npm run db:lint                   # plpgsql_check na ciałach funkcji w bazie
 npm run types:check               # lib/supabase/database.types.ts nadąża za schematem
-npm run check:budget              # tonaż JS klienta po `npm run build`
+npm run check:budget              # budżet JS klienta (chunk / trasa / całość) po `npm run build`
 ```
 
 | Bramka | Co łapie | Zachowanie bez dostępu do bazy |
@@ -391,7 +391,7 @@ npm run check:budget              # tonaż JS klienta po `npm run build`
 | `check:migrations:drift` | migracja w repo, której nie wykonano na bazie (kod już na `main`, baza jeszcze nie) | ostrzega i kończy się kodem 0 — forki bez sekretów nie są blokowane |
 | `types:check` | rozjazd `database.types.ts` ze schematem (`select` kolumny, której nie ma) | jak wyżej |
 | `db:lint` | błąd plpgsql w ciałach funkcji w bazie (martwa zmienna, zły typ, nieistniejąca kolumna) — `supabase db lint` z `plpgsql_check` | jak wyżej |
-| `check:budget` | chunk > 550 KB lub cały JS klienta > 3000 KB | działa zawsze (czyta `.next/`) |
+| `check:budget` | chunk > 550 KB, First Load JS trasy > 1000 KB lub cały JS klienta > 2900 KB | działa zawsze (czyta `.next/`) |
 
 Typy bazy generuje się z żywej bazy, nie pisze ręcznie:
 
