@@ -156,6 +156,31 @@ export type Database = {
         }
         Relationships: []
       }
+      demo_metrics_daily: {
+        Row: {
+          count: number
+          day: string
+          device: string
+          event: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          day: string
+          device: string
+          event: string
+          updated_at?: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          device?: string
+          event?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       demo_visits: {
         Row: {
           created_at: string | null
@@ -880,6 +905,10 @@ export type Database = {
           count: number
           druzyna_id: string
         }[]
+      }
+      increment_demo_metric: {
+        Args: { p_device: string; p_event: string }
+        Returns: undefined
       }
       is_parent_of: { Args: { p_zawodnik_id: number }; Returns: boolean }
       is_player_team_coach: {

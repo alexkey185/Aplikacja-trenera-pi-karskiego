@@ -6,7 +6,13 @@ import { ensureDemoSeeded } from '@/lib/demo';
 import { czyKontoDemo } from '@/lib/demo-guard';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { cookies, headers } from 'next/headers';
+import { after } from 'next/server';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
+import {
+  klasyfikujUrzadzenie,
+  kluczDeduplikacjiZadania,
+  zapiszMetrykeDemo,
+} from '@/lib/demo-metrics';
 import { redirect } from 'next/navigation';
 
 export async function loginAsDemo(formData: FormData) {
@@ -89,5 +95,14 @@ export async function loginAsDemo(formData: FormData) {
   if (failure) {
     redirect(`/demo?error=${encodeURIComponent(failure)}`);
   }
+
+  // Analityka demo (RODO): liczymy dopiero udane wejście do wspólnego konta.
+  // `after` wykonuje się także przy `redirect` — odpowiedź leci od razu,
+  // a licznik dobija w tle; błąd metryki nigdy nie przerywa logowania.
+  after(() =>
+    zapiszMetrykeDemo('demo_session_started', klasyfikujUrzadzenie(naglowki.get('user-agent')), {
+      kluczDeduplikacji: kluczDeduplikacjiZadania(naglowki),
+    }),
+  );
   redirect('/dashboard');
 }

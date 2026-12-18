@@ -1,5 +1,12 @@
+import { after } from 'next/server';
+import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { czyKontoDemo } from '@/lib/demo-guard';
+import {
+  klasyfikujUrzadzenie,
+  kluczDeduplikacjiZadania,
+  zapiszMetrykeDemo,
+} from '@/lib/demo-metrics';
 import { loginAsDemo } from './actions';
 
 export default async function DemoPage({
@@ -7,12 +14,23 @@ export default async function DemoPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const [{ error }, supabase] = await Promise.all([
+  const [{ error }, supabase, naglowki] = await Promise.all([
     searchParams,
     createClient(),
+    headers(),
   ]);
   const { data: { user } } = await supabase.auth.getUser();
   const isDemoUser = czyKontoDemo(user);
+
+  // Analityka demo (RODO): liczymy samo wejście na stronę — bez zapisywania IP
+  // czy user-agenta (do bazy idzie tylko `mobile`/`desktop`). `after` działa po
+  // wysłaniu odpowiedzi, a helper nigdy nie rzuca, więc awaria licznika nie
+  // może zepsuć `/demo`.
+  after(() =>
+    zapiszMetrykeDemo('demo_page_view', klasyfikujUrzadzenie(naglowki.get('user-agent')), {
+      kluczDeduplikacji: kluczDeduplikacjiZadania(naglowki),
+    }),
+  );
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-surface-0 p-4 text-fg">

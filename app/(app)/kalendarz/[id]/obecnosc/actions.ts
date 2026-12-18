@@ -3,7 +3,15 @@
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { enforceRateLimit } from '@/lib/rate-limit';
+import { czyKontoDemo } from '@/lib/demo-guard';
+import {
+  klasyfikujUrzadzenie,
+  kluczDeduplikacjiZadania,
+  zapiszMetrykeDemo,
+} from '@/lib/demo-metrics';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
+import { after } from 'next/server';
 
 type Status = 'obecny' | 'nieobecny' | 'spozniony' | 'usprawiedliwiony';
 
@@ -75,6 +83,18 @@ export async function zapiszJednaObecnosc(
   const { data: { user } } = await supabase.auth.getUser();
   if (user) {
     await enforceRateLimit(`user:${user.id}`, 'zapiszObecnosc', 200, 3600);
+
+    // Analityka demo (RODO): „czy odwiedzający użył akcji w demo” — liczymy
+    // pierwsze odhaczenie obecności w oknie deduplikacji, nie każde tapnięcie.
+    // Poza kontem demo ten blok nie robi nic.
+    if (czyKontoDemo(user)) {
+      const naglowki = await headers();
+      after(() =>
+        zapiszMetrykeDemo('demo_action_used', klasyfikujUrzadzenie(naglowki.get('user-agent')), {
+          kluczDeduplikacji: kluczDeduplikacjiZadania(naglowki),
+        }),
+      );
+    }
   }
 
   const { error } = await supabase.rpc('zapisz_obecnosc', {
