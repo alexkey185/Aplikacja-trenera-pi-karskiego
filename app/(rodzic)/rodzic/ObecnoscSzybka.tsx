@@ -49,9 +49,26 @@ import { ustawDeklaracje, usunDeklaracje, type DeklaracjaState } from './actions
 const PRZYCISK =
   'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors disabled:opacity-60';
 
-const NEUTRALNY = 'border-line bg-overlay-1 text-fg-soft hover:bg-overlay-2 hover:text-fg';
-const WYBRANY_OBECNY = 'border-ok-pill-line bg-ok-pill-bg text-ok-strong';
-const WYBRANY_NIEOBECNY = 'border-danger-pill-line bg-danger-pill-bg text-danger-strong';
+/**
+ * Stany przycisków „Obecny” / „Nieobecny”.
+ *
+ * Zgłoszenie (grudzień 2026): zaznaczony przycisk wyglądał wyblakło — dzielił
+ * tint z pigułką frekwencji (22% tła w jasnym motywie, 28% w ciemnym, ramka
+ * 35%), a to za mało dla głównej akcji ekranu. Zaznaczenie ma teraz własną,
+ * mocniejszą parę: tint 30% i ramkę 75%, przy tekście `-strong`, który trzyma
+ * kontrast AA (>= 4,5:1) na tincie w obu motywach (30% to górna granica —
+ * przy 35% `--color-ok-strong` na jasnym tle spada do ~4,3:1).
+ *
+ * Stan niewybrany zostaje neutralny (`surface-1` + `line`), a hover delikatnie
+ * podpowiada kolor akcji — nie konkuruje z zaznaczeniem. Wszystko na tokenach
+ * semantycznych, bez literalnych kolorów palety Tailwinda.
+ */
+const NEUTRALNY_OBECNY =
+  'border-line bg-surface-1 text-fg-soft hover:border-ok/40 hover:bg-ok/10 hover:text-fg';
+const NEUTRALNY_NIEOBECNY =
+  'border-line bg-surface-1 text-fg-soft hover:border-danger/40 hover:bg-danger/10 hover:text-fg';
+const WYBRANY_OBECNY = 'border-ok/75 bg-ok/30 text-ok-strong';
+const WYBRANY_NIEOBECNY = 'border-danger/75 bg-danger/30 text-danger-strong';
 
 export function ObecnoscSzybka({
   zawodnikId,
@@ -166,7 +183,7 @@ export function ObecnoscSzybka({
                 ? `Cofnij deklarację obecności (${imie})`
                 : `${imie} będzie na zajęciach`
             }
-            className={`${PRZYCISK} ${obecny ? WYBRANY_OBECNY : NEUTRALNY}`}
+            className={`${PRZYCISK} ${obecny ? WYBRANY_OBECNY : NEUTRALNY_OBECNY}`}
           >
             <Check className="h-3.5 w-3.5" aria-hidden />
             Obecny
@@ -184,7 +201,7 @@ export function ObecnoscSzybka({
             disabled={ustawianie}
             aria-pressed={nieobecny}
             title={`Zgłoś nieobecność (${imie})`}
-            className={`${PRZYCISK} ${nieobecny ? WYBRANY_NIEOBECNY : NEUTRALNY}`}
+            className={`${PRZYCISK} ${nieobecny ? WYBRANY_NIEOBECNY : NEUTRALNY_NIEOBECNY}`}
           >
             <X className="h-3.5 w-3.5" aria-hidden />
             Nieobecny
