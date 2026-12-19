@@ -121,7 +121,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `TopBar` | klient | przełącznik drużyny (portal), skrót „Zarządzaj drużynami”; gdy trener nie ma jeszcze żadnej drużyny, lista mówi „Nie masz jeszcze drużyn”, a przycisk prowadzi prosto do `/druzyny/nowa` jako „Dodaj drużynę” |
 | `PageHeader` | RSC | tytuł ekranu, ikona, logo drużyny, slot akcji |
 | `PageHeaderLogo` | RSC | logo/awatar w nagłówku (herb albo tarcza `T.`, full-bleed w czystym zaokrąglonym kontenerze) |
-| `LogoDruzyny` | RSC/klient | wspólny herb drużyny (`logo_url`) albo znak `T.` — `object-cover` w `overflow-hidden`, bez ramki, tła i paddingu; używany w nagłówkach, `TopBar`, kartach drużyn, uploadzie i zaproszeniu |
+| `LogoDruzyny` | RSC/klient | wspólny herb drużyny (`logo_url`) albo znak `T.` — `object-cover` w `overflow-hidden`, bez ramki, tła i paddingu; używany w nagłówkach (`PageHeader`), kartach drużyn, uploadzie i zaproszeniu — w przełączniku drużyny (`TopBar`) drużynę znaczy kropka `getKolorDruzyny` |
 | `BackButton` | klient | powrót (`router.back()` z fallbackiem) |
 | `FormField` | RSC | etykieta + błąd + pole |
 | `AuthField` | klient | pole formularzy auth (ikona, błąd, autocomplete) |

@@ -42,13 +42,19 @@ describe('LogoDruzyny — full-bleed herb lub tarcza T.', () => {
     expect(pageHeaderLogo).not.toContain('p-1.5');
     expect(pageHeaderLogo).not.toContain('ring-1');
 
+    // Przełącznik drużyny w `TopBar` nie dubluje herbu: herb stoi w nagłówku
+    // strony (`PageHeader`), a drużynę w przycisku i na liście menu znaczy
+    // kropka w jej kolorze (`getKolorDruzyny`). Miniaturkowy herb przy 20 px
+    // zlewał się w plamę i zabierał szerokość nazwie drużyny.
     const topBar = bezKomentarzy(czytaj('components', 'TopBar.tsx'));
-    expect(topBar).toContain('LogoDruzyny');
+    expect(topBar).not.toContain('LogoDruzyny');
     expect(topBar).not.toContain('<Users');
+    expect(topBar).toContain('getKolorDruzyny(');
+    expect(topBar).toContain('rounded-full');
 
     // Desktop nie dubluje herbu przy powitaniu — stoi on już w `PageHeader`
-    // nad kartą (`Pulpit`) i w `TopBar`. Herb obok `Cześć, <Imię>` zostaje
-    // wyłącznie w widoku mobilnym (< md), gdzie górny nagłówek znika.
+    // nad kartą (`Pulpit`). Herb obok `Cześć, <Imię>` zostaje wyłącznie
+    // w widoku mobilnym (< md), gdzie górny nagłówek znika.
     const desktop = bezKomentarzy(
       czytaj('app', '(app)', 'dashboard', 'desktop', 'PodsumowanieDniaDesktop.tsx'),
     );

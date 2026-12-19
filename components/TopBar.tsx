@@ -7,10 +7,10 @@ import { usePathname, useRouter } from 'next/navigation'; // <-- DODANY IMPORT
 import { ChevronDown, Check, Settings, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { LogoDruzyny } from '@/components/LogoDruzyny';
 import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
 import type { Druzyna } from '@/lib/druzyny-types';
+import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import { zmienAktywnaDruzyne } from '@/app/(app)/actions';
 
 /**
@@ -20,6 +20,12 @@ import { zmienAktywnaDruzyne } from '@/app/(app)/actions';
  * wyłącznie w `/ustawienia` → „Wygląd”, a domyślnie działa tryb systemowy —
  * w codziennej pracy nie ma więc czego przełączać w nagłówku, a na telefonie
  * dodatkowa ikona tylko zwężała pasek obok przełącznika drużyn.
+ *
+ * Herb klubu nie dubluje się tutaj: stoi w nagłówku strony (`PageHeader`).
+ * W przełączniku — i na liście drużyn w menu — drużynę znaczy kropka w jej
+ * kolorze (`getKolorDruzyny`). Wcześniej w przycisku był miniaturkowy herb
+ * (albo tarcza `T.`), który przy 20 px zlewał się w plamę, konkurował z
+ * herbem w nagłówku obok i zabierał 30 px szerokości nazwie drużyny.
  *
  * Mobilny Pulpit (`< md`) celowo nie renderuje tego paska: jego grafik obejmuje
  * wszystkie drużyny trenera, a herb stoi bezpośrednio obok powitania. Na
@@ -169,11 +175,9 @@ export function TopBar({
                     paddingRight: '8px',
                   }}
                 >
-                  <LogoDruzyny
-                    logoUrl={d.logo_url}
-                    alt=""
-                    szerokosc={48}
-                    className="h-6 w-6 rounded-lg"
+                  <span
+                    aria-hidden="true"
+                    className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ring-1 ring-line ${getKolorDruzyny(d.kolor)}`}
                   />
                   <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {d.nazwa}
@@ -241,15 +245,16 @@ export function TopBar({
         }
         className="flex min-h-[44px] min-w-0 max-w-full touch-manipulation items-center gap-[6px] rounded-xl border border-surface-3 bg-surface-2 px-[10px] py-[8px] text-[13px] text-fg transition-colors hover:bg-surface-3 disabled:opacity-50 md:min-h-0 md:gap-2 md:px-4 md:py-2 md:text-sm"
       >
-        <LogoDruzyny
-          logoUrl={activeDruzyna?.logo_url ?? null}
-          alt=""
-          szerokosc={40}
-          className="h-5 w-5 rounded-lg"
+        {/* Kropka w kolorze aktywnej drużyny zamiast herbu — herb stoi w
+            nagłówku strony, a przy 20 px zlewał się w plamę. `aria-hidden`,
+            bo nazwa drużyny obok niesie całą informację. */}
+        <span
+          aria-hidden="true"
+          className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ring-1 ring-line ${getKolorDruzyny(activeDruzyna?.kolor)}`}
         />
         {/* Szerokość liczona z viewportu, nie ze sztywnego limitu: przy 120px
             „KS Wielopole 2014” ucinało się do „KS Wielopole 2…”, choć w nagłówku
-            było miejsce (logo 56 px + odstęp). Rezerwa 176 px jest w `px`, więc
+            było miejsce (herb 56 px + odstęp). Rezerwa 176 px jest w `px`, więc
             root font 24 px nie zwęża nazwy do 96 px; sam tekst też ma stałe
             13 px na telefonie i mieści pełną nazwę przy 360 px. */}
         <span className="min-w-0 max-w-[calc(100vw_-_176px)] truncate font-semibold leading-tight md:max-w-[280px] md:text-sm">

@@ -521,6 +521,49 @@ test.describe('Kalendarz na desktopie', () => {
     // I nie wchodzi w kolumnę panelu dnia.
     expect((belka?.x ?? 0) + (belka?.width ?? 0)).toBeLessThanOrEqual(dzien?.x ?? 0);
   });
+
+  test('belka miesiąca trzyma podsumowanie, okresy wolne i „Dodaj” w jednym wierszu', async ({
+    page,
+  }) => {
+    await page.goto('/kalendarz');
+    await waitForPage(page);
+
+    const naglowek = page.locator('section[aria-label="Wybór miesiąca"]');
+    await expect(naglowek).toBeVisible();
+
+    // Od `md` belka to jeden wiersz: nawigacja miesięcy po lewej, akcje po prawej.
+    const pasek = naglowek.getByTestId('pasek-miesiaca');
+    const pigulka = naglowek.getByTestId('pasek-podsumowania');
+    const okresy = naglowek.getByTestId('przycisk-okresy-wolne');
+    const dodaj = pasek.getByRole('link', { name: 'Nowe wydarzenie' });
+    await expect(pigulka).toBeVisible();
+    await expect(okresy).toBeVisible();
+    await expect(dodaj).toBeVisible();
+    await expect(dodaj).toHaveAttribute('href', /^\/kalendarz\/nowy\?data=\d{4}-\d{2}-\d{2}$/);
+
+    // Pigułka siedzi WEWNĄTRZ paska — pełnoszerokościowy wiersz podsumowania
+    // został wyłącznie na telefonie, więc w całym DOM jest tylko jedna pigułka.
+    await expect(pasek.getByTestId('pasek-podsumowania')).toHaveCount(1);
+    await expect(page.getByTestId('pasek-podsumowania')).toHaveCount(1);
+
+    // Wszystkie kontrolki leżą w jednej linii i belka nie rozjeżdża się na dwa rzędy.
+    const ramki = await Promise.all(
+      [pasek, pigulka, okresy, dodaj].map((element) => element.boundingBox()),
+    );
+    const srodki = ramki.map((ramka) => (ramka?.y ?? 0) + (ramka?.height ?? 0) / 2);
+    for (const srodek of srodki.slice(1)) {
+      expect(Math.abs(srodek - srodki[0])).toBeLessThanOrEqual(8);
+    }
+    expect(ramki[0]?.height ?? 0).toBeLessThan(64);
+
+    // Panel czterech kategorii startuje otwarty i rozwija się pod paskiem.
+    await expect(pigulka).toHaveAttribute('aria-expanded', 'true');
+    const kategorie = naglowek.locator('#podsumowanie-miesiaca');
+    await expect(kategorie).toBeVisible();
+    for (const kategoria of ['Treningi', 'Mecze', 'Sparingi', 'Turnieje']) {
+      await expect(kategorie.getByText(kategoria, { exact: true })).toBeVisible();
+    }
+  });
 });
 
 /**
@@ -596,7 +639,7 @@ test.describe('Kalendarz 360–412 px', () => {
       await expect(topbar).toBeVisible();
       const poleTopbara = await topbar.boundingBox();
       expect(poleTopbara?.height ?? 0, `TopBar wysokość @${szerokosc}`).toBeGreaterThanOrEqual(44);
-      const nazwaDruzyny = topbar.locator('span').first();
+      const nazwaDruzyny = topbar.locator('span.truncate').first();
       expect(
         await nazwaDruzyny.evaluate((el) => el.scrollWidth - el.clientWidth),
         `nazwa drużyny przycięta @${szerokosc}`,
@@ -653,7 +696,8 @@ test.describe('Kalendarz przy 150% tekstu (360 px)', () => {
     ).toBeLessThanOrEqual(1);
 
     const topbar = page.getByTestId('topbar-druzyna');
-    const nazwaDruzyny = topbar.locator('span').first();
+    // Kropka koloru drużyny to też `span` — imię szukamy po `truncate`.
+    const nazwaDruzyny = topbar.locator('span.truncate').first();
     expect(
       await nazwaDruzyny.evaluate((el) => el.scrollWidth - el.clientWidth),
       'nazwa drużyny przycięta przy 150%',
