@@ -50,12 +50,15 @@ describe('ładowanie tras w (app) — szkielet, nie logo', () => {
     expect(zrodlo).toContain('animate-pulse');
 
     // Kształt z prawdziwego widoku mobilnego: niski wiersz powitania
-    // (`h-11 w-11`), zielona karta „Dziś”, pigułka 3-kolumnowa i cztery dni
+    // (`h-11 w-11`), zielona karta „Dziś”, trzy kółka frekwencji i cztery dni
     // okna „dziś + 4” — nagłówki z kartami oraz dni wolne Wariantu B
     // (nagłówek daty i niski pasek `wolne`).
     expect(zrodlo).toContain('border-ok/30');
     expect(zrodlo).toContain('divide-y divide-line');
-    expect(zrodlo).toContain('w-[4.5rem]');
+    // Szkielet frekwencji to trzy osobne kółka `h-5 w-5` — ten sam kształt co
+    // `PigulkaFrekwencji` w rozmiarze `md`, a nie jedna pigułka 3-kolumnowa.
+    expect(zrodlo).toContain('h-5 w-5 animate-pulse rounded-full border border-line bg-surface-2/60');
+    expect(zrodlo).not.toContain('w-[4.5rem]');
     expect(zrodlo).toContain('Array.from({ length: 4 })');
     expect(zrodlo).toContain('h-9 animate-pulse rounded-xl border border-line bg-surface-2/60');
     expect(zrodlo).not.toContain('h-px flex-1 bg-surface-2/40');

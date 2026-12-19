@@ -76,8 +76,8 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
     expect(pigulka).toMatch(/bg-surface-2[^`"]*text-fg-muted/);
     expect(pigulka).toContain('border-ok-pill-line');
     expect(pigulka).toContain('border-danger-pill-line');
-    expect(pigulka).toMatch(/rounded-full border border-line bg-surface-2/);
-    expect(pigulka).toMatch(/text-\[11px\] font-extrabold/);
+    expect(pigulka).toContain('rounded-full border font-extrabold');
+    expect(pigulka).toContain("h-5 w-5 text-[11px]");
     expect(pigulka).toMatch(/font-extrabold tabular-nums/);
     // Kolor nie jest jedynym nosnikiem znaczenia: `title` kazdego segmentu
     // i `aria-label` calej pigulki mowia to samo slowami.
@@ -92,14 +92,17 @@ describe('pigułka frekwencji przy wydarzeniu', () => {
     expect(pigulka).toContain('aria-label={opis}');
   });
 
-  it('ma trzy rowne kolumny o stalej szerokosci i wysokosci', () => {
-    // 1- i 2-cyfrowe liczby nie moga zmieniac wymiaru pigulki — inaczej
-    // zielony, czerwony i szary segment „skacza” miedzy wierszami, a strzalka
+  it('ma trzy rowne kolka o stalej srednicy i dwa rozmiary', () => {
+    // 1- i 2-cyfrowe liczby nie moga zmieniac wymiaru kółka — inaczej
+    // zielone, czerwone i szare kółko „skacza” miedzy wierszami, a strzalka
     // po prawej nie ma stalego odstepu.
-    expect(pigulka).toContain('inline-grid shrink-0 grid-cols-3');
-    expect(pigulka).toMatch(
-      /const KLASA_SEGMENTU =\s+'flex h-5 w-6 shrink-0 items-center justify-center font-extrabold tabular-nums';/,
+    expect(pigulka).toContain('inline-flex shrink-0 items-center');
+    expect(pigulka).toMatch(/const KOLO_BAZA =\s*'[^']*rounded-full[^']*'/);
+    expect(pigulka).toContain(
+      "sm: { kolo: 'h-[18px] w-[18px] text-[10px]', odstep: 'gap-0.5' }",
     );
+    expect(pigulka).toContain("md: { kolo: 'h-5 w-5 text-[11px]', odstep: 'gap-1' }");
+    expect(pigulka).toContain("size = 'md'");
     expect(pigulka).toContain('tabular-nums');
     expect(pigulka).toContain('whitespace-nowrap');
   });

@@ -40,7 +40,15 @@ export default function DashboardLoading() {
                   <div className="h-3.5 w-28 animate-pulse rounded bg-surface-2/60" />
                   <div className="mt-2 h-3 w-36 animate-pulse rounded bg-surface-2/40" />
                 </div>
-                <div className="grid h-5 w-[4.5rem] flex-shrink-0 grid-cols-3 overflow-hidden rounded-full border border-line bg-surface-2/60" />
+                {/* Trzy osobne kółka — ten sam kształt co `PigulkaFrekwencji`. */}
+                <div className="flex flex-shrink-0 items-center gap-1">
+                  {Array.from({ length: 3 }).map((__, k) => (
+                    <div
+                      key={k}
+                      className="h-5 w-5 animate-pulse rounded-full border border-line bg-surface-2/60"
+                    />
+                  ))}
+                </div>
               </div>
             ))}
           </div>

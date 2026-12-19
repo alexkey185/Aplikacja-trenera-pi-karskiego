@@ -215,22 +215,23 @@ Zasady przy dodawaniu nowych ekranów:
 Rodzic jednym kliknięciem deklaruje „obecny” albo „nieobecny” (z powodem) przy
 najbliższych zajęciach — w panelu `/rodzic` i na karcie dziecka. Start jest
 neutralny: dopóki rodzic nie odpowie, żaden przycisk nie jest zaznaczony.
-Trener **nie zatwierdza** deklaracji: frekwencję wydarzenia widzi jako jedną
-małą pigułkę w wierszu wydarzenia — **same liczby** w trzech kolorach: zielona
-ilu jest obecnych, czerwona ilu nieobecnych, szara ilu jeszcze nie odpowiedziało
-(„9 │ 2 │ 5”). Stoi ona przy każdym wierszu
+Trener **nie zatwierdza** deklaracji: frekwencję wydarzenia widzi jako trzy
+małe kółka w wierszu wydarzenia — **same liczby** w trzech kolorach: zielone
+ilu jest obecnych, czerwone ilu nieobecnych, szare ilu jeszcze nie odpowiedziało.
+Stoją one przy każdym wierszu
 „Nadchodzące” (desktop i telefon) oraz przy wydarzeniach tygodnia w widoku
 mobilnym, więc frekwencję widać bez wchodzenia w trening. Wszystkie trzy listy
 rysuje ten sam komponent (`PigulkaFrekwencji` w `components/dashboard/`),
 a kafelek wydarzenia w modalu dnia liczników nie dubluje — wcześniejszy zapis
-„Ob.: 1 Nieob.: 2” rozpychał jego dolny wiersz. Pigułka jest pozioma i niska
-(~20 px), bo dwie plakietki piętrzone jedna pod drugą zajmowały dwa razy tyle
-miejsca i wyglądały jak doklejone do karty. Ikony ✓ ✗ 🕐 zniknęły 2026-12-09:
-trzy znaki plus trzy cyfry nie mieściły się w wierszu mobilnym, a kolor mówi
-to samo — kto nie odróżnia kolorów, dostaje odpowiedź w `aria-label` pigułki
-i w `title` każdego segmentu. Połowa z zerem jest pomijana
-(„0 │ 2” to szum), a plakietki nie ma wcale, gdy wydarzenie nie ma żadnych
-danych, żeby „0 / 0” nie wyglądało jak informacja, że nikt nie przyszedł
+„Ob.: 1 Nieob.: 2” rozpychał jego dolny wiersz. Kółka są osobne, a nie sklejone
+w jedną pigułkę z kreskami („9 │ 2 │ 5” czytało się jak jedna liczba), i mają
+stałą średnicę (`h-5 w-5` w rozmiarze `md`, `h-[18px] w-[18px]` w `sm` dla
+wąskich kolumn), więc wiersze nie „skaczą”, gdy liczba ma dwie cyfry. Ikony
+✓ ✗ 🕐 zniknęły 2026-12-09: trzy znaki plus trzy cyfry nie mieściły się
+w wierszu mobilnym, a kolor mówi to samo — kto nie odróżnia kolorów, dostaje
+odpowiedź w `aria-label` pigułki i w `title` każdego kółka. Kółka pokazują się
+zawsze wszystkie trzy (`0` też), a plakietki nie ma wcale, gdy wydarzenie nie ma
+żadnych danych, żeby „0 / 0” nie wyglądało jak informacja, że nikt nie przyszedł
 (`maFrekwencje` w `lib/deklaracje.ts`).
 
 Pigułka jest **jedna dla obu źródeł**: odpowiedzi rodziców
