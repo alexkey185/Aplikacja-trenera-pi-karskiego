@@ -82,17 +82,17 @@ export function PanelDnia({
           </p>
         </div>
 
-        {/* Przycisk w nagłówku tylko dla dni z wydarzeniami — w pustym dniu
-            to samo działanie stoi już w linku „+ Dodaj” pod spodem, a dwa
-            przyciski „Dodaj” w jednej karcie to zbędny wybór. */}
-        {wydarzenia.length > 0 && (
-          <Link
-            href={`/kalendarz/nowy?data=${iso}`}
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-green-500/40 bg-green-500/10 px-2.5 py-1.5 text-[11px] font-bold text-ok transition-colors hover:bg-green-500/15"
-          >
-            <CalendarPlus className="w-3.5 h-3.5" /> Dodaj
-          </Link>
-        )}
+        {/* „Dodaj” w nagłówku jest jedną akcją dodawania w karcie: od `sm`
+            widać go zawsze (także w pustym dniu), a na telefonie tę rolę bierze
+            link „+ Dodaj” w pustym stanie. Wcześniej oba były widoczne naraz
+            w pustym dniu na desktopie — dwa linki do tej samej trasy w jednej
+            karcie. */}
+        <Link
+          href={`/kalendarz/nowy?data=${iso}`}
+          className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-green-500/40 bg-green-500/10 px-2.5 py-1.5 text-[11px] font-bold text-ok transition-colors hover:bg-green-500/15 md:text-[12px]"
+        >
+          <CalendarPlus className="w-3.5 h-3.5" /> Dodaj
+        </Link>
       </header>
 
       {swieto && (
@@ -136,7 +136,7 @@ function ListaWydarzen({
         <Link
           href={`/kalendarz/nowy?data=${iso}`}
           aria-label="Dodaj wydarzenie w wybranym dniu"
-          className="inline-flex flex-shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-ok transition-colors hover:text-green-400"
+          className="inline-flex flex-shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-ok transition-colors hover:text-green-400 sm:hidden"
         >
           <Plus className="w-3.5 h-3.5" /> Dodaj
         </Link>
@@ -159,13 +159,13 @@ function ListaWydarzen({
             aria-label={`Szczegóły wydarzenia: ${styl.label}${
               wydarzenie.przeciwnik ? ` vs ${wydarzenie.przeciwnik}` : ''
             }, ${wydarzenie.godzina.slice(0, 5)}`}
-            className={`flex w-full items-center gap-2.5 rounded-xl border border-line border-l-[3px] text-left ${getKolorBorder(wydarzenie.druzyna_kolor)} bg-surface-2/40 hover:bg-surface-2 px-2.5 py-2 transition-colors`}
+            className={`flex w-full items-center gap-2.5 rounded-xl border border-line border-l-[3px] text-left ${getKolorBorder(wydarzenie.druzyna_kolor)} bg-surface-2/40 hover:bg-surface-2 px-2.5 py-2 transition-colors md:gap-3 md:py-2.5 md:pl-3`}
           >
-            <span className="w-10 flex-shrink-0 text-[13px] font-bold text-fg tabular-nums">
+            <span className="w-10 flex-shrink-0 text-[13px] font-bold text-fg tabular-nums md:w-11 md:text-sm">
               {wydarzenie.godzina.slice(0, 5)}
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block truncate text-[13px] font-semibold text-fg">
+              <span className="block truncate text-[13px] font-semibold text-fg md:text-sm">
                 {styl.label}
                 {wydarzenie.przeciwnik ? ` vs ${wydarzenie.przeciwnik}` : ''}
               </span>
@@ -184,7 +184,7 @@ function ListaWydarzen({
                 )}
               </span>
             </span>
-            <ChevronRight className="w-4 h-4 flex-shrink-0 text-fg-faint" />
+            <ChevronRight className="w-4 h-4 flex-shrink-0 text-fg-faint" aria-hidden="true" />
           </button>
         );
       })}

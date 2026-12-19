@@ -209,6 +209,16 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
   statystyki miesiąca (`StatystykiMiesiaca`), święta (`lib/swieta.ts`), okresy
   wolne (pomarańczowe), kolory drużyn. Tę samą siatkę i ten sam pasek
   podsumowania rysuje kalendarz rodzica (§3) — różni je tylko to, co pod nimi.
+- Od `md` (desktop) pasek miesiąca jest **jednym wierszem**: nawigacja miesięcy
+  po lewej, a po prawej pigułka podsumowania (rozwija cztery kategorie pod
+  paskiem — na desktopie startuje otwarta), przycisk okresów wolnych i skrót
+  „Dodaj” do nowego wydarzenia. Pełnoszerokościowy wiersz podsumowania został
+  wyłącznie na telefonie (`< md`), gdzie pasek musi się zmieścić w 360 px.
+  Siatka dostaje więcej powietrza: węższa kolumna (`md:max-w-[680px]`), sześć
+  kolumn w wyborze miesiąca, wyższe kratki (`md:min-h-[68px]`), dzisiejszy
+  dzień z wypełnionym kółkiem i podpisem „Dziś”, wolne dni z przerywaną
+  bursztynową ramką, a legenda pokazuje podpis „Drużyny” dopiero od `md`.
+  Telefon (`< md`) zostaje bez zmian.
 - Legenda pod siatką jest jednocześnie **filtrem drużyn**: każda drużyna to
   pigułka (`aria-pressed`), a „Wszystkie” przywraca cały grafik. Filtr działa
   przez `filtrujPoDruzynach()` / `filtrujMapePoDruzynach()` z
@@ -222,8 +232,9 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 - Pusty dzień w panelu to jedna linia z przerywaną ramką („Nic nie zaplanowano
   na ten dzień.” + tekstowy link „+ Dodaj”), a nie trzyelementowy blok
   z pełnym zielonym przyciskiem: głównym CTA jest FAB „+”, więc mocny zielony
-  przycisk obok niego dublował akcent. Przycisk „Dodaj” w nagłówku karty
-  (od `sm`) pokazuje się tylko w dniach z wydarzeniami.
+  przycisk obok niego dublował akcent. Przycisk „Dodaj” w nagłówku karty jest
+  od `sm` zawsze (wcześniej tylko w dniach z wydarzeniami), a w pustym dniu na
+  najwęższym ekranie (`< sm`) zastępuje go tekstowy link „+ Dodaj”.
 - Prawa kolumna ma **wyłącznie** panel dnia. Lista okresów wolnych stała tam
   kartą: kolumna rosła w dół przy 2–3 wydarzeniach w dniu, na telefonie karta
   lądowała pod siatką (czyli poza pierwszym ekranem), a żółty baner przerwy

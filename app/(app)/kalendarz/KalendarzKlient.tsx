@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Palmtree,
+  Plus,
 } from 'lucide-react';
 import {
   IkonaPlusFab,
@@ -97,6 +98,16 @@ function czyDesktopSerwer(): boolean {
  * bez przewijania; od `md` podsumowanie jest rozwinięte. Pasek
  * `StatystykiMiesiaca` nad siatką zniknął, a z legendy pod siatką zostały
  * wyłącznie pigułki filtrowania drużyn.
+ *
+ * Od `md` belka miesiąca jest JEDNYM wierszem: nawigacja miesięcy po lewej,
+ * a po prawej pigułka podsumowania, okresy wolne i skrót „+ Dodaj” do nowego
+ * wydarzenia. Wcześniej podsumowanie wisiało w osobnym, pełnoszerokościowym
+ * wierszu między belką a siatką — na komputerze zabierało ~60 px wysokości
+ * i wyglądało jak druga belka nad kalendarzem. Telefon (`< md`) zostaje przy
+ * dotychczasowym układzie: osobnym wierszu pod belką i przycisku okresów
+ * wolnych z ikoną palmy. Dwie wersje belki są rozłączne (`desktop` czyta
+ * `matchMedia`), więc `data-testid="pasek-miesiaca"` i
+ * `data-testid="pasek-podsumowania"` zostają unikalne w drzewie.
  *
  * Kalendarz pokazuje wydarzenia **wszystkich** drużyn trenera (przełącznik
  * w nagłówku wybiera tylko tę, do której trafią nowe wydarzenia), więc przy
@@ -309,12 +320,132 @@ export function KalendarzKlient({
         className="rounded-2xl border border-line bg-surface-1/80 p-[6px] sm:p-2 xl:col-start-1 xl:row-start-1"
         aria-label="Wybór miesiąca"
       >
-        {/* Pasek miesiąca na telefonie ma stałe wymiary w `px`: przy root font
-            24 px (150% tekstu) rem-owe `h-9`, `gap-1.5` i padding rozdymały
-            pasek, a tytuł ucinał rok. Zostają cztery elementy w jednym rzędzie
-            (poprzedni, tytuł, następny, przycisk okresów wolnych z ikoną palmy
-            i licznikiem). Od `sm` wraca pełny układ z podpisem przycisku
-            i skrótem „Dziś”. */}
+        {/* Pasek miesiąca ma dwie wersje, rozłączne przez `matchMedia`.
+            Telefon (`< md`): stałe wymiary w `px`, bo przy root font 24 px
+            (150% tekstu) rem-owe `h-9`, `gap-1.5` i padding rozdymały pasek,
+            a tytuł ucinał rok. Zostają cztery elementy w jednym rzędzie
+            (poprzedni, tytuł, następny, przycisk okresów wolnych z ikoną
+            palmy i licznikiem). Od `sm` wraca pełny układ z podpisem przycisku
+            i skrótem „Dziś”. Desktop (`>= md`): jeden wiersz z nawigacją
+            miesięcy po lewej i akcjami miesiąca po prawej. */}
+        {desktop ? (
+          <div data-testid="pasek-miesiaca" className="relative flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => przesun(-1)}
+              disabled={rok === rokMin && miesiacIdx === 0}
+              aria-label="Poprzedni miesiąc"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 disabled:opacity-30"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setWyborOtwarty((otwarty) => !otwarty)}
+              onKeyDown={(zdarzenie) => {
+                if (zdarzenie.key === 'Escape') {
+                  setWyborOtwarty(false);
+                }
+              }}
+              aria-expanded={wyborOtwarty}
+              aria-label={`Wybór miesiąca: ${MONTHS_PL[miesiacIdx]} ${rok}`}
+              className={`flex h-9 min-w-0 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm font-bold capitalize transition-colors ${
+                wyborOtwarty
+                  ? 'border-green-500/50 bg-green-500/15 text-fg'
+                  : 'border-transparent text-fg hover:bg-surface-2'
+              }`}
+            >
+              <span className="whitespace-nowrap">{MONTHS_PL[miesiacIdx]}</span>
+              <span className="whitespace-nowrap tabular-nums">{rok}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 text-fg-muted transition-transform ${
+                  wyborOtwarty ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => przesun(1)}
+              disabled={rok === rokMax && miesiacIdx === 11}
+              aria-label="Następny miesiąc"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-line bg-surface-2/70 text-fg-soft transition-colors hover:bg-surface-2 disabled:opacity-30"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+
+            {!wBiezacymMiesiacu && (
+              <button
+                type="button"
+                onClick={() => pokazMiesiac(rokBiezacy, biezacyMiesiacIdx)}
+                className="h-9 flex-shrink-0 rounded-full px-2 text-[11px] font-semibold text-ok transition-colors hover:text-green-400"
+              >
+                Dziś
+              </button>
+            )}
+
+            {/* Prawa strona belki: pigułka podsumowania (rozwija cztery
+                kategorie pod belką), panel okresów wolnych i skrót do nowego
+                wydarzenia. Podpis „Dodaj” jest krótki, żeby przy 768 px
+                zmieścił się w jednym rzędzie z nawigacją miesięcy — nazwę
+                dostępną niesie `aria-label`, więc czytnik nie słyszy skrótu. */}
+            <div className="ml-auto flex min-w-0 items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="pasek-podsumowania"
+                onClick={() => setWyborPodsumowania(!podsumowanieOtwarte)}
+                aria-expanded={podsumowanieOtwarte}
+                aria-controls="podsumowanie-miesiaca"
+                aria-label={`Podsumowanie miesiąca: ${liczbaWydarzenMiesiaca} ${formatLiczbeWydarzen(liczbaWydarzenMiesiaca)}`}
+                className={`inline-flex h-9 flex-shrink-0 touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12px] font-semibold transition-colors ${
+                  podsumowanieOtwarte
+                    ? 'border-green-500/40 bg-green-500/10 text-ok'
+                    : 'border-line bg-surface-2/70 text-fg-soft hover:bg-surface-2 hover:text-fg'
+                }`}
+              >
+                <span className="tabular-nums">
+                  {liczbaWydarzenMiesiaca} {formatLiczbeWydarzen(liczbaWydarzenMiesiaca)}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 text-fg-muted transition-transform ${
+                    podsumowanieOtwarte ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setOkresyOtwarte(true)}
+                aria-label={
+                  liczbaPrzerw > 0
+                    ? `Okresy wolne — ${liczbaPrzerw} ${liczbaPrzerw === 1 ? 'przerwa' : 'przerwy'}`
+                    : 'Okresy wolne — brak wpisanych przerw'
+                }
+                aria-haspopup="dialog"
+                data-testid="przycisk-okresy-wolne"
+                className="inline-flex h-9 flex-shrink-0 touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface-2/70 px-3 text-[12px] font-semibold text-fg-soft transition-colors hover:bg-surface-2 hover:text-fg"
+              >
+                <Palmtree className="h-4 w-4 flex-shrink-0 text-warn" aria-hidden="true" />
+                Okresy wolne
+                <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-warn/15 px-1 text-[10px] font-bold leading-[18px] text-warn tabular-nums">
+                  {liczbaPrzerw}
+                </span>
+              </button>
+
+              <Link
+                href={`/kalendarz/nowy?data=${wybrany}`}
+                aria-label="Nowe wydarzenie"
+                className="inline-flex h-9 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-solid px-3.5 text-[12px] font-bold text-on-ok transition-colors hover:bg-ok-solid-hover"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Dodaj
+              </Link>
+            </div>
+          </div>
+        ) : (
         <div
           data-testid="pasek-miesiaca"
           className="relative flex items-center gap-0.5 sm:gap-2"
@@ -407,9 +538,10 @@ export function KalendarzKlient({
             </span>
           </button>
         </div>
+        )}
 
         {wyborOtwarty && (
-          <div className="mx-auto mt-2 grid max-w-[520px] grid-cols-3 gap-1.5 md:grid-cols-4">
+          <div className="mx-auto mt-2 grid max-w-[520px] grid-cols-3 gap-1.5 md:max-w-[680px] md:grid-cols-6">
             {MIESIACE_SKROT.map((skrot, idx) => {
               const aktywny = idx === miesiacIdx;
               const ile = licznikiMiesiecy[idx];
@@ -440,14 +572,24 @@ export function KalendarzKlient({
             })}
           </div>
         )}
+
+        {/* Na desktopie kategorie rozwijają się pod belką, wewnątrz karty
+            wyboru miesiąca — osobny wiersz podsumowania jest tylko na
+            telefonie (`< md`). */}
+        {desktop && podsumowanieOtwarte && (
+          <PodsumowanieKategorii liczniki={licznikiMiesiaca} />
+        )}
       </section>
 
-      {/* Osobny, pełnoszerokościowy wiersz podsumowania między belką miesiąca a
-          kartą kalendarza. Nagłówek i cztery kategorie liczą się z
+      {/* Osobny, pełnoszerokościowy wiersz podsumowania — WYŁĄCZNIE na
+          telefonie (`< md`). Nagłówek i cztery kategorie liczą się z
           przefiltrowanych wydarzeń miesiąca (pigułki drużyn w legendzie), więc
           przełączanie drużyn przelicza wszystko lokalnie. Na telefonie
-          startuje zwinięty, od `md` otwarty; kliknięcie użytkownika ma
-          pierwszeństwo (`wyborPodsumowania`). */}
+          startuje zwinięty i otwiera się pod belką; od `md` pigułka siedzi
+          w belce miesiąca (patrz `desktop` wyżej), a kategorie rozwijają się
+          pod nią — kliknięcie użytkownika ma pierwszeństwo
+          (`wyborPodsumowania`). */}
+      {!desktop && (
       <div className="-mx-1 sm:mx-0 xl:col-start-1 xl:row-start-2">
         <button
           type="button"
@@ -473,25 +615,9 @@ export function KalendarzKlient({
           />
         </button>
 
-        {podsumowanieOtwarte && (
-          <div
-            id="podsumowanie-miesiaca"
-            className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
-            aria-label="Wydarzenia miesiąca w podziale na kategorie"
-          >
-            {licznikiMiesiaca.map(({ typ, etykieta, formy, ile }) => (
-              <div key={typ} className="rounded-xl border border-line bg-surface-2/50 px-2.5 py-2">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
-                  {etykieta}
-                </div>
-                <div className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-fg">
-                  {ile} {odmienPoLiczbie(ile, formy)}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        {podsumowanieOtwarte && <PodsumowanieKategorii liczniki={licznikiMiesiaca} />}
       </div>
+      )}
 
       <section
         aria-label="Kalendarz miesiąca"
@@ -615,7 +741,11 @@ function Legenda({
   const wszystkieWidoczne = ukryte.size === 0;
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5 text-[10px] text-fg-muted">
+    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5 text-[10px] text-fg-muted md:gap-2 md:text-[11px]">
+      {/* Podpis „Drużyny” tylko od `md`: na telefonie pigułki z nazwami
+          roczników mówią same, co robią, a słowo zabierało miejsce w wierszu. */}
+      <span className="hidden font-bold uppercase tracking-wider md:inline">Drużyny</span>
+
       {druzyny.length > 1 && (
         <button
           type="button"
@@ -661,6 +791,44 @@ function Legenda({
       {/* Legenda pod siatką to wyłącznie filtr drużyn — „okres wolny” i „święto”
           zostają oznaczone na samych kafelkach dni (bursztyn / czerwony numer),
           a legenda z ich opisem zajmowała wiersz i mieszała filtr z opisem. */}
+    </div>
+  );
+}
+
+/** Jedna kategoria podsumowania miesiąca — nazwa, odmiana i policzone wydarzenia. */
+type LicznikKategorii = {
+  typ: string;
+  etykieta: string;
+  formy: readonly [string, string, string];
+  ile: number;
+};
+
+/**
+ * Cztery kategorie podsumowania miesiąca — panel rozwijany pigułką w belce.
+ *
+ * Jeden komponent dla obu wersji belki: na telefonie (`< md`) panel otwiera się
+ * w osobnym wierszu pod belką, na desktopie pod belką wewnątrz karty wyboru
+ * miesiąca. Dzięki temu `id="podsumowanie-miesiaca"` i `aria-controls` pigułki
+ * wskazują ten sam węzeł w obu układach, a kategorie nie mają dwóch różnych
+ * implementacji, które z czasem rozjechałyby się wizualnie.
+ */
+function PodsumowanieKategorii({ liczniki }: { liczniki: readonly LicznikKategorii[] }) {
+  return (
+    <div
+      id="podsumowanie-miesiaca"
+      className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
+      aria-label="Wydarzenia miesiąca w podziale na kategorie"
+    >
+      {liczniki.map(({ typ, etykieta, formy, ile }) => (
+        <div key={typ} className="rounded-xl border border-line bg-surface-2/50 px-2.5 py-2">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+            {etykieta}
+          </div>
+          <div className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-fg">
+            {ile} {odmienPoLiczbie(ile, formy)}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

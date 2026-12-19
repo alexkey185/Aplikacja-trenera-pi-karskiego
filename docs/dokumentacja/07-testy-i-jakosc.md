@@ -9,9 +9,10 @@
 | Statyczne | TypeScript, ESLint | typy, reguły Next/React | `npx tsc --noEmit`, `npm run lint` |
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
-Stan na 2026-12-14 (podział widoków mobilnych na Android/iOS):
-**75 plików / 830 testów jednostkowych, wszystkie zielone** (`npm test`,
-~2 s) oraz 17 specyfikacji Playwright.
+Stan na 2026-12-18 (kółka frekwencji, kropka drużyny w TopBarze, desktopowy
+kalendarz):
+**84 pliki / 925 testów jednostkowych, wszystkie zielone** (`npm test`,
+~2 s) oraz 19 specyfikacji Playwright.
 
 ## 2. Testy jednostkowe (Vitest)
 
@@ -42,8 +43,8 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `konta-rodzicow.test.ts` | 5 | kafel „Konta rodziców”: odmiana zdań (0, 1, część, komplet), procent z zaokrągleniem i bez dzielenia przez zero, ukrycie kafla przy komplecie i pustej kadrze |
 | `whatsapp.test.ts` | 23 | numer → `wa.me`: kierunkowy PL z 9 cyfr, `00…` i zero wiodące, numer obcy bez zmian, odrzucanie śmieci i numerów spoza E.164, `formatujNumer` do podglądu, kodowanie treści (`%20`, `%0A`, polskie znaki), pierwszeństwo numeru z karty nad zgodą, link dla rodzica (zaproszenie + instrukcja, brak „undefined”), podpowiedź pod przyciskiem per platforma (telefon vs WhatsApp Web) |
 | `okresy-wolne.test.ts` | 14 | zakresy, `okresDlaDnia`, sortowanie, opis, grupowanie „po jednym wierszu na drużynę”, etykieta drużyn |
-| `pulpit-liczniki.test.ts` | 14 | jedna pigułka frekwencji bez ikon (deklaracje + obecności), pomijanie zer, lista dni mobilnych od dzisiaj, rewalidacja po zapisie trenera i rodzica |
-| `karta-dzis.test.ts` | 7 | karta „Dziś” na pulpicie mobilnym: ramka akcentowa i cień z tokenów, nagłówek na gradiencie z tekstem czytelnym w obu motywach, liczba wydarzeń z odmianą, dzień wolny zamykający kartę w nagłówku, separator zamiast kafelka w kafelku, cel dotyku 44 px z `truncate` tylko na tytule, jedna pigułka frekwencji, pozostałe dni bez akcentu |
+| `pulpit-liczniki.test.ts` | 16 | trzy osobne kółka frekwencji z samymi liczbami i dwoma rozmiarami `sm`/`md` (deklaracje + obecności, wszystkie trzy liczby także z zerem), lista dni mobilnych od dzisiaj, rewalidacja po zapisie trenera i rodzica |
+| `karta-dzis.test.ts` | 13 | karta „Dziś” na pulpicie mobilnym: ramka akcentowa i cień z tokenów, nagłówek na gradiencie z tekstem czytelnym w obu motywach, liczba wydarzeń z odmianą, dzień wolny zamykający kartę w nagłówku, separator zamiast kafelka w kafelku, cel dotyku 44 px z `truncate` tylko na tytule, jedna pigułka frekwencji, pozostałe dni bez akcentu |
 | `pulpit-desktop-okno.test.ts` | 10 | pulpit desktopowy: okno 7 dni wyśrodkowane na dniu (`oknoSiedmiuDni`, `?w=` przesuwa środek), zakres RPC zależny od urządzenia (desktop = 7 dni, mobile = pon–niedz), przygaszone minione dni i akcent „DZIŚ” na tokenach, „Wróć do dziś” poza bieżącym oknem, karta „DZISIAJ” tylko z wydarzeniami i między siatką a dolnymi kartami, „Nadchodzące” od jutra (bez dublowania), oba warianty mobilne (`DashboardAndroid`/`DashboardIos`) dostają tydzień pon–niedz |
 | `rodzic-czas.test.ts` | 7 | „trwa / dziś / jutro / za N dni” w Warszawie |
 | `swieta.test.ts` | 6 | święta stałe i ruchome, Wigilia od 2025 |
@@ -54,7 +55,8 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `druzyny-role.test.ts` | 4 | właściciel = admin, `rodzic` nie awansuje |
 | `start-splash.test.ts` | 7 | statyczny splash: krzywe zgodne z `public/wordmark-bold.svg`, brak `<text>`/fontu, kolory z tokenów, cache `/start` |
 | `topbar-motyw.test.ts` | 4 | brak przełącznika motywu w TopBarze |
-| `marka-aplikacji.test.ts` | 8 | szkielet ładowania zamiast logo (pulpit i fallback sekcji, także na telefonie), szkielet Ustawień, powitanie po imieniu, pływająca dolna nawigacja w obu wariantach (Android/iOS) |
+| `marka-aplikacji.test.ts` | 18 | szkielet ładowania zamiast logo (pulpit i fallback sekcji, także na telefonie), szkielet Ustawień, powitanie po imieniu, pływająca dolna nawigacja w obu wariantach (Android/iOS) |
+| `logo-druzyny.test.ts` | 3 | pełne wypełnienie logo klubu i tarczy `T.`; herb nie dubluje się w przełączniku drużyny (`TopBar` — drużynę znaczy kropka `getKolorDruzyny`) ani przy powitaniu na desktopie |
 | `theme-literals.test.ts` | 1 | brak literalnych kolorów w komponentach |
 | `nawigacja.test.ts` | 6 | podświetlenie dolnej nawigacji: trasa i jej podstrony, alias `/zawodnicy/...` → Kadra, granica po ukosnej, brak ścieżki |
 | `zakres-dat.test.ts` | 19 | logika jednego kalendarza zakresu (`components/ZakresDat.tsx`): pierwszy klik ustawia początek, drugi domyka zakres, trzeci zaczyna nowy, klik przed początkiem zamienia końce miejscami, liczba dni liczona w UTC (przetrwa zmianę czasu), zaznaczanie i brzegi zakresu, odmiana „1 dzień / 2 dni / 5 dni”, gotowość zakresu |
@@ -108,13 +110,15 @@ przy błędzie, locale `pl-PL`, strefa `Europe/Warsaw`, auto-start `npm run dev`
 | `08-trening-crud.spec.ts` | dodanie treningu; blokada kolizji tej samej godziny |
 | `09-obecnosc-zapis.spec.ts` | zapis listy obecności + toast |
 | `10-import-csv.spec.ts` | podgląd importu z wklejonego CSV |
-| `11-responsywnosc.spec.ts` | dolna nawigacja, brak sidebaru, nagłówek kalendarza |
+| `11-responsywnosc.spec.ts` | dolna nawigacja, brak sidebaru, nagłówek kalendarza (na telefonie podsumowanie w osobnym wierszu, na desktopie cała belka w jednym wierszu z podsumowaniem, okresami wolnymi i „Dodaj”), pasek miesiąca i kratki dni na 360–412 px |
 | `12-motyw.spec.ts` | przełącznik, zapamiętywanie, systemowy, kontrast, brak przełącznika poza Ustawieniami |
 | `13-rodzic-deklaracje.spec.ts` | deklaracja rodzica trafia do trenera, ale nie wymaga decyzji; trener widzi ją jako zwykły status (bez plakietek) razem z powodem zgłoszenia, koryguje tapnięciem (powód znika — także u rodzica) i cofa własny wpis (powód wraca) — zgłoszenie rodzica zostaje nietknięte, a rodzic ma przycisk „Odśwież” |
 | `14-rodzic-ustawienia.spec.ts` | dolna nawigacja i komplet kart ustawień |
 | `15-rodzic-szybka-obecnosc.spec.ts` | deklaracja obecności/nieobecności jednym kliknięciem |
 | `16-start-splash.spec.ts` | ekran startowy `/start` (wordmark, brak migotania) |
 | `17-rodzic-kalendarz.spec.ts` | kalendarz rodzica pokazuje okres wolny i święta tak samo jak u trenera |
+| `18-android-modal-back.spec.ts` | Android: systemowy wstecz zamyka modal dnia i zostaje w kalendarzu, „Dodaj wydarzenie” z modala nie jest cofane przez cleanup historii, X usuwa wpis historii, tekst pomocniczy statystyk min. 12 px, obecność zapisana offline czeka w kolejce, filtr drużyn ma cele dotykowe 44 px |
+| `19-topbar-druzyny.spec.ts` | przełącznik drużyny w TopBarze: menu i przejście na `/druzyny`; mobilny Pulpit (390×844) nie renderuje paska z wyborem drużyny, a `/kadra` nadal go ma |
 
 Pomocnicze pliki: `tests/helpers.ts` (logowanie, wspólne selektory),
 `tests/rodzic-dane.ts` (tworzy i sprząta konto rodzica, dziecko, drużynę,
@@ -136,7 +140,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 65 plików / 735 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 84 pliki / 925 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

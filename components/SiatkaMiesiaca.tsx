@@ -77,18 +77,22 @@ export function SiatkaMiesiaca({
           const nadmiar = wydarzenia.length - MAX_KROPEK;
 
           const klasaKomorki = [
-            'relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border py-0.5 transition-colors md:min-h-[62px] md:gap-1 md:py-1',
+            'relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border py-0.5 transition-colors md:min-h-[68px] md:gap-1 md:rounded-2xl md:py-1.5',
             jestWybrany
-              ? 'border-green-500/60 bg-green-500/15'
+              ? 'border-green-500/60 bg-green-500/15 md:border-2 md:border-green-500/70'
               : wolne
-                ? 'border-amber-500/30 bg-amber-500/10 hover:border-amber-500/50'
-                : 'border-transparent hover:bg-surface-2/70',
+                ? 'border-amber-500/30 bg-amber-500/10 hover:border-amber-500/50 md:border-dashed md:border-amber-500/45'
+                : jestDzis
+                  ? 'border-transparent hover:bg-surface-2/70 md:border-2 md:border-ok md:bg-ok/5'
+                  : `border-transparent hover:bg-surface-2/70 md:border md:border-line/60 ${
+                      weekend ? 'md:bg-surface-2/30' : ''
+                    }`,
           ].join(' ');
 
           const klasaNumeru = [
             'text-[13px] md:text-sm leading-none tabular-nums',
             jestDzis
-              ? 'font-bold text-ok'
+              ? 'font-bold text-ok md:inline-flex md:h-6 md:w-6 md:items-center md:justify-center md:rounded-full md:bg-ok md:font-extrabold md:text-on-ok'
               : swieto
                 ? 'font-semibold text-danger'
                 : jestWybrany
@@ -114,8 +118,17 @@ export function SiatkaMiesiaca({
             <>
               {/* Zielony numer i zielona ramka wystarczą, żeby wskazać dzisiaj —
                   osobna kropka w prawym górnym rogu była zdublowanym
-                  wskaźnikiem i myliła się z kropkami wydarzeń pod numerem. */}
+                  wskaźnikiem i myliła się z kropkami wydarzeń pod numerem.
+                  Od `md` numer jest wypełnionym kółkiem, a pod nim dochodzi
+                  podpis „Dziś” — na telefonie kratka ma 44 px i podpis
+                  spychałby kropki wydarzeń poza jej dół. */}
               <span className={klasaNumeru}>{numerDnia}</span>
+
+              {jestDzis && (
+                <span className="hidden text-[9px] font-bold uppercase leading-none tracking-wider text-ok md:block">
+                  Dziś
+                </span>
+              )}
 
               <span className="flex items-center justify-center gap-0.5 h-1.5" aria-hidden="true">
                 {wydarzenia.slice(0, MAX_KROPEK).map((wydarzenie) => (
