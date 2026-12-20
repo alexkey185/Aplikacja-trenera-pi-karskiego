@@ -125,6 +125,28 @@ describe('pulpit rodzica', () => {
     expect(szybka).toContain('border-danger/55 bg-danger/15 text-danger-strong');
   });
 
+  it('po wyborze jednej opcji druga jest wyszarzona, klikalna i ma obniżoną przezroczystość', () => {
+    // Stan początkowy (brak deklaracji) zostaje kolorowy, ale po wyborze
+    // „Obecny” lub „Nieobecny” sąsiad traci kolor akcji: neutralne tło,
+    // ramka i tekst z tokenów motywu + delikatne `opacity`.
+    expect(szybka).toContain('const WYSZARZONY =');
+    expect(szybka).toContain(
+      'border-line bg-surface-2 text-fg-muted opacity-60 hover:bg-surface-3 hover:text-fg hover:opacity-100',
+    );
+    expect(szybka).not.toMatch(
+      /WYSZARZONY\s*=\s*[^;]*\b(?:bg-ok|bg-danger|text-ok|text-danger|border-ok|border-danger)/,
+    );
+    expect(szybka).toContain(
+      '${obecny ? WYBRANY_OBECNY : nieobecny ? WYSZARZONY : NEUTRALNY_OBECNY}',
+    );
+    expect(szybka).toContain(
+      '${nieobecny ? WYBRANY_NIEOBECNY : obecny ? WYSZARZONY : NEUTRALNY_NIEOBECNY}',
+    );
+    // Wyszarzony przycisk musi dać się kliknąć (zmiana zdania) — `disabled`
+    // należy wyłącznie do trwającego zapisu (`disabled={ustawianie}`).
+    expect(szybka).not.toMatch(/disabled=\{(?:obecny|nieobecny)\}/);
+  });
+
   it('panel pokazuje zawsze 3 najbliższe wydarzenia', () => {
     // Rodzic ma na pulpicie dokładnie 3 najbliższe karty — limit zapytania
     // równa się liczbie kart, żeby nie dociągać deklaracji dla pozycji spoza

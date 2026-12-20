@@ -55,15 +55,20 @@ const PRZYCISK =
  * Zgłoszenie (grudzień 2026): przyciski były wyblakłe — zaznaczenie miało
  * tylko tint 30% (dzielony z pigułkami), a niewybrany sąsiad był całkiem
  * szary. Ekran głównej akcji wyglądał jak formularz, a nie jak wybór
- * obecności. Teraz oba stany niosą kolor akcji:
+ * obecności. Teraz:
  *
+ *  • brak deklaracji — oba przyciski niosą delikatny tint swojego koloru
+ *    (`/15`) z ramką `/55` i tekstem `-strong` (>= 4,5:1 na tincie w obu
+ *    motywach), więc zieleń i czerwień zapraszają do wyboru,
  *  • zaznaczony — pełne, nasycone wypełnienie z pary `-solid` + tekst `on-*`
  *    (kontrast AA w obu motywach: ciemny ok ~6,5:1, danger ~4,8:1;
  *    jasny ok ~5,0:1, danger ~6,5:1); hover zmienia tylko wypełnienie na
  *    `-solid-hover`, więc tekst nigdy nie traci kontrastu,
- *  • niewybrany — delikatny tint tego samego koloru (`/15`) z ramką `/55`
- *    i tekstem `-strong` (>= 4,5:1 na tincie w obu motywach), więc zieleń
- *    i czerwień są rozpoznawalne od razu, a zaznaczenie i tak dominuje.
+ *  • niewybrany, gdy druga opcja jest już wybrana — wyszarzony i neutralny
+ *    (`surface-2` / `line` / `fg-muted` + `opacity-60`), bez koloru akcji.
+ *    Aktywny wybór dominuje, a przycisk zostaje klikalny (bez `disabled`),
+ *    żeby rodzic mógł zmienić zdanie jednym tapnięciem; na hover wraca do
+ *    pełnego kontrastu (`surface-3` + `text-fg`).
  *
  * Wszystko na tokenach semantycznych, bez literalnych kolorów palety Tailwinda.
  */
@@ -75,6 +80,8 @@ const WYBRANY_OBECNY =
   'border-ok-solid bg-ok-solid text-on-ok hover:border-ok-solid-hover hover:bg-ok-solid-hover';
 const WYBRANY_NIEOBECNY =
   'border-danger-solid bg-danger-solid text-on-danger hover:border-danger-solid-hover hover:bg-danger-solid-hover';
+const WYSZARZONY =
+  'border-line bg-surface-2 text-fg-muted opacity-60 hover:bg-surface-3 hover:text-fg hover:opacity-100';
 
 export function ObecnoscSzybka({
   zawodnikId,
@@ -189,7 +196,7 @@ export function ObecnoscSzybka({
                 ? `Cofnij deklarację obecności (${imie})`
                 : `${imie} będzie na zajęciach`
             }
-            className={`${PRZYCISK} ${obecny ? WYBRANY_OBECNY : NEUTRALNY_OBECNY}`}
+            className={`${PRZYCISK} ${obecny ? WYBRANY_OBECNY : nieobecny ? WYSZARZONY : NEUTRALNY_OBECNY}`}
           >
             <Check className="h-3.5 w-3.5" aria-hidden />
             Obecny
@@ -207,7 +214,7 @@ export function ObecnoscSzybka({
             disabled={ustawianie}
             aria-pressed={nieobecny}
             title={`Zgłoś nieobecność (${imie})`}
-            className={`${PRZYCISK} ${nieobecny ? WYBRANY_NIEOBECNY : NEUTRALNY_NIEOBECNY}`}
+            className={`${PRZYCISK} ${nieobecny ? WYBRANY_NIEOBECNY : obecny ? WYSZARZONY : NEUTRALNY_NIEOBECNY}`}
           >
             <X className="h-3.5 w-3.5" aria-hidden />
             Nieobecny

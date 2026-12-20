@@ -6,6 +6,7 @@ import {
   Settings,
   Trophy,
   Shield,
+  Building2,
 } from 'lucide-react';
 
 /**
@@ -37,6 +38,11 @@ export const ITEMS = {
   season: { href: '/sezon', label: 'Sezon', short: 'Sezon', icon: Trophy },
   stats: { href: '/statystyki', label: 'Dane', short: 'Dane', icon: BarChart3 },
   settings: { href: '/ustawienia', label: 'Ustawienia', short: 'Opcje', icon: Settings },
+  // Pozycja widoczna wyłącznie dla kierowników (właściciel lub `admin`
+  // w co najmniej jednej drużynie) — `BottomNav` filtruje ją flagą `pokazKlub`
+  // z layoutu `(app)`. Na telefonie nie ma 6. ikony w dolnej kapsule: link
+  // „Klub” siedzi dyskretnie na `/druzyny` i w `/ustawienia`.
+  klub: { href: '/klub', label: 'Klub', short: 'Klub', icon: Building2 },
 };
 
 /**
@@ -77,6 +83,7 @@ export const NAV_GROUPS = [
   {
     title: 'KONTO',
     items: [
+      ITEMS.klub,
       ITEMS.teams,
       ITEMS.settings,
     ],

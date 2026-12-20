@@ -5,7 +5,7 @@ import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
 import { ActivateTeamButton } from '@/components/ActivateTeamButton';
 import { LogoDruzyny } from '@/components/LogoDruzyny';
-import { ArrowLeft, Users, Plus, Pencil, Check } from 'lucide-react';
+import { ArrowLeft, Users, Plus, Pencil, Check, Building2 } from 'lucide-react';
 import { NewTeamFAB } from '@/components/NewTeamFAB';
 
 export default async function DruzynyPage() {
@@ -14,6 +14,11 @@ export default async function DruzynyPage() {
     getActiveDruzynaId(),
   ]);
   const activeDruzyna = druzyny.find((druzyna) => druzyna.id === activeId);
+  // Kierownik (właściciel albo `admin` choćby jednej drużyny) dostaje na
+  // telefonie dyskretny kafelek do `/klub` — na desktopie tę samą rolę pełni
+  // pozycja „Klub” w pasku bocznym, a dolna kapsuła zostaje przy pięciu ikonach
+  // (szósta ściskałaby ekran 360 px).
+  const zarzadzaKlubem = druzyny.some((druzyna) => druzyna.rola === 'admin');
 
   const countMap: Record<string, number> = {};
   if (druzyny.length > 0) {
@@ -53,6 +58,23 @@ export default async function DruzynyPage() {
           }
         />
       </header>
+
+      {zarzadzaKlubem && (
+        <Link
+          href="/klub"
+          className="mb-4 flex min-h-12 items-center gap-3 rounded-2xl border border-line bg-overlay-1 px-4 py-3 transition-colors hover:bg-overlay-2 md:hidden"
+        >
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-ok/30 bg-ok/15 text-ok">
+            <Building2 className="h-4 w-4" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-fg">Panel klubu</span>
+            <span className="block text-xs text-fg-muted">
+              Przegląd, raporty i dziennik zmian wszystkich drużyn
+            </span>
+          </span>
+        </Link>
+      )}
 
       {druzyny.length === 0 ? (
         <div className="max-w-2xl bg-surface-1/80 backdrop-blur-md border border-line rounded-3xl p-12 text-center animate-fadeIn shadow-2xl shadow-black/60 relative overflow-hidden">

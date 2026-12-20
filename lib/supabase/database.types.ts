@@ -855,6 +855,18 @@ export type Database = {
           zawodnik_nazwisko: string
         }[]
       }
+      get_club_audit_log: {
+        Args: { p_druzyna_ids: string[]; p_limit?: number }
+        Returns: {
+          action: string
+          created_at: string
+          details: Json
+          entity_id: string
+          entity_type: string
+          id: number
+          user_id: string
+        }[]
+      }
       get_frekwencja_zawodnikow: {
         Args: { p_druzyna_id: string }
         Returns: {
@@ -938,6 +950,10 @@ export type Database = {
       reset_demo_data: { Args: Record<PropertyKey, never>; Returns: undefined }
       team_role_is_manager: { Args: { team_id: string }; Returns: boolean }
       team_role_is_member: { Args: { team_id: string }; Returns: boolean }
+      transfer_team_ownership: {
+        Args: { p_druzyna_id: string; p_new_owner_id: string }
+        Returns: undefined
+      }
       zapisz_obecnosc: {
         Args: { statusy_param: Json; trening_id_param: number }
         Returns: undefined

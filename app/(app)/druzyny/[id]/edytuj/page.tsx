@@ -169,6 +169,7 @@ export default async function EdytujDruzyna({
             druzyna={druzyna}
             liczbaZawodnikow={liczbaZawodnikow ?? 0}
             liczbaTreningow={liczbaTreningow ?? 0}
+            czyWlasciciel={userId === druzyna.user_id}
           />
         </div>
       </div>

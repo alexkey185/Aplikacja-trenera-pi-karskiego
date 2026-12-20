@@ -28,10 +28,23 @@ export type { UzytkownikNawigacji };
 export function BottomNav({
   uzytkownik = null,
   platforma = 'desktop',
+  pokazKlub = false,
 }: {
   uzytkownik?: UzytkownikNawigacji | null;
   platforma?: Platforma;
+  /**
+   * Czy pokazać pozycję „Klub”. Layout `(app)` ustawia ją na podstawie
+   * wszystkich drużyn użytkownika (`rola === 'admin'`), a nie tylko aktywnej —
+   * kierownik drugiej drużyny ma widzieć moduł klubu także po przełączeniu
+   * na rocznik, w którym jest trenerem. Domyślnie `false`: brak przypadkowego
+   * linku przy braku danych.
+   */
+  pokazKlub?: boolean;
 }) {
+  const grupyNawigacji = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => item.href !== '/klub' || pokazKlub),
+  }));
   const rola = etykietaRoli(uzytkownik?.rola ?? null);
   const pelneImie = [uzytkownik?.imie, uzytkownik?.nazwisko]
     .map((czesc) => czesc?.trim())
@@ -61,7 +74,7 @@ export function BottomNav({
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 pb-6 space-y-6">
-          {NAV_GROUPS.map((group) => (
+          {grupyNawigacji.map((group) => (
             <div key={group.title}>
               <h3 className="text-[10px] font-bold text-fg-muted uppercase tracking-widest mb-2 px-2">
                 {group.title}

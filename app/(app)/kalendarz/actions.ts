@@ -56,13 +56,14 @@ export async function przeniesTrening(
   }
   if (!updated) return { error: 'Nie znaleziono treningu.' };
 
-  // RODO-03: audit log dla przeniesienia treningu
+  // RODO-03: audit log dla przeniesienia treningu. `druzyna_id` w `details`
+  // jest kluczem filtra w dzienniku zmian klubu (`get_club_audit_log`).
   try {
     await supabase.rpc('log_audit', {
       p_action: 'move_trening',
       p_entity_type: 'trening',
       p_entity_id: String(id),
-      p_details: { newDate },
+      p_details: { newDate, druzyna_id: druzynaId },
     });
   } catch (auditErr) {
     console.error('Audit log failed:', auditErr);

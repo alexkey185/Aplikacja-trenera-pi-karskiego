@@ -1,6 +1,7 @@
 import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
-import { User, ShieldAlert, Settings, LogOut, Palette, Bell } from 'lucide-react';
+import Link from 'next/link';
+import { User, ShieldAlert, Settings, LogOut, Palette, Bell, Building2 } from 'lucide-react';
 import { getDruzyny, getActiveDruzynaIdFast } from '@/lib/druzyny';
 import { createClient } from '@/lib/supabase/server';
 import { DeleteAccountButton } from '@/components/DeleteAccountButton';
@@ -32,6 +33,9 @@ export default async function UstawieniaPage() {
   // Jedna definicja „kto jest demo” (`lib/demo-guard.ts`) — ten sam warunek
   // sprawdzają akcje zapisu, więc karta i blokady nie mogą się rozjechać.
   const isDemo = czyKontoDemo(user);
+  // Dyskretny dostęp do modułu Klubu na telefonie (na desktopie jest w pasku
+  // bocznym). Widoczny tylko dla kierownika choćby jednej drużyny.
+  const zarzadzaKlubem = druzyny.some((druzyna) => druzyna.rola === 'admin');
 
   return (
     <div className="w-full max-w-screen-2xl">
@@ -49,6 +53,22 @@ export default async function UstawieniaPage() {
       </header>
 
       <div className="max-w-4xl space-y-4 sm:space-y-6">
+        {zarzadzaKlubem && (
+          <Link
+            href="/klub"
+            className="flex min-h-12 items-center gap-3 rounded-3xl border border-line bg-surface-1/90 px-4 py-3 transition-colors hover:bg-surface-1 md:hidden"
+          >
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-ok/30 bg-ok/15 text-ok">
+              <Building2 className="h-5 w-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-fg">Panel klubu</span>
+              <span className="block text-xs text-fg-muted">
+                Przegląd, raporty, herb, okresy wolne i dziennik zmian
+              </span>
+            </span>
+          </Link>
+        )}
         {/*
           Profil stoi PIERWSZY: na ten ekran wchodzi się głównie po to, żeby
           poprawić imię i nazwisko (wita nimi pulpit, a powiadomienia push

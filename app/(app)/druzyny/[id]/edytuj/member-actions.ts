@@ -6,12 +6,36 @@ import { z } from 'zod';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { requireTeamRole } from '@/lib/auth-utils';
 import { createClient } from '@/lib/supabase/server';
+import type { Json } from '@/lib/supabase/database.types';
 import { czyKontoDemo, KOMUNIKAT_DEMO_ZAPROSZENIE } from '@/lib/demo-guard';
 import type { DruzynaRola } from '@/lib/druzyny-types';
 
 const uuidSchema = z.string().uuid();
 const emailSchema = z.string().trim().email().max(254);
 const inviteRoleSchema = z.enum(['admin', 'trener']);
+
+/**
+ * Wpis do dziennika zmian klubu (best effort). Każdy wpis niesie
+ * `druzyna_id` w `details`, bo po nim filtruje RPC `get_club_audit_log`.
+ */
+async function zapiszAudyt(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  action: string,
+  entityType: string,
+  entityId: string,
+  details: Record<string, Json>,
+) {
+  try {
+    await supabase.rpc('log_audit', {
+      p_action: action,
+      p_entity_type: entityType,
+      p_entity_id: entityId,
+      p_details: details,
+    });
+  } catch (blad) {
+    console.error('Audit log failed:', blad);
+  }
+}
 
 export async function createTeamInvite(
   druzynaId: string,
@@ -134,6 +158,12 @@ export async function createTeamInvite(
     throw new Error(`Nie udało się utworzyć zaproszenia: ${error.message}`);
   }
 
+  await zapiszAudyt(supabase, 'invite_member', 'zaproszenie', druzynaId, {
+    druzyna_id: druzynaId,
+    rola,
+    email,
+  });
+
   revalidatePath(`/druzyny/${druzynaId}/edytuj`);
   return { url: `/zaproszenia/${token}` };
 }
@@ -154,7 +184,7 @@ export async function removeTeamCoach(
     .eq('id', membershipId)
     .eq('druzyna_id', druzynaId)
     .eq('rola', 'trener')
-    .select('id')
+    .select('id, email')
     .maybeSingle();
 
   if (error) {
@@ -163,6 +193,13 @@ export async function removeTeamCoach(
   if (!data) {
     return { error: 'Nie znaleziono trenera lub brak uprawnień.' };
   }
+
+  await zapiszAudyt(supabase, 'remove_member', 'druzyna_czlonkowie', druzynaId, {
+    druzyna_id: druzynaId,
+    rola: 'trener',
+    email: data.email,
+    membership_id: membershipId,
+  });
 
   revalidatePath(`/druzyny/${druzynaId}/edytuj`);
   revalidatePath('/', 'layout');
@@ -199,7 +236,7 @@ export async function removeTeamManager(
     .eq('druzyna_id', druzynaId)
     .eq('rola', 'admin')
     .neq('user_id', user.id)
-    .select('id')
+    .select('id, email')
     .maybeSingle();
 
   if (error) {
@@ -208,6 +245,13 @@ export async function removeTeamManager(
   if (!data) {
     return { error: 'Nie znaleziono kierownika lub brak uprawnień.' };
   }
+
+  await zapiszAudyt(supabase, 'remove_member', 'druzyna_czlonkowie', druzynaId, {
+    druzyna_id: druzynaId,
+    rola: 'admin',
+    email: data.email,
+    membership_id: membershipId,
+  });
 
   revalidatePath(`/druzyny/${druzynaId}/edytuj`);
   revalidatePath('/', 'layout');
@@ -271,6 +315,11 @@ export async function revokeTeamInvite(
   if (!data) {
     return { error: 'Zaproszenie nie jest już aktywne.' };
   }
+
+  await zapiszAudyt(supabase, 'revoke_invite', 'zaproszenie', invitationId, {
+    druzyna_id: druzynaId,
+    rola: invitation.rola,
+  });
 
   revalidatePath(`/druzyny/${druzynaId}/edytuj`);
   return {};

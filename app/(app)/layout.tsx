@@ -7,7 +7,7 @@ import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
 import { getAuthUser } from '@/lib/auth';
 import { getDevice } from '@/lib/device';
-import { getActiveDruzyna, isParentOnly } from '@/lib/druzyny';
+import { getActiveDruzyna, getDruzyny, isParentOnly } from '@/lib/druzyny';
 import { daneProfilu } from '@/lib/profil';
 
 export default async function AppLayout({
@@ -27,10 +27,11 @@ export default async function AppLayout({
   // JWT lokalnie — layout nie dokłada więc dodatkowych rund do bazy.
   // `device` decyduje o wariancie mobilnej nawigacji (Android vs iOS) — ten
   // sam cookie czyta `dashboard/page.tsx` i `getDevice()`.
-  const [user, activeDruzyna, device] = await Promise.all([
+  const [user, activeDruzyna, device, druzyny] = await Promise.all([
     getAuthUser(),
     getActiveDruzyna(),
     getDevice(),
+    getDruzyny(),
   ]);
   const { imie, nazwisko } = daneProfilu(user?.user_metadata);
 
@@ -39,6 +40,7 @@ export default async function AppLayout({
       <AppBackground />
       <BottomNav
         platforma={device}
+        pokazKlub={druzyny.some((druzyna) => druzyna.rola === 'admin')}
         uzytkownik={{
           imie,
           nazwisko,

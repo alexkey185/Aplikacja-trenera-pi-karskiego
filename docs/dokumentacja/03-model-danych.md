@@ -283,7 +283,7 @@ Wszystkie tabele aplikacyjne mają `ENABLE ROW LEVEL SECURITY`. Skrót polityk
 
 | Tabela | Polityki | Efekt |
 | --- | --- | --- |
-| `druzyny` | `teams_select_member`, `teams_select_owner`, `teams_insert_owner`, `teams_update_admin`, `teams_delete_admin`, `teams_select_parent` | właściciel ma pełny dostęp (SELECT także dla `INSERT ... RETURNING`); członek widzi drużynę; admin edytuje; rodzic widzi drużynę dzieci |
+| `druzyny` | `teams_select_member`, `teams_select_owner`, `teams_insert_owner`, `teams_update_admin`, `teams_delete_owner`, `teams_select_parent` | właściciel ma pełny dostęp (SELECT także dla `INSERT ... RETURNING`); członek widzi drużynę; admin edytuje; **usuwa tylko właściciel** (`20261220120000`); rodzic widzi drużynę dzieci |
 | `zawodnicy` | `trener_*` (baseline), `players_*_member`, `players_select_parent` | kadra CRUD w swoich drużynach; rodzic tylko własne dzieci |
 | `treningi` | `trener_*`, `training_*_member`, `training_select_parent` | kadra CRUD; rodzic tylko odczyt wydarzeń drużyn dzieci |
 | `obecnosc` | `Trener *`, `attendance_*_member`, `attendance_select_parent` | kadra CRUD; rodzic tylko odczyt frekwencji własnych dzieci |
@@ -330,7 +330,9 @@ player_in_event_team(zawodnik_id, trening_id)
 | `get_active_team_invite` | `(text) → table(...)` | podgląd zaproszenia po hashu (nazwa drużyny, e-mail) |
 | `reset_demo_data` | `() → void` | odtworzenie fikcyjnych danych demo; tylko `service_role` |
 | `set_user_id` | trigger | uzupełnia `user_id` przy INSERT |
-| `prevent_team_owner_change` | trigger | blokuje zmianę właściciela drużyny |
+| `prevent_team_owner_change` | trigger | blokuje zmianę właściciela drużyny; przepuszcza wyłącznie RPC `transfer_team_ownership` (lokalny parametr `app.owner_transfer`) |
+| `transfer_team_ownership` | `(uuid, uuid) → void` | przekazanie własności drużyny przez obecnego właściciela aktywnemu kierownikowi (`admin`); w jednej transakcji zmienia `druzyny.user_id`, przepisuje sztab i zapisuje wpis w `audit_log`; `SECURITY DEFINER`, `search_path = ''` |
+| `get_club_audit_log` | `(uuid[], int) → table(...)` | dziennik zmian klubu — zwraca wpisy `audit_log` tylko dla drużyn, w których `team_role_is_manager` jest prawdziwe (filtr po `details->>'druzyna_id'`); `SECURITY DEFINER`, `search_path = ''` |
 
 `is_team_member(uuid)` i `is_team_admin(uuid)` są w typach, bo istnieją
 w produkcyjnej bazie, ale **żadna migracja ich nie tworzy i nikt ich nie woła**

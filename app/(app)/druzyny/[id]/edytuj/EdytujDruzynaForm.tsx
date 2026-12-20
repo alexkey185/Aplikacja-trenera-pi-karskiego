@@ -141,10 +141,17 @@ export function DruzynaDangerZone({
   druzyna,
   liczbaZawodnikow,
   liczbaTreningow,
+  czyWlasciciel,
 }: {
   druzyna: Druzyna;
   liczbaZawodnikow: number;
   liczbaTreningow: number;
+  /**
+   * Usuwanie drużyny należy wyłącznie do właściciela (`druzyny.user_id`).
+   * Zaproszony kierownik (`admin`) widzi tylko informację — RLS
+   * `teams_delete_owner` i akcja `usunDruzyna` i tak by odmówiły.
+   */
+  czyWlasciciel: boolean;
 }) {
   const [openDelete, setOpenDelete] = useState(false);
   const deleteFormRef = useRef<HTMLFormElement>(null);
@@ -159,18 +166,27 @@ export function DruzynaDangerZone({
             Strefa niebezpieczna
           </h3>
         </div>
-        <p className="text-xs text-fg-muted mb-4 leading-relaxed">
-          Usunięcie drużyny jest nieodwracalne. Kaskadowo usunie wszystkich jej zawodników,
-          treningi i wpisy obecności.
-        </p>
-        <button
-          type="button"
-          onClick={() => setOpenDelete(true)}
-          className="w-full flex items-center justify-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-400/30 hover:border-red-400/50 text-danger-strong hover:text-danger-soft font-semibold py-3.5 rounded-2xl text-sm transition-all"
-        >
-          <Trash2 className="w-4 h-4" />
-          Usuń drużynę
-        </button>
+        {czyWlasciciel ? (
+          <>
+            <p className="text-xs text-fg-muted mb-4 leading-relaxed">
+              Usunięcie drużyny jest nieodwracalne. Kaskadowo usunie wszystkich jej zawodników,
+              treningi i wpisy obecności.
+            </p>
+            <button
+              type="button"
+              onClick={() => setOpenDelete(true)}
+              className="w-full flex items-center justify-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-400/30 hover:border-red-400/50 text-danger-strong hover:text-danger-soft font-semibold py-3.5 rounded-2xl text-sm transition-all"
+            >
+              <Trash2 className="w-4 h-4" />
+              Usuń drużynę
+            </button>
+          </>
+        ) : (
+          <p className="text-xs text-fg-muted leading-relaxed">
+            Usunięcie drużyny jest dostępne wyłącznie dla jej właściciela. Jako kierownik
+            możesz edytować dane drużyny i zarządzać sztabem.
+          </p>
+        )}
       </section>
 
       <form ref={deleteFormRef} action={usunDruzyna} className="hidden">

@@ -118,7 +118,7 @@ export async function usunTreningZakres(
 
   const { data: trening, error: errFetch } = await supabase
     .from('treningi')
-    .select('id, cykl_id, druzyna_id')
+    .select('id, cykl_id, druzyna_id, data, typ')
     .eq('id', id)
     .single();
 
@@ -148,6 +148,24 @@ export async function usunTreningZakres(
 
   if (count === 0) {
     return { error: 'Wydarzenie nie zostało usunięte. Odśwież stronę i spróbuj ponownie.' };
+  }
+
+  // Dziennik zmian klubu: usunięcie wydarzenia (pojedynczego albo całej serii).
+  try {
+    await supabase.rpc('log_audit', {
+      p_action: 'delete_trening',
+      p_entity_type: 'trening',
+      p_entity_id: String(id),
+      p_details: {
+        druzyna_id: trening.druzyna_id,
+        typ: trening.typ,
+        data: trening.data,
+        zakres: scope,
+        liczba: count,
+      },
+    });
+  } catch (auditErr) {
+    console.error('Audit log failed:', auditErr);
   }
 
   revalidateKalendarz();

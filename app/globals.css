@@ -516,3 +516,69 @@ html.light .app-bg-desktop {
    Zostawiamy tylko notkę, żeby nikt nie szukał tu klasy
    `.splash-wordmark` (już nie istnieje).
    ============================================================ */
+
+/* ============================================================
+   WYDRUK A4 RAPORTÓW KLUBU
+   ------------------------------------------------------------
+   Strona `/klub/raport-druk` ma być gotowym arkuszem A4:
+   czcionki i tabele w ciemnych kolorach na białym tle, niezależnie
+   od wybranego motywu (na ciemnym motywie tokeny `--color-fg*`
+   byłyby jasne i wydruk wyszedłby biały na białym). To jedyne
+   miejsce z literalnymi kolorami druku — świadomy wyjątek, ten sam
+   co przy dawnej stronie eksportu kalendarza.
+   ============================================================ */
+@page {
+  size: A4 portrait;
+  margin: 14mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .druk-ukryj {
+    display: none !important;
+  }
+
+  .druk-arkusz {
+    /* Paleta jasna wprost w arkuszu — dzieci używają tokenów, więc muszą
+       dostać jasne wartości nawet przy włączonym motywie ciemnym. */
+    --color-fg: #0f172a;
+    --color-fg-soft: rgba(15, 23, 42, 0.8);
+    --color-fg-muted: rgba(15, 23, 42, 0.65);
+    --color-fg-faint: rgba(15, 23, 42, 0.62);
+    --color-line-soft: rgba(15, 23, 42, 0.06);
+    --color-line: rgba(15, 23, 42, 0.12);
+    --color-line-strong: rgba(15, 23, 42, 0.26);
+    --color-surface-0: #f1f5f9;
+    --color-surface-1: #ffffff;
+    --color-surface-2: #f1f5f9;
+    --color-surface-3: #e2e8f0;
+    --color-ok: #15803d;
+    --color-ok-solid: #15803d;
+    --color-danger: #b91c1c;
+    --color-danger-strong: #991b1b;
+
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+
+  .druk-arkusz tr {
+    page-break-inside: avoid;
+  }
+
+  .druk-arkusz thead {
+    display: table-header-group;
+  }
+}
+

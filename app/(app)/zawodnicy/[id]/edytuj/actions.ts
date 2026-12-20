@@ -70,7 +70,7 @@ export async function usunZawodnika(formData: FormData) {
 
   const { data: zawodnik, error: errFetch } = await supabase
     .from('zawodnicy')
-    .select('id')
+    .select('id, imie, nazwisko')
     .eq('id', id)
     .eq('druzyna_id', druzynaId)
     .single();
@@ -85,6 +85,24 @@ export async function usunZawodnika(formData: FormData) {
 
   if (error) throw new Error(getErrorMessage(error));
   if (!count || count === 0) throw new Error('Nie usunięto żadnego wiersza.');
+
+  // Dziennik zmian klubu (`/klub?tab=dziennik`): filtr po drużynie czyta
+  // `details.druzyna_id`, więc musi być w każdym wpisie. Best effort — wpis
+  // audytu nie może przewrócić akcji, która już usunęła zawodnika.
+  try {
+    await supabase.rpc('log_audit', {
+      p_action: 'delete_zawodnik',
+      p_entity_type: 'zawodnik',
+      p_entity_id: String(id),
+      p_details: {
+        druzyna_id: druzynaId,
+        imie: zawodnik.imie,
+        nazwisko: zawodnik.nazwisko,
+      },
+    });
+  } catch (auditErr) {
+    console.error('Audit log failed:', auditErr);
+  }
 
   revalidatePath('/', 'layout');
   revalidatePath('/kadra');
