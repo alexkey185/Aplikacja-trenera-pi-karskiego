@@ -9,8 +9,11 @@ import { describe, expect, it } from 'vitest';
  *  • siatka 7 dni jest WYŚRODKOWANA na dniu — „DZIŚ” stoi zawsze na środku,
  *    dni po lewej są przygaszone, a strzałki przesuwają okno o tydzień,
  *  • gdy oglądane okno nie jest bieżące, nagłówek daje link „Wróć do dziś”,
- *  • dzisiejsze wydarzenia mają własną kartę „DZISIAJ” (Opcja B) z linkiem
- *    „Obecność”, a „Nadchodzące” startują od jutra (bez dublowania),
+ *  • dzisiejsze wydarzenia mają własną kartę „DZISIAJ” (Opcja B), a każdy
+ *    wiersz jest w całości linkiem do ekranu obecności (osobny przycisk
+ *    „Obecność >” zniknął), „Nadchodzące” startują od jutra (bez dublowania),
+ *  • pigułka „Kadra: N zawodników” w karcie powitalnej ma tę samą wysokość
+ *    co pigułki drużyny i liczby wydarzeń (bez `min-h-11` z widoku telefonu),
  *  • widok mobilny (`dashboard/mobile/`) zostaje bez zmian.
  *
  * Test czyta źródła, bo vitest chodzi w środowisku `node` bez DOM — tak samo
@@ -32,6 +35,10 @@ const karta = readFileSync(
 );
 const panelBoczny = readFileSync(
   join('app', '(app)', 'dashboard', 'desktop', 'PanelBocznyDesktop.tsx'),
+  'utf8',
+);
+const podsumowanie = readFileSync(
+  join('app', '(app)', 'dashboard', 'desktop', 'PodsumowanieDniaDesktop.tsx'),
   'utf8',
 );
 const tydzienMobile = readFileSync(
@@ -57,14 +64,22 @@ describe('karta „DZISIAJ” i brak dublowania wydarzeń', () => {
     expect(karta).toMatch(/formatLiczbeWydarzen\(liczba\)/);
   });
 
-  it('wiersz ma godzinę, nazwę, pigułkę frekwencji i link „Obecność”', () => {
+  it('cały wiersz jest linkiem do ekranu obecności, a pigułka frekwencji stoi z prawej', () => {
     expect(karta).toContain('divide-y divide-line');
     expect(karta).toContain('tabular-nums');
     expect(karta).toContain('min-w-0 flex-1');
     expect(karta).toContain('formatTypWydarzenia(trening.typ)');
     expect(karta).toMatch(/<PigulkaFrekwencji podsumowanie=\{pigulki\[trening\.id\]\} \/>/);
+    // Wiersz jest linkiem w całości — tak jak karty „Nadchodzących”.
     expect(karta).toContain("linkObecnosci(trening.id, 'pulpit')");
-    expect(karta).toMatch(/>\s*Obecność\s*</);
+    expect(karta).toMatch(/<Link\s+key=\{trening\.id\}\s+href=\{linkObecnosci\(trening\.id, 'pulpit'\)\}/);
+    expect(karta).toContain('hover:bg-surface-2/60');
+    expect(karta).toContain('focus-visible:ring-2');
+    // ...więc osobny przycisk „Obecność >” nie ma prawa wrócić.
+    expect(karta).not.toMatch(/>\s*Obecność\s*</);
+    expect(karta).not.toContain('ChevronRight');
+    // Dokładnie jeden `<Link` w karcie = zero szans na zagnieżdżone `<a>`.
+    expect(karta.match(/<Link/g)).toHaveLength(1);
     // Nazwa drużyny tylko przy kilku drużynach — przy jednej to szum.
     expect(karta).toMatch(/grafikWszystkichDruzyn && trening\.druzyna_nazwa/);
   });
@@ -150,5 +165,36 @@ describe('ruchome okno 7 dni na desktopie', () => {
     expect(siatka).toMatch(/href=\{`\/dashboard\?w=\$\{nextOkno\}`\}/);
     expect(siatka).toMatch(/aria-label="Poprzednie 7 dni"/);
     expect(siatka).toMatch(/aria-label="Następne 7 dni"/);
+  });
+});
+
+describe('pigułka „Kadra: N zawodników” w karcie powitalnej', () => {
+  it('ma ten sam zestaw klas wysokości co pigułka „N wydarzeń dziś”', () => {
+    // Trener zgłosił, że link do kadry „wystaje” ponad sąsiadów — nosił
+    // `min-h-11` (44 px celu dotyku) skopiowane z widoku telefonu.
+    const kadra = podsumowanie.match(/<Link\s+href="\/kadra"\s+className="([^"]+)"/);
+    expect(kadra).not.toBeNull();
+    const klasyKadry = kadra![1].split(/\s+/);
+
+    // Rdzeń obu pigułek: padding, promień, ramka, tło i rozmiar pisma.
+    const rdzen =
+      'inline-flex items-center gap-1.5 rounded-lg border border-line bg-overlay-1 px-2.5 py-1 text-[11px] font-semibold text-fg-soft';
+    expect(podsumowanie).toContain(`${rdzen}">`);
+    for (const klasa of rdzen.split(' ')) expect(klasyKadry).toContain(klasa);
+
+    // Wysokość pilnuje treść w jednej linii — bez zawijania pigułka nie
+    // urosłaby ponad sąsiadów przy dłuższej liczbie zawodników.
+    expect(klasyKadry).toContain('whitespace-nowrap');
+    expect(klasyKadry).not.toContain('min-h-11');
+    expect(klasyKadry).toContain('hover:bg-overlay-2');
+    expect(klasyKadry).toContain('hover:text-fg');
+  });
+
+  it('ikony obu pigułek mają ten sam rozmiar i są ukryte przed czytnikiem', () => {
+    expect(podsumowanie).toContain('<Users className="h-3.5 w-3.5 text-info" aria-hidden />');
+    expect(podsumowanie).toContain('<CalendarDays className="h-3.5 w-3.5 text-ok" aria-hidden />');
+    // Link zostaje — treść „Kadra: N zawodników” jest jego nazwą dla czytnika.
+    expect(podsumowanie).toMatch(/href="\/kadra"/);
+    expect(podsumowanie).toMatch(/Kadra: \{liczbaZawodnikow\}/);
   });
 });

@@ -33,6 +33,13 @@ import type { DruzynaPulpitu, TreningZObecnoscia } from '@/lib/dashboard-types';
  * Procentu frekwencji tu nie ma: powtarzał co do wartości kafelek
  * „Frekwencja” w prawej kolumnie. Zamiast niego jest liczba zawodników
  * w kadrze — jedyna informacja o stanie drużyny, której pulpit nie pokazywał.
+ *
+ * Wszystkie trzy pigułki (drużyna, liczba wydarzeń, kadra) mają JEDEN zestaw
+ * klas: `rounded-lg`, `px-2.5 py-1`, `text-[11px]` i ikonę `h-3.5 w-3.5`.
+ * Wcześniej link „Kadra: X zawodników” miał dodatkowe `min-h-11` (44 px celu
+ * dotyku z widoku telefonu) i w desktopowym rzędzie wystawał ponad sąsiadów —
+ * na desktopie klika się myszką, więc pigułka jest tej samej wysokości co
+ * „KS Wielopole 2014” i „N wydarzeń dziś”.
  */
 export function PodsumowanieDniaDesktop({
   dzisISO,
@@ -97,7 +104,7 @@ export function PodsumowanieDniaDesktop({
           {liczbaZawodnikow !== null && (
             <Link
               href="/kadra"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-overlay-1 px-2.5 py-1 text-[11px] font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-overlay-1 px-2.5 py-1 text-[11px] font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
             >
               <Users className="h-3.5 w-3.5 text-info" aria-hidden />
               Kadra: {liczbaZawodnikow}{' '}

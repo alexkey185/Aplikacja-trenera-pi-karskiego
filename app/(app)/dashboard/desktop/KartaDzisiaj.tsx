@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CalendarDays, ChevronRight } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import { formatLiczbeWydarzen, formatTypWydarzenia, getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import { formatDzienMiesiacPL } from '@/lib/dates';
 import { linkObecnosci } from '@/lib/obecnosc-powrot';
@@ -22,10 +22,14 @@ import type { TreningZObecnoscia } from '@/lib/dashboard-types';
  * kontrast. Zielona ramka (`border-ok/50`) i cień w tym samym kolorze wiążą
  * kartę z kafelkiem „DZIŚ” w siatce powyżej.
  *
- * Każdy wiersz ma bezpośredni link „Obecność” do `/kalendarz/[id]/obecnosc`
+ * Każdy wiersz jest w CAŁOŚCI linkiem do `/kalendarz/[id]/obecnosc`
  * (`linkObecnosci` dokłada `?powrot=pulpit`, więc trener wraca na pulpit,
- * a nie do kalendarza). Wiersz nie jest linkiem w całości — link w linku
- * byłby nieprawidłowym HTML-em.
+ * a nie do kalendarza) — tak samo jak karty w „Nadchodzących”. Osobny
+ * przycisk „Obecność >” z prawej strony zniknął: powtarzał to samo `href`
+ * i zabierał miejsce, które teraz mają pigułki frekwencji wyrównane do
+ * prawej krawędzi. Wewnątrz linku nie ma żadnego innego elementu
+ * interaktywnego (pigułka to `role="img"`, nie przycisk), więc nie powstaje
+ * zagnieżdżony `<a>`.
  */
 export function KartaDzisiaj({
   dzisISO,
@@ -70,13 +74,18 @@ export function KartaDzisiaj({
       </div>
 
       {/* Wiersze dzieli `divide-line` — bez kafelka w kafelku, żeby przy trzech
-          wydarzeniach karta nie zamieniła się w stos pudełek. `min-h-12` to
-          48 px celu dotyku dla linku „Obecność”. */}
+          wydarzeniach karta nie zamieniła się w stos pudełek. Cały wiersz jest
+          linkiem (`min-h-12` = 48 px celu dotyku), a `hover:bg-surface-2/60`
+          daje ten sam subtelny sygnał klikalności co karty „Nadchodzących”. */}
       <div className="divide-y divide-line">
         {wydarzenia.map((trening) => {
           const miejsce = trening.miejsce?.trim();
           return (
-            <div key={trening.id} className="flex min-h-12 items-center gap-3 px-4 py-2">
+            <Link
+              key={trening.id}
+              href={linkObecnosci(trening.id, 'pulpit')}
+              className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ok/60"
+            >
               <span
                 aria-hidden
                 className={`h-8 w-1.5 flex-shrink-0 rounded-full ${getKolorDruzyny(
@@ -89,7 +98,7 @@ export function KartaDzisiaj({
               <IkonaTypu typ={trening.typ} className="h-4 w-4 flex-shrink-0 text-fg-muted" />
 
               {/* Tytuł jest jedynym elementem, który się ucina — długa nazwa
-                  rywala nie może wypchnąć pigułki frekwencji ani linku. */}
+                  rywala nie może wypchnąć pigułki frekwencji. */}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold text-fg">
                   {formatTypWydarzenia(trening.typ)}
@@ -116,16 +125,7 @@ export function KartaDzisiaj({
               </div>
 
               <PigulkaFrekwencji podsumowanie={pigulki[trening.id]} />
-
-              <Link
-                href={linkObecnosci(trening.id, 'pulpit')}
-                aria-label={`Obecność: ${formatTypWydarzenia(trening.typ)} o ${trening.godzina.slice(0, 5)}`}
-                className="flex flex-shrink-0 items-center gap-1 rounded-lg border border-line bg-overlay-1 px-2.5 py-1.5 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
-              >
-                Obecność
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-              </Link>
-            </div>
+            </Link>
           );
         })}
       </div>
