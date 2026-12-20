@@ -132,6 +132,41 @@ describe('paleta motywów (app/globals.css)', () => {
     }
   });
 
+  it('tekst na czerwonym przycisku ma kontrast AA w obu motywach', () => {
+    // Para `--color-on-danger` / `--color-danger-solid(-hover)` — zaznaczony
+    // „Nieobecny” u rodzica. Hover w ciemnym motywie jest CIEMNIEJSZY, bo biały
+    // tekst na jaśniejszej czerwieni (np. #ef4444) spadałby poniżej 4,5:1.
+    for (const paleta of [ciemne, jasne]) {
+      expect(kontrast(paleta, '--color-on-danger', '--color-danger-solid')).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      expect(
+        kontrast(paleta, '--color-on-danger', '--color-danger-solid-hover'),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('tekst niewybranych przycisków obecności ma AA na tincie 15% w obu motywach', () => {
+    // Niewybrane „Obecny” / „Nieobecny” niosą delikatny tint akcji
+    // (`bg-ok/15`, `bg-danger/15`) — tekst `-strong` musi być czytelny także
+    // nałożony na ten tint na powierzchni karty.
+    for (const paleta of [ciemne, jasne]) {
+      for (const [tekst, kolor] of [
+        ['--color-ok-strong', '--color-ok'],
+        ['--color-danger-strong', '--color-danger'],
+      ] as const) {
+        const tint = { ...parsuj(paleta[kolor]), a: 0.15 };
+        const tlo = naTle(tint, parsuj(paleta['--color-surface-1']));
+        const fg = naTle(parsuj(paleta[tekst]), tlo);
+        const [jasniejszy, ciemniejszy] = [luminancja(fg), luminancja(tlo)].sort((x, y) => y - x);
+        expect(
+          (jasniejszy + 0.05) / (ciemniejszy + 0.05),
+          `${tekst} na tincie ${kolor} 15%`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it('cyfry pigułki frekwencji mają kontrast AA na tintowym tle w obu motywach', () => {
     // Segmenty pigułki to średnio nasycony tint (22% jasny / 28% ciemny),
     // a nie pełny blok koloru. Cyfry muszą mieć AA na tincie nałożonym na

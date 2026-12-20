@@ -193,7 +193,7 @@ export const getRodzicPanel = cache(
 
     // „Najbliższe zajęcia” to zajęcia, które jeszcze się nie zaczęły.
     // Wcześniej filtr brał `.gte('data', dziś)`, więc po 18:00 nadal pojawiały
-    // się dzisiejsze treningi z 18:00 — i zajmowały miejsca w limicie 5,
+    // się dzisiejsze treningi z 18:00 — i zajmowały miejsca w limicie,
     // wypychając z listy to, co rzeczywiście jest przed nami.
     const terazGodzina = new Date().toTimeString().slice(0, 5);
 
@@ -209,7 +209,10 @@ export const getRodzicPanel = cache(
           .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
           .order('data', { ascending: true })
           .order('godzina', { ascending: true })
-          .limit(5),
+          // Panel rodzica pokazuje ZAWSZE 3 najbliższe wydarzenia — limit
+          // zapytania równa się liczbie kart, więc nie pobieramy (ani nie
+          // dociągamy deklaracji i wpisów trenera) dla pozycji spoza listy.
+          .limit(3),
       ]);
 
     if (wpisyError) {
@@ -431,7 +434,8 @@ export const getDzieckoSzczegoly = cache(
         .eq('druzyna_id', dziecko.druzynaId)
         // Tylko zajęcia, które jeszcze się nie zaczęły — inaczej po 18:00
         // lista „Najbliższe zajęcia” pokazuje dzisiejszy trening z 18:00
-        // i zjada miejsca w limicie 5 (patrz ten sam filtr w getRodzicPanel).
+        // i zjada miejsca w limicie (ten sam filtr co w getRodzicPanel,
+        // gdzie limit to 3 najbliższe wydarzenia; karta dziecka ma własne 5).
         .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
         .order('data', { ascending: true })
         .order('godzina', { ascending: true })

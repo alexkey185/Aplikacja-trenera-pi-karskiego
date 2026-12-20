@@ -52,23 +52,29 @@ const PRZYCISK =
 /**
  * Stany przycisków „Obecny” / „Nieobecny”.
  *
- * Zgłoszenie (grudzień 2026): zaznaczony przycisk wyglądał wyblakło — dzielił
- * tint z pigułką frekwencji (22% tła w jasnym motywie, 28% w ciemnym, ramka
- * 35%), a to za mało dla głównej akcji ekranu. Zaznaczenie ma teraz własną,
- * mocniejszą parę: tint 30% i ramkę 75%, przy tekście `-strong`, który trzyma
- * kontrast AA (>= 4,5:1) na tincie w obu motywach (30% to górna granica —
- * przy 35% `--color-ok-strong` na jasnym tle spada do ~4,3:1).
+ * Zgłoszenie (grudzień 2026): przyciski były wyblakłe — zaznaczenie miało
+ * tylko tint 30% (dzielony z pigułkami), a niewybrany sąsiad był całkiem
+ * szary. Ekran głównej akcji wyglądał jak formularz, a nie jak wybór
+ * obecności. Teraz oba stany niosą kolor akcji:
  *
- * Stan niewybrany zostaje neutralny (`surface-1` + `line`), a hover delikatnie
- * podpowiada kolor akcji — nie konkuruje z zaznaczeniem. Wszystko na tokenach
- * semantycznych, bez literalnych kolorów palety Tailwinda.
+ *  • zaznaczony — pełne, nasycone wypełnienie z pary `-solid` + tekst `on-*`
+ *    (kontrast AA w obu motywach: ciemny ok ~6,5:1, danger ~4,8:1;
+ *    jasny ok ~5,0:1, danger ~6,5:1); hover zmienia tylko wypełnienie na
+ *    `-solid-hover`, więc tekst nigdy nie traci kontrastu,
+ *  • niewybrany — delikatny tint tego samego koloru (`/15`) z ramką `/55`
+ *    i tekstem `-strong` (>= 4,5:1 na tincie w obu motywach), więc zieleń
+ *    i czerwień są rozpoznawalne od razu, a zaznaczenie i tak dominuje.
+ *
+ * Wszystko na tokenach semantycznych, bez literalnych kolorów palety Tailwinda.
  */
 const NEUTRALNY_OBECNY =
-  'border-line bg-surface-1 text-fg-soft hover:border-ok/40 hover:bg-ok/10 hover:text-fg';
+  'border-ok/55 bg-ok/15 text-ok-strong hover:border-ok/80 hover:bg-ok/25';
 const NEUTRALNY_NIEOBECNY =
-  'border-line bg-surface-1 text-fg-soft hover:border-danger/40 hover:bg-danger/10 hover:text-fg';
-const WYBRANY_OBECNY = 'border-ok/75 bg-ok/30 text-ok-strong';
-const WYBRANY_NIEOBECNY = 'border-danger/75 bg-danger/30 text-danger-strong';
+  'border-danger/55 bg-danger/15 text-danger-strong hover:border-danger/80 hover:bg-danger/25';
+const WYBRANY_OBECNY =
+  'border-ok-solid bg-ok-solid text-on-ok hover:border-ok-solid-hover hover:bg-ok-solid-hover';
+const WYBRANY_NIEOBECNY =
+  'border-danger-solid bg-danger-solid text-on-danger hover:border-danger-solid-hover hover:bg-danger-solid-hover';
 
 export function ObecnoscSzybka({
   zawodnikId,

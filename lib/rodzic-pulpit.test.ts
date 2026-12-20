@@ -113,6 +113,35 @@ describe('pulpit rodzica', () => {
     expect(szybka).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 
+  it('zaznaczone przyciski mają pełny, nasycony kolor, a niewybrane własny tint', () => {
+    // Zgłoszenie (grudzień 2026): „przyciski obecny i nieobecny… zrób bardziej
+    // żywy kolor”. Zaznaczenie to pełne wypełnienie z pary `-solid` + `on-*`,
+    // a niewybrany sąsiad nie jest już szary — nosi delikatny tint akcji.
+    expect(szybka).toContain('border-ok-solid bg-ok-solid text-on-ok');
+    expect(szybka).toContain('border-danger-solid bg-danger-solid text-on-danger');
+    expect(szybka).toContain('hover:bg-ok-solid-hover');
+    expect(szybka).toContain('hover:bg-danger-solid-hover');
+    expect(szybka).toContain('border-ok/55 bg-ok/15 text-ok-strong');
+    expect(szybka).toContain('border-danger/55 bg-danger/15 text-danger-strong');
+  });
+
+  it('panel pokazuje zawsze 3 najbliższe wydarzenia', () => {
+    // Rodzic ma na pulpicie dokładnie 3 najbliższe karty — limit zapytania
+    // równa się liczbie kart, żeby nie dociągać deklaracji dla pozycji spoza
+    // listy. Karta dziecka zostaje przy swoich 5 najbliższych zajęciach.
+    const panel = daneRodzica.slice(
+      daneRodzica.indexOf('export const getRodzicPanel'),
+      daneRodzica.indexOf('export const getDzieckoSzczegoly'),
+    );
+    expect(panel).toContain('.limit(3)');
+    expect(panel).not.toContain('.limit(5)');
+
+    const kartaDziecka = daneRodzica.slice(
+      daneRodzica.indexOf('export const getDzieckoSzczegoly'),
+    );
+    expect(kartaDziecka).toContain('.limit(5)');
+  });
+
   it('dane panelu pobierają logo_url drużyny dziecka', () => {
     expect(daneRodzica).toContain('druzynaLogoUrl: string | null;');
     expect(daneRodzica).toContain('druzyna:druzyny(id, nazwa, rocznik, kolor, logo_url)');

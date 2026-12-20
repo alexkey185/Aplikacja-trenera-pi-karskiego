@@ -58,8 +58,11 @@
   --color-danger: #f87171;
   --color-danger-strong: #fca5a5;
   --color-danger-soft: #fecaca;
-  /* Mocne wypełnienie akcji niebezpiecznych i kontrastowy tekst na nim. */
+  /* Mocne wypełnienie akcji niebezpiecznych i kontrastowy tekst na nim.
+     Hover ciemniejszy (a nie jaśniejszy jak przy zieleni), bo na jaśniejszej
+     czerwieni biały tekst spada poniżej AA (4,5:1). */
   --color-danger-solid: #dc2626;
+  --color-danger-solid-hover: #b91c1c;
   --color-on-danger: #ffffff;
   /* Tło i linia czerwonego segmentu pigułki frekwencji — analogicznie do
      zielonego: 28% tintu w ciemnym motywie. */
@@ -155,6 +158,7 @@ html.light {
   --color-danger-strong: #991b1b;
   --color-danger-soft: #7f1d1d;
   --color-danger-solid: #b91c1c;
+  --color-danger-solid-hover: #991b1b;
   --color-on-danger: #ffffff;
   --color-danger-pill-bg: rgba(185, 28, 28, 0.22);
   --color-danger-pill-line: rgba(185, 28, 28, 0.35);
