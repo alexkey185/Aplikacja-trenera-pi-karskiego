@@ -47,10 +47,10 @@ describe('czyPozycjaAktywna', () => {
   });
 
   it('w kazdym miejscu aplikacji swieci dokladnie jedna zakladka', () => {
-    // Cztery linki kapsuly (`MOBILNE_POZYCJE`) i trzy pozycje arkusza „Więcej”
-    // (`WIECEJ_POZYCJE`) licza sie z tych samych `href`-ow. Razem siedem
-    // zakladek — na kazdej trasie moze byc aktywna tylko jedna, inaczej pasek
-    // swieci dwoma pozycjami naraz.
+    // Cztery linki kapsuly (`MOBILNE_POZYCJE`) i pozycje arkusza „Więcej”
+    // (`WIECEJ_POZYCJE`) licza sie z tych samych `href`-ow. Razem osiem
+    // zakladek (z Klubem, ktory kierownik ma w arkuszu) — na kazdej trasie
+    // moze byc aktywna tylko jedna, inaczej pasek swieci dwoma pozycjami naraz.
     const zakladki = [
       '/dashboard',
       '/kadra',
@@ -58,6 +58,7 @@ describe('czyPozycjaAktywna', () => {
       '/statystyki',
       '/sezon',
       '/druzyny',
+      '/klub',
       '/ustawienia',
     ];
     const trasy = [
@@ -69,6 +70,7 @@ describe('czyPozycjaAktywna', () => {
       '/sezon',
       '/druzyny',
       '/druzyny/nowa',
+      '/klub',
       '/ustawienia',
       '/profil',
       '/profil/pomoc',

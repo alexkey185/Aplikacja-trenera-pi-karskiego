@@ -4,7 +4,9 @@
  * Cztery ikony kapsuły odpowiadają czterem trasaom, a piąty przycisk „Więcej”
  * otwiera arkusz z Sezonem, Drużynami i Ustawieniami (`PozycjaWiecej`) —
  * arkusz liczy swoje podświetlenie z tych samych `href`-ów, więc aliasy niżej
- * działają dla obu miejsc.
+ * działają dla obu miejsc. Kierownik ma w arkuszu także Klub (`pokazKlub`),
+ * który jest zwykłą pozycją `ITEMS.klub` — `/klub` i jego podstrony świecą
+ * bez aliasu, bo `pathname` zgadza się z `href` wprost.
  *
  * Część ekranów to podstrony cudzej sekcji: karta zawodnika (`/zawodnicy/12`),
  * dodawanie (`/zawodnicy/nowy`) i import (`/zawodnicy/import`) są częścią

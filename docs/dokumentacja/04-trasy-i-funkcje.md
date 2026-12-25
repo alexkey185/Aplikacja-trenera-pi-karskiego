@@ -29,7 +29,7 @@ wymienia kolumna „Dostęp”. Egzekwowanie ról opisuje [01 §7](01-architektu
 Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie był
 „wyłącznie rodzicem”. Layout zapewnia sidebar (desktop) i dolną nawigację
 (mobile): Pulpit, Kadra, Kalendarz, Statystyki oraz przycisk „Więcej”
-z arkuszem (Sezon, Drużyny, Ustawienia).
+z arkuszem (Sezon, Drużyny, Ustawienia, a dla kierownika także Klub).
 
 Manifest PWA wskazuje jako `start_url` właśnie `/dashboard`. Bez sesji proxy
 przekierowuje go na `/auth/login`, a konto z rolą wyłącznie `rodzic` layout
@@ -330,6 +330,23 @@ wysyła tylko zaproszenie **dla rodzica** z karty zawodnika (§4.3, `lib/email.t
 - Duplikacja `/profil` i `/ustawienia` jest świadoma (profil = konto i dane,
   ustawienia = preferencje urządzenia), ale część pól się pokrywa — patrz
   [09](09-znane-rozbieznosci.md).
+
+### 2.9 `/klub` — moduł klubu (kierownik)
+
+| Element | Co robi |
+| --- | --- |
+| wejście | sidebar (`BottomNav`, grupa KONTO) i arkusz „Więcej” na telefonie — oba filtrowane flagą `pokazKlub` z layoutu `(app)` (kierownik choćby jednej drużyny: `drużyny.some(d => d.rola === 'admin')`), a także dyskretne linki na `/druzyny` i w `/ustawienia` |
+| dostęp | `app/(app)/klub/page.tsx`: brak sesji → `/auth/login`, rodzic-only → `/rodzic`, konto bez roli `admin` → `/dashboard`; lista drużyn wyłącznie z `druzynyZarzadzane()` (`lib/klub.ts`) |
+| zakładki | `?tab=przeglad` (Przegląd klubu), `?tab=raporty` (Raporty PDF / CSV), `?tab=klub` (Klub i Własność), `?tab=dziennik` (Dziennik zmian) — `TABY_KLUBU` + `normalizujTabKlubu()` (nieznana wartość = przegląd), przełącznik `KlubTabs.tsx` |
+| dane | `service_role` (`lib/klub-serwer.ts`) po stronie serwera — kierownik widzi skumulowane dane wszystkich zarządzanych drużyn, czego RLS per drużyna nie pokaże |
+| akcje | `app/(app)/klub/actions.ts`: herb klubu (`club-logos`), przekazanie roli właściciela, usunięcie drużyny, okresy wolne — każda z `requireTeamRole(['admin'])` |
+
+Kierownik nie ma osobnej, szóstej ikony w dolnej kapsule: na telefonie moduł
+otwiera się z arkusza „Więcej” (`PozycjaWiecej`), gdzie `/klub` stoi między
+Drużynami a Ustawieniami. Podświetlenie liczy `czyPozycjaAktywna('/klub',
+'/klub')` — `/klub` jest zwykłą pozycją `ITEMS.klub`, więc alias w
+`lib/nawigacja.ts` nie jest potrzebny (`lib/nawigacja.test.ts` pilnuje, że na
+`/klub` świeci dokładnie jedna pozycja).
 
 ## 3. Panel rodzica `(rodzic)`
 
@@ -655,9 +672,9 @@ Konto demo nie może włączyć pusha ani usunąć konta.
 
 | Miejsce | Zawartość |
 | --- | --- |
-| Sidebar trenera (`BottomNav`, od `md`) | GŁÓWNE: Pulpit, Kadra · TRENING: Kalendarz, Sezon, Statystyki · KONTO: Drużyny, Ustawienia |
+| Sidebar trenera (`BottomNav`, od `md`) | GŁÓWNE: Pulpit, Kadra · TRENING: Kalendarz, Sezon, Statystyki · KONTO: Klub (tylko kierownik, `pokazKlub`), Drużyny, Ustawienia |
 | Dolna nawigacja trenera (`< md`) | Pływająca kapsuła (`mx-3`, `bottom-0`, 62 px wysokości, szkło `bg-surface-1/80` + `backdrop-blur-md`, ramka `border-line`, pełne zaokrąglenie) z 5 pozycjami: cztery linki (Pulpit, Kadra, Kalendarz, Statystyki) i przycisk „Więcej” (`aria-haspopup="dialog"`, `aria-controls="mobile-more-sheet"`); każda pozycja min. 48 px, ikona 18 px, podpis 12 px z krótką nazwą (`Pulpit`, `Kadra`, `Plan`, `Dane`, `Więcej`), pełna w `aria-label`; aktywna pozycja ma własne tło/poświatę ikony, `aria-label="Nawigacja (dolna)"` i `aria-current="page"` |
-| Arkusz „Więcej” (`< md`) | Dolny arkusz w portalu do `document.body` (`z-[70]`, nad kapsułą i kartą instalacji PWA, pod modalami), `role="dialog"` + `aria-modal="true"`; pozycje Sezon / Drużyny / Ustawienia jako linki (min. 56 px), zamykanie „×”, tłem, Escape, gestem Back Androida i automatycznie po zmianie ścieżki; `PozycjaWiecej.tsx` |
+| Arkusz „Więcej” (`< md`) | Dolny arkusz w portalu do `document.body` (`z-[70]`, nad kapsułą i kartą instalacji PWA, pod modalami), `role="dialog"` + `aria-modal="true"`; pozycje Sezon / Drużyny / Klub (tylko kierownik — `pozycjeArkuszaWiecej(pokazKlub)`) / Ustawienia jako linki (min. 56 px), podpis pod tytułem składa się z widocznych pozycji, zamykanie „×”, tłem, Escape, gestem Back Androida i automatycznie po zmianie ścieżki; `PozycjaWiecej.tsx` |
 | Nagłówek trenera (`PageHeader` + `TopBar`) | logo drużyny, tytuł ekranu, przełącznik drużyny, „Zarządzaj drużynami” |
 | Panel rodzica (od `md`) | pigułki Panel / Kalendarz / Ustawienia + opcjonalny „Panel trenera” (bez wylogowania — to jest w Ustawieniach) |
 | Dolna nawigacja rodzica (`< md`) | Panel / Kalendarz / Ustawienia, każda min. 54 px, w pływającej, zaokrąglonej kapsule z cieniem (inaczej niż dokowany pasek trenera); aktywna pozycja ma własne tło i `aria-current="page"` |

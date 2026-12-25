@@ -39,9 +39,11 @@ export const ITEMS = {
   stats: { href: '/statystyki', label: 'Dane', short: 'Dane', icon: BarChart3 },
   settings: { href: '/ustawienia', label: 'Ustawienia', short: 'Opcje', icon: Settings },
   // Pozycja widoczna wyłącznie dla kierowników (właściciel lub `admin`
-  // w co najmniej jednej drużynie) — `BottomNav` filtruje ją flagą `pokazKlub`
-  // z layoutu `(app)`. Na telefonie nie ma 6. ikony w dolnej kapsule: link
-  // „Klub” siedzi dyskretnie na `/druzyny` i w `/ustawienia`.
+  // w co najmniej jednej drużynie) — i sidebar, i arkusz „Więcej” filtrują ją
+  // flagą `pokazKlub` z layoutu `(app)`. Na telefonie nie ma 6. ikony w dolnej
+  // kapsule, więc Klub trafia do arkusza pod przyciskiem „Więcej” (obok Sezonu,
+  // Drużyn i Ustawień) — wcześniej kierownik nie miał na telefonie żadnego
+  // wejścia do modułu poza linkami na `/druzyny` i w `/ustawienia`.
   klub: { href: '/klub', label: 'Klub', short: 'Klub', icon: Building2 },
 };
 
@@ -92,17 +94,38 @@ export const NAV_GROUPS = [
 
 /**
  * Pozycje schowane pod piątym przyciskiem kapsuły („Więcej”) — arkusz
- * `PozycjaWiecej`. Kolejność od najczęstszych: Sezon, Drużyny, Ustawienia.
+ * `PozycjaWiecej`. Kolejność od najczęstszych: Sezon, Drużyny, Klub, Ustawienia.
  *
  * Wcześniej Ustawienia były piątą, bezpośrednią zakładką, a Sezon i Drużyny
  * nie miały na telefonie żadnego wejścia poza `/dashboard`. Arkusz mieści
- * wszystkie trzy sekcje w jednym tapnięciu i nie ścina podpisów w kapsule.
+ * wszystkie sekcje w jednym tapnięciu i nie ścina podpisów w kapsule.
+ *
+ * Klub jest na liście, ale dla kogoś, kto nie jest kierownikiem żadnej drużyny,
+ * znika — patrz `pozycjeArkuszaWiecej()`. Lista zostaje źródłem prawdy dla
+ * kolejności i podpisów, a filtr stoi w jednym miejscu, tak jak w sidebarze
+ * (`BottomNav` filtruje `NAV_GROUPS` tą samą flagą `pokazKlub`).
  */
 export const WIECEJ_POZYCJE = [
   ITEMS.season,
   ITEMS.teams,
+  ITEMS.klub,
   ITEMS.settings,
 ];
+
+/**
+ * Pozycje arkusza „Więcej” dla konkretnego użytkownika.
+ *
+ * `pokazKlub` przychodzi z layoutu `(app)` (kierownik choćby jednej drużyny) —
+ * ta sama wartość, którą `BottomNav` filtruje sidebar, więc telefon i desktop
+ * nie mogą się rozjechać. Osoba bez roli `admin` nie widzi „Klub” w arkuszu
+ * w ogóle (a nie widzi go też jako wyszarzonej pozycji, bo moduł i tak
+ * przekieruje ją na `/druzyny`).
+ */
+export function pozycjeArkuszaWiecej(pokazKlub: boolean) {
+  return pokazKlub
+    ? WIECEJ_POZYCJE
+    : WIECEJ_POZYCJE.filter((pozycja) => pozycja.href !== ITEMS.klub.href);
+}
 
 /**
  * Cztery zakładki pływającej kapsuły na telefonie — wspólna kolejność dla obu
@@ -120,4 +143,10 @@ export const MOBILNE_POZYCJE = [
 export type WlasciwosciNawigacjiMobilnej = {
   aktywnaPozycja: (href: string) => boolean;
   wybierz: (href: string) => void;
+  /**
+   * Czy w arkuszu „Więcej” pokazać pozycję „Klub” (kierownik choćby jednej
+   * drużyny). Wymagane, a nie opcjonalne: brak flagi miałby znaczyć „ukryj
+   * Klub”, więc nowy wariant kapsuły nie może jej po cichu zgubić.
+   */
+  pokazKlub: boolean;
 };

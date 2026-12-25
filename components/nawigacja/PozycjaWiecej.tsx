@@ -9,11 +9,12 @@ import { ChevronRight, MoreHorizontal, X } from 'lucide-react';
 import { useModalA11y } from '@/lib/modal-a11y';
 import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
-import { WIECEJ_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
+import { pozycjeArkuszaWiecej, type WlasciwosciNawigacjiMobilnej } from './dane';
 
 /**
  * Piąta pozycja pływającej kapsuły („Więcej”) i arkusz z sekcjami, które nie
- * mieszczą się w pasku: Sezon, Drużyny, Ustawienia.
+ * mieszczą się w pasku: Sezon, Drużyny, Ustawienia (i Klub dla kierownika —
+ * `pozycjeArkuszaWiecej()`).
  *
  * Wcześniej piątą zakładką były Ustawienia, a Sezon i Drużyny nie miały na
  * telefonie żadnego wejścia poza Pulpitem. Przycisk wygląda 1:1 jak pozostałe
@@ -28,11 +29,18 @@ import { WIECEJ_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
  */
 export const ID_ARKUSZA_WIECEJ = 'mobile-more-sheet';
 
-export function PozycjaWiecej({ aktywnaPozycja, wybierz }: WlasciwosciNawigacjiMobilnej) {
+export function PozycjaWiecej({
+  aktywnaPozycja,
+  wybierz,
+  pokazKlub,
+}: WlasciwosciNawigacjiMobilnej) {
   const sciezka = usePathname();
   const zamontowany = useMounted();
   const panelRef = useRef<HTMLDivElement>(null);
   const zamknijRef = useRef<HTMLButtonElement>(null);
+  // Klub tylko dla kierownika — ta sama flaga, którą sidebar filtruje
+  // `NAV_GROUPS` (`BottomNav`), więc oba miejsca nie mogą się rozjechać.
+  const pozycje = pozycjeArkuszaWiecej(pokazKlub);
 
   // Arkusz jest otwarty tylko na ścieżce, na której go otwarto. Po nawigacji
   // `sciezka` się zmienia, więc arkusz znika sam — bez `setState` w `onClick`
@@ -54,7 +62,9 @@ export function PozycjaWiecej({ aktywnaPozycja, wybierz }: WlasciwosciNawigacjiM
 
   // Podświetlenie z tego samego źródła co pozostałe zakładki: optymistyczny
   // wybór z `useNawigacja` gasi „Więcej” już przy tapnięciu innej zakładki.
-  const aktywnaWiecej = WIECEJ_POZYCJE.some((pozycja) => aktywnaPozycja(pozycja.href));
+  // Liczymy po widocznych pozycjach — na `/klub` przycisk świeci tylko
+  // kierownikowi, który ma tę pozycję w arkuszu.
+  const aktywnaWiecej = pozycje.some((pozycja) => aktywnaPozycja(pozycja.href));
 
   return (
     <>
@@ -117,7 +127,7 @@ export function PozycjaWiecej({ aktywnaPozycja, wybierz }: WlasciwosciNawigacjiM
                       Więcej
                     </h2>
                     <p className="truncate text-xs text-fg-muted">
-                      Sezon, drużyny i ustawienia
+                      {pozycje.map((pozycja) => pozycja.label.toLowerCase()).join(', ')}
                     </p>
                   </div>
                   <button
@@ -133,7 +143,7 @@ export function PozycjaWiecej({ aktywnaPozycja, wybierz }: WlasciwosciNawigacjiM
 
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[calc(1rem_+_var(--safe-bottom))]">
                   <ul className="m-0 grid list-none gap-1.5 p-0">
-                    {WIECEJ_POZYCJE.map((pozycja) => {
+                    {pozycje.map((pozycja) => {
                       const Icon = pozycja.icon;
                       const aktywna = aktywnaPozycja(pozycja.href);
                       return (

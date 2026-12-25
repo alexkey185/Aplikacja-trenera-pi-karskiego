@@ -147,9 +147,17 @@ export function BottomNav({
           dotykać obu platform naraz. Desktop (wąskie okno) dostaje wariant
           Android jako neutralny układ poniżej `md`. */}
       {platforma === 'ios' ? (
-        <MobilnaNawigacjaIos aktywnaPozycja={aktywnaPozycja} wybierz={wybierz} />
+        <MobilnaNawigacjaIos
+          aktywnaPozycja={aktywnaPozycja}
+          wybierz={wybierz}
+          pokazKlub={pokazKlub}
+        />
       ) : (
-        <MobilnaNawigacjaAndroid aktywnaPozycja={aktywnaPozycja} wybierz={wybierz} />
+        <MobilnaNawigacjaAndroid
+          aktywnaPozycja={aktywnaPozycja}
+          wybierz={wybierz}
+          pokazKlub={pokazKlub}
+        />
       )}
     </>
   );

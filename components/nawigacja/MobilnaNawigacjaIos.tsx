@@ -14,12 +14,13 @@ import { PozycjaWiecej } from './PozycjaWiecej';
  *
  * Aktywna pozycja świeci zieloną poświatą wokół ikony i zielonym podpisem.
  * Piąty przycisk „Więcej” otwiera arkusz z Sezonem, Drużynami i Ustawieniami
- * (`PozycjaWiecej`) — te trzy sekcje nie mieszczą się w kapsule bez ścinania
- * podpisów.
+ * (`PozycjaWiecej`), a kierownik ma tam jeszcze Klub — te sekcje nie mieszczą
+ * się w kapsule bez ścinania podpisów.
  */
 export function MobilnaNawigacjaIos({
   aktywnaPozycja,
   wybierz,
+  pokazKlub,
 }: WlasciwosciNawigacjiMobilnej) {
   return (
     <nav
@@ -63,7 +64,11 @@ export function MobilnaNawigacjaIos({
             </li>
           );
         })}
-        <PozycjaWiecej aktywnaPozycja={aktywnaPozycja} wybierz={wybierz} />
+        <PozycjaWiecej
+          aktywnaPozycja={aktywnaPozycja}
+          wybierz={wybierz}
+          pokazKlub={pokazKlub}
+        />
       </ul>
     </nav>
   );

@@ -17,12 +17,13 @@ import { PozycjaWiecej } from './PozycjaWiecej';
  * powyżej 44×44 px). Aktywna pozycja dostaje zieloną poświatę wokół ikony
  * i zielony podpis; pełna nazwa zostaje w `aria-label`, a na ekranie widać
  * krótką (`Plan`, `Dane`, `Więcej`). „Więcej” otwiera arkusz z Sezonem,
- * Drużynami i Ustawieniami (`PozycjaWiecej`) — te trzy sekcje nie mieszczą się
- * w kapsule bez ścinania podpisów.
+ * Drużynami i Ustawieniami (`PozycjaWiecej`), a kierownik ma tam jeszcze Klub —
+ * te sekcje nie mieszczą się w kapsule bez ścinania podpisów.
  */
 export function MobilnaNawigacjaAndroid({
   aktywnaPozycja,
   wybierz,
+  pokazKlub,
 }: WlasciwosciNawigacjiMobilnej) {
   return (
     <nav
@@ -67,7 +68,11 @@ export function MobilnaNawigacjaAndroid({
             </li>
           );
         })}
-        <PozycjaWiecej aktywnaPozycja={aktywnaPozycja} wybierz={wybierz} />
+        <PozycjaWiecej
+          aktywnaPozycja={aktywnaPozycja}
+          wybierz={wybierz}
+          pokazKlub={pokazKlub}
+        />
       </ul>
     </nav>
   );

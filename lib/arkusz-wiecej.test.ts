@@ -32,7 +32,7 @@ function bezKomentarzy(zrodlo: string): string {
 }
 
 describe('piąta pozycja kapsuły: przycisk „Więcej” z arkuszem', () => {
-  it('kapsuła ma cztery linki, a Sezon, Drużyny i Ustawienia siedzą w arkuszu', () => {
+  it('kapsuła ma cztery linki, a Sezon, Drużyny, Klub i Ustawienia siedzą w arkuszu', () => {
     const zrodlo = daneNawigacji();
 
     const kapsula = zrodlo.slice(
@@ -46,6 +46,8 @@ describe('piąta pozycja kapsuły: przycisk „Więcej” z arkuszem', () => {
     expect(kapsula).toContain('ITEMS.stats');
     expect(kapsula).not.toContain('ITEMS.settings');
     expect(kapsula).not.toContain('ITEMS.season');
+    // Klub nie mieści się w kapsule (5. miejsce ma „Więcej”).
+    expect(kapsula).not.toContain('ITEMS.klub');
 
     const wiecej = zrodlo.slice(
       zrodlo.indexOf('export const WIECEJ_POZYCJE'),
@@ -53,9 +55,24 @@ describe('piąta pozycja kapsuły: przycisk „Więcej” z arkuszem', () => {
     );
     // Kolejność jak w pasku bocznym: najczęstsza sekcja pierwsza.
     expect(wiecej.indexOf('ITEMS.season')).toBeLessThan(wiecej.indexOf('ITEMS.teams'));
-    expect(wiecej.indexOf('ITEMS.teams')).toBeLessThan(wiecej.indexOf('ITEMS.settings'));
-    // Klub zostaje poza kapsułą i poza arkuszem — to pozycja kierownika.
-    expect(wiecej).not.toContain('ITEMS.klub');
+    expect(wiecej.indexOf('ITEMS.teams')).toBeLessThan(wiecej.indexOf('ITEMS.klub'));
+    expect(wiecej.indexOf('ITEMS.klub')).toBeLessThan(wiecej.indexOf('ITEMS.settings'));
+  });
+
+  it('Klub jest w arkuszu tylko dla kierownika — filtr po `pokazKlub`', () => {
+    // Ta sama flaga, którą `BottomNav` filtruje sidebar (`NAV_GROUPS`), więc
+    // telefon i desktop nie mogą się rozjechać. Filtr stoi w `dane.ts`
+    // (`pozycjeArkuszaWiecej`), a arkusz bierze z niego listę.
+    const dane = daneNawigacji();
+
+    expect(dane).toContain('export function pozycjeArkuszaWiecej(pokazKlub: boolean)');
+    expect(dane).toContain("pozycja.href !== ITEMS.klub.href");
+
+    const zrodlo = arkusz();
+    expect(zrodlo).toContain("import { pozycjeArkuszaWiecej, type WlasciwosciNawigacjiMobilnej } from './dane'");
+    expect(zrodlo).toContain('pozycjeArkuszaWiecej(pokazKlub)');
+    expect(zrodlo).toContain('pozycje.map');
+    expect(zrodlo).not.toContain('WIECEJ_POZYCJE');
   });
 
   it('obie kapsuły (Android i iOS) montują ten sam przycisk i zostają przy grid-cols-5', () => {
@@ -66,9 +83,8 @@ describe('piąta pozycja kapsuły: przycisk „Więcej” z arkuszem', () => {
       expect(zrodlo, `wariant ${platforma}`).toContain(
         "import { PozycjaWiecej } from './PozycjaWiecej'",
       );
-      expect(zrodlo, `wariant ${platforma}`).toContain(
-        '<PozycjaWiecej aktywnaPozycja={aktywnaPozycja} wybierz={wybierz} />',
-      );
+      expect(zrodlo, `wariant ${platforma}`).toContain('<PozycjaWiecej');
+      expect(zrodlo, `wariant ${platforma}`).toContain('pokazKlub={pokazKlub}');
       // Piąte miejsce w siatce należy do przycisku — siatka bez zmian.
       expect(zrodlo, `wariant ${platforma}`).toContain('grid-cols-5 items-center gap-0.5');
     }
@@ -145,8 +161,9 @@ describe('piąta pozycja kapsuły: przycisk „Więcej” z arkuszem', () => {
     expect(zrodlo).toContain('const otwarte = otwarteNaSciezce === sciezka;');
     expect(zrodlo).toContain('useModalBack({ otwarty: otwarte, onZamknij: zamknijStan })');
 
-    // Pozycje pochodzą z `WIECEJ_POZYCJE` — bez duplikowania listy w JSX.
-    expect(zrodlo).toContain('WIECEJ_POZYCJE.map');
+    // Pozycje pochodzą z `WIECEJ_POZYCJE` (przez filtr `pokazKlub`) —
+    // bez duplikowania listy w JSX.
+    expect(zrodlo).toContain('pozycje.map');
     expect(zrodlo).toContain('{pozycja.label}');
   });
 });
