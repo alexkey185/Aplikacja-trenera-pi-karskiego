@@ -317,19 +317,28 @@ wysyła tylko zaproszenie **dla rodzica** z karty zawodnika (§4.3, `lib/email.t
 
 ### 2.8 `/profil`, `/profil/pomoc`, `/ustawienia`
 
-- `/profil`: karta konta, logo klubu (admin), dane konta, zgody RODO, kopia
-  zapasowa JSON (`/api/export/backup`), pomoc, wylogowanie, usunięcie konta.
-- `/profil/pomoc`: formularz feedbacku (`zgloszenieSchema`) → tabela `zgloszenia`.
+- `/profil`: **przekierowanie na `/ustawienia`** (`redirect()`) — dawne drugie
+  wejście do konta zniknęło, żeby nie było dwóch ekranów z tym samym
+  formularzem (`ProfilForm`). Trasa zostaje, bo prowadzą do niej stare linki
+  (mail po zmianie e-maila, `/auth/update-password`, `/auth/error`). Własny
+  `loading.tsx` skasowany razem z ekranem. Logo klubu (dawniej też tutaj)
+  jest w `/druzyny/[id]/edytuj`.
+- `/profil/pomoc`: formularz feedbacku (`zgloszenieSchema`) → tabela
+  `zgloszenia`; link „Zgłoś problem / pomysł” stoi w Ustawieniach, a przycisk
+  powrotu prowadzi na `/ustawienia`.
 - `/ustawienia`: **profil na samej górze** (imię/nazwisko to jedyna rzecz,
   po którą naprawdę się tu wchodzi — motyw i push dotyczą urządzenia), niżej
-  motyw, push (z blokadą dla demo), wylogowanie, strefa niebezpieczna.
+  motyw, push (z blokadą dla demo), **zgody i dokumenty** (wersje regulaminu
+  i polityki z `user_consents` + data akceptacji), **dane i prywatność**
+  (kopia zapasowa JSON `GET /api/export/backup`, link do `/profil/pomoc`),
+  wylogowanie, strefa niebezpieczna.
   Karta „Powiadomienia” jest jedna:
   `PushToggle` wchodzi do niej jako treść (bez własnej ramki i drugiego
   tytułu), a jej opis mówi o deklaracjach obecności w obie strony — push leci
   zarówno przy „nieobecny”, jak i przy „obecny”.
-- Duplikacja `/profil` i `/ustawienia` jest świadoma (profil = konto i dane,
-  ustawienia = preferencje urządzenia), ale część pól się pokrywa — patrz
-  [09](09-znane-rozbieznosci.md).
+- Sekcje przeniesione z `/profil` (zgody, eksport, formularz opinii) mają ten
+  sam odczyt i ten sam link co dawniej — bez nich redirect zabrałby jedyne
+  wejście do RODO i eksportu danych (`lib/profil-akcje.test.ts` tego pilnuje).
 
 ### 2.9 `/klub` — moduł klubu (kierownik)
 

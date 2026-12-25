@@ -12,7 +12,7 @@ export default async function PomocPage() {
     <div className="max-w-2xl">
       <header className="mb-6 flex items-center gap-3 animate-fadeIn">
         <Link
-          href="/profil"
+          href="/ustawienia"
           className="w-10 h-10 rounded-xl bg-surface-1/70 hover:bg-surface-1 backdrop-blur-md border border-line flex items-center justify-center text-fg transition-colors flex-shrink-0"
         >
           <ArrowLeft className="w-5 h-5" />

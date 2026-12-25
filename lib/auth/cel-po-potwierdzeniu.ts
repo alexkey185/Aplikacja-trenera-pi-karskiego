@@ -40,7 +40,9 @@ export function odczytajTypOtp(surowy: string | null | undefined): EmailOtpType 
 /** Domyślny cel, gdy w mailu nie ma `next` i konto nie ma zaproszenia. */
 export function domyslnyCelPoPotwierdzeniu(type: EmailOtpType | null): string {
   if (type === 'recovery') return '/auth/update-password';
-  if (type === 'email_change' || type === 'email') return '/profil';
+  // Potwierdzenie zmiany e-maila wraca tam, gdzie widać dane konta —
+  // `/profil` jest tylko przekierowaniem na `/ustawienia`.
+  if (type === 'email_change' || type === 'email') return '/ustawienia';
   return '/dashboard';
 }
 

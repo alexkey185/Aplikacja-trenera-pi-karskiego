@@ -19,7 +19,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/auth-utils.ts` | `requireTeamRole(druzynaId, allowedRoles)` — rola + redirect |
 | `lib/auth/safe-redirect.ts` | `safeNext()` (anty-open-redirect), `getPendingTeamInvitePath()` |
 | `lib/auth-akcje.ts` | `wyloguj()` wspólne dla obu paneli |
-| `lib/profil-akcje.ts` | `aktualizujProfil()` wspólne dla obu paneli (i `/profil`) |
+| `lib/profil-akcje.ts` | `aktualizujProfil()` wspólne dla obu paneli (`/ustawienia` i `/rodzic/ustawienia`; `/profil` to przekierowanie) |
 | `lib/konto-akcje.ts` | `usunKonto()` wspólne dla obu paneli (Storage + `auth.admin.deleteUser`) |
 | `lib/consents.ts` | `ensureConsentRecord()`; wersje re-eksportowane z `consents-version.ts` |
 | `lib/consents-version.ts` | `TERMS_VERSION` / `PRIVACY_VERSION` — jedyne źródło wersji dokumentów, bez `server-only`, więc formularz rejestracji też z niego korzysta |

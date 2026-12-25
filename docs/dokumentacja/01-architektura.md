@@ -17,7 +17,7 @@ Główne obszary produktu:
 | Statystyki | ranking frekwencji, braki wpisów, wykres miesięczny, presety okresów |
 | Sezon | mecze i sparingi, wynik z perspektywy własnej drużyny, gospodarz/gość |
 | Panel rodzica | dzieci, frekwencja, najbliższe zajęcia, deklaracje obecności, kalendarz, kontakt do trenera |
-| Konto | profil, logo klubu, motyw, push, kopia zapasowa JSON, usunięcie konta |
+| Konto | profil, motyw, push, zgody RODO, kopia zapasowa JSON, usunięcie konta (`/profil` → przekierowanie na `/ustawienia`) |
 | Demo | wspólne konto z fikcyjnymi danymi, resetowane codziennie cronem |
 
 ## 2. Stack technologiczny

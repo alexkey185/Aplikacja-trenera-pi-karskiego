@@ -133,10 +133,10 @@ export function UpdatePasswordForm({
           <p className="text-xs text-fg-muted">
             Nie chcesz zmieniać?{' '}
             <Link
-              href="/profil"
+              href="/ustawienia"
               className="text-ok hover:text-ok-strong font-semibold transition-colors"
             >
-              Wróć do profilu
+              Wróć do ustawień
             </Link>
           </p>
         </div>

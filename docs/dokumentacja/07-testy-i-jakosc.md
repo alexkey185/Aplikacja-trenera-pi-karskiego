@@ -65,7 +65,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `errors.test.ts` | 13 | surowy tekst z bazy nie wychodzi do UI (`42703`, nazwy tabel i ograniczeń), rozpoznane błędy mają polskie komunikaty |
 | `limity.test.ts` | 9 | rate limit i rozmiar ciała akcji: normalna praca, **awaria limitera blokuje zapis** (fail-closed), limit 3 MB |
 | `profil.test.ts` | 9 | `rozbijPelneImie` — konto z rejestracji ma tylko `full_name`, formularz czyta `imie`/`nazwisko` |
-| `profil-akcje.test.ts` | 8 | jedno źródło prawdy dla profilu: jedna akcja i jeden formularz, te same rewalidacje dla `/profil` i `/ustawienia` |
+| `profil-akcje.test.ts` | 10 | jedno źródło prawdy dla profilu: jedna akcja i jeden formularz, te same rewalidacje dla `/profil` i `/ustawienia`, `/profil` jako przekierowanie, przeniesione sekcje zgód/eksportu w Ustawieniach |
 | `wydajnosc-lacze.test.ts` | 10 | strażnicy szybkości na LTE: `staleTimes.dynamic`, leniwe Sentry, `<Link>` w dolnej nawigacji, Navigation Preload w SW, brak kaskady w panelu rodzica, `overflow-x: clip` (a nie `hidden`, które robi z `<body>` drugi kontener przewijania) |
 | `obecnosc-ekran.test.ts` | 7 | neutralne przyciski ✓/✗ (bez gradientu i cienia), brak wyboru drużyny na ekranie obecności |
 | `obecnosc-powrot.test.ts` | 7 | `powrotZObecnosci()` / `linkObecnosci()`: znane miejsca powrotu, wartości spoza listy → kalendarz |

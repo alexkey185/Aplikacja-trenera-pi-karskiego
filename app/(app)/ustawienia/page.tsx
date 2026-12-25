@@ -1,7 +1,19 @@
 import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
 import Link from 'next/link';
-import { User, ShieldAlert, Settings, LogOut, Palette, Bell, Building2 } from 'lucide-react';
+import {
+  User,
+  ShieldAlert,
+  Settings,
+  LogOut,
+  Palette,
+  Bell,
+  Building2,
+  Check,
+  Download,
+  HardDrive,
+  MessageSquare,
+} from 'lucide-react';
 import { getDruzyny, getActiveDruzynaIdFast } from '@/lib/druzyny';
 import { createClient } from '@/lib/supabase/server';
 import { DeleteAccountButton } from '@/components/DeleteAccountButton';
@@ -36,6 +48,18 @@ export default async function UstawieniaPage() {
   // Dyskretny dostęp do modułu Klubu na telefonie (na desktopie jest w pasku
   // bocznym). Widoczny tylko dla kierownika choćby jednej drużyny.
   const zarzadzaKlubem = druzyny.some((druzyna) => druzyna.rola === 'admin');
+
+  // Zgody RODO mieszkały wyłącznie na `/profil`, do którego nie prowadził żaden
+  // link w nawigacji — a `/profil` jest teraz przekierowaniem tutaj. Odczyt
+  // jest ten sam co tam (RLS `user_consents` wpuszcza tylko własny wiersz);
+  // `null` = konto bez zapisanej zgody (np. założone ręcznie w Supabase).
+  const { data: consent } = user
+    ? await supabase
+        .from('user_consents')
+        .select('terms_version, privacy_version, accepted_at')
+        .eq('user_id', user.id)
+        .maybeSingle()
+    : { data: null };
 
   return (
     <div className="w-full max-w-screen-2xl">
@@ -137,6 +161,103 @@ export default async function UstawieniaPage() {
                 : undefined
             }
           />
+        </div>
+
+        {/*
+          Zgody RODO i kopia zapasowa JSON stały dotąd wyłącznie na `/profil`,
+          do którego nie prowadził żaden link w nawigacji (`/profil` jest teraz
+          przekierowaniem tutaj). Sekcje przeniesione 1:1: ten sam odczyt
+          `user_consents`, ten sam `GET /api/export/backup`, ten sam formularz
+          opinii — inaczej parent RODO i eksport danych zniknęłyby z aplikacji.
+          Logo klubu zostało w `/druzyny/[id]/edytuj` (karta drużyny).
+        */}
+        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-4 sm:p-6 md:p-8 animate-fadeIn">
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
+            <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center border border-green-400/20">
+              <Check className="w-5 h-5 text-ok" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-fg">Zgody i dokumenty</h2>
+              <p className="text-xs text-fg-muted">
+                Zaakceptowane wersje regulaminu i polityki prywatności
+              </p>
+            </div>
+          </div>
+
+          {consent ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3 py-2 px-3 rounded-xl bg-overlay-1">
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-semibold text-fg">Regulamin</div>
+                  <div className="text-[10px] text-fg-muted">
+                    Zaakceptowany{' '}
+                    {new Intl.DateTimeFormat('pl-PL', {
+                      day: '2-digit',
+                      month: 'long',
+                      year: 'numeric',
+                    }).format(new Date(consent.accepted_at))}
+                  </div>
+                </div>
+                <div className="text-[10px] font-bold text-ok bg-green-500/15 border border-green-400/30 px-2 py-0.5 rounded flex items-center gap-1 flex-shrink-0">
+                  <Check className="w-2.5 h-2.5" strokeWidth={3} />v{consent.terms_version}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 py-2 px-3 rounded-xl bg-overlay-1">
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-semibold text-fg">Polityka prywatności</div>
+                  <div className="text-[10px] text-fg-muted">
+                    Zaakceptowana{' '}
+                    {new Intl.DateTimeFormat('pl-PL', {
+                      day: '2-digit',
+                      month: 'long',
+                      year: 'numeric',
+                    }).format(new Date(consent.accepted_at))}
+                  </div>
+                </div>
+                <div className="text-[10px] font-bold text-ok bg-green-500/15 border border-green-400/30 px-2 py-0.5 rounded flex items-center gap-1 flex-shrink-0">
+                  <Check className="w-2.5 h-2.5" strokeWidth={3} />v{consent.privacy_version}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="text-xs text-fg-muted py-3 text-center">
+              Brak zapisanej zgody. Skontaktuj się z administratorem.
+            </div>
+          )}
+        </div>
+
+        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-4 sm:p-6 md:p-8 animate-fadeIn">
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center border border-blue-400/20">
+              <HardDrive className="w-5 h-5 text-info" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-fg">Dane i prywatność</h2>
+              <p className="text-xs text-fg-muted">Kopia zapasowa, eksport danych i zgłoszenia</p>
+            </div>
+          </div>
+
+          <p className="text-xs text-fg-muted mb-4 leading-relaxed">
+            Pobierz kopię zapasową swoich drużyn — wszyscy zawodnicy, treningi i historia
+            obecności w jednym pliku JSON. Zapisz na dysku lub w chmurze.
+          </p>
+          <a
+            href="/api/export/backup"
+            download
+            className="w-full flex items-center justify-center gap-2 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-400/30 hover:border-blue-400/50 text-info-soft font-semibold py-3 rounded-xl text-xs transition-all"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Pobierz kopię zapasową (JSON)
+          </a>
+
+          <Link
+            href="/profil/pomoc"
+            className="mt-3 w-full flex items-center justify-center gap-2 bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg font-semibold py-3 rounded-xl text-xs transition-all"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            Zgłoś problem / pomysł
+          </Link>
         </div>
 
         <form action={wyloguj}>

@@ -86,10 +86,10 @@ export function PomocForm({ defaultEmail }: { defaultEmail: string }) {
         </p>
         <button
           type="button"
-          onClick={() => router.push('/profil')}
+          onClick={() => router.push('/ustawienia')}
           className="inline-flex items-center justify-center gap-2 w-full bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-fg font-bold py-3.5 rounded-2xl transition-all hover:shadow-xl hover:shadow-green-500/50"
         >
-          Powrót do profilu
+          Powrót do ustawień
         </button>
       </div>
     );

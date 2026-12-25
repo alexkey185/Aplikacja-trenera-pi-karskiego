@@ -28,9 +28,9 @@ export default async function UpdatePasswordPage({
   return (
     <>
       <Link
-        href="/profil"
+        href="/ustawienia"
         className="fixed top-6 left-6 z-30 w-10 h-10 rounded-xl bg-overlay-2 hover:bg-overlay-3 backdrop-blur-md border border-line-strong flex items-center justify-center text-fg transition-colors"
-        aria-label="Powrót do profilu"
+        aria-label="Powrót do ustawień"
       >
         <ArrowLeft className="w-5 h-5" />
       </Link>

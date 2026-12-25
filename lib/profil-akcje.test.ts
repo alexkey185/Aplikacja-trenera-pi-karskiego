@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest';
  *
  *  1. nie ma drugiej akcji zapisu ani drugiego formularza,
  *  2. `DeleteAccountButton` (w `components/`) nie importuje nic z wnętrza trasy,
- *  3. trzy ekrany z formularzem używają tego samego komponentu,
+ *  3. dwa ekrany z formularzem (Ustawienia trenera i rodzica) używają tego
+ *     samego komponentu — `/profil` jest tylko przekierowaniem na `/ustawienia`,
  *  4. zapis odświeża trasy obu paneli (trener + rodzic).
  *
  * Test jest statyczny i celowo nie dotyka Supabase — chodzi o układ modułów,
@@ -33,7 +34,6 @@ const PRZYCISK_USUN = ['components', 'DeleteAccountButton.tsx'] as const;
 
 /** Ekrany, na których stoi formularz profilu: trener + rodzic. */
 const EKRANY = [
-  ['app', '(app)', 'profil', 'page.tsx'],
   ['app', '(app)', 'ustawienia', 'page.tsx'],
   ['app', '(rodzic)', 'rodzic', 'ustawienia', 'page.tsx'],
 ] as const;
@@ -121,6 +121,31 @@ describe('profil użytkownika — jedno źródło prawdy', () => {
     expect(rejestracja).toContain("from '@/lib/profil'");
     expect(rejestracja).toContain('rozbijPelneImie(fullName)');
     expect(rejestracja).toMatch(/data: \{[\s\S]*imie,[\s\S]*nazwisko,/);
+  });
+
+  it('/profil jest przekierowaniem na /ustawienia, a nie drugim panelem konta', () => {
+    // Do 2026-12-25 `/profil` renderował własną kartę konta (ten sam formularz,
+    // te same dane) — bez żadnego linku w nawigacji. Zgody RODO i kopia
+    // zapasowa JSON były tylko tam, więc przeniosły się do Ustawień, a trasa
+    // została jako przekierowanie dla starych linków (mail po zmianie e-maila,
+    // `/auth/update-password`, `/auth/error`).
+    const profil = czytaj('app', '(app)', 'profil', 'page.tsx');
+
+    expect(profil).toContain("import { redirect } from 'next/navigation'");
+    expect(profil).toContain("redirect('/ustawienia')");
+    expect(profil).not.toContain('<ProfilForm');
+    expect(existsSync(plik('app', '(app)', 'profil', 'loading.tsx'))).toBe(false);
+  });
+
+  it('Ustawienia przejęły zgody RODO, kopię zapasową i formularz opinii', () => {
+    // Bez tych trzech rzeczy redirect z `/profil` zabrałby użytkownikowi
+    // jedyne wejście do RODO i eksportu danych.
+    const ustawienia = czytaj('app', '(app)', 'ustawienia', 'page.tsx');
+
+    expect(ustawienia).toContain(".from('user_consents')");
+    expect(ustawienia).toContain('terms_version, privacy_version, accepted_at');
+    expect(ustawienia).toContain('href="/api/export/backup"');
+    expect(ustawienia).toContain('href="/profil/pomoc"');
   });
 
   it('moduł z danymi profilu jest czysty — importuje go formularz w przeglądarce', () => {

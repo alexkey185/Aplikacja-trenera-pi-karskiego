@@ -235,6 +235,14 @@ Co zostało zrobione:
 | Import `usunKonto` z `lib/`, a nie z wnętrza trasy `(app)` | `components/DeleteAccountButton.tsx` |
 | Strażnik układu modułów (5 asercji) | `lib/profil-akcje.test.ts` |
 
+Dalszy ciąg (2026-12-25): `/profil` przestał być drugim panelem konta.
+Zgody RODO i kopia zapasowa JSON (jedyne sekcje, które były tylko tam)
+przeniosły się do `/ustawienia`, formularz opinii ma link w Ustawieniach,
+a pod `/profil` został `redirect('/ustawienia')` dla starych linków.
+Własny `loading.tsx` trasy skasowany, logo klubu zostało w
+`/druzyny/[id]/edytuj`. Strażnik: `lib/profil-akcje.test.ts` (przekierowanie
++ obecność sekcji zgód i eksportu w Ustawieniach).
+
 Odstępstwo od pierwotnej rekomendacji: usuwanie konta trafiło do
 `lib/konto-akcje.ts`, a nie `account-actions.ts` w katalogu trasy — repo trzyma
 akcje współdzielone w `lib/*-akcje.ts` (`auth`, `profil`, `powiadomienia`),

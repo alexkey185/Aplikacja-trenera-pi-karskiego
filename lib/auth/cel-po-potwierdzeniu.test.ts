@@ -42,8 +42,10 @@ describe('domyslnyCelPoPotwierdzeniu', () => {
 
   it('reset hasła i zmiana adresu mają własne ekrany', () => {
     expect(domyslnyCelPoPotwierdzeniu('recovery')).toBe('/auth/update-password');
-    expect(domyslnyCelPoPotwierdzeniu('email_change')).toBe('/profil');
-    expect(domyslnyCelPoPotwierdzeniu('email')).toBe('/profil');
+    // Konto i zgody RODO mieszkają w Ustawieniach — `/profil` jest tylko
+    // przekierowaniem, więc cel po potwierdzeniu e-maila idzie od razu tam.
+    expect(domyslnyCelPoPotwierdzeniu('email_change')).toBe('/ustawienia');
+    expect(domyslnyCelPoPotwierdzeniu('email')).toBe('/ustawienia');
   });
 });
 

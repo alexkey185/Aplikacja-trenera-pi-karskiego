@@ -186,10 +186,13 @@ wyłącza `userInfo`, cookies, nagłówki, query i ciała żądań), session rep
 
 ## 8. Kopia zapasowa i usuwanie danych
 
-- **Backup JSON**: `/profil` → „Pobierz kopię zapasową” → `GET /api/export/backup`.
+- **Backup JSON**: `/ustawienia` → „Dane i prywatność” → „Pobierz kopię zapasową
+  (JSON)” → `GET /api/export/backup` (sekcja przeniesiona z `/profil`, który
+  jest teraz przekierowaniem).
   Plik zawiera drużyny użytkownika z zawodnikami, treningami i obecnościami.
   To eksport „jeden do jednego”, bez importu — służy do archiwizacji.
-- **Usunięcie konta**: `/ustawienia` lub `/profil` → potwierdzenie →
+- **Usunięcie konta**: `/ustawienia` (albo `/rodzic/ustawienia`) →
+  potwierdzenie →
   `usunKonto()` usuwa logo z Storage, potem `auth.admin.deleteUser`, czyści
   cookie i wylogowuje. Kaskada FK usuwa drużyny, zawodników, treningi,
   obecności, deklaracje i subskrypcje push.

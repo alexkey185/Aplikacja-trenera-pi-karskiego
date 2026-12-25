@@ -6,8 +6,9 @@ import { createClient } from '@/lib/supabase/server';
 
 /**
  * Wspólna akcja zapisu profilu — jedyne miejsce, które pisze `user_metadata`
- * (imię/nazwisko). Używają jej trzy ekrany: `/ustawienia`, `/profil`
- * i `/rodzic/ustawienia`, przez ten sam komponent `components/ProfilForm.tsx`.
+ * (imię/nazwisko). Używają jej dwa ekrany: `/ustawienia` i `/rodzic/ustawienia`,
+ * przez ten sam komponent `components/ProfilForm.tsx` (`/profil` jest tylko
+ * przekierowaniem na `/ustawienia`).
  *
  * Leży w `lib/`, a nie w katalogu jednej z tras, bo oba panele mają z niej
  * korzystać bez importowania siebie nawzajem (ta sama zasada co
