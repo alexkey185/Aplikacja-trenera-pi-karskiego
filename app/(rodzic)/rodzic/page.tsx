@@ -6,6 +6,7 @@ import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { linkDoMapy } from '@/lib/mapa';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
+import { NotatkaWydarzenia } from '@/components/NotatkaWydarzenia';
 import { AutoOdswiez } from '@/components/AutoOdswiez';
 import { ObecnoscSzybka } from './ObecnoscSzybka';
 import { DokonczZaproszenie } from './DokonczZaproszenie';
@@ -277,6 +278,10 @@ export default async function RodzicPage() {
                           )}
                           <span className="truncate text-fg-faint">{wydarzenie.druzynaNazwa}</span>
                         </div>
+                        {/* Informacja od trenera (`treningi.notatki`) — np.
+                            zbiórka 17:30. Ten sam blok co na karcie dziecka
+                            i w kalendarzu (`NotatkaWydarzenia`). */}
+                        <NotatkaWydarzenia notatki={wydarzenie.notatki} className="mt-2" />
                       </div>
                     </div>
 

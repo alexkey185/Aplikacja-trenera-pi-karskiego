@@ -4,11 +4,18 @@ export function FormField({
   icon: Icon,
   label,
   required,
+  hint,
   children,
 }: {
   icon: LucideIcon;
   label: string;
   required?: boolean;
+  /**
+   * Krótkie wyjaśnienie pod etykietą — nad ramką pola, żeby nie zlewało się
+   * z tekstem wpisanym w środku. Używane m.in. przy polu „Informacja dla
+   * rodziców / notatka”, gdzie trener musi wiedzieć, że treść zobaczy rodzic.
+   */
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -25,6 +32,9 @@ export function FormField({
           {required && <span className="text-ok ml-1">*</span>}
         </span>
       </div>
+      {hint && (
+        <span className="mb-1 block text-[11px] leading-snug text-fg-muted">{hint}</span>
+      )}
       <div className="field-frame relative w-full min-w-0 bg-overlay-1 border border-line focus-within:border-green-400/60 focus-within:bg-overlay-2 focus-within:ring-2 focus-within:ring-green-400/20 rounded-xl px-3 transition-all">
         {children}
       </div>

@@ -264,11 +264,20 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
   liczy dat po swojemu.
 - Akcje: `przeniesTrening` (przeciąganie wydarzenia na inny dzień; walidacja
   daty + `log_audit` w `try/catch`), usuwanie, edycja, wejście w obecność.
+- **Notatka wydarzenia jest dla rodziców.** Pole `treningi.notatki` w obu
+  formularzach (`NowyTreningForm`, `EdytujForm`) jest podpisane „Informacja
+  dla rodziców / notatka” z podpowiedzią `FormField hint` („Widzą to rodzice
+  zawodników — nie wpisuj tu prywatnych uwag.”) — od prywatnych uwag jest
+  `zawodnicy.notatki` („Notatki trenera” na karcie zawodnika, tylko kadra).
+  Rodzic czyta notatkę na trzech ekranach przez `components/NotatkaWydarzenia.tsx`
+  („Informacja od trenera: …”): `/rodzic`, `/rodzic/dziecko/[id]`,
+  `/rodzic/kalendarz`. Wcześniej kolumna nie była czytana w `app/(rodzic)/**`
+  w ogóle — „Zbiórka 17:30” nigdy nie docierała do rodzica.
 - `?toast=` obsługuje `ToastListener`.
 
 | Trasa | Co robi |
 | --- | --- |
-| `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, miejsce, przeciwnik, notatki, gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
+| `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, miejsce, przeciwnik, **informacja dla rodziców / notatka** (`treningi.notatki`), gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
 | `/kalendarz/[id]/edytuj` | edycja pojedynczego wystąpienia lub całej serii (`scope` = `single` albo `all`), usunięcie |
 | `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, a tapnięcie w ZAZNACZONY status cofa wpis trenera (`usunObecnosc` → wiersz wraca do „Nieodnotowano” albo do zgłoszenia rodzica), pasek frekwencji, zgłoszenie rodzica wchodzi jako zwykły status (bez plakietek i bez kasowania — trener koryguje je tapnięciem) razem z powodem zgłoszonym przez rodzica („Nieobecny · Choroba”); lista odświeża się sama co 20 s i przyciskiem (`AutoOdswiez`), bo zgłoszenie wpada z drugiego telefonu; bez przełącznika drużyny w nagłówku, a strzałka wstecz wraca tam, skąd przyszliśmy (`?powrot=pulpit|kalendarz|statystyki`, domyślnie kalendarz) |
 | `/kalendarz/okresy-wolne` | lista i formularz okresów wolnych (wejście: bezpośredni przycisk 🌴 z licznikiem w pasku miesiąca otwiera drawer na `/kalendarz`); zapis dla wszystkich albo wybranych drużyn, max rok, usunięcie całej grupy |
@@ -370,9 +379,9 @@ opcjonalny skrót „Panel trenera” dla rodzica, który jest też kadrą. Dane
 
 | Trasa | Co pokazuje |
 | --- | --- |
-| `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem (kafelek z ikoną typu + data z godziną razem — bez skrótów typu „MEC”) |
-| `/rodzic/dziecko/[id]` | kartę dziecka, historię obecności, historię deklaracji (30), najbliższe zajęcia, kontakt do trenera (`mailto:`) |
-| `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera, deklaracjami oraz okresami wolnymi i świętami; własny `loading.tsx` (szkielet paska miesiąca, siatki 7 kolumn i listy) pokazuje się od razu po tapnięciu zakładki |
+| `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem (kafelek z ikoną typu + data z godziną razem — bez skrótów typu „MEC”) oraz **informacja od trenera** (`treningi.notatki`) |
+| `/rodzic/dziecko/[id]` | kartę dziecka, historię obecności, historię deklaracji (30), najbliższe zajęcia (z informacją od trenera), kontakt do trenera (`mailto:`) |
+| `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera, deklaracjami, informacją od trenera oraz okresami wolnymi i świętami; własny `loading.tsx` (szkielet paska miesiąca, siatki 7 kolumn i listy) pokazuje się od razu po tapnięciu zakładki |
 | `/rodzic/ustawienia` | **profil na samej górze**, potem motyw, informacja o push (rodzic nie włącza pusha), zmiana hasła, wylogowanie, usunięcie konta |
 
 Zasady panelu rodzica:
@@ -381,6 +390,11 @@ Zasady panelu rodzica:
   `rodzic` (`is_parent_of`, `parent_has_team`).
 - „Najbliższe zajęcia” = zajęcia, które **jeszcze się nie zaczęły** (filtr
   `data > dziś OR (data = dziś AND godzina >= teraz)`), limit 5.
+- **Informacja od trenera** (`treningi.notatki`) stoi na każdym wydarzeniu,
+  które rodzic widzi — panel (3 najbliższe), karta dziecka (5 najbliższych)
+  i kalendarz miesiąca. `lib/rodzic.ts` dociąga kolumnę w trzech zapytaniach
+  o `treningi`, a renderuje ją jeden komponent `components/NotatkaWydarzenia.tsx`
+  („Informacja od trenera: …”, `whitespace-pre-wrap`). Pusty tekst = brak bloku.
 - Deklaracja jednym kliknięciem: `obecny` / `nieobecny` (w OBIE strony), powód
   opcjonalny — lista powodów pokazuje się tylko przy widocznej nieobecności
   (własne zgłoszenie **i** ostatni zapis = „nieobecny”) i można ją uzupełnić

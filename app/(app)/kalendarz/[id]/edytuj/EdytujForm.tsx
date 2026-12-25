@@ -141,8 +141,23 @@ export function EdytujForm({ trening }: { trening: Trening }) {
           <input name="przeciwnik" defaultValue={trening.przeciwnik ?? ''} autoComplete="new-password" spellCheck={false} className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2" />
         </FormField>
 
-        <FormField icon={FileText} label="Notatki">
-          <textarea name="notatki" rows={3} defaultValue={trening.notatki ?? ''} spellCheck={false} className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 resize-none" />
+        {/* Ta sama treść, co w formularzu nowego wydarzenia (`treningi.notatki`
+            czyta rodzic na trzech ekranach) — etykieta i podpowiedź muszą być
+            identyczne, żeby trener nie pomylił pola z „Notatkami trenera”
+            o zawodniku. */}
+        <FormField
+          icon={FileText}
+          label="Informacja dla rodziców / notatka"
+          hint="Widzą to rodzice zawodników — nie wpisuj tu prywatnych uwag."
+        >
+          <textarea
+            name="notatki"
+            rows={3}
+            defaultValue={trening.notatki ?? ''}
+            placeholder="np. Zbiórka 17:30 pod szatnią"
+            spellCheck={false}
+            className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 resize-none"
+          />
         </FormField>
 
         <div className="flex gap-2 pt-2">

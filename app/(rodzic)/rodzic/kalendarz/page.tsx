@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { SiatkaRodzica } from '@/components/SiatkaRodzica';
 import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
+import { NotatkaWydarzenia } from '@/components/NotatkaWydarzenia';
 import { getRodzicKalendarz, type WydarzenieKalendarza } from '@/lib/rodzic';
 import { STATUS_DEKLARACJI_KLASA, ostatniZapis } from '@/lib/deklaracje';
 import { kropkiWydarzen } from '@/lib/kalendarz-miesiac';
@@ -324,6 +325,9 @@ export default async function RodzicKalendarzPage({
                               )}
                             </div>
                           </div>
+                          {/* Informacja od trenera (`treningi.notatki`) — tak
+                              samo jak w panelu i na karcie dziecka. */}
+                          <NotatkaWydarzenia notatki={wydarzenie.notatki} className="mt-2" />
                           {dzieciDruzyny.length > 0 && (
                             <ul className="mt-2 flex flex-wrap items-center gap-1.5">
                               {dzieciDruzyny.map((dziecko) => {

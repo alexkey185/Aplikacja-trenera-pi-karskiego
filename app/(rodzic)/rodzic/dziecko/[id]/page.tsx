@@ -26,6 +26,7 @@ import {
   etykietaPowoduNieobecnosci,
 } from '@/lib/deklaracje';
 import { AutoOdswiez } from '@/components/AutoOdswiez';
+import { NotatkaWydarzenia } from '@/components/NotatkaWydarzenia';
 import { ObecnoscSzybka } from '../../ObecnoscSzybka';
 
 const KOLORY: Record<string, string> = {
@@ -268,6 +269,10 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                       </div>
                     </div>
                   </div>
+
+                  {/* Informacja od trenera (`treningi.notatki`) — ten sam blok
+                      co w panelu i kalendarzu rodzica. */}
+                  <NotatkaWydarzenia notatki={wydarzenie.notatki} className="mt-2" />
 
                   <div className="mt-2">
                     <ObecnoscSzybka

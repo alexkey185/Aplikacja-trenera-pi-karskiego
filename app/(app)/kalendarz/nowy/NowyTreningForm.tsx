@@ -169,11 +169,21 @@ export function NowyTreningForm({
         </FormField>
       )}
 
-      <FormField icon={FileText} label="Notatki">
+      {/*
+        „Notatka” to w bazie `treningi.notatki`, a od 2026-12-25 czyta ją
+        rodzic na trzech ekranach (`/rodzic`, karta dziecka, kalendarz).
+        Etykieta mówi to wprost, żeby nie trafiła tu prywatna uwaga o zawodniku
+        — od tego jest `zawodnicy.notatki` („Notatki trenera” u kadry).
+      */}
+      <FormField
+        icon={FileText}
+        label="Informacja dla rodziców / notatka"
+        hint="Widzą to rodzice zawodników — nie wpisuj tu prywatnych uwag."
+      >
         <textarea 
           name="notatki" 
           rows={3} 
-          placeholder="np. Zbiórka 17:30" 
+          placeholder="np. Zbiórka 17:30 pod szatnią" 
           spellCheck={false} 
           className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 resize-none" 
         />
