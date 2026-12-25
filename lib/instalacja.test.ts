@@ -94,6 +94,14 @@ describe('krokiInstalacji', () => {
     expect(kroki.at(-1)?.opis).toContain('powiadomienia');
   });
 
+  it('iOS kończy obietnicą powiadomień — od 2026-12-25 rodzic też je włącza', () => {
+    // Wcześniej push był tylko dla kadry, więc instalacja na iPhone nie mogła
+    // nic obiecywać rodzicowi. Teraz po dodaniu ikony może włączyć powiadomienia.
+    const kroki = krokiInstalacji('ios');
+    expect(kroki.at(-1)?.opis).toContain('powiadomienia');
+    expect(kroki.at(-1)?.opis).toContain('ekranie głównym');
+  });
+
   it('desktop ma krótszą instrukcję, a każdy krok ma tytuł i opis', () => {
     const kroki = krokiInstalacji('desktop');
     expect(kroki).toHaveLength(2);
@@ -136,6 +144,13 @@ describe('trescWiadomosciDlaRodzica', () => {
     const tresc = trescWiadomosciDlaRodzica({ linkInstalacji });
     expect(tresc).toContain(`1. Otwórz link: ${linkInstalacji}`);
     expect(tresc).not.toContain('zaproszenia:');
+  });
+
+  it('mówi rodzicowi, że po instalacji włączy powiadomienia w Ustawieniach', () => {
+    const tresc = trescWiadomosciDlaRodzica({ linkInstalacji });
+
+    expect(tresc).toContain('Ustawieniach → Powiadomienia');
+    expect(tresc).toContain('przypomnienia');
   });
 
   it('ostrzega przed okienkiem WhatsAppa — tam ikony nie da się dodać', () => {

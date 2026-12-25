@@ -180,9 +180,12 @@ export function InstalacjaAplikacji() {
 
       <section className="rounded-2xl border border-line bg-surface-1/60 p-4">
         <p className="text-xs leading-relaxed text-fg-muted">
-          Po instalacji ikona otwiera panel jednym kliknięciem, bez paska adresu. Powiadomienia
-          o zgłoszeniach obecności dostaje <strong className="text-fg-soft">kadra drużyny</strong> —
-          trener włącza je u siebie w Ustawieniach → Powiadomienia.
+          Po instalacji ikona otwiera panel jednym kliknięciem, bez paska adresu.{' '}
+          <strong className="text-fg-soft">Rodzic</strong> może wtedy włączyć powiadomienia
+          w Ustawieniach → Powiadomienia (zmiany planu i przypomnienia o zajęciach), a{' '}
+          <strong className="text-fg-soft">kadra drużyny</strong> dostaje tam alerty o
+          zgłoszeniach obecności i włącza je w ten sam sposób. Na iPhone powiadomienia działają
+          tylko z ikony na ekranie głównym.
         </p>
         <button
           type="button"

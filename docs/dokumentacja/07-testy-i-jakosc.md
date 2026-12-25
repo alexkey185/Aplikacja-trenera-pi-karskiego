@@ -26,15 +26,15 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `dates.test.ts` | 32 | strefa Europe/Warsaw, `isEventStartPassed`, formaty (też `Wtorek, 8 grudnia` i miesiąc z małej litery w `formatDataKrotka`), tydzień, `oknoSiedmiuDni` (`−3..+3`: środek, granice miesiąca/roku, luty przestępny, zmiana czasu, rozłączność kolejnych okien) |
 | `inicjaly.test.ts` | 4 | inicjały do awatara bez numeru („Jan Nowak” → „JN”), wielkie litery, polskie znaki, puste nazwisko i spacje z formularza |
 | `import-parser.test.ts` | 21 | separatory, nagłówki, błędy wierszy, normalizacja pozycji, CSV injection |
-| `powiadomienia-tresci.test.ts` | 35 | treść push (nieobecność i obecność), tag per zawodnik / per wydarzenie, licznik zgłoszeń, okno deduplikacji 2 min (tylko obecność), adres obecności |
+| `powiadomienia-tresci.test.ts` | 38 | treść push (nieobecność i obecność), tag per zawodnik / per wydarzenie, licznik zgłoszeń, okno deduplikacji 2 min (tylko obecność), adres obecności, cel testowego pusha (`/rodzic` dla rodzica) |
 | `push.test.ts` | 13 | VAPID, TTL 12 h, 404/410, Sentry, `last_used_at`, brak kluczy |
 | `sezon-para.test.ts` | 13 | gospodarz/gość, wynik z naszej perspektywy, normalizacja wyniku |
 | `kalendarz-miesiac.test.ts` | 19 | siatka miesiąca, przesunięcie, domyślny dzień, filtr drużyn (siatka, kropki, liczniki) |
 | `kolizje-wydarzen.test.ts` | 9 | ten sam slot dnia i godziny, normalizacja `HH:MM:SS`, komunikat |
 | `theme-tokens.test.ts` | 9 | parytet tokenów w obu paletach, kontrast WCAG |
 | `deklaracje.test.ts` | 35 | statusy, powody, `etykietaPowoduNieobecnosci` (powód zgłoszenia przy statusie na liście trenera; „obecny”, brak powodu i śmieci → `null`), scalanie deklaracji z obecnościami (**ostatni zapis wygrywa**: rodzic po trenerze i trener po rodzicu, brak czasu lub remis → trener), widoczność pigułki |
-| `powiadomienia-wysylka.test.ts` | 13 | kto dostaje push, wykluczenie zgłaszającego, licznik zgłoszeń przy obecności, best effort |
-| `instalacja.test.ts` | 17 | platforma z `userAgent` (iPad udający Maca), przeglądarka wbudowana w WhatsAppa, kroki per platforma, treść wiadomości (oba systemy, brak „undefined”) |
+| `powiadomienia-wysylka.test.ts` | 20 | kto dostaje push, wykluczenie zgłaszającego, licznik zgłoszeń przy obecności, best effort; `rodziceDruzyny()` — opiekunowie drużyny, deduplikacja rodzeństwa, pusta drużyna, błędy odczytu |
+| `instalacja.test.ts` | 19 | platforma z `userAgent` (iPad udający Maca), przeglądarka wbudowana w WhatsAppa, kroki per platforma, treść wiadomości (oba systemy, brak „undefined”), obietnica powiadomień po instalacji |
 | `platforma.test.ts` | 5 | `wykryjPlatforme()`: iPhone/iPad → `ios`, Android → `android`, Mac/Windows → `desktop`, `czyPlatformaMobilna()` i nazwa cookie `device` |
 | `podzial-platform.test.ts` | 6 | strażnik podziału: `proxy.ts` → cookie `desktop/android/ios`, layout przekazuje `platforma` do `BottomNav`, osobne `MobilnaNawigacjaAndroid/Ios`, `DashboardAndroid/Ios` wybierane po `device`, brak starego `DashboardMobile` |
 | `zaproszenia-mail.test.ts` | 10 | temat z nazwiskiem zawodnika, link w tekście i HTML, zdanie o przypisaniu do adresu, ważność linku, escaping danych z bazy (bez wstrzyknięcia `<script>`) |
@@ -73,6 +73,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `retencja-zaproszen.test.ts` | 4 | okresy retencji zaproszeń zgodne z Polityką prywatności, granice liczone deterministycznie |
 | `rodzic-pulpit.test.ts` | 4 | powitanie bez imienia („Cześć, tata!” brzmiało jak pomyłka), powody nieobecności tylko przy widocznej nieobecności |
 | `notatka-wydarzenia.test.ts` | 4 | notatka wydarzenia (`treningi.notatki`) widoczna dla rodzica: etykieta „Informacja dla rodziców / notatka” w obu formularzach trenera, kolumna w każdym zapytaniu `lib/rodzic.ts`, ten sam blok na trzech ekranach rodzica |
+| `push-rodzica.test.ts` | 4 | etap 1 pusha dla rodzica: `PushToggle` w `/rodzic/ustawienia` z blokadą tylko dla demo, link do `/instalacji` przy iOS, brak sprawdzania roli w akcjach, testowy push z celem `/rodzic` |
 | `auth-utils.test.ts` | 3 | `requireTeamRole` bez trzech round-tripów: jedno `getUser()` i jedno zapytanie o rolę |
 | `auth/logowanie-haslem.test.ts` | 13 | logowanie e-mailem i hasłem po incydencie z iPhone PWA (200 z `/auth/v1/token` i formularz wiszący na „Logowanie...”): po sukcesie **twarda** nawigacja `window.location.assign` na `?next=` (a nie `router.push` + `router.refresh`), obcy host w `next` → `/dashboard`, brak nawigacji przy błędzie i przy wyjątku (także synchronicznym) z `signInWithPassword`, wyjątek z samej nawigacji kończy się komunikatem „odśwież stronę”, domyślnym `assign` jest `window.location.assign`; `przekierujTwardo()` (wspólne z rejestracją) woła `assign` i zwraca `false` zamiast rzucać, gdy przeglądarka odrzuci nawigację |
 | `auth/safe-redirect.test.ts` | 11 | `safeNext()`: ścieżki relatywne i pełne URL-e z białej listy, blokada obcego hosta, `//`, `/\`, `javascript:`, `data:`, `vbscript:`; `getPendingTeamInvitePath()` odbudowuje zaproszenie tylko z 64-hex tokenu; `zbudujEmailRedirectTo()` dokleja `next` do `/auth/confirm` i sprowadza niebezpieczne wartości do `/dashboard` |

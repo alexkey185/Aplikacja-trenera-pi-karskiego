@@ -15,6 +15,8 @@ import { posprzatajDaneRodzica, przygotujDaneRodzica, type DaneRodzica } from '.
  *   • strona nie przewija się w poziomie na 390 px,
  *   • `/rodzic/ustawienia` ma motyw, push, profil, hasło i wylogowanie,
  *   • karta powiadomień jest jedna (bez karty w karcie i bez powtórzonego opisu),
+ *     a rodzic ma ten sam przełącznik push co trener (bez blokady roli —
+ *     push dla rodzica jest odblokowany od 2026-12-25),
  *   • e-mail i rola to wiersze informacyjne, a „Zapisz profil” ma pełną szerokość,
  *   • przełącznik motywu działa też w tym module,
  *   • wylogowanie nadal kończy sesję.
@@ -195,7 +197,11 @@ test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
     // nagłówka, więc drugi taki tytuł na ekranie oznacza powrót karty w karcie.
     await expect(page.getByRole('heading', { name: 'Powiadomienia' })).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Powiadomienia', level: 2 })).toBeVisible();
-    await expect(page.getByText(/Alerty o deklaracjach obecności/)).toBeVisible();
+    await expect(page.getByText(/Zmiany planu i przypomnienia o zajęciach/)).toBeVisible();
+    // Rodzic nie ma już blokady pusha (push dla rodzica odblokowany 2026-12-25) —
+    // stary komunikat „na koncie rodzica nie ma tu nic do włączania” nie może wrócić.
+    await expect(page.getByText(/nie ma tu nic do włączania/)).toHaveCount(0);
+    await expect(page.getByText(/Alerty o deklaracjach obecności/)).toHaveCount(0);
 
     await expect(page.locator('input[name="imie"]')).toHaveValue('Rodzic');
     // E-mail jest tylko do odczytu i nie udaje pola formularza.

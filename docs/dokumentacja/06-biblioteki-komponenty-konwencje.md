@@ -54,7 +54,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/swieta.ts` | polskie święta, Wielkanoc algorytmem Meeusa, cache per rok |
 | `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
-| `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci` / `tagObecnosci`, `czyPowiadomicKadre` |
+| `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci` / `tagObecnosci`, `czyPowiadomicKadre`, `urlObecnosci`, `urlTestowegoPusha` |
 | `lib/platforma.ts` | `wykryjPlatforme()` (`desktop` / `android` / `ios`, też iPad udający Maca po `maxTouchPoints`), `czyPlatformaMobilna()`, `COOKIE_URZADZENIA` — jedno źródło dla `proxy.ts`, `lib/device.ts` i instalacji PWA; osobne warianty mobilne wybiera SSR |
 | `lib/instalacja.ts` | dodawanie aplikacji na ekran główny: re-eksport `wykryjPlatforme()` z `lib/platforma.ts`, `przegladarkaWbudowana()` (WhatsApp/Instagram/FB), `krokiInstalacji()` per platforma, `trescWiadomosciDlaRodzica()` — jedno źródło napisów dla karty, `/instalacja` i wiadomości z zaproszenia |
 | `lib/whatsapp.ts` | „wyślij rodzicowi na WhatsApp”: `normalizujNumer()` (9 cyfr → `48…`, `00…`, zero wiodące, odrzucanie śmieci), `formatujNumer()` do podglądu, `linkWhatsApp()` (`wa.me/<numer>?text=`, `encodeURIComponent`), `numerRodzica()` (pierwsze poprawne źródło) i `linkWhatsAppDlaRodzica()` — treść z `lib/instalacja.ts`, więc czat i schowek mają zawsze ten sam tekst, a `podpowiedzWhatsApp()` mówi pod przyciskiem, czy wiadomość przygotuje się w aplikacji na telefonie, czy skończy na ekranie logowania WhatsApp Web |
@@ -75,7 +75,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/push.ts` | `wyslijPush()`, `pushSkonfigurowany()`, VAPID, TTL 12 h, czyszczenie martwych subskrypcji, Sentry |
 | `lib/powiadomienia-akcje.ts` | akcje klienta: zapis/usunięcie subskrypcji, test; blokada demo |
 | `lib/powiadomienia-tresci.ts` | treść (nieobecność **i** obecność), tag, licznik zgłoszeń, okno deduplikacji 2 min — tylko dla potwierdzeń obecności |
-| `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, `policzDeklaracje()`, best effort |
+| `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, `policzDeklaracje()`, best effort; `rodziceDruzyny(druzynaId)` — odbiorcy rodzica (opiekunowie zawodników drużyny, deduplikacja `Set`) |
 | `lib/konta-rodzicow.ts` | `etykietaKontRodzicow()`, `procentKontRodzicow()`, `czyPokazywacKafel()` (czyste) — kafel „Konta rodziców” w `/kadra`; liczy zawodników z podpiętym rodzicem, **nie** subskrypcje push (te dostaje wyłącznie kadra) |
 | `lib/kadra-sortowanie.ts` | komparatory listy kadry: `porownajFrekwencje()` (domyślny, malejąco, remisy po nazwisku i imieniu), `porownajRocznik()`, `porownajAlpha()`, `sortujKadre()` — wspólne dla SSR `/kadra` i pigułek w `KadraToolbar` |
 
@@ -142,9 +142,10 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `DeleteEventButtonLazy` | klient | leniwe usuwanie wydarzenia (pojedyncze/seria) |
 | `dashboard/PigulkaFrekwencji` | RSC | pigułka „9 │ 2 │ 5” (same liczby w trzech kolorach) — deklaracje rodziców + wpisy trenera scalone per zawodnik, dostępna (`role="img"` + `title` segmentów) |
 | `dashboard/ObecnoscDoSprawdzenia` | RSC | plakietka zajęć po starcie bez wpisów |
+| `NotatkaWydarzenia` | RSC | „Informacja od trenera: …” z `treningi.notatki` — widoczna dla rodzica na `/rodzic`, karcie dziecka i w kalendarzu; pusta notatka = brak bloku |
 | `dashboard/IkonaTypu` | RSC | ikona typu wydarzenia |
 | `MiesiacDropdown`, `OkresDropdown` | klient | wybór miesiąca / preset okresu w statystykach |
-| `PushToggle` | klient | status i włącz/wyłącz push, test, obsługa iOS i stanu „zablokowane”; **treść karty, nie karta** — nie ma własnej ramki, ikony ani nagłówka (dostaje je od karty „Powiadomienia” w Ustawieniach), żeby ten sam tytuł i opis nie pojawiały się dwa razy |
+| `PushToggle` | klient | status i włącz/wyłącz push, test, obsługa iOS (komunikat + link do `/instalacja`) i stanu „zablokowane”; **treść karty, nie karta** — nie ma własnej ramki, ikony ani nagłówka (dostaje je od karty „Powiadomienia” w Ustawieniach trenera i rodzica), żeby ten sam tytuł i opis nie pojawiały się dwa razy |
 | `PWAInstallPrompt` | klient | zachęta do instalacji PWA (wariant trener/rodzic; rodzica wita już przy 1. wejściu), natywny prompt na Androidzie, kroki iOS, link do `/instalacja`, „Nie teraz” na 30 dni |
 | `ServiceWorkerRegister` | klient | rejestracja SW + toast o nowej wersji |
 | `WebVitalsReporter` | klient | metryki „poor” → Sentry (SDK importowany dynamicznie) |

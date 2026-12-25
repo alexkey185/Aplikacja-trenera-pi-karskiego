@@ -96,16 +96,25 @@ export default async function RodzicUstawieniaPage() {
             <div>
               <h2 className="text-sm font-bold text-fg">Powiadomienia</h2>
               <p className="text-xs text-fg-muted">
-                Alerty o deklaracjach obecności dostaje kadra drużyny
+                Zmiany planu i przypomnienia o zajęciach — teraz sprawdzisz je testem
               </p>
             </div>
           </div>
           {/*
-            Push jest tu zablokowany, ale komponent zostaje: pokazuje stan
-            urządzenia i wyjaśnienie jednym akapitem. Nie ma własnej ramki ani
-            drugiego tytułu — karta w karcie dublowała opis na telefonie.
+            Od etapu 1 Web Pusha dla rodzica (2026-12-25) ten sam przełącznik co
+            u trenera (`/ustawienia`) — bez blokady roli. Zostaje tylko blokada
+            konta demo: jest wspólne dla wszystkich odwiedzających, więc
+            subskrypcja na nim zbierałaby cudze zdarzenia na prywatnym telefonie.
+            `PushToggle` nie ma własnej ramki ani drugiego tytułu — karta w karcie
+            dublowała opis na telefonie.
           */}
-          <PushToggle blokada="Twoje zgłoszenia i potwierdzenia widzisz w panelu, więc na koncie rodzica nie ma tu nic do włączania." />
+          <PushToggle
+            blokada={
+              isDemo
+                ? 'Konto demo jest wspólne — powiadomienia push włączysz na własnym koncie.'
+                : undefined
+            }
+          />
         </section>
 
         <section className="animate-fadeIn rounded-3xl border border-line bg-surface-1/80 p-5 shadow-lg shadow-black/30">

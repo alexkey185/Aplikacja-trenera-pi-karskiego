@@ -3,10 +3,12 @@
 import { z } from 'zod';
 import { getAuthUser, getAuthUserId } from '@/lib/auth';
 import { czyKontoDemo } from '@/lib/demo-guard';
+import { isParentOnly } from '@/lib/druzyny';
 import { czyEndpointPushDozwolony } from '@/lib/push-endpoint';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { pushSkonfigurowany, wyslijPush } from '@/lib/push';
+import { urlTestowegoPusha } from '@/lib/powiadomienia-tresci';
 
 /**
  * Akcje powiadomień wywoływane z przeglądarki: zapis/usunięcie subskrypcji
@@ -15,6 +17,12 @@ import { pushSkonfigurowany, wyslijPush } from '@/lib/push';
  * Subskrypcja jest zapisywana zwykłym klientem (RLS pilnuje, że wiersz
  * należy do zalogowanego użytkownika) — service_role jest potrzebny tylko
  * przy wysyłce, w `lib/push.ts`.
+ *
+ * Akcje nie sprawdzają roli: od etapu 1 Web Pusha dla rodzica (2026-12-25)
+ * subskrypcję może zapisać także konto, które jest wyłącznie rodzicem —
+ * polityki `push_subscriptions_*_own` wiążą wiersz z `auth.uid()`, więc
+ * rodzic zapisuje wyłącznie swoją subskrypcję. Jedyna blokada to konto demo
+ * (`kontoDemo()`), bo jest wspólne dla wszystkich odwiedzających.
  */
 
 export type WynikPowiadomien = { ok: boolean; message: string };
@@ -144,6 +152,24 @@ export async function usunSubskrypcje(endpoint: string): Promise<WynikPowiadomie
   return { ok: true, message: 'Powiadomienia wyłączone na tym urządzeniu.' };
 }
 
+/**
+ * Dokąd ma prowadzić kliknięcie testowego powiadomienia.
+ *
+ * Rodzic bez kadry nie ma pulpitu trenera, więc `/` przekierowywałoby go do
+ * `/rodzic` dopiero po pełnym wejściu — lepiej celować od razu w jego panel
+ * (`urlTestowegoPusha`). Rola jest tylko dodatkiem do treści: gdy `getDruzyny()`
+ * padnie (baza, brak sesji w widoku), zostajemy przy `/`, bo nieudany test pusha
+ * nie może wywalić akcji.
+ */
+async function celTestowegoPusha(): Promise<string> {
+  try {
+    return urlTestowegoPusha(await isParentOnly());
+  } catch (err) {
+    console.warn('[push] nie udało się ustalić roli dla testowego powiadomienia:', err);
+    return urlTestowegoPusha(false);
+  }
+}
+
 /** Wysyła powiadomienie tylko do siebie — sposób na sprawdzenie konfiguracji. */
 export async function wyslijPowiadomienieTestowe(): Promise<WynikPowiadomien> {
   const userId = await getAuthUserId();
@@ -162,7 +188,7 @@ export async function wyslijPowiadomienieTestowe(): Promise<WynikPowiadomien> {
   const dostarczone = await wyslijPush([userId], {
     title: 'Test powiadomień',
     body: 'Jeśli to widzisz, powiadomienia działają poprawnie.',
-    url: '/',
+    url: await celTestowegoPusha(),
     tag: 'test',
   });
 

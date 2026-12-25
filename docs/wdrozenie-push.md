@@ -87,7 +87,7 @@ Choroba”) przy nazwisku zawodnika, więc trener widzi od razu, kogo dotyczy pu
 | Jeden tag `nieobecnosc-zgloszona` zastępował poprzednie powiadomienie — trener widział tylko ostatnie zgłoszenie | `tagNieobecnosci(zawodnikId, dataOd)` w `lib/powiadomienia-tresci.ts` (+ testy) |
 | `await powiadomKadreOZgloszeniu(...)` blokował odpowiedź dla rodzica | `after()` z `next/server` — deklaracja jest w bazie, push leci po odpowiedzi |
 | Karta obiecywała e-mail („zobaczysz w aplikacji i e-mailem”), a `lib/email.ts` nie ma **żadnego** wywołania | usunięta gałąź `emailWlaczony`; `.env.example` mówi wprost, że Resend jest nieużywany |
-| Panel rodzica pokazywał przełącznik, który nic nie robił (push dostaje kadra) | karta z wyjaśnieniem w `/rodzic/ustawienia`, martwa sekcja zdjęta z pulpitu `/rodzic` |
+| Panel rodzica pokazywał przełącznik, który nic nie robił (push dostaje kadra) | karta z wyjaśnieniem w `/rodzic/ustawienia`, martwa sekcja zdjęta z pulpitu `/rodzic`; od 2026-12-25 przełącznik wraca — push dla rodzica jest odblokowany (patrz §2c) |
 
 ## 2a. Runda utwardzania (2026-12-08)
 
@@ -129,6 +129,29 @@ Zmiany nazw: `NieobecnoscDoPowiadomienia` → `DeklaracjaDoPowiadomienia`
 `powiadomKadreOZgloszeniu()` została — „zgłoszenie” obejmuje oba statusy.
 
 Stan testów po zmianie: **301 testów w 25 plikach** (`npm test`).
+
+## 2c. Push dla rodzica — etap 1 (2026-12-25)
+
+Do tej pory przełącznik push w `/rodzic/ustawienia` był tylko informacją
+(„push dostaje kadra”), a rodzic nie miał jak włączyć powiadomień. Etap 1
+odblokowuje **subskrypcję rodzica, testowy push i warstwę odbiorców** — bez
+wysyłania jeszcze czegokolwiek do rodziców i bez zmian w bazie.
+
+| Element | Rozwiązanie | Test |
+| --- | --- | --- |
+| Rodzic nie mógł włączyć pusha | `/rodzic/ustawienia` renderuje ten sam `PushToggle` co `/ustawienia`; blokada została **tylko** dla konta demo (`isDemo`) — demo jest wspólne dla wszystkich odwiedzających | `tests/14-rodzic-ustawienia.spec.ts` (karta „Powiadomienia”, brak starego komunikatu o blokadzie) |
+| Akcje push sprawdzały rolę? | Nie sprawdzały i nie sprawdzają — `zapiszSubskrypcje`, `usunSubskrypcje` i `wyslijPowiadomienieTestowe` wymagają tylko sesji (+ `kontoDemo()`); RLS `push_subscriptions_*_own` wiąże wiersz z `auth.uid()`, więc rodzic zapisuje wyłącznie swoją subskrypcję | `lib/powiadomienia-tresci.test.ts` (`urlTestowegoPusha`) |
+| Testowy push prowadził na `/` (pulpit trenera) | `urlTestowegoPusha(czyRodzicBezKadry)` → `/rodzic` dla konta wyłącznie rodzica, `/` dla kadry; rolę ustala `isParentOnly()`, a jego błąd nie wywala akcji (zostaje `/`) | „rodzica bez kadry prowadzi na jego panel”, „obie trasy istnieją w routingu” |
+| iOS w Safari (bez ikony) nie ma `PushManager` | komunikat o instalacji + link „Jak dodać ikonę na ekran główny” → `/instalacja` (bez tego był tylko tekst) | ręcznie na iPhone |
+| Nie było jak wysłać pusha do rodziców | `rodziceDruzyny(druzynaId)` w `lib/powiadomienia-wysylka.ts` — `service_role`, opiekunowie zawodników drużyny, deduplikacja po `user_id` (rodzeństwo = jedno powiadomienie); błąd = log + Sentry + pusta tablica | `lib/powiadomienia-wysylka.test.ts` → `describe('rodziceDruzyny')` (7 przypadków) |
+| Copy obiecywało push tylko kadrze | `/instalacja` i `lib/instalacja.ts`: po dodaniu ikony rodzic włącza powiadomienia (zmiany planu, przypomnienia), kadra — alerty o zgłoszeniach; krok iPhone kończy się obietnicą powiadomień | `lib/instalacja.test.ts` (2 nowe przypadki) |
+
+Czego **nie** ma jeszcze w tym etapie (świadomie): odwołanych zajęć, zmiany
+planu z pushem i crona przypomnień — to kolejne etapy, które wołają
+`rodziceDruzyny()` i `wyslijPush()`. Do tego czasu rodzic, który włączy push,
+dostanie wyłącznie powiadomienie testowe („Wyślij test”). Kafel „Konta
+rodziców” w `/kadra` nadal nie liczy subskrypcji push (został przepisany
+z pokrycia push na pokrycie kont — patrz `lib/konta-rodzicow.ts`).
 
 ## 3. Stan konfiguracji (sprawdzony 2026-12-08)
 
@@ -199,13 +222,14 @@ Zostało (szczegóły w sekcji 5):
 | Urządzenie | Co sprawdzić |
 | --- | --- |
 | **zanim cokolwiek** | otwórz PWA i kliknij „Odśwież” w toaście o nowej wersji (albo zamknij wszystkie okna PWA). `public/sw.js` **nie** ma `skipWaiting()` w `install`, więc nowy worker czeka — bez tego kliknięcia testujesz stary kod (brak `pushsubscriptionchange`, stara ścieżka `badge`). Cache: `talent-static-v10`. Szczegóły w sekcji 8e |
-| desktop (Chrome/Edge/Firefox) | „Włącz powiadomienia” → „Wyślij test” → alert systemowy; klik przenosi na `/` |
+| desktop (Chrome/Edge/Firefox) | „Włącz powiadomienia” → „Wyślij test” → alert systemowy; klik przenosi na `/` (kadra) albo `/rodzic` (konto wyłącznie rodzica — `urlTestowegoPusha`) |
 | Android Chrome | push dociera przy zamkniętej aplikacji; po restarcie telefonu nadal działa |
 | iPhone (iOS 16.4+) | najpierw „Dodaj do ekranu początkowego”, potem karta w `/ustawienia`; bez instalacji karta pokazuje instrukcję |
 | `/instalacja` | iPhone: kroki Safari + ostrzeżenie o Chrome na iOS; link otwarty z WhatsAppa pokazuje „⋯ → Otwórz w przeglądarce”; Android: przycisk „Zainstaluj teraz” (systemowy prompt); po instalacji karta zmienia się w „Talent jest już na ekranie głównym” |
 | zaproszenie | „Utwórz link” → „Kopiuj wiadomość z instrukcją instalacji” wkleja w WhatsAppa link + kroki + adres `/instalacja` |
 | kafel „Konta rodziców” | `/kadra` pokazuje „Brak podpiętych rodziców” albo „N z M zawodników ma konto rodzica”; po podpięciu rodzica z karty zawodnika liczba rośnie po odświeżeniu, a przy komplecie kafel znika (subskrypcji push nie liczy — push dostaje wyłącznie kadra) |
 | trener (całość) | rodzic zgłasza nieobecność → push „Zgłoszona nieobecność: …”; drugie zgłoszenie **innego** dziecka nie kasuje pierwszego |
+| rodzic (push) | `/rodzic/ustawienia` → „Włącz powiadomienia” → „Wyślij test” → alert systemowy, klik przenosi na `/rodzic`; na iPhone w Safari (bez ikony) zamiast przycisku komunikat + link „Jak dodać ikonę na ekran główny” |
 | trener (obecność) | rodzic klika „Obecny” → push „Zgłoszona obecność: … · N obecnych”; kolejne potwierdzenia **zastępują** ten sam alert (tag per wydarzenie) i podbijają licznik, zamiast mnożyć wpisy |
 | powód przy statusie | po zgłoszeniu `/kalendarz/{id}/obecnosc` pokazuje przy statusie „Nieobecny · Choroba”; po zmianie zdania na „obecny” (u trenera albo u rodzica) powód znika po obu stronach |
 | zasięg/TTL | wyłącz telefon na kilka godzin po zgłoszeniu, potem włącz: powiadomienie ma czekać (TTL 12 h) |

@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, BellOff, Loader2, Send } from 'lucide-react';
+import Link from 'next/link';
+import { Bell, BellOff, ChevronRight, Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   usunSubskrypcje,
@@ -59,9 +60,10 @@ export function PushToggle({
   className?: string;
   /**
    * Gdy jest ustawiona, komponent nie proponuje włączenia pusha — tylko tłumaczy,
-   * dlaczego powiadomienia są niedostępne (wspólne konto demo, rola bez
-   * powiadomień). Sprawdzanie możliwości przeglądarki jest wtedy pomijane,
-   * żeby komunikat był jednoznaczny i nie kończył się martwym przyciskiem.
+   * dlaczego powiadomienia są niedostępne (dziś: wspólne konto demo; rodzic
+   * ma push odblokowany od 2026-12-25). Sprawdzanie możliwości przeglądarki
+   * jest wtedy pomijane, żeby komunikat był jednoznaczny i nie kończył się
+   * martwym przyciskiem.
    */
   blokada?: string;
 }) {
@@ -186,9 +188,9 @@ export function PushToggle({
     niedostepne: blokada ?? '',
     niewspierane: 'Ta przeglądarka nie obsługuje powiadomień push.',
     'wymaga-instalacji':
-      'Na iPhone dodaj aplikację do ekranu początkowego (Udostępnij → Dodaj do ekranu początkowego) i wróć tutaj.',
+      'Na iPhone powiadomienia push działają tylko z ikony na ekranie głównym. Dodaj aplikację do ekranu początkowego (Udostępnij → Dodaj do ekranu początkowego) i wróć tutaj.',
     'brak-kluczy':
-      'Powiadomienia push nie są jeszcze skonfigurowane na serwerze — deklaracje i tak zobaczysz w pulpicie.',
+      'Powiadomienia push nie są jeszcze skonfigurowane — treść powiadomień i tak znajdziesz w aplikacji.',
     zablokowane:
       'Powiadomienia są zablokowane w ustawieniach przeglądarki. Odblokuj je dla tej strony, żeby włączyć push.',
     wylaczone: 'Wyłączone na tym urządzeniu.',
@@ -206,6 +208,20 @@ export function PushToggle({
       >
         {opis[stan]}
       </p>
+
+      {/* iOS w Safari (bez ikony na ekranie głównym) nie ma `PushManager` —
+          zamiast martwego przycisku pokazujemy drogę do instrukcji instalacji
+          (`/instalacja`, publiczna, bez logowania). Ten sam adres jest
+          w wiadomości dla rodzica (`lib/instalacja.ts`). */}
+      {stan === 'wymaga-instalacji' ? (
+        <Link
+          href="/instalacja"
+          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ok-strong hover:underline"
+        >
+          Jak dodać ikonę na ekran główny
+          <ChevronRight className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+        </Link>
+      ) : null}
 
       {pokazPrzyciski ? (
         <div className="mt-3 flex flex-wrap gap-2">

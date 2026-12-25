@@ -382,7 +382,7 @@ opcjonalny skrót „Panel trenera” dla rodzica, który jest też kadrą. Dane
 | `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem (kafelek z ikoną typu + data z godziną razem — bez skrótów typu „MEC”) oraz **informacja od trenera** (`treningi.notatki`) |
 | `/rodzic/dziecko/[id]` | kartę dziecka, historię obecności, historię deklaracji (30), najbliższe zajęcia (z informacją od trenera), kontakt do trenera (`mailto:`) |
 | `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera, deklaracjami, informacją od trenera oraz okresami wolnymi i świętami; własny `loading.tsx` (szkielet paska miesiąca, siatki 7 kolumn i listy) pokazuje się od razu po tapnięciu zakładki |
-| `/rodzic/ustawienia` | **profil na samej górze**, potem motyw, informacja o push (rodzic nie włącza pusha), zmiana hasła, wylogowanie, usunięcie konta |
+| `/rodzic/ustawienia` | **profil na samej górze**, potem motyw, **przełącznik push** (`PushToggle` — ten sam co u trenera; blokada tylko dla konta demo, od 2026-12-25 rodzic włącza powiadomienia i wysyła test), zmiana hasła, wylogowanie, usunięcie konta |
 
 Zasady panelu rodzica:
 

@@ -64,6 +64,19 @@ export function urlObecnosci(treningId: number | string): string {
 }
 
 /**
+ * Cel kliknięcia w **testowe** powiadomienie (`wyslijPowiadomienieTestowe()`).
+ *
+ * Rodzic bez kadry nie ma pulpitu trenera — `/` przekierowuje go do `/rodzic`,
+ * więc powiadomienie prowadzi od razu tam, gdzie ma swój panel. Kadra
+ * i konto bez drużyny zostają przy `/` (pulpit trenera / ekran pierwszej
+ * drużyny). Decyzję „kto jest rodzicem bez kadry” podejmuje `isParentOnly()`
+ * w `lib/druzyny.ts`, a tu jest sama reguła ścieżki — testowalna bez bazy.
+ */
+export function urlTestowegoPusha(czyRodzicBezKadry: boolean): string {
+  return czyRodzicBezKadry ? '/rodzic' : '/';
+}
+
+/**
  * Tag powiadomienia systemowego: komunikat z tym samym tagiem **zastępuje**
  * poprzedni (tak działa `showNotification`). Jeden wspólny tag sprawiał, że
  * przy dwóch zgłoszeniach trener widział wyłącznie ostatnie — dlatego tag

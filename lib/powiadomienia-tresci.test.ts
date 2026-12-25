@@ -10,6 +10,7 @@ import {
   trescNowejNieobecnosci,
   trescZgloszonejObecnosci,
   urlObecnosci,
+  urlTestowegoPusha,
 } from './powiadomienia-tresci';
 
 describe('formatDzien', () => {
@@ -215,6 +216,25 @@ describe('urlObecnosci', () => {
       'page.tsx',
     );
     expect(existsSync(strona)).toBe(true);
+  });
+});
+
+describe('urlTestowegoPusha', () => {
+  it('rodzica bez kadry prowadzi na jego panel', () => {
+    expect(urlTestowegoPusha(true)).toBe('/rodzic');
+  });
+
+  it('kadrę i konto bez drużyny zostawia na pulpicie („/”)', () => {
+    expect(urlTestowegoPusha(false)).toBe('/');
+  });
+
+  it('obie trasy istnieją w routingu — inaczej klik w testowy push da 404', () => {
+    for (const strona of [
+      join(process.cwd(), 'app', '(rodzic)', 'rodzic', 'page.tsx'),
+      join(process.cwd(), 'app', '(app)', 'dashboard', 'page.tsx'),
+    ]) {
+      expect(existsSync(strona), strona).toBe(true);
+    }
   });
 });
 
