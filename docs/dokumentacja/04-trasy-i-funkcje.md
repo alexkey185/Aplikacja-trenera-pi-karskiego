@@ -28,7 +28,8 @@ wymienia kolumna „Dostęp”. Egzekwowanie ról opisuje [01 §7](01-architektu
 
 Wszystkie trasy poniżej wymagają zalogowania i tego, żeby użytkownik nie był
 „wyłącznie rodzicem”. Layout zapewnia sidebar (desktop) i dolną nawigację
-(mobile): Pulpit, Kadra, Kalendarz, Statystyki, Ustawienia.
+(mobile): Pulpit, Kadra, Kalendarz, Statystyki oraz przycisk „Więcej”
+z arkuszem (Sezon, Drużyny, Ustawienia).
 
 Manifest PWA wskazuje jako `start_url` właśnie `/dashboard`. Bez sesji proxy
 przekierowuje go na `/auth/login`, a konto z rolą wyłącznie `rodzic` layout
@@ -655,7 +656,8 @@ Konto demo nie może włączyć pusha ani usunąć konta.
 | Miejsce | Zawartość |
 | --- | --- |
 | Sidebar trenera (`BottomNav`, od `md`) | GŁÓWNE: Pulpit, Kadra · TRENING: Kalendarz, Sezon, Statystyki · KONTO: Drużyny, Ustawienia |
-| Dolna nawigacja trenera (`< md`) | Pulpit, Kadra, Kalendarz, Statystyki, Ustawienia (5 pozycji) w dokowanym do dolnej krawędzi pasku pełnej szerokości (górna linia + rozmyte tło dochodzące do safe-area, przyciski nad Home Indicatorem); aktywna pozycja ma własne tło/poświatę ikony, `aria-label="Nawigacja (dolna)"` i `aria-current="page"` |
+| Dolna nawigacja trenera (`< md`) | Pływająca kapsuła (`mx-3`, `bottom-0`, 62 px wysokości, szkło `bg-surface-1/80` + `backdrop-blur-md`, ramka `border-line`, pełne zaokrąglenie) z 5 pozycjami: cztery linki (Pulpit, Kadra, Kalendarz, Statystyki) i przycisk „Więcej” (`aria-haspopup="dialog"`, `aria-controls="mobile-more-sheet"`); każda pozycja min. 48 px, ikona 18 px, podpis 12 px z krótką nazwą (`Pulpit`, `Kadra`, `Plan`, `Dane`, `Więcej`), pełna w `aria-label`; aktywna pozycja ma własne tło/poświatę ikony, `aria-label="Nawigacja (dolna)"` i `aria-current="page"` |
+| Arkusz „Więcej” (`< md`) | Dolny arkusz w portalu do `document.body` (`z-[70]`, nad kapsułą i kartą instalacji PWA, pod modalami), `role="dialog"` + `aria-modal="true"`; pozycje Sezon / Drużyny / Ustawienia jako linki (min. 56 px), zamykanie „×”, tłem, Escape, gestem Back Androida i automatycznie po zmianie ścieżki; `PozycjaWiecej.tsx` |
 | Nagłówek trenera (`PageHeader` + `TopBar`) | logo drużyny, tytuł ekranu, przełącznik drużyny, „Zarządzaj drużynami” |
 | Panel rodzica (od `md`) | pigułki Panel / Kalendarz / Ustawienia + opcjonalny „Panel trenera” (bez wylogowania — to jest w Ustawieniach) |
 | Dolna nawigacja rodzica (`< md`) | Panel / Kalendarz / Ustawienia, każda min. 54 px, w pływającej, zaokrąglonej kapsule z cieniem (inaczej niż dokowany pasek trenera); aktywna pozycja ma własne tło i `aria-current="page"` |

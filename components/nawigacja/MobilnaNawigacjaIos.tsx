@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
+import { PozycjaWiecej } from './PozycjaWiecej';
 
 /**
  * Pływająca kapsuła nawigacji — wariant iOS.
@@ -12,6 +13,9 @@ import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
  * i podpisy zostają w środku 48-pikselowego celu.
  *
  * Aktywna pozycja świeci zieloną poświatą wokół ikony i zielonym podpisem.
+ * Piąty przycisk „Więcej” otwiera arkusz z Sezonem, Drużynami i Ustawieniami
+ * (`PozycjaWiecej`) — te trzy sekcje nie mieszczą się w kapsule bez ścinania
+ * podpisów.
  */
 export function MobilnaNawigacjaIos({
   aktywnaPozycja,
@@ -59,6 +63,7 @@ export function MobilnaNawigacjaIos({
             </li>
           );
         })}
+        <PozycjaWiecej aktywnaPozycja={aktywnaPozycja} wybierz={wybierz} />
       </ul>
     </nav>
   );

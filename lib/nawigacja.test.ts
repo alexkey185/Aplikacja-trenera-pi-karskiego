@@ -37,4 +37,46 @@ describe('czyPozycjaAktywna', () => {
     expect(czyPozycjaAktywna('/zawodnicy/12', '/kalendarz')).toBe(false);
     expect(czyPozycjaAktywna('/zawodnicy/12', '/ustawienia')).toBe(false);
   });
+
+  it('profil podswietla Ustawienia, a nie Kadre', () => {
+    // `/profil` to ekran konta (link z paska bocznego) — nalezy do Ustawien.
+    // Wczesniej na `/profil` gasly wszystkie pozycje nawigacji.
+    expect(czyPozycjaAktywna('/profil', '/ustawienia')).toBe(true);
+    expect(czyPozycjaAktywna('/profil/pomoc', '/ustawienia')).toBe(true);
+    expect(czyPozycjaAktywna('/profil', '/kadra')).toBe(false);
+  });
+
+  it('w kazdym miejscu aplikacji swieci dokladnie jedna zakladka', () => {
+    // Cztery linki kapsuly (`MOBILNE_POZYCJE`) i trzy pozycje arkusza „Więcej”
+    // (`WIECEJ_POZYCJE`) licza sie z tych samych `href`-ow. Razem siedem
+    // zakladek — na kazdej trasie moze byc aktywna tylko jedna, inaczej pasek
+    // swieci dwoma pozycjami naraz.
+    const zakladki = [
+      '/dashboard',
+      '/kadra',
+      '/kalendarz',
+      '/statystyki',
+      '/sezon',
+      '/druzyny',
+      '/ustawienia',
+    ];
+    const trasy = [
+      '/dashboard',
+      '/kadra',
+      '/zawodnicy/12',
+      '/kalendarz',
+      '/statystyki',
+      '/sezon',
+      '/druzyny',
+      '/druzyny/nowa',
+      '/ustawienia',
+      '/profil',
+      '/profil/pomoc',
+    ];
+
+    for (const trasa of trasy) {
+      const aktywne = zakladki.filter((href) => czyPozycjaAktywna(trasa, href));
+      expect(aktywne, `aktywne zakladki na ${trasa}`).toHaveLength(1);
+    }
+  });
 });

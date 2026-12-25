@@ -148,8 +148,9 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
         "'text-fg-muted hover:text-fg active:text-fg'",
       );
 
-      // Pięć pozycji, ikona 18 px, cel dotyku 48 px i tylko jeden `span`
-      // z etykietą w każdym linku (ikona siedzi w `div`).
+      // Pięć pozycji w siatce (cztery linki + przycisk „Więcej”), ikona 18 px,
+      // cel dotyku 48 px i tylko jeden `span` z etykietą w każdym linku
+      // (ikona siedzi w `div`).
       expect(zrodlo, `wariant ${platforma}`).toContain('grid-cols-5 items-center gap-0.5');
       expect(zrodlo, `wariant ${platforma}`).toContain('min-h-[48px]');
       expect(zrodlo, `wariant ${platforma}`).toContain('h-[18px] w-[18px]');

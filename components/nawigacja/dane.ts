@@ -90,13 +90,30 @@ export const NAV_GROUPS = [
   },
 ];
 
-/** Pięć zakładek pływającej kapsuły na telefonie — wspólna kolejność dla obu platform. */
+/**
+ * Pozycje schowane pod piątym przyciskiem kapsuły („Więcej”) — arkusz
+ * `PozycjaWiecej`. Kolejność od najczęstszych: Sezon, Drużyny, Ustawienia.
+ *
+ * Wcześniej Ustawienia były piątą, bezpośrednią zakładką, a Sezon i Drużyny
+ * nie miały na telefonie żadnego wejścia poza `/dashboard`. Arkusz mieści
+ * wszystkie trzy sekcje w jednym tapnięciu i nie ścina podpisów w kapsule.
+ */
+export const WIECEJ_POZYCJE = [
+  ITEMS.season,
+  ITEMS.teams,
+  ITEMS.settings,
+];
+
+/**
+ * Cztery zakładki pływającej kapsuły na telefonie — wspólna kolejność dla obu
+ * platform. Piąte miejsce w siatce zajmuje przycisk „Więcej” (`PozycjaWiecej`),
+ * więc `grid-cols-5` zostaje bez zmian.
+ */
 export const MOBILNE_POZYCJE = [
   ITEMS.dashboard,
   ITEMS.squad,
   ITEMS.calendar,
   ITEMS.stats,
-  ITEMS.settings,
 ];
 
 /** Propsy, które `BottomNav` przekazuje do wariantu mobilnego Androida albo iOS. */

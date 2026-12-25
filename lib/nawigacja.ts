@@ -1,11 +1,17 @@
 /**
  * Która pozycja dolnej nawigacji jest aktywna.
  *
- * Pięć ikon w pasku odpowiada pięciu trasaom, ale część ekranów to podstrony
- * cudzej sekcji: karta zawodnika (`/zawodnicy/12`), dodawanie (`/zawodnicy/nowy`)
- * i import (`/zawodnicy/import`) są częścią kadry, choć nie zaczynają się od
- * `/kadra`. Bez aliasu trener wchodził w kartę zawodnika i wszystkie pięć ikon
- * gasło — nie było widać, w której sekcji aplikacji jest.
+ * Cztery ikony kapsuły odpowiadają czterem trasaom, a piąty przycisk „Więcej”
+ * otwiera arkusz z Sezonem, Drużynami i Ustawieniami (`PozycjaWiecej`) —
+ * arkusz liczy swoje podświetlenie z tych samych `href`-ów, więc aliasy niżej
+ * działają dla obu miejsc.
+ *
+ * Część ekranów to podstrony cudzej sekcji: karta zawodnika (`/zawodnicy/12`),
+ * dodawanie (`/zawodnicy/nowy`) i import (`/zawodnicy/import`) są częścią
+ * kadry, choć nie zaczynają się od `/kadra`, a `/profil` (karta konta
+ * z paskiem bocznym) należy do Ustawień. Bez aliasu trener wchodził w kartę
+ * zawodnika i wszystkie ikony gasły — nie było widać, w której sekcji
+ * aplikacji jest.
  *
  * Funkcja jest czysta (żadnego `usePathname`), więc testuje się w Node.
  */
@@ -16,6 +22,7 @@
  */
 const ALIASY_SEKCJI: Readonly<Record<string, readonly string[]>> = {
   '/kadra': ['/zawodnicy'],
+  '/ustawienia': ['/profil'],
 };
 
 /** Czy `pathname` leży w `sciezka` albo głębiej (`/kadra`, `/kadra/...`). */

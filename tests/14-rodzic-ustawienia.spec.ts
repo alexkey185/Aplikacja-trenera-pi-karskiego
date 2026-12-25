@@ -79,7 +79,9 @@ async function zmierzPasek(
     };
   });
 
-  const pozycje = await nav.locator('ul a').evaluateAll((elementy) =>
+  // Cztery zakładki to linki, piąta pozycja to przycisk „Więcej” (arkusz
+  // z Sezonem, Drużynami i Ustawieniami) — mierzymy jedne i drugie tak samo.
+  const pozycje = await nav.locator('ul a, ul button').evaluateAll((elementy) =>
     elementy.map((el) => {
       const ramka = el.getBoundingClientRect();
       const ikona = el.querySelector('svg');

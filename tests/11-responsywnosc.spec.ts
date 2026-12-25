@@ -213,26 +213,28 @@ test.describe('Wąski telefon (360 px)', () => {
     );
     expect(promien).toBeGreaterThanOrEqual((ramkaNawigacji?.height ?? 0) / 2 - 1);
 
-    const etykiety = dolna.locator('ul a span');
+    // Cztery zakładki to linki, piąta pozycja to przycisk „Więcej” otwierający
+    // arkusz z Sezonem, Drużynami i Ustawieniami.
+    const etykiety = dolna.locator('ul a span, ul button span');
     await expect(etykiety).toHaveText([
       'Pulpit',
       'Kadra',
       'Plan',
       'Dane',
-      'Opcje',
+      'Więcej',
     ]);
 
     // Skrót jest tylko wizualny. Czytnik ekranu i test `getByRole` dostają
     // pełną nazwę, więc skracanie nie łamie dostępności.
     const nazwy = await dolna
-      .locator('ul a')
+      .locator('ul a, ul button')
       .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
     expect(nazwy).toEqual([
       'Pulpit',
       'Kadra',
       'Kalendarz',
       'Dane',
-      'Ustawienia',
+      'Więcej',
     ]);
 
     // `truncate` ucina dopiero wtedy, gdy treść jest szersza niż pudełko.
@@ -248,6 +250,72 @@ test.describe('Wąski telefon (360 px)', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(pozaEkranem).toBeLessThanOrEqual(1);
+  });
+
+  test('Przycisk „Więcej” otwiera arkusz z Sezonem, Drużynami i Ustawieniami', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+
+    await page.goto('/dashboard');
+    await waitForPage(page);
+
+    const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
+    const wiecej = dolna.getByRole('button', { name: 'Więcej' });
+    await expect(wiecej).toBeVisible();
+    await expect(wiecej).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(wiecej).toHaveAttribute('aria-controls', 'mobile-more-sheet');
+    await expect(wiecej).toHaveAttribute('aria-expanded', 'false');
+    // Na Pulpicie żadna pozycja arkusza nie jest aktywna.
+    await expect(wiecej).not.toHaveAttribute('aria-current', 'page');
+
+    await wiecej.click();
+
+    const arkusz = page.getByRole('dialog', { name: 'Więcej' });
+    await expect(arkusz).toBeVisible();
+    await expect(wiecej).toHaveAttribute('aria-expanded', 'true');
+
+    // Sezon, Drużyny i Ustawienia — w tej kolejności i z tymi samymi trasami
+    // co w pasku bocznym desktopu.
+    const pozycje = arkusz.getByRole('link');
+    await expect(pozycje).toHaveText(['Sezon', 'Drużyny', 'Ustawienia']);
+    expect(
+      await pozycje.evaluateAll((els) => els.map((el) => el.getAttribute('href'))),
+    ).toEqual(['/sezon', '/druzyny', '/ustawienia']);
+
+    // Arkusz jest przyklejony do dolnej krawędzi ekranu, a każda pozycja ma
+    // co najmniej 48 px wysokości (jak zakładki kapsuły).
+    const ramkaArkusza = await arkusz.boundingBox();
+    const widok = await page.evaluate(() => window.innerHeight);
+    const odstepOdDolu = widok - ((ramkaArkusza?.y ?? 0) + (ramkaArkusza?.height ?? 0));
+    expect(odstepOdDolu).toBeGreaterThanOrEqual(0);
+    expect(odstepOdDolu).toBeLessThanOrEqual(1);
+    for (const pozycja of await pozycje.all()) {
+      const ramka = await pozycja.boundingBox();
+      expect(ramka?.height ?? 0).toBeGreaterThanOrEqual(48);
+    }
+    const pozaEkranem = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(pozaEkranem).toBeLessThanOrEqual(1);
+
+    // Zamknięcie „×” wraca do Pulpitu bez zmiany trasy.
+    await arkusz.getByRole('button', { name: 'Zamknij menu' }).click();
+    await expect(page.getByRole('dialog', { name: 'Więcej' })).toHaveCount(0);
+    await expect(wiecej).toHaveAttribute('aria-expanded', 'false');
+
+    // Tapnięcie pozycji przenosi na trasę i zamyka arkusz sam (zmiana ścieżki).
+    // Konto bez drużyny jest przekierowywane z `/sezon` na `/druzyny/nowa`.
+    await wiecej.click();
+    await expect(arkusz).toBeVisible();
+    await arkusz.getByRole('link', { name: 'Sezon' }).click();
+    await page.waitForURL(/\/(sezon|druzyny\/nowa)$/);
+    await waitForPage(page);
+    await expect(page.getByRole('dialog', { name: 'Więcej' })).toHaveCount(0);
+    await expect(dolna.getByRole('button', { name: 'Więcej' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   test('Karta zawodnika: akcje w górnym pasku, zwarte karty, nazwisko bez łamania', async ({ page }) => {
@@ -709,7 +777,7 @@ test.describe('Kalendarz przy 150% tekstu (360 px)', () => {
       'dolna nawigacja przewija się w poziomie przy 150%',
     ).toBeLessThanOrEqual(1);
 
-    const przycieteEtykiety = await dolna.locator('ul a span').evaluateAll((els) =>
+    const przycieteEtykiety = await dolna.locator('ul a span, ul button span').evaluateAll((els) =>
       els
         .filter((el) => el.scrollWidth > el.clientWidth + 1)
         .map((el) => (el.textContent ?? '').trim()),
@@ -856,7 +924,7 @@ test.describe('Ekrany Android i iPhone — nawigacja, FAB i treść', () => {
       expect(odstepOdDolu, `odstęp kapsuły od dołu @${ekran.nazwa}`).toBeLessThanOrEqual(1);
       expect(Math.round(ramkaNawigacji?.height ?? 0), `wysokość kapsuły @${ekran.nazwa}`).toBe(62);
 
-      const etykiety = dolna.locator('ul a span');
+      const etykiety = dolna.locator('ul a span, ul button span');
       await expect(etykiety).toHaveCount(5);
       const przyciete = await etykiety.evaluateAll((els) =>
         els
@@ -943,7 +1011,7 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
           const tlo = styl.backgroundColor;
           const alfa =
             tlo.match(/\/\s*([\d.]+)\)/) ?? tlo.match(/rgba\([^)]*,\s*([\d.]+)\)/);
-          const etykiety = [...el.querySelectorAll('ul a')].map((link) => {
+          const etykiety = [...el.querySelectorAll('ul a, ul button')].map((link) => {
             const span = link.querySelector('span');
             return {
               aktywna: link.getAttribute('aria-current') === 'page',
@@ -1001,7 +1069,7 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
           `wysokość paska ${motyw} @${ekran.nazwa}`,
         ).toBe(62);
 
-        const pozycje = await dolna.locator('ul a').evaluateAll((els) =>
+        const pozycje = await dolna.locator('ul a, ul button').evaluateAll((els) =>
           els.map((el) => {
             const ramka = el.getBoundingClientRect();
             return { szerokosc: ramka.width, wysokosc: ramka.height };
@@ -1012,7 +1080,7 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
           `cel dotyku < 48 px ${motyw} @${ekran.nazwa}`,
         ).toBe(true);
 
-        const ikony = await dolna.locator('ul a svg').evaluateAll((els) =>
+        const ikony = await dolna.locator('ul a svg, ul button svg').evaluateAll((els) =>
           els.map((el) => {
             const ramka = el.getBoundingClientRect();
             return { szerokosc: ramka.width, wysokosc: ramka.height };
@@ -1155,7 +1223,9 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
             alfa: alfa ? Number(alfa[1]) : null,
             alfaKrawedzi: alfaKrawedzi ? Number(alfaKrawedzi[1]) : null,
             blur: styl.backdropFilter,
-            kolor: styl.color,
+            // `text-ok` siedzi na ikonie (`IkonaPlusFab`), nie na przycisku —
+            // zielony „+” czytamy z `<svg>`, tak jak w teście ekranów Android/iOS.
+            kolor: ikona ? getComputedStyle(ikona).color : styl.color,
             opacity: styl.opacity,
             border: parseFloat(styl.borderTopWidth),
             shadow: styl.boxShadow,
@@ -1163,9 +1233,14 @@ test.describe('Pulpit mobilny — harmonogram 360–412 px w obu motywach', () =
             ikonaStroke: ikona?.getAttribute('stroke-width') ?? null,
           };
         });
-        expect(stylFaba.alfa, `alfa tła FAB ${motyw} @${szerokosc}`).toBeCloseTo(0.45, 2);
+        // Wartości z `app/globals.css`: `--fab-glass-bg` 62% / 48%,
+        // `--fab-glass-border` 45% / 42% (jasny / ciemny).
+        expect(stylFaba.alfa, `alfa tła FAB ${motyw} @${szerokosc}`).toBeCloseTo(
+          motyw === 'light' ? 0.62 : 0.48,
+          2,
+        );
         expect(stylFaba.alfaKrawedzi, `alfa obwódki FAB ${motyw} @${szerokosc}`).toBeCloseTo(
-          0.35,
+          motyw === 'light' ? 0.45 : 0.42,
           2,
         );
         expect(stylFaba.blur, `rozmycie FAB ${motyw} @${szerokosc}`).toContain('blur(8px)');

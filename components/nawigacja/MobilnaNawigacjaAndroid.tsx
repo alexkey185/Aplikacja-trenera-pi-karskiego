@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
+import { PozycjaWiecej } from './PozycjaWiecej';
 
 /**
  * Pływająca kapsuła nawigacji — wariant ANDROID.
@@ -12,10 +13,12 @@ import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
  * Ikony i podpisy zostają w środku 48-pikselowego celu, więc Home Indicator
  * nie zasłania treści.
  *
- * Pięć kompaktowych zakładek ma min. 48 px wysokości (cel dotyku powyżej
- * 44×44 px). Aktywna pozycja dostaje zieloną poświatę wokół ikony i zielony
- * podpis; pełna nazwa zostaje w `aria-label`, a na ekranie widać krótką
- * (`Plan`, `Dane`, `Opcje`).
+ * Cztery zakładki i przycisk „Więcej” mają min. 48 px wysokości (cel dotyku
+ * powyżej 44×44 px). Aktywna pozycja dostaje zieloną poświatę wokół ikony
+ * i zielony podpis; pełna nazwa zostaje w `aria-label`, a na ekranie widać
+ * krótką (`Plan`, `Dane`, `Więcej`). „Więcej” otwiera arkusz z Sezonem,
+ * Drużynami i Ustawieniami (`PozycjaWiecej`) — te trzy sekcje nie mieszczą się
+ * w kapsule bez ścinania podpisów.
  */
 export function MobilnaNawigacjaAndroid({
   aktywnaPozycja,
@@ -64,6 +67,7 @@ export function MobilnaNawigacjaAndroid({
             </li>
           );
         })}
+        <PozycjaWiecej aktywnaPozycja={aktywnaPozycja} wybierz={wybierz} />
       </ul>
     </nav>
   );
