@@ -214,7 +214,8 @@ test.describe('Wąski telefon (360 px)', () => {
     expect(promien).toBeGreaterThanOrEqual((ramkaNawigacji?.height ?? 0) / 2 - 1);
 
     // Cztery zakładki to linki, piąta pozycja to przycisk „Więcej” otwierający
-    // arkusz z Sezonem, Drużynami i Ustawieniami.
+    // arkusz z Sezonem, Drużynami i Ustawieniami (a dla kierownika także
+    // z Klubem — konto testowe jest właścicielem „Drużyny Testowej”).
     const etykiety = dolna.locator('ul a span, ul button span');
     await expect(etykiety).toHaveText([
       'Pulpit',
@@ -252,7 +253,7 @@ test.describe('Wąski telefon (360 px)', () => {
     expect(pozaEkranem).toBeLessThanOrEqual(1);
   });
 
-  test('Przycisk „Więcej” otwiera arkusz z Sezonem, Drużynami i Ustawieniami', async ({
+  test('Przycisk „Więcej” otwiera arkusz z Sezonem, Drużynami, Klubem i Ustawieniami', async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -275,13 +276,14 @@ test.describe('Wąski telefon (360 px)', () => {
     await expect(arkusz).toBeVisible();
     await expect(wiecej).toHaveAttribute('aria-expanded', 'true');
 
-    // Sezon, Drużyny i Ustawienia — w tej kolejności i z tymi samymi trasami
-    // co w pasku bocznym desktopu.
+    // Sezon, Drużyny, Klub (konto testowe jest właścicielem drużyny, więc ma
+    // rolę `admin` — `pozycjeArkuszaWiecej(pokazKlub)`) i Ustawienia — w tej
+    // kolejności i z tymi samymi trasami co w pasku bocznym desktopu.
     const pozycje = arkusz.getByRole('link');
-    await expect(pozycje).toHaveText(['Sezon', 'Drużyny', 'Ustawienia']);
+    await expect(pozycje).toHaveText(['Sezon', 'Drużyny', 'Klub', 'Ustawienia']);
     expect(
       await pozycje.evaluateAll((els) => els.map((el) => el.getAttribute('href'))),
-    ).toEqual(['/sezon', '/druzyny', '/ustawienia']);
+    ).toEqual(['/sezon', '/druzyny', '/klub', '/ustawienia']);
 
     // Arkusz jest przyklejony do dolnej krawędzi ekranu, a każda pozycja ma
     // co najmniej 48 px wysokości (jak zakładki kapsuły).
