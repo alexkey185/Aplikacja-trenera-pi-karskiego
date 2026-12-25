@@ -103,6 +103,83 @@ async function kadraDruzyny(druzynaId: string): Promise<string[]> {
   return [...ids];
 }
 
+/**
+ * Rodzice drużyny: opiekunowie (`zawodnik_opiekunowie`) wszystkich zawodników
+ * tej drużyny.
+ *
+ * Do etapu 1 Web Pusha dla rodzica (2026-12-25) ta funkcja nie istniała —
+ * powiadomienia dostawała wyłącznie kadra. Teraz jest warstwą odbiorców pod
+ * kolejne etapy (odwołane zajęcia, zmiana planu, przypomnienia): wołający
+ * dostaje gotową listę `user_id` i przekazuje ją do `wyslijPush()`.
+ *
+ * Deduplikacja po `user_id` jest tu obowiązkowa: rodzic dwójki dzieci z tego
+ * samego rocznika (rodzeństwo) ma dwa wiersze w `zawodnik_opiekunowie`, a na
+ * jedno wydarzenie ma dostać **jedno** powiadomienie, nie dwa.
+ *
+ * Odczyt idzie `service_role`, bo push wysyła cała drużyna, a RLS
+ * `zawodnik_opiekunowie` pokazuje użytkownikowi tylko własne wiersze.
+ *
+ * Błędy: tak jak `kadraDruzyny()` funkcja nie rzuca wyjątków — loguje, wysyła
+ * wpis do Sentry i zwraca pustą tablicę, żeby akcja wywołująca (zapis
+ * deklaracji, edycja wydarzenia) nie wywaliła się przez funkcję poboczną.
+ *
+ * Uwaga o „aktywnych zawodnikach”: schemat nie ma flagi aktywności na
+ * `zawodnicy` (kadra = wszyscy zawodnicy drużyny, usunięcie wiersza jest
+ * twarde), więc bierzemy cały skład drużyny.
+ */
+export async function rodziceDruzyny(druzynaId: string): Promise<string[]> {
+  try {
+    const admin = createAdminClient();
+
+    const { data: zawodnicy, error: zawodnicyError } = await admin
+      .from('zawodnicy')
+      .select('id')
+      .eq('druzyna_id', druzynaId);
+
+    if (zawodnicyError) {
+      console.error('[powiadomienia] zawodnicy drużyny:', zawodnicyError.message);
+      Sentry.captureException(
+        new Error(`[powiadomienia] zawodnicy drużyny: ${zawodnicyError.message}`),
+        { tags: { obszar: 'powiadomienia', etap: 'odbiorcy-rodzice' } },
+      );
+      return [];
+    }
+
+    const zawodnikIds = (zawodnicy ?? [])
+      .map((zawodnik) => zawodnik.id)
+      .filter((id): id is number => typeof id === 'number');
+    if (zawodnikIds.length === 0) return [];
+
+    const { data: opiekunowie, error: opiekunowieError } = await admin
+      .from('zawodnik_opiekunowie')
+      .select('user_id')
+      .in('zawodnik_id', zawodnikIds);
+
+    if (opiekunowieError) {
+      console.error('[powiadomienia] opiekunowie drużyny:', opiekunowieError.message);
+      Sentry.captureException(
+        new Error(`[powiadomienia] opiekunowie drużyny: ${opiekunowieError.message}`),
+        { tags: { obszar: 'powiadomienia', etap: 'odbiorcy-rodzice' } },
+      );
+      return [];
+    }
+
+    // `Set` zamiast tablicy: rodzeństwo w jednej drużynie to dwa wiersze
+    // opiekuna z tym samym `user_id` i tylko jedno powiadomienie.
+    const userIds = new Set<string>();
+    for (const opiekun of opiekunowie ?? []) {
+      if (opiekun.user_id) userIds.add(opiekun.user_id as string);
+    }
+    return [...userIds];
+  } catch (err) {
+    console.error('[powiadomienia] rodzice drużyny:', err);
+    Sentry.captureException(err, {
+      tags: { obszar: 'powiadomienia', etap: 'odbiorcy-rodzice' },
+    });
+    return [];
+  }
+}
+
 export async function powiadomKadreOZgloszeniu(
   zgloszenie: DeklaracjaDoPowiadomienia,
 ): Promise<number> {

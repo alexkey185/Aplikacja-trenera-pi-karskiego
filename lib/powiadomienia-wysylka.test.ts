@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureException } from '@sentry/nextjs';
 import { wyslijPush } from '@/lib/push';
-import { powiadomKadreOZgloszeniu } from './powiadomienia-wysylka';
+import { powiadomKadreOZgloszeniu, rodziceDruzyny } from './powiadomienia-wysylka';
 
 /**
  * Sprawdzamy decyzje „do kogo” i „z jaką treścią”, a nie samą wysyłkę
@@ -12,6 +12,10 @@ const stan = vi.hoisted(() => ({
   druzyna: { data: { user_id: 'wlasciciel' } as { user_id: string } | null, error: null as unknown },
   czlonkowie: { data: [] as { user_id: string; rola: string }[] | null, error: null as unknown },
   deklaracje: { data: [] as { status: string }[] | null, error: null as unknown },
+  zawodnicy: { data: [] as { id: number }[] | null, error: null as unknown },
+  opiekunowie: { data: [] as { user_id: string }[] | null, error: null as unknown },
+  // Symulacja wyjątku klienta (np. brak `SUPABASE_SERVICE_ROLE_KEY`) w `in()`.
+  wybuch: false,
 }));
 
 vi.mock('server-only', () => ({}));
@@ -21,14 +25,31 @@ vi.mock('@/lib/push', () => ({ wyslijPush: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (tabela: string) => {
-      const odpowiedz = tabela === 'druzyny' ? stan.druzyna : stan.czlonkowie;
+      // Jedna zaślepka na wszystkie tabele, które `powiadomienia-wysylka.ts`
+      // czyta: drużyna i członkowie (kadra), zawodnicy i opiekunowie (rodzice),
+      // deklaracje (licznik obecności).
+      const odpowiedz =
+        tabela === 'druzyny'
+          ? stan.druzyna
+          : tabela === 'zawodnicy'
+            ? stan.zawodnicy
+            : tabela === 'zawodnik_opiekunowie'
+              ? stan.opiekunowie
+              : tabela === 'deklaracje_obecnosci'
+                ? stan.deklaracje
+                : stan.czlonkowie;
       const zapytanie = {
         select: () => zapytanie,
-        // Licznik zgłoszeń wydarzenia (`deklaracje_obecnosci`) kończy się na `eq`,
-        // zapytania o drużynę — na `maybeSingle()` / `in()`.
+        // Licznik zgłoszeń i zawodnicy kończą się na `eq`, członkowie
+        // i opiekunowie — na `in()`, drużyna — na `maybeSingle()`.
         eq: () =>
-          tabela === 'deklaracje_obecnosci' ? Promise.resolve(stan.deklaracje) : zapytanie,
-        in: async () => odpowiedz,
+          tabela === 'deklaracje_obecnosci' || tabela === 'zawodnicy'
+            ? Promise.resolve(odpowiedz)
+            : zapytanie,
+        in: async () => {
+          if (stan.wybuch) throw new Error('brak klucza service_role');
+          return odpowiedz;
+        },
         maybeSingle: async () => odpowiedz,
       };
       return zapytanie;
@@ -62,6 +83,9 @@ beforeEach(() => {
     error: null,
   };
   stan.deklaracje = { data: [], error: null };
+  stan.zawodnicy = { data: [], error: null };
+  stan.opiekunowie = { data: [], error: null };
+  stan.wybuch = false;
   push.mockResolvedValue(1);
 });
 
@@ -188,5 +212,88 @@ describe('powiadomKadreOZgloszeniu — zadeklarowana obecność', () => {
     await powiadomKadreOZgloszeniu({ ...obecnosc, zglaszajacyId: 'trener-1' });
 
     expect(push.mock.calls[0][0]).toEqual(['wlasciciel']);
+  });
+});
+
+describe('rodziceDruzyny', () => {
+  beforeEach(() => {
+    stan.zawodnicy = { data: [{ id: 11 }, { id: 12 }], error: null };
+    stan.opiekunowie = {
+      data: [{ user_id: 'mama-1' }, { user_id: 'tata-2' }],
+      error: null,
+    };
+  });
+
+  it('zbiera opiekunów wszystkich zawodników drużyny', async () => {
+    expect(await rodziceDruzyny('druzyna-1')).toEqual(['mama-1', 'tata-2']);
+  });
+
+  it('rodzic dwójki dzieci dostaje jeden wpis — deduplikacja po user_id', async () => {
+    stan.opiekunowie = {
+      data: [
+        { user_id: 'mama-1' }, // dziecko 11
+        { user_id: 'mama-1' }, // dziecko 12 — rodzeństwo w jednej drużynie
+        { user_id: 'tata-2' },
+      ],
+      error: null,
+    };
+
+    const odbiorcy = await rodziceDruzyny('druzyna-1');
+
+    expect(odbiorcy).toEqual(['mama-1', 'tata-2']);
+    expect(new Set(odbiorcy).size).toBe(odbiorcy.length);
+  });
+
+  it('pusta drużyna nie pyta o opiekunów i zwraca pustą tablicę', async () => {
+    stan.zawodnicy = { data: [], error: null };
+
+    expect(await rodziceDruzyny('pusta-druzyna')).toEqual([]);
+  });
+
+  it('pomija wiersze opiekunów bez konta (puste user_id)', async () => {
+    stan.opiekunowie = {
+      data: [{ user_id: '' }, { user_id: 'mama-1' }],
+      error: null,
+    };
+
+    expect(await rodziceDruzyny('druzyna-1')).toEqual(['mama-1']);
+  });
+
+  it('błąd odczytu zawodników loguje i zwraca pustą tablicę, nie rzuca', async () => {
+    stan.zawodnicy = { data: null, error: { message: 'baza padła' } };
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      await expect(rodziceDruzyny('druzyna-1')).resolves.toEqual([]);
+      expect(log).toHaveBeenCalled();
+      expect(captureException).toHaveBeenCalledTimes(1);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('błąd odczytu opiekunów loguje i zwraca pustą tablicę, nie rzuca', async () => {
+    stan.opiekunowie = { data: null, error: { message: 'RLS nie wpuścił' } };
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      await expect(rodziceDruzyny('druzyna-1')).resolves.toEqual([]);
+      expect(log).toHaveBeenCalled();
+      expect(captureException).toHaveBeenCalledTimes(1);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('wyjątek klienta (np. brak service_role) kończy się pustą tablicą', async () => {
+    stan.wybuch = true;
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      await expect(rodziceDruzyny('druzyna-1')).resolves.toEqual([]);
+      expect(captureException).toHaveBeenCalledTimes(1);
+    } finally {
+      log.mockRestore();
+    }
   });
 });

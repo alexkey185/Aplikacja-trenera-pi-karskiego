@@ -630,6 +630,17 @@ zastępuje poprzedni komunikat. Bez tego wyjątku poprawka „obecny” →
 „nieobecny” w kilka sekund po pierwszym kliknięciu ginęła w oknie: kadra
 zostawała z alertem o obecności i ciszą o tym, że dziecka nie będzie.
 
+Warstwa odbiorców dla rodzica: `rodziceDruzyny(druzynaId)`
+(`lib/powiadomienia-wysylka.ts`) — `service_role` czyta `zawodnicy` drużyny,
+potem `zawodnik_opiekunowie` i zwraca `user_id` opiekunów z deduplikacją
+(`Set`), więc rodzic dwójki dzieci w jednym roczniku dostaje **jedno**
+powiadomienie na wydarzenie. Błąd odczytu jest logowany, trafia do Sentry
+i kończy się pustą tablicą — tak samo jak `kadraDruzyny()` funkcja nie rzuca,
+bo push jest funkcją poboczną zapisu. Na razie (etap 1 Web Pusha dla rodzica,
+2026-12-25) nikt jej nie woła: subskrypcja rodzica i testowy push działają,
+a wysyłkę podłączą kolejne etapy (odwołane zajęcia, zmiana planu,
+przypomnienia).
+
 ### 4.5 Obecność na treningu
 
 ```
