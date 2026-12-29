@@ -63,7 +63,7 @@ describe('publiczny landing', () => {
     expect(html).toContain('Cały miesiąc na jednym ekranie.');
     expect(html).not.toContain('Cały tydzień na jednym ekranie.');
     expect(html).toContain(
-      'Treningi, mecze i turnieje w jednym kalendarzu — każde wydarzenie ma swój kolor, a całą serię dodasz i zmienisz za jednym razem. Łatwo zaznaczysz też przerwy świąteczne, ferie i wakacje, żeby nie zaburzały statystyk. Każda zmiana od razu pojawia się w telefonach rodziców.'
+      'Treningi, mecze i turnieje w jednym kalendarzu — każde wydarzenie ma swój kolor, a całą serię dodasz i zmienisz za jednym razem. Łatwo zaznaczysz też przerwy świąteczne, ferie i wakacje, żeby nie zaburzały statystyk. Każda zmiana jest od razu widoczna w kalendarzu rodzica.'
     );
     expect(html).not.toContain('wyeksportujesz do PDF');
 
@@ -75,15 +75,27 @@ describe('publiczny landing', () => {
     expect(html).toMatch(/\.par\{[^}]*color:#2563eb/);
     expect(html).toContain('.d[aria-pressed=true]{background:var(--g)}');
 
-    // Nowa pływająca nawigacja z pięcioma pozycjami.
+    // Pływająca nawigacja jak w aplikacji: cztery zakładki i „Więcej” (arkusz z resztą).
     const nawigacja = html.match(/<div class="tb"[\s\S]*?<\/div>/)?.[0] ?? '';
-    expect(bezTagow(nawigacja)).toBe('Pulpit Kadra Kalendarz Statystyki Ustawienia');
+    expect(bezTagow(nawigacja)).toBe('Pulpit Kadra Kalendarz Statystyki Więcej');
     expect(html).toMatch(/\.tb\{[^}]*border-radius:999px/);
 
-    // Przerwa świąteczna 24–31 grudnia wyróżniona na pomarańczowo.
+    // Makieta kalendarza idzie za prawdziwą datą: bieżący miesiąc w nagłówku,
+    // „dziś” z dzisiejszym dniem tygodnia i dzisiejsza komórka w zielonym kółku.
+    // Wcześniej stały tu na sztywno „Grudzień 2026” i „dziś: czwartek 3”.
+    expect(html).toContain('<b id="mth"></b><span id="dzn"></span>');
+    expect(html).toContain('const DZ=new Date(),RR=DZ.getFullYear(),MM=DZ.getMonth(),DN=DZ.getDate();');
+    expect(html).toContain('toLocaleDateString("pl-PL",{month:"long",year:"numeric"})');
+    expect(html).toContain('toLocaleDateString("pl-PL",{weekday:"long"})');
+    expect(html).toContain('(n===DN&&!o?" t":"")');
+    expect(html).not.toContain('Grudzień 2026');
+    expect(html).not.toContain('dziś: czwartek 3');
+
+    // Przerwa świąteczna 24–31 grudnia wyróżniona na pomarańczowo — tylko w grudniu.
     expect(html).toContain('<div class="brkl"><i></i>Przerwa świąteczna</div>');
     expect(html).toContain('.c.brk{');
-    expect(html).toContain('brk=!o&&n>=24&&n<=31');
+    expect(html).toContain('const brk=!o&&MM===11&&n>=24&&n!==DN;let e="";');
+    expect(html).toContain('document.querySelector(".brkl").style.display=MM===11?"":"none";');
     expect(html).toContain('<i style="background:var(--g)"></i>Trening');
     expect(html).toContain('<i style="background:var(--y)"></i>Mecz');
     expect(html).toContain('<i style="background:var(--b)"></i>Turniej');

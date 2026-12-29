@@ -208,10 +208,10 @@ setTimeout(function(){if(!document.body.classList.contains('intro'))return;var e
   <div class="ph" id="ph">
     <div class="ab"><span class="lg">talent<b>.</b></span><small id="ttl">Kadra</small></div>
     <div class="scr" id="s0"><div class="srch">Szukaj zawodnika</div><div class="lh"><span>Kadra, 7 zawodników</span><span class="chip">Import</span></div><div id="rl"></div></div>
-    <div class="scr" id="s1"><div class="lh" style="margin-top:4px"><b>Grudzień 2026</b><span>dziś: czwartek 3</span></div><div class="wd"><i>P</i><i>W</i><i>Ś</i><i>C</i><i>P</i><i>S</i><i>N</i></div><div class="cg" id="cg"></div><div class="brkl"><i></i>Przerwa świąteczna</div><div class="lg2"><span><i style="background:var(--g)"></i>Trening</span><span><i style="background:var(--y)"></i>Mecz</span><span><i style="background:var(--b)"></i>Turniej</span></div><div class="evc"><small>Dzisiaj, 17:30</small><b>Trening Skrzatów</b></div></div>
+    <div class="scr" id="s1"><div class="lh" style="margin-top:4px"><b id="mth"></b><span id="dzn"></span></div><div class="wd"><i>P</i><i>W</i><i>Ś</i><i>C</i><i>P</i><i>S</i><i>N</i></div><div class="cg" id="cg"></div><div class="brkl"><i></i>Przerwa świąteczna</div><div class="lg2"><span><i style="background:var(--g)"></i>Trening</span><span><i style="background:var(--y)"></i>Mecz</span><span><i style="background:var(--b)"></i>Turniej</span></div><div class="evc"><small>Dzisiaj, 17:30</small><b>Trening Skrzatów</b></div></div>
     <div class="scr" id="s2"><div class="seg"><span>30 dni</span><span class="a">3 mies.</span><span>Sezon</span><span>Całość</span></div><div class="av"><small>Średnia frekwencja</small><b id="avg">0%</b></div><div class="bars" id="bars"></div><div class="lab" id="lab"></div><div class="lh" style="margin-top:12px"><span>Ranking i lista do poprawy</span></div>
       <div class="rk" style="--w:96%"><b>Czarek Cichy</b><div class="br"><u></u></div><span>96%</span></div><div class="rk" style="--w:88%"><b>Filip Fijał</b><div class="br"><u></u></div><span>88%</span></div><div class="rk w2" style="--w:42%"><b>Dawid Dąbrowski</b><div class="br"><u></u></div><span>42%</span></div></div>
-    <div class="tb" role="navigation" aria-label="Nawigacja aplikacji"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Pulpit</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Kadra</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Kalendarz</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>Statystyki</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Ustawienia</span></div>
+    <div class="tb" role="navigation" aria-label="Nawigacja aplikacji"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Pulpit</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Kadra</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Kalendarz</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>Statystyki</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Więcej</span></div>
   </div>
 </div>
 
@@ -232,7 +232,7 @@ setTimeout(function(){if(!document.body.classList.contains('intro'))return;var e
 
   <section class="fx" data-shape="cal" aria-labelledby="h2b">
     <div class="t"><h2 id="h2b">Cały miesiąc na jednym ekranie.</h2>
-      <p>Treningi, mecze i turnieje w jednym kalendarzu — każde wydarzenie ma swój kolor, a całą serię dodasz i zmienisz za jednym razem. Łatwo zaznaczysz też przerwy świąteczne, ferie i wakacje, żeby nie zaburzały statystyk. Każda zmiana od razu pojawia się w telefonach rodziców.</p></div>
+      <p>Treningi, mecze i turnieje w jednym kalendarzu — każde wydarzenie ma swój kolor, a całą serię dodasz i zmienisz za jednym razem. Łatwo zaznaczysz też przerwy świąteczne, ferie i wakacje, żeby nie zaburzały statystyk. Każda zmiana jest od razu widoczna w kalendarzu rodzica.</p></div>
   </section>
 
   <section class="fx" data-shape="stats" aria-labelledby="h2c">
@@ -355,10 +355,24 @@ function rAnim(){tm.forEach(clearTimeout);tm=[];rows.forEach(r=>r.classList.remo
   rows.forEach((r,i)=>T(()=>r.classList.add("in"),120+i*70));
   ds.forEach(b=>T(()=>{sd(b,att[b.dataset.i][b.dataset.j]);lw();rpu()},500+(+b.dataset.i*4+ +b.dataset.j)*45))}
 $("rl").addEventListener("click",e=>{const b=e.target.closest(".d");if(!b)return;const a=att[b.dataset.i];a[b.dataset.j]^=1;sd(b,a[b.dataset.j]);lw();rpu()});
-let ch="";for(let k=0;k<35;k++){const d=k-0;let n=k===0?30:k<=31?k:k-31,o=k===0||k>31,e="",brk=!o&&n>=24&&n<=31;
-  if(!o){const w=n%7;if((w===1||w===3)&&n<=23)e="g";else if(w===5&&n%7===5&&[5,12,19].includes(n))e="y";else if(n===20)e="b"}
-  ch+='<span class="c'+(o?" o":"")+(n===3&&!o?" t":"")+(brk?" brk":"")+'" style="--i:'+k+'">'+n+(e?'<i class="'+e+'" style="--i:'+k+'"></i>':"")+"</span>"}
+/* Makieta kalendarza idzie za prawdziwą datą: nagłówek z bieżącym miesiącem,
+   „dziś” z dzisiejszym dniem tygodnia i dzisiejszą komórką w zielonym kółku.
+   Wcześniej miesiąc i dzień były wpisane na sztywno w HTML — po zmianie
+   miesiąca makieta pokazywała nieaktualny dzień. Przerwa świąteczna
+   (24–31 grudnia) i turniej (trzecia sobota) zostają tylko tam, gdzie mają sens. */
+const DZ=new Date(),RR=DZ.getFullYear(),MM=DZ.getMonth(),DN=DZ.getDate();
+const MN=DZ.toLocaleDateString("pl-PL",{month:"long",year:"numeric"});
+$("mth").textContent=MN.charAt(0).toUpperCase()+MN.slice(1);
+$("dzn").textContent="dziś: "+DZ.toLocaleDateString("pl-PL",{weekday:"long"})+" "+DN;
+const OFS=(new Date(RR,MM,1).getDay()+6)%7,DL=new Date(RR,MM+1,0).getDate(),KOM=Math.ceil((OFS+DL)/7)*7;
+let ch="";
+for(let k=0;k<KOM;k++){
+  const n=k-OFS+1,o=n<1||n>DL,nd=o?(n<1?new Date(RR,MM,0).getDate()+n:n-DL):n;
+  const brk=!o&&MM===11&&n>=24&&n!==DN;let e="";
+  if(!o&&!brk){const w=new Date(RR,MM,n).getDay();if(w===1||w===3)e="g";else if(w===6)e=n>=15&&n<=21?"b":"y"}
+  ch+='<span class="c'+(o?" o":"")+(n===DN&&!o?" t":"")+(brk?" brk":"")+'" style="--i:'+k+'">'+nd+(e?'<i class="'+e+'" style="--i:'+k+'"></i>':"")+"</span>"}
 $("cg").innerHTML=ch;
+document.querySelector(".brkl").style.display=MM===11?"":"none";
 function cAnim(){const e=$("s1");e.classList.remove("in");setTimeout(()=>e.classList.add("in"),60)}
 const MB=[["cze",62],["lip",70],["sie",66],["wrz",78],["paź",85],["lis",81]];
 $("bars").innerHTML=MB.map((m,i)=>'<i style="--h:'+m[1]+';--i:'+i+'"></i>').join("");$("lab").innerHTML=MB.map(m=>"<span>"+m[0]+"</span>").join("");
