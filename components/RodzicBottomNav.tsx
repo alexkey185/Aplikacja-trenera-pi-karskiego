@@ -16,15 +16,15 @@ const ITEMS = [
  * z danymi drużyny (RLS ich nie wpuści).
  *
  * Kontener jest 1:1 z paskiem trenera (`MobilnaNawigacjaAndroid.tsx` /
- * `MobilnaNawigacjaIos.tsx`): 12 px marginesu bocznego (`inset-x-0 mx-3`),
- * pełne zaokrąglenie, to samo półprzezroczyste szkło (`bg-surface-1/80` +
- * `backdrop-blur-md`), ramka `border-line`, cień `shadow-shadow/20` i
- * wewnętrzny padding `p-1.5`. Dół leży przy samej krawędzi ekranu (`bottom-0`),
- * bez offsetu na safe area — dokładnie jak w pasku trenera.
+ * `MobilnaNawigacjaIos.tsx`): ta sama szklana kapsuła (`nav-glass-pill`,
+ * 12 px marginesu bocznego, `p-1.5`, 62 px wysokości), ten sam dół
+ * `bottom-[env(safe-area-inset-bottom)]` i ten sam cień — co do piksela.
+ * Trzy zakładki (Panel / Kalendarz / Ustawienia) w siatce `grid-cols-3`
+ * dostają proporcjonalnie więcej szerokości, ale wysokość i pozycja pionowa
+ * są identyczne jak w pasku trenera.
  *
- * Trzy pozycje (Panel / Kalendarz / Ustawienia) mają min. 48 px wysokości,
- * ikony 18 px i podpisy 10 px — dokładnie jak pięć zakładek trenera. Aktywna
- * pozycja dostaje tę samą zieloną poświatę wokół ikony i zielony podpis.
+ * Aktywna zakładka dostaje tonalną pigułkę `.nav-glass-active` obejmującą
+ * razem ikonę i podpis (wcześniej tylko kółko wokół ikony) i zielony podpis.
  */
 export function RodzicBottomNav() {
   const pathname = usePathname();
@@ -42,7 +42,7 @@ export function RodzicBottomNav() {
   return (
     <nav
       aria-label="Nawigacja rodzica (dolna)"
-      className="fixed inset-x-0 bottom-0 z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden"
+      className="fixed inset-x-3 bottom-[env(safe-area-inset-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-3 items-center gap-0.5">
         {ITEMS.map((item) => {
@@ -58,17 +58,16 @@ export function RodzicBottomNav() {
                 onPointerDown={() => setWybor({ href: item.href, sciezka: pathname })}
                 className={`flex min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-0.5 text-[10px] font-semibold leading-none transition-colors ${
                   isActive
-                    ? 'text-ok'
+                    ? 'nav-glass-active text-ok'
                     : 'text-fg-muted hover:text-fg active:text-fg'
                 }`}
               >
+                {/* Ikona w `div`, nie w `span` — jedynym `span` w linku zostaje
+                    etykieta. Pigułkę `.nav-glass-active` nosi cały link
+                    (ikona + podpis), jak w pasku trenera. */}
                 <div
                   aria-hidden="true"
-                  className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors ${
-                    isActive
-                      ? 'bg-ok/15 shadow-[0_0_14px_var(--color-ok-glow)] ring-1 ring-ok/30'
-                      : ''
-                  }`}
+                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center"
                 >
                   <Icon
                     className="h-[18px] w-[18px] flex-shrink-0"

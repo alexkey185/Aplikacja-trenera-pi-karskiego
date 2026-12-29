@@ -6,13 +6,19 @@ import { PozycjaWiecej } from './PozycjaWiecej';
  * Pływająca kapsuła nawigacji — wariant iOS.
  *
  * Poprawki dotyczące wyłącznie iPhone'a zmieniaj tutaj; Android ma osobny plik
- * `MobilnaNawigacjaAndroid.tsx`. Tak jak na Androidzie kapsuła ma 12 px
- * marginesu bocznego (`mx-3`), pełne zaokrąglenie, szkło i ramkę `border-line`.
- * Dół to `bottom-0`, więc kapsuła leży przy samej krawędzi ekranu także w PWA
- * na iPhonie. Home Indicator rysuje się nad dolną częścią kapsuły, a ikony
- * i podpisy zostają w środku 48-pikselowego celu.
+ * `MobilnaNawigacjaAndroid.tsx`.
  *
- * Aktywna pozycja świeci zieloną poświatą wokół ikony i zielonym podpisem.
+ * Tak jak na Androidzie kapsuła to szklana pigułka („liquid / frosted glass
+ * pill”): cała materia szkła żyje w `app/globals.css` (`.nav-glass-pill`,
+ * `.nav-glass-active`), a jedyne `backdrop-filter: blur(12px)` siedzi na
+ * zewnętrznej kapsule. Aktywna zakładka dostaje tonalną pigułkę obejmującą
+ * razem ikonę i podpis.
+ *
+ * Dół kapsuły to `bottom-[env(safe-area-inset-bottom)]`, więc na iPhonie
+ * (Home Indicator) pasek schodzi maksymalnie nisko nad systemową kreskę
+ * i nie nachodzi na nią, a na Androidzie z przyciskami systemowymi leży na
+ * `bottom: 0`. Wysokość bez zmian: `p-1.5` + 48 px celu + 1 px ramki = 62 px.
+ *
  * Piąty przycisk „Więcej” otwiera arkusz z Sezonem, Drużynami i Ustawieniami
  * (`PozycjaWiecej`), a kierownik ma tam jeszcze Klub — te sekcje nie mieszczą
  * się w kapsule bez ścinania podpisów.
@@ -26,7 +32,7 @@ export function MobilnaNawigacjaIos({
     <nav
       aria-label="Nawigacja (dolna)"
       data-platforma="ios"
-      className="fixed inset-x-0 bottom-0 z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden"
+      className="fixed inset-x-3 bottom-[env(safe-area-inset-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
         {MOBILNE_POZYCJE.map((item) => {
@@ -41,18 +47,15 @@ export function MobilnaNawigacjaIos({
                 onPointerDown={() => wybierz(item.href)}
                 className={`flex min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-0.5 text-[10px] font-semibold leading-none transition-colors ${
                   active
-                    ? 'text-ok'
+                    ? 'nav-glass-active text-ok'
                     : 'text-fg-muted hover:text-fg active:text-fg'
                 }`}
               >
-                {/* `div` zamiast `span`: etykieta ma zostać jedynym `span` w linku. */}
+                {/* `div` zamiast `span`: etykieta ma zostać jedynym `span` w linku.
+                    Pigułkę `.nav-glass-active` nosi cały link (ikona + podpis). */}
                 <div
                   aria-hidden="true"
-                  className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors ${
-                    active
-                      ? 'bg-ok/15 shadow-[0_0_14px_var(--color-ok-glow)] ring-1 ring-ok/30'
-                      : ''
-                  }`}
+                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center"
                 >
                   <Icon
                     className="h-[18px] w-[18px] flex-shrink-0"

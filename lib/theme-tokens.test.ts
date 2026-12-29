@@ -309,3 +309,66 @@ describe('szkło 3D pływających FAB-ów (app/globals.css)', () => {
     expect(css).not.toContain('mask-image');
   });
 });
+
+describe('szklana kapsuła dolnej nawigacji (app/globals.css)', () => {
+  const szkloCiemne = zmienne(blok(':root'), '--nav-glass-');
+  const szkloJasne = zmienne(blok('html.light'), '--nav-glass-');
+  const wymagane = [
+    '--nav-glass-bg',
+    '--nav-glass-border',
+    '--nav-glass-rim-top',
+    '--nav-glass-rim-bottom',
+    '--nav-glass-drop',
+    '--nav-glass-active-bg',
+    '--nav-glass-active-border',
+    '--nav-glass-active-rim',
+    '--nav-glass-fallback-bg',
+    '--nav-glass-active-fallback-bg',
+  ] as const;
+
+  it('obie palety mają komplet zmiennych szkła nawigacji', () => {
+    for (const nazwa of wymagane) {
+      expect(szkloCiemne[nazwa], `ciemny: ${nazwa}`).toBeTruthy();
+      expect(szkloJasne[nazwa], `jasny: ${nazwa}`).toBeTruthy();
+    }
+    expect(Object.keys(szkloCiemne).sort()).toEqual(Object.keys(szkloJasne).sort());
+  });
+
+  it('krycie tafli mieści się w zakresie z projektu (ciemny 55–68%, jasny 72–80%)', () => {
+    expect(szkloCiemne['--nav-glass-bg']).toBe(
+      'color-mix(in srgb, var(--color-surface-1) 62%, transparent)',
+    );
+    expect(szkloJasne['--nav-glass-bg']).toBe(
+      'color-mix(in srgb, var(--color-surface-1) 76%, transparent)',
+    );
+    // Fallback (brak backdrop-filter / prefers-reduced-transparency) — 94–96%.
+    expect(parsuj(szkloCiemne['--nav-glass-fallback-bg']).a).toBeGreaterThanOrEqual(0.94);
+    expect(parsuj(szkloJasne['--nav-glass-fallback-bg']).a).toBeGreaterThanOrEqual(0.94);
+  });
+
+  it('kapsuła ma jedno rozmycie 12 px, a aktywna pigułka nie dokłada drugiego', () => {
+    expect(css).toMatch(/\.nav-glass-pill\s*\{[^}]*background-color:\s*var\(--nav-glass-bg\)/);
+    expect(css).toMatch(/\.nav-glass-pill\s*\{[^}]*backdrop-filter:\s*blur\(12px\)/);
+    expect(css).not.toContain('blur(12px) saturate');
+    // Aktywna pigułka jest tonalna — bez własnego `backdrop-filter`.
+    const aktywna = blok('.nav-glass-active');
+    expect(aktywna).toContain('background-color: var(--nav-glass-active-bg)');
+    expect(aktywna).not.toContain('backdrop-filter');
+  });
+
+  it('kapsuła i pigułka mają refleksy inset oraz krawędź', () => {
+    expect(css).toMatch(/\.nav-glass-pill\s*\{[^}]*border:\s*1px solid var\(--nav-glass-border\)/);
+    expect(css).toMatch(/\.nav-glass-pill\s*\{[^}]*box-shadow:[^}]*inset/);
+    expect(css).toMatch(
+      /\.nav-glass-active\s*\{[^}]*border:\s*1px solid var\(--nav-glass-active-border\)/,
+    );
+    expect(css).toMatch(/\.nav-glass-active\s*\{[^}]*box-shadow:[^}]*inset/);
+  });
+
+  it('ma fallback bez backdrop-filter i przy prefers-reduced-transparency', () => {
+    expect(css).toContain('@supports not (backdrop-filter: blur(1px))');
+    expect(css).toContain('@media (prefers-reduced-transparency: reduce)');
+    expect(css).toContain('background-color: var(--nav-glass-fallback-bg)');
+    expect(css).toContain('background-color: var(--nav-glass-active-fallback-bg)');
+  });
+});

@@ -45,6 +45,7 @@ export default async function SezonPage() {
         <SezonClient
           mecze={(mecze ?? []) as MeczSezon[]}
           nazwaDruzyny={activeDruzyna?.nazwa ?? null}
+          kolorDruzyny={activeDruzyna?.kolor ?? null}
         />
       </div>
     </div>

@@ -123,30 +123,36 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     }
   });
 
-  it('obie platformy mają pływającą kapsułę z poświatą aktywnej ikony', () => {
+  it('obie platformy mają szklaną kapsułę z pigułką aktywnej zakładki', () => {
     for (const [platforma, zrodlo] of [
       ['android', nawigacjeMobilne()[0]],
       ['ios', nawigacjeMobilne()[1]],
     ] as const) {
-      // Kapsuła przy samej dolnej krawędzi: 12 px marginesu bocznego (`mx-3`),
-      // pełne zaokrąglenie, szkło, ramka i cień, dół bez offsetu safe-area.
+      // Szklana kapsuła przy dolnej krawędzi: 12 px marginesu bocznego
+      // (`inset-x-3`), wycentrowana z limitem `max-w-md`, pełne zaokrąglenie,
+      // `p-1.5` (62 px wysokości razem z 48 px celu i 1 px ramki z
+      // `.nav-glass-pill`) i dół na `env(safe-area-inset-bottom)` — bez
+      // dodatkowego unoszenia paska nad systemową kreską.
       expect(zrodlo, `wariant ${platforma}`).toContain(
-        'fixed inset-x-0 bottom-0 z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden',
+        'fixed inset-x-3 bottom-[env(safe-area-inset-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden',
       );
-      expect(zrodlo, `wariant ${platforma}`).not.toContain(
-        'bottom-[env(safe-area-inset-bottom)]',
-      );
+      // Zero starych, literalnych klas szkła w komponencie.
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('bg-surface-1/80');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('backdrop-blur-md');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('bottom-0 ');
       expect(zrodlo, `wariant ${platforma}`).not.toContain('bottom-[calc(0.5rem');
       expect(zrodlo, `wariant ${platforma}`).not.toContain('bg-surface-1/85');
 
-      // Aktywna pozycja: zielona poświata wokół ikony i zielony podpis.
-      expect(zrodlo, `wariant ${platforma}`).toContain(
-        'bg-ok/15 shadow-[0_0_14px_var(--color-ok-glow)] ring-1 ring-ok/30',
-      );
-      expect(zrodlo, `wariant ${platforma}`).toContain("? 'text-ok'");
+      // Aktywna pozycja: tonalna pigułka `.nav-glass-active` obejmuje razem
+      // ikonę i podpis (stare kółko wokół samej ikony nie wraca).
+      expect(zrodlo, `wariant ${platforma}`).toContain("? 'nav-glass-active text-ok'");
       expect(zrodlo, `wariant ${platforma}`).toContain(
         "'text-fg-muted hover:text-fg active:text-fg'",
       );
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('bg-ok/15');
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('ring-1 ring-ok/30');
+      // Animujemy wyłącznie `transition-colors` (bez `transition-all`).
+      expect(zrodlo, `wariant ${platforma}`).not.toContain('transition-all');
 
       // Pięć pozycji w siatce (cztery linki + przycisk „Więcej”), ikona 18 px,
       // cel dotyku 48 px i tylko jeden `span` z etykietą w każdym linku
@@ -174,12 +180,11 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
   it('dolna nawigacja rodzica jest 1:1 z paskiem trenera', () => {
     const zrodlo = czytaj('components', 'RodzicBottomNav.tsx');
 
-    // Kontener identyczny co do klasy z oba warianty trenera: ta sama pozycja
-    // przy dolnej krawędzi, margines boczny, szkło, ramka, cień i padding.
+    // Kontener identyczny co do klasy z oba warianty trenera: ta sama szklana
+    // kapsuła, margines boczny, dół na safe-area i padding (62 px wysokości).
     expect(zrodlo).toContain(
-      'fixed inset-x-0 bottom-0 z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden',
+      'fixed inset-x-3 bottom-[env(safe-area-inset-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden',
     );
-    expect(zrodlo).not.toContain('bottom-[env(safe-area-inset-bottom)]');
     // Trzy zakładki z tym samym celem dotyku (48 px), ikonami 18 px i
     // podpisami 10 px co pięć zakładek trenera.
     expect(zrodlo).toContain('grid-cols-3 items-center gap-0.5');
@@ -188,16 +193,16 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).toContain('text-[10px]');
     expect(zrodlo).toContain('touch-manipulation');
     expect(zrodlo).toContain('whitespace-nowrap');
-    // Aktywna zakładka ma tę samą zieloną poświatę i pierścień co u trenera.
-    expect(zrodlo).toContain(
-      'bg-ok/15 shadow-[0_0_14px_var(--color-ok-glow)] ring-1 ring-ok/30',
-    );
+    // Aktywna zakładka: ta sama tonalna pigułka `.nav-glass-active`
+    // (ikona + podpis) i ten sam zielony podpis co u trenera.
+    expect(zrodlo).toContain("? 'nav-glass-active text-ok'");
+    expect(zrodlo).toContain("'text-fg-muted hover:text-fg active:text-fg'");
     expect(zrodlo).toContain('aria-label="Nawigacja rodzica (dolna)"');
     expect(zrodlo).toContain('aria-label={item.label}');
     expect(zrodlo).toContain("aria-current={isActive ? 'page' : undefined}");
-    // Stara, wyższa kapsuła rodzica (10 px od dołu, 54 px cele, 32 px ikona).
+    // Stara kapsuła rodzica (10 px od dołu, 54 px cele, 32 px ikona, stary
+    // ring wokół samej ikony) nie wraca.
     expect(zrodlo).not.toContain('bottom-[calc(0.625rem');
-    expect(zrodlo).not.toContain('inset-x-3');
     expect(zrodlo).not.toContain('min-h-[54px]');
     expect(zrodlo).not.toContain('h-8 w-8');
     expect(zrodlo).not.toContain('h-5 w-5');
@@ -205,6 +210,9 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(zrodlo).not.toContain('shadow-xl backdrop-blur-md');
     expect(zrodlo).not.toContain('bg-surface-1/90');
     expect(zrodlo).not.toContain('backdrop-blur-xl');
+    expect(zrodlo).not.toContain('bg-ok/15');
+    expect(zrodlo).not.toContain('ring-1 ring-ok/30');
+    expect(zrodlo).not.toContain('transition-all');
   });
 
   it('wszystkie FAB-y mają wspólny wygląd liquid glass 3D z jednego modułu', () => {
@@ -235,8 +243,10 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     expect(wspolny).not.toContain('ring-1 ring-inset');
     expect(wspolny).not.toContain('opacity-');
     expect(wspolny).not.toContain('mask-image');
-    expect(wspolny).toContain('bottom-[4.5rem] right-5');
-    expect(wspolny).not.toContain('safe-area-inset-bottom');
+    expect(wspolny).toContain('bottom-[calc(4.5rem_+_var(--safe-bottom))] right-5');
+    // FAB unosi się razem z szklaną kapsułą nawigacji (safe-area), więc nie
+    // nachodzi na nią na iPhonie.
+    expect(wspolny).toContain('safe-bottom');
     expect(wspolny).not.toContain('bottom-[calc(0.5rem');
 
     const faby = [
@@ -279,18 +289,19 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
 
   it('layout rezerwuje dolne miejsce na pasek i FAB', () => {
     const zrodlo = czytaj('app', '(app)', 'layout.tsx');
-    expect(zrodlo).toContain('pb-[8.5rem]');
-    expect(zrodlo).not.toContain('pb-[calc(8.5rem');
+    // Padding rośnie razem z bezpiecznym dołem, bo szklana kapsuła stoi na
+    // `bottom-[env(safe-area-inset-bottom)]` — inaczej ostatnie karty
+    // wjeżdżałyby pod pasek na iPhonie.
+    expect(zrodlo).toContain('pb-[calc(8.5rem_+_var(--safe-bottom))]');
     expect(zrodlo).toContain('md:pb-8');
     // Mobilny nagłówek Pulpitu (bez górnego paska) ma oddech od krawędzi
     // ekranu i respektuje safe area iPhone'a.
     expect(zrodlo).toContain('pt-[max(1.25rem,var(--safe-top))]');
   });
 
-  it('layout rodzica rezerwuje dolne miejsce na obniżony pasek', () => {
+  it('layout rodzica rezerwuje dolne miejsce na szklaną kapsułę', () => {
     const zrodlo = czytaj('app', '(rodzic)', 'layout.tsx');
-    expect(zrodlo).toContain('pb-[5rem]');
-    expect(zrodlo).not.toContain('pb-[calc(5rem');
+    expect(zrodlo).toContain('pb-[calc(5rem_+_var(--safe-bottom))]');
     expect(zrodlo).not.toContain('5.75rem');
     expect(zrodlo).toContain('md:pb-10');
   });

@@ -78,18 +78,15 @@ export function PozycjaWiecej({
           aria-current={aktywnaWiecej ? 'page' : undefined}
           onClick={przelacz}
           className={`flex min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-0.5 text-[10px] font-semibold leading-none transition-colors ${
-            aktywnaWiecej ? 'text-ok' : 'text-fg-muted hover:text-fg active:text-fg'
+            aktywnaWiecej ? 'nav-glass-active text-ok' : 'text-fg-muted hover:text-fg active:text-fg'
           }`}
         >
           {/* Ikona w `div`, nie w `span` — jedynym `span` w przycisku zostaje
-              podpis, tak jak w pozostałych zakładkach kapsuły. */}
+              podpis, tak jak w pozostałych zakładkach kapsuły. Pigułkę
+              `.nav-glass-active` nosi cały przycisk (ikona + podpis). */}
           <div
             aria-hidden="true"
-            className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors ${
-              aktywnaWiecej
-                ? 'bg-ok/15 shadow-[0_0_14px_var(--color-ok-glow)] ring-1 ring-ok/30'
-                : ''
-            }`}
+            className="flex h-7 w-7 flex-shrink-0 items-center justify-center"
           >
             <MoreHorizontal
               className="h-[18px] w-[18px] flex-shrink-0"

@@ -6,17 +6,26 @@ import { toast } from 'sonner';
 import { Trash2, Calendar, Repeat } from 'lucide-react';
 import { usunTreningZakres } from './[id]/edytuj/actions';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import type { UsunieteWydarzenie } from '@/lib/kalendarz-usuwanie';
 
 export function DeleteEventButton({
   id,
   cyklId,
   size = 'sm',
   variant = 'icon',
+  onUsunieto,
 }: {
   id: number;
   cyklId?: string | null;
   size?: 'sm' | 'md';
   variant?: 'icon' | 'tile';
+  /**
+   * Po udanym usunięciu (pojedynczego wydarzenia albo całej serii) — wołane
+   * PRZED toastem, żeby rodzic (kalendarz) zdążył schować usunięte wiersze
+   * i zamknąć modal dnia; toast „Wydarzenie usunięte” widać wtedy już nad
+   * widokiem Planu. Przy błędzie nie jest wołane — modal zostaje otwarty.
+   */
+  onUsunieto?: (wydarzenie: UsunieteWydarzenie) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<'single' | 'all'>('single');
@@ -35,6 +44,10 @@ export function DeleteEventButton({
     variant === 'tile' ? 'w-3.5 h-3.5' : size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
 
   const handleDelete = () => {
+    // Podwójne tapnięcie w „Usuń” nie może wysłać dwóch żądań — przycisk
+    // potwierdzenia jest dodatkowo wyłączony przez `loading={isPending}`.
+    if (isPending) return;
+
     const finalScope = isCyclic ? scope : 'single';
     startTransition(async () => {
       try {
@@ -48,6 +61,14 @@ export function DeleteEventButton({
         }
 
         setOpen(false);
+
+        // Najpierw sprzątamy widok (kalendarz chowa usunięte wiersze
+        // i zamyka modal dnia), potem pokazujemy toast — ma się pojawić już
+        // nad widokiem Planu, a nie nad wciąż otwartym modalem.
+        onUsunieto?.({
+          id,
+          cyklId: finalScope === 'all' ? cyklId ?? null : null,
+        });
 
         if (finalScope === 'all' && result.count > 1) {
           toast.success('Cała seria usunięta', {

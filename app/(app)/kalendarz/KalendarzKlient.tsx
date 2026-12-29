@@ -25,6 +25,7 @@ import {
   odmienPoLiczbie,
 } from '@/lib/dashboard-prezentacja';
 import { MONTHS_PL } from '@/lib/dates';
+import { filtrujUsuniete, type UsunieteWydarzenie } from '@/lib/kalendarz-usuwanie';
 import {
   domyslnyDzienWMiesiacu,
   filtrujMapePoDruzynach,
@@ -151,7 +152,19 @@ export function KalendarzKlient({
   const rokMax = rokBiezacy + 1;
   const biezacyMiesiacIdx = Number(dzis.slice(5, 7)) - 1;
 
-  const mapa = useMemo(() => grupujPoDniach(wydarzenia), [wydarzenia]);
+  /**
+   * Wydarzenia usunięte w tej sesji — chowamy je od razu, zanim
+   * `router.refresh()` przyniesie świeże propsy z serwera. Dzięki temu po
+   * potwierdzeniu usunięcia znikają z kropki dnia, licznika miesiąca i panelu
+   * dnia (zero „widmowych” wydarzeń po ponownym otwarciu tego samego dnia).
+   */
+  const [usuniete, setUsuniete] = useState<readonly UsunieteWydarzenie[]>([]);
+  const wydarzeniaWidoczne = useMemo(
+    () => filtrujUsuniete(wydarzenia, usuniete),
+    [wydarzenia, usuniete],
+  );
+
+  const mapa = useMemo(() => grupujPoDniach(wydarzeniaWidoczne), [wydarzeniaWidoczne]);
 
   const [rok, setRok] = useState(rokBiezacy);
   const [miesiacIdx, setMiesiacIdx] = useState(biezacyMiesiacIdx);
@@ -284,6 +297,19 @@ export function KalendarzKlient({
   /** Panel (drawer) okresów wolnych otwierany jednym tapnięciem z paska miesiąca. */
   const [okresyOtwarte, setOkresyOtwarte] = useState(false);
   const panelDniaRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Po udanym usunięciu (pojedynczego wydarzenia albo całej serii) wracamy
+   * od razu do widoku Planu: modal dnia znika razem z oknem potwierdzenia,
+   * a toast „Wydarzenie usunięte” widać już nad siatką miesiąca. Wydarzenie
+   * (albo cała seria po `cykl_id`) chowa się lokalnie od razu, żeby kropka
+   * dnia i liczniki miesiąca przeliczyły się bez czekania na `router.refresh()`
+   * — ten domyka stan z serwera.
+   */
+  function poUsunieciuWydarzenia(usuniety: UsunieteWydarzenie) {
+    setUsuniete((poprzednie) => [...poprzednie, usuniety]);
+    setModalWydarzenie(null);
+  }
 
   /**
    * Wybór dnia w siatce: najpierw panel dnia, a jeśli przy 360 px wystaje
@@ -662,6 +688,7 @@ export function KalendarzKlient({
           dataISO={modalWydarzenie.data}
           wydarzenia={[modalWydarzenie]}
           onZamknij={() => setModalWydarzenie(null)}
+          onUsunieto={poUsunieciuWydarzenia}
         />
       )}
 

@@ -4,9 +4,15 @@ import Link from 'next/link';
 import { MapPin, Clock, ClipboardCheck, Pencil } from 'lucide-react';
 import { DeleteEventButtonLazy } from '@/components/DeleteEventButtonLazy';
 import { getKolorBadge, getKolorBorder, formatTypWydarzenia } from '@/lib/dashboard-prezentacja';
+import type { UsunieteWydarzenie } from '@/lib/kalendarz-usuwanie';
 import { linkDoMapy } from '@/lib/mapa';
 
 type EventCardProps = {
+  /**
+   * Po udanym usunięciu wydarzenia (albo serii) — kalendarz trenera chowa je
+   * lokalnie i zamyka modal dnia. Opcjonalne: pulpit nie korzysta z tego.
+   */
+  onUsunieto?: (wydarzenie: UsunieteWydarzenie) => void;
   trening: {
     id: number;
     godzina: string;
@@ -32,7 +38,7 @@ type EventCardProps = {
  * w „Nadchodzące” (pigułka fajka/krzyżyk/zegar — `PigulkaFrekwencji`), a pełne
  * dane są o jedno kliknięcie dalej, na liście obecności.
  */
-export function EventCard({ trening, variant = 'full' }: EventCardProps) {
+export function EventCard({ trening, variant = 'full', onUsunieto }: EventCardProps) {
   const isMecz = trening.typ === 'mecz' || trening.typ === 'sparing' || trening.typ === 'turniej';
   // Miejsce z planu jest adresem, po który trener i tak sięga w Mapach —
   // link oszczędza przepisywania go na telefonie. Gdy pole jest puste,
@@ -106,6 +112,7 @@ export function EventCard({ trening, variant = 'full' }: EventCardProps) {
                 cyklId={trening.cykl_id}
                 size="sm"
                 variant="icon"
+                onUsunieto={onUsunieto}
               />
             </div>
           )}

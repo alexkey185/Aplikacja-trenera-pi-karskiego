@@ -6,19 +6,27 @@ import { PozycjaWiecej } from './PozycjaWiecej';
  * Pływająca kapsuła nawigacji — wariant ANDROID.
  *
  * Poprawki dotyczące wyłącznie Androida zmieniaj tutaj; iPhone ma osobny plik
- * `MobilnaNawigacjaIos.tsx`. Kapsuła ma 12 px marginesu bocznego (`mx-3`),
- * pełne zaokrąglenie, szkło (`bg-surface-1/80` + `backdrop-blur-md`), ramkę
- * `border-line` i cień. Dół leży przy samej krawędzi ekranu (`bottom-0`) —
- * bez offsetu na safe area, żeby pasek nie unosił się nad Home Indicatorem.
- * Ikony i podpisy zostają w środku 48-pikselowego celu, więc Home Indicator
- * nie zasłania treści.
+ * `MobilnaNawigacjaIos.tsx`.
+ *
+ * Kapsuła to szklana pigułka („liquid / frosted glass pill”): cała materia
+ * szkła — tło, krawędź, refleksy i cień — żyje w `app/globals.css` w klasie
+ * `.nav-glass-pill`, więc w komponencie nie ma ani jednego literalnego koloru.
+ * Jedyne `backdrop-filter: blur(12px)` siedzi na tej zewnętrznej kapsule;
+ * aktywna zakładka dostaje tonalną pigułkę `.nav-glass-active` (bez drugiego
+ * rozmycia), obejmującą razem ikonę i podpis.
+ *
+ * Dół kapsuły to `bottom-[env(safe-area-inset-bottom)]`: na Androidzie z
+ * przyciskami systemowymi pasek leży na `bottom: 0`, a na iPhone (Home
+ * Indicator) i przy gestach Androida schodzi maksymalnie nisko nad systemową
+ * kreskę, nie nachodząc na nią. `p-1.5` (6 px) + 48 px celu + 1 px ramki daje
+ * te same 62 px wysokości co dotychczas — pasek nie urósł ani o piksel.
  *
  * Cztery zakładki i przycisk „Więcej” mają min. 48 px wysokości (cel dotyku
- * powyżej 44×44 px). Aktywna pozycja dostaje zieloną poświatę wokół ikony
- * i zielony podpis; pełna nazwa zostaje w `aria-label`, a na ekranie widać
- * krótką (`Plan`, `Dane`, `Więcej`). „Więcej” otwiera arkusz z Sezonem,
- * Drużynami i Ustawieniami (`PozycjaWiecej`), a kierownik ma tam jeszcze Klub —
- * te sekcje nie mieszczą się w kapsule bez ścinania podpisów.
+ * powyżej 44×44 px) i podpisy bez ucinania na 360 px. Pełna nazwa zostaje
+ * w `aria-label`, a na ekranie widać krótką (`Plan`, `Dane`, `Więcej`).
+ * „Więcej” otwiera arkusz z Sezonem, Drużynami i Ustawieniami
+ * (`PozycjaWiecej`), a kierownik ma tam jeszcze Klub — te sekcje nie mieszczą
+ * się w kapsule bez ścinania podpisów.
  */
 export function MobilnaNawigacjaAndroid({
   aktywnaPozycja,
@@ -29,7 +37,7 @@ export function MobilnaNawigacjaAndroid({
     <nav
       aria-label="Nawigacja (dolna)"
       data-platforma="android"
-      className="fixed inset-x-0 bottom-0 z-40 mx-3 rounded-full border border-line bg-surface-1/80 p-1.5 shadow-xl shadow-shadow/20 backdrop-blur-md md:hidden"
+      className="fixed inset-x-3 bottom-[env(safe-area-inset-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
         {MOBILNE_POZYCJE.map((item) => {
@@ -44,19 +52,17 @@ export function MobilnaNawigacjaAndroid({
                 onPointerDown={() => wybierz(item.href)}
                 className={`flex min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-0.5 text-[10px] font-semibold leading-none transition-colors ${
                   active
-                    ? 'text-ok'
+                    ? 'nav-glass-active text-ok'
                     : 'text-fg-muted hover:text-fg active:text-fg'
                 }`}
               >
                 {/* Ikona siedzi w `div`, a nie w `span`, żeby etykieta pozostała
-                    jedynym `span` w linku (testy i czytniki czytają ją wprost). */}
+                    jedynym `span` w linku (testy i czytniki czytają ją wprost).
+                    Pigułkę `.nav-glass-active` nosi cały link, więc obejmuje
+                    razem ikonę i podpis — nie ma już osobnego kółka wokół ikony. */}
                 <div
                   aria-hidden="true"
-                  className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors ${
-                    active
-                      ? 'bg-ok/15 shadow-[0_0_14px_var(--color-ok-glow)] ring-1 ring-ok/30'
-                      : ''
-                  }`}
+                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center"
                 >
                   <Icon
                     className="h-[18px] w-[18px] flex-shrink-0"

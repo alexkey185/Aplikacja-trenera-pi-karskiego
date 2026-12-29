@@ -18,8 +18,14 @@ export type ParaMeczu = {
 /** Gdy drużyna nie ma jeszcze nazwy (świeże konto) — nie chcemy pustego wiersza. */
 export const NASZA_DRUZYNA_ZAPASOWA = 'Nasza drużyna';
 
-/** Mecz bez wpisanego przeciwnika nadal musi mieć drugą stronę. */
-export const PRZECIWNIK_ZAPASOWY = 'Nieznany przeciwnik';
+/**
+ * Mecz bez wpisanego przeciwnika nadal musi mieć drugą stronę.
+ *
+ * Wcześniej stało tu „Nieznany przeciwnik”, ale na karcie telefonu ucinało się
+ * do „Nieznany…”. Teraz to pełne, wyciszone zaproszenie do uzupełnienia danych
+ * — czyta się je w `aria-label` karty i w wierszu przeciwnika.
+ */
+export const PRZECIWNIK_ZAPASOWY = 'Rywal do uzupełnienia';
 
 /**
  * Ustala kolejność stron meczu.

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Calendar as CalendarIcon, Plus, X } from 'lucide-react';
 import { EventCard } from '@/components/EventCard';
 import { formatDzienMiesiacPL } from '@/lib/dates';
+import type { UsunieteWydarzenie } from '@/lib/kalendarz-usuwanie';
 import { useModalA11y } from '@/lib/modal-a11y';
 import { useModalBack } from '@/lib/modal-back';
 import { useMounted } from '@/lib/use-mounted';
@@ -40,6 +41,13 @@ type WlasciwosciOkna = {
     druzyna_kolor?: string | null;
   }[];
   onZamknij: () => void;
+  /**
+   * Wołane po udanym usunięciu wydarzenia (albo całej serii) z kafelka.
+   * Kalendarz trenera chowa wtedy usunięte wiersze lokalnie i zamyka to okno,
+   * żeby trener wrócił od razu do Planu, a toast był widoczny nad siatką.
+   * Pulpit nie przekazuje tej funkcji — tam modal zamyka się sam po odświeżeniu.
+   */
+  onUsunieto?: (wydarzenie: UsunieteWydarzenie) => void;
 };
 
 /**
@@ -63,7 +71,7 @@ export function ModalDnia(wlasciwosci: WlasciwosciOkna) {
   return <OknoWydarzen {...wlasciwosci} />;
 }
 
-function OknoWydarzen({ dataISO, wydarzenia, onZamknij }: WlasciwosciOkna) {
+function OknoWydarzen({ dataISO, wydarzenia, onZamknij, onUsunieto }: WlasciwosciOkna) {
   const panelRef = useRef<HTMLDivElement>(null);
   const zamknijRef = useRef<HTMLButtonElement>(null);
 
@@ -120,7 +128,12 @@ function OknoWydarzen({ dataISO, wydarzenia, onZamknij }: WlasciwosciOkna) {
             </div>
           ) : (
             wydarzenia.map((trening) => (
-              <EventCard key={trening.id} trening={trening} variant="full" />
+              <EventCard
+                key={trening.id}
+                trening={trening}
+                variant="full"
+                onUsunieto={onUsunieto}
+              />
             ))
           )}
         </div>

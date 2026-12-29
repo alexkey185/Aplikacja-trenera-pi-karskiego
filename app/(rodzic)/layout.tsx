@@ -113,12 +113,14 @@ export default async function RodzicLayout({
         </div>
       </header>
 
-      {/* Pływająca kapsuła nawigacji ma 62 px wysokości i leży przy samej
-          dolnej krawędzi (`bottom-0`). Padding `<main>` 5rem (80 px) + `p-4`
-          (16 px) na wewnętrznym kontenerze zostawia 34 px prześwitu nad jej
-          górną krawędzią. `overflow-x-clip` na wrapperze wyżej blokuje
-          poziome „pływanie” strony. */}
-      <main className="relative z-10 w-full flex-1 pb-[5rem] md:pb-10">
+      {/* Szklana kapsuła nawigacji ma 62 px wysokości i stoi na
+          `bottom-[env(safe-area-inset-bottom)]` (Android z przyciskami
+          systemowymi: 0 px, iPhone: nad Home Indicatorem). Padding `<main>`
+          5rem (80 px) + `p-4` (16 px) na wewnętrznym kontenerze zostawia
+          34 px prześwitu nad jej górną krawędzią, a `var(--safe-bottom)`
+          podnosi go razem z paskiem. `overflow-x-clip` na wrapperze wyżej
+          blokuje poziome „pływanie” strony. */}
+      <main className="relative z-10 w-full flex-1 pb-[calc(5rem_+_var(--safe-bottom))] md:pb-10">
         <div className="mx-auto w-full max-w-4xl p-4 md:p-6">{children}</div>
       </main>
 

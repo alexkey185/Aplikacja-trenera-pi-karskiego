@@ -14,8 +14,13 @@ import { Plus } from 'lucide-react';
 export const KLASA_FAB_SZKLO =
   'group fixed z-40 h-14 w-14 rounded-full fab-liquid-glass focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ok';
 
-/** Pozycja na telefonie: 10 px nad kapsułą nawigacji (72 px od dolnej krawędzi). */
-export const POZYCJA_FAB_MOBILNA = 'bottom-[4.5rem] right-5';
+/**
+ * Pozycja na telefonie: 10 px nad kapsułą nawigacji (`4.5rem` = 72 px od
+ * dolnej krawędzi przy Androidzie). Kapsuła stoi na
+ * `bottom-[env(safe-area-inset-bottom)]`, więc FAB unosi się razem z nią
+ * (`+ var(--safe-bottom)`) i na iPhonie nie nachodzi na pasek.
+ */
+export const POZYCJA_FAB_MOBILNA = 'bottom-[calc(4.5rem_+_var(--safe-bottom))] right-5';
 
 /** Pozycja na desktopie — ten sam róg co dotychczas. */
 export const POZYCJA_FAB_DESKTOP = 'md:bottom-8 md:right-8';

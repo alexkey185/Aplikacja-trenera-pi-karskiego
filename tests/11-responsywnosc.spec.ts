@@ -799,7 +799,7 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     await login(page);
   });
 
-  test('dolna nawigacja leży przy krawędzi mimo 34 px safe area, a FAB i treść nad nią', async ({
+  test('dolna nawigacja leży nad systemową kreską (34 px), a FAB i treść nad nią', async ({
     page,
   }) => {
     await page.goto('/kalendarz');
@@ -812,13 +812,14 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const ramkaNawigacji = await dolna.boundingBox();
     expect(ramkaNawigacji).not.toBeNull();
 
-    // Kapsuła leży przy samej dolnej krawędzi (0 px) niezależnie od 34 px
-    // safe-area; ma 12 px marginesu bocznego (przy 390 px = 366 px).
+    // Szklana kapsuła stoi na `bottom-[env(safe-area-inset-bottom)]`: schodzi
+    // maksymalnie nisko nad Home Indicatorem (dokładnie 34 px safe area, bez
+    // dodatkowego unoszenia) i nie nachodzi na systemową kreskę.
     const widok = await page.evaluate(() => document.documentElement.clientWidth);
     const odstepPaskaOdDolu =
       844 - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
-    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(0);
-    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(1);
+    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(33);
+    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(35);
     expect(ramkaNawigacji?.x ?? 0).toBeGreaterThanOrEqual(11);
     expect(ramkaNawigacji?.x ?? 0).toBeLessThanOrEqual(13);
     expect(Math.abs((ramkaNawigacji?.width ?? 0) - (widok - 24))).toBeLessThanOrEqual(1);
@@ -826,9 +827,10 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const lista = dolna.locator('ul');
     const ramkaListy = await lista.boundingBox();
     const odstepDolu = 844 - ((ramkaListy?.y ?? 0) + (ramkaListy?.height ?? 0));
-    // Kapsuła: border 1 px + `p-1.5` 6 px = 7 px (safe area nie przesuwa paska).
-    expect(odstepDolu).toBeGreaterThanOrEqual(6);
-    expect(odstepDolu).toBeLessThanOrEqual(8);
+    // Kapsuła: border 1 px + `p-1.5` 6 px = 7 px nad dolną krawędź kapsuły,
+    // czyli 34 + 7 = 41 px od dołu ekranu.
+    expect(odstepDolu).toBeGreaterThanOrEqual(40);
+    expect(odstepDolu).toBeLessThanOrEqual(42);
 
     // FAB ma stać nad paskiem, a nie nachodzić na jego górną krawędź.
     const fab = page.getByRole('link', { name: 'Dodaj wydarzenie', exact: true });
@@ -837,14 +839,15 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
       ramkaNawigacji?.y ?? 0,
     );
 
-    // Główne `pb` rezerwuje 8.5rem (136 px) — bez dodatku safe-area, bo pasek
-    // leży przy krawędzi. Wewnętrzny kontener dokłada pb-4, więc ostatnia
-    // karta nie chowa się pod kapsułą po przewinięciu na sam dół.
+    // Główne `pb` rezerwuje `8.5rem + var(--safe-bottom)` (136 + 34 = 170 px),
+    // bo kapsuła stoi na `env(safe-area-inset-bottom)`. Wewnętrzny kontener
+    // dokłada pb-4, więc ostatnia karta nie chowa się pod kapsułą po
+    // przewinięciu na sam dół.
     const paddingMain = await page
       .locator('main')
       .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
-    expect(paddingMain).toBeGreaterThanOrEqual(135);
-    expect(paddingMain).toBeLessThanOrEqual(137);
+    expect(paddingMain).toBeGreaterThanOrEqual(168);
+    expect(paddingMain).toBeLessThanOrEqual(172);
 
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(50);
@@ -1005,9 +1008,10 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
         await expect(dolna).toBeVisible();
         await expect(dolna).toHaveAttribute('data-platforma', 'android');
 
-        // Półprzezroczyste szkło: 80% powierzchni + rozmycie tła. Etykiety
-        // zachowują kolory tokenów i nie są ucięte, także nad kartami
-        // z tekstem i kolorowymi pigułkami kalendarza.
+        // Szklana kapsuła: krycie tafli 62% (ciemny) / 76% (jasny) + jedno
+        // rozmycie tła 12 px (bez saturacji). Etykiety zachowują kolory
+        // tokenów i nie są ucięte, także nad kartami z tekstem i kolorowymi
+        // pigułkami kalendarza.
         const szklo = await dolna.evaluate((el) => {
           const styl = getComputedStyle(el);
           const tlo = styl.backgroundColor;
@@ -1029,7 +1033,7 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
           };
         });
         expect(szklo.alfa, `przezroczystość paska ${motyw} @${ekran.nazwa}`).toBeCloseTo(
-          0.8,
+          motyw === 'light' ? 0.76 : 0.62,
           2,
         );
         expect(szklo.blur, `rozmycie paska ${motyw} @${ekran.nazwa}`).toContain(
@@ -1325,9 +1329,10 @@ test.describe('iPhone — serwer wybiera wariant iOS', () => {
     const ramka = await dolna.boundingBox();
     expect(ramka).not.toBeNull();
     const odstepOdDolu = 844 - ((ramka?.y ?? 0) + (ramka?.height ?? 0));
-    // Kapsuła przy samej dolnej krawędzi — safe area 34 px nie unosi paska.
-    expect(odstepOdDolu).toBeGreaterThanOrEqual(0);
-    expect(odstepOdDolu).toBeLessThanOrEqual(1);
+    // Kapsuła stoi na `env(safe-area-inset-bottom)` — na iPhonie schodzi
+    // maksymalnie nisko nad Home Indicatorem (34 px), bez dodatkowego offsetu.
+    expect(odstepOdDolu).toBeGreaterThanOrEqual(33);
+    expect(odstepOdDolu).toBeLessThanOrEqual(35);
     expect(Math.round(ramka?.height ?? 0)).toBe(62);
   });
 });

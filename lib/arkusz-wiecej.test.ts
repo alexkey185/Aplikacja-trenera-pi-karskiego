@@ -103,8 +103,9 @@ describe('piąta pozycja kapsuły: przycisk „Więcej” z arkuszem', () => {
       'h-[18px] w-[18px]',
       'touch-manipulation',
       '<span className="whitespace-nowrap">Więcej</span>',
-      'bg-ok/15 shadow-[0_0_14px_var(--color-ok-glow)] ring-1 ring-ok/30',
-      "? 'text-ok'",
+      // Aktywna zakładka: tonalna pigułka `.nav-glass-active` z `globals.css`
+      // (bez drugiego `backdrop-filter`) i zielony podpis.
+      "? 'nav-glass-active text-ok'",
       "'text-fg-muted hover:text-fg active:text-fg'",
     ]) {
       expect(zrodlo, `przycisk „Więcej”: brak ${fragment}`).toContain(fragment);

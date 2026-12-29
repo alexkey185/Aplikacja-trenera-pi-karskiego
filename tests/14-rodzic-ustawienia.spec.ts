@@ -10,8 +10,9 @@ import { posprzatajDaneRodzica, przygotujDaneRodzica, type DaneRodzica } from '.
  * żeby po dodaniu obu rzeczy nadal dało się z nich korzystać jedną ręką:
  *   • dolny pasek jest widoczny, a pigułki z nagłówka schowane,
  *   • każda pozycja paska ma 48 px wysokości (WCAG 2.5.5) i identyczną
- *     geometrię jak pasek trenera (62 px, przy samej dolnej krawędzi także
- *     przy 34 px safe area),
+ *     geometrię jak pasek trenera (62 px, szklana kapsuła na
+ *     `bottom-[env(safe-area-inset-bottom)]`, czyli 34 px nad dolną krawędzią
+ *     przy symulowanym Home Indicatorze),
  *   • strona nie przewija się w poziomie na 390 px,
  *   • `/rodzic/ustawienia` ma motyw, push, profil, hasło i wylogowanie,
  *   • karta powiadomień jest jedna (bez karty w karcie i bez powtórzonego opisu),
@@ -110,22 +111,34 @@ async function zmierzPasek(
   return { ...kontener, paddingMain, pozycje };
 }
 
-function sprawdzPasek(metryki: MetrykiPaska, rola: 'rodzic' | 'trener', opis: string) {
+function sprawdzPasek(
+  metryki: MetrykiPaska,
+  rola: 'rodzic' | 'trener',
+  motyw: 'light' | 'dark',
+  opis: string,
+) {
   expect(metryki.pozycja, `${opis}: position`).toBe('fixed');
   expect(Math.round(metryki.wysokosc), `${opis}: wysokość paska`).toBe(62);
-  expect(metryki.odstepOdDolu, `${opis}: przy dolnej krawędzi`).toBeGreaterThanOrEqual(0);
-  expect(metryki.odstepOdDolu, `${opis}: przy dolnej krawędzi`).toBeLessThanOrEqual(1);
+  // Szklana kapsuła stoi na `bottom-[env(safe-area-inset-bottom)]`: przy
+  // symulowanym Home Indicatorze (34 px) schodzi dokładnie nad kreskę gestów.
+  expect(metryki.odstepOdDolu, `${opis}: nad systemową kreską`).toBeGreaterThanOrEqual(33);
+  expect(metryki.odstepOdDolu, `${opis}: nad systemową kreską`).toBeLessThanOrEqual(35);
   expect(Math.abs(metryki.x - 12), `${opis}: margines boczny`).toBeLessThanOrEqual(1);
   expect(metryki.promien, `${opis}: pełne zaokrąglenie`).toBeGreaterThanOrEqual(
     metryki.wysokosc / 2 - 1,
   );
   expect(Math.round(metryki.padding), `${opis}: wewnętrzny padding`).toBe(6);
   expect(Math.round(metryki.border), `${opis}: ramka`).toBe(1);
-  expect(metryki.alfaTla, `${opis}: przezroczystość tła`).toBeCloseTo(0.8, 2);
+  // Krycie tafli z tokenów `--nav-glass-bg`: 62% (ciemny) / 76% (jasny).
+  expect(metryki.alfaTla, `${opis}: przezroczystość tła`).toBeCloseTo(
+    motyw === 'light' ? 0.76 : 0.62,
+    2,
+  );
   expect(metryki.blur, `${opis}: rozmycie tła`).toContain('blur(12px)');
   expect(metryki.cien, `${opis}: cień`).not.toBe('none');
+  // `8.5rem`/`5rem` + `var(--safe-bottom)`, bo kapsuła unosi się o safe area.
   expect(Math.round(metryki.paddingMain), `${opis}: padding <main>`).toBe(
-    rola === 'rodzic' ? 80 : 136,
+    rola === 'rodzic' ? 80 + 34 : 136 + 34,
   );
   expect(metryki.pozycje, `${opis}: liczba pozycji`).toHaveLength(rola === 'rodzic' ? 3 : 5);
   for (const pozycja of metryki.pozycje) {
@@ -282,7 +295,7 @@ test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
           await page.goto(trasa);
           const opis = `rodzic ${motyw} ${widok.width}×${widok.height} ${trasa}`;
           const metryki = await zmierzPasek(page, 'rodzic');
-          sprawdzPasek(metryki, 'rodzic', opis);
+          sprawdzPasek(metryki, 'rodzic', motyw, opis);
           zebrane.rodzic[`${motyw}:${widok.width}`] = metryki;
         }
       }
@@ -299,7 +312,7 @@ test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
           await page.goto(trasa);
           const opis = `trener ${motyw} ${widok.width}×${widok.height} ${trasa}`;
           const metryki = await zmierzPasek(page, 'trener');
-          sprawdzPasek(metryki, 'trener', opis);
+          sprawdzPasek(metryki, 'trener', motyw, opis);
           zebrane.trener[`${motyw}:${widok.width}`] = metryki;
         }
       }

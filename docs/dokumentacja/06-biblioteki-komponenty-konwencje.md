@@ -54,6 +54,8 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/swieta.ts` | polskie święta, Wielkanoc algorytmem Meeusa, cache per rok |
 | `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
 | `lib/sezon-bilans.ts` | `bilansSezonu(wiersze, 'mecz' \| 'sparing')` (W–R–P, bramki zdobyte/stracone, pomija wiersze bez kompletu wyniku) i `procentWygranych()` — bilans nad listą `/sezon` |
+| `lib/sezon-termin.ts` | `czasWarszawski()`, `terminWydarzenia()` i `wydarzenieZakonczone(data, godzina, teraz?)` — czy mecz już się zaczął, liczone w `Europe/Warsaw` (bez biblioteki dat, `Intl` w układzie `sv-SE`); rozróżnia kartę zaległą od zaplanowanej na `/sezon` |
+| `lib/kalendarz-usuwanie.ts` | `filtrujUsuniete(wydarzenia, usuniete)` i typ `UsunieteWydarzenie` (`id` + opcjonalny `cyklId`) — natychmiastowe chowanie usuniętego wydarzenia albo całej serii z siatki, liczników i panelu dnia, zanim `router.refresh()` przyniesie świeże dane |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
 | `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci` / `tagObecnosci`, `czyPowiadomicKadre`, `urlObecnosci`, `urlTestowegoPusha` |
 | `lib/platforma.ts` | `wykryjPlatforme()` (`desktop` / `android` / `ios`, też iPad udający Maca po `maxTouchPoints`), `czyPlatformaMobilna()`, `COOKIE_URZADZENIA` — jedno źródło dla `proxy.ts`, `lib/device.ts` i instalacji PWA; osobne warianty mobilne wybiera SSR |

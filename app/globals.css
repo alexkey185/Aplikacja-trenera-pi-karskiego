@@ -109,6 +109,26 @@
   --fab-glass-sheen: rgba(255, 255, 255, 0.6);
   --fab-glass-depth: rgba(2, 6, 23, 0.62);
   --fab-glass-drop: rgba(2, 6, 23, 0.58);
+
+  /* SZKLANA KAPSUŁA DOLNEJ NAWIGACJI („liquid glass pill”).
+     Ciemna tafla: przydymiony grafitowo-granatowy ton (`surface-1` 62%),
+     cienka jasna krawędź, delikatne rozświetlenie górnej i dolnej krawędzi.
+     Aktywna pigułka nie ma własnego `backdrop-filter` — drugie rozmycie pod
+     pierwszym tylko mieliło telefon (Android), a kontrast robi tonalnie
+     ciemniejsza tafla. */
+  --nav-glass-bg: color-mix(in srgb, var(--color-surface-1) 62%, transparent);
+  --nav-glass-border: rgba(255, 255, 255, 0.18);
+  --nav-glass-rim-top: rgba(255, 255, 255, 0.2);
+  --nav-glass-rim-bottom: rgba(255, 255, 255, 0.07);
+  --nav-glass-drop: rgba(2, 6, 23, 0.55);
+  --nav-glass-active-bg: color-mix(in srgb, var(--color-surface-0) 65%, transparent);
+  --nav-glass-active-border: rgba(255, 255, 255, 0.14);
+  --nav-glass-active-rim: rgba(255, 255, 255, 0.12);
+  /* Fallback bez `backdrop-filter` i przy `prefers-reduced-transparency`:
+     tafla prawie kryjąca (96%), żeby tekst nad kolorowymi kartami został
+     czytelny bez rozmycia. */
+  --nav-glass-fallback-bg: rgba(15, 23, 42, 0.96);
+  --nav-glass-active-fallback-bg: rgba(2, 6, 23, 0.94);
 }
 
 /* ============================================================
@@ -183,6 +203,17 @@ html.light {
   --fab-glass-sheen: rgba(255, 255, 255, 0.98);
   --fab-glass-depth: rgba(15, 23, 42, 0.16);
   --fab-glass-drop: rgba(15, 23, 42, 0.26);
+
+  --nav-glass-bg: color-mix(in srgb, var(--color-surface-1) 76%, transparent);
+  --nav-glass-border: rgba(15, 23, 42, 0.1);
+  --nav-glass-rim-top: rgba(255, 255, 255, 0.9);
+  --nav-glass-rim-bottom: rgba(15, 23, 42, 0.06);
+  --nav-glass-drop: rgba(15, 23, 42, 0.22);
+  --nav-glass-active-bg: color-mix(in srgb, var(--color-surface-2) 92%, transparent);
+  --nav-glass-active-border: rgba(15, 23, 42, 0.12);
+  --nav-glass-active-rim: rgba(255, 255, 255, 0.85);
+  --nav-glass-fallback-bg: rgba(255, 255, 255, 0.96);
+  --nav-glass-active-fallback-bg: rgba(241, 245, 249, 0.96);
 }
 
 /* ============================================================
@@ -268,6 +299,66 @@ html.light {
       inset 0 -1px 0 var(--fab-glass-rim-bottom),
       0 5px 12px -6px var(--fab-glass-drop),
       0 0 10px -4px var(--color-ok-glow);
+  }
+
+  /* ============================================================
+     SZKLANA KAPSUŁA NAWIGACJI — LIQUID / FROSTED GLASS PILL
+     ------------------------------------------------------------
+     W `@layer components`, żeby utility `fixed`, `md:hidden`
+     i pozycjonowanie z Tailwinda mogły je nadpisać. Jedyne
+     `backdrop-filter` siedzi na zewnętrznej kapsule — aktywna
+     pigułka nie dokłada drugiego rozmycia (patrz komentarz przy
+     zmiennych `--nav-glass-*`).
+     ============================================================ */
+  .nav-glass-pill {
+    border-radius: 9999px;
+    border: 1px solid var(--nav-glass-border);
+    background-color: var(--nav-glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow:
+      inset 0 1px 0 var(--nav-glass-rim-top),
+      inset 0 -1px 0 var(--nav-glass-rim-bottom),
+      0 10px 24px -10px var(--nav-glass-drop),
+      0 3px 10px -4px var(--nav-glass-drop);
+  }
+
+  .nav-glass-active {
+    border-radius: 9999px;
+    border: 1px solid var(--nav-glass-active-border);
+    background-color: var(--nav-glass-active-bg);
+    box-shadow:
+      inset 0 1px 0 var(--nav-glass-active-rim),
+      0 4px 10px -4px var(--nav-glass-drop);
+  }
+}
+
+/* Fallback wydajności: przeglądarka bez `backdrop-filter` (starszy
+   Firefox, oszczędzanie baterii) dostaje prawie kryjącą taflę, żeby
+   etykiety nad kolorowymi kartami zostały czytelne. */
+@supports not (backdrop-filter: blur(1px)) {
+  .nav-glass-pill {
+    background-color: var(--nav-glass-fallback-bg);
+  }
+
+  .nav-glass-active {
+    background-color: var(--nav-glass-active-fallback-bg);
+  }
+}
+
+/* Dostępność: użytkownik, który wyłączył przezroczystość w systemie
+   (iOS „Zmniejsz przezroczystość”, Android „Usuń animacje”), dostaje
+   tę samą prawie kryjącą taflę i zero rozmycia — czytelność przede
+   wszystkim. */
+@media (prefers-reduced-transparency: reduce) {
+  .nav-glass-pill {
+    background-color: var(--nav-glass-fallback-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .nav-glass-active {
+    background-color: var(--nav-glass-active-fallback-bg);
   }
 }
 

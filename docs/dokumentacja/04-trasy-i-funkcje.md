@@ -230,6 +230,15 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
   wydarzenia więcej niż jednej drużyny, przy liczniku stoi plakietka
   „wszystkie drużyny” (ten sam wzorzec co „Nadchodzące” na pulpicie) — bo
   przełącznik w nagłówku pokazuje jedną drużynę, a kalendarz rysuje wszystkie.
+- Usunięcie wydarzenia z modalu dnia (`DeleteEventButton` → `usunTreningZakres`)
+  wraca od razu do widoku Planu: po potwierdzeniu zamyka się okno potwierdzenia
+  **i** modal dnia (`poUsunieciuWydarzenia` w `KalendarzKlient`), usunięty
+  wiersz (albo cała seria po `cykl_id`) znika lokalnie przez `filtrujUsuniete()`
+  z `lib/kalendarz-usuwanie.ts` — kropka dnia, licznik miesiąca i panel dnia
+  przeliczają się natychmiast — a `router.refresh()` domyka stan z serwera.
+  Toast „Wydarzenie usunięte” widać już nad siatką miesiąca. Przy błędzie akcji
+  modal zostaje otwarty, a wydarzenie w stanie; przycisk potwierdzenia jest
+  zablokowany (`loading={isPending}`), żeby nie wysłać dwóch żądań.
 - Pusty dzień w panelu to jedna linia z przerywaną ramką („Nic nie zaplanowano
   na ten dzień.” + tekstowy link „+ Dodaj”), a nie trzyelementowy blok
   z pełnym zielonym przyciskiem: głównym CTA jest FAB „+”, więc mocny zielony
@@ -317,6 +326,25 @@ Zasady kalendarza:
 - Bilans sezonu nad listą (`lib/sezon-bilans.ts`): W–R–P, bramki i skuteczność
   liczone z pobranych wierszy, z perspektywy naszej drużyny; sparingi mają
   osobną linię, a wiersze bez kompletu wyniku są pomijane.
+- Telefon (`< md`): karta meczu ma kompaktowy układ dwuwierszowy w stylu
+  Flashscore. Górny pasek metadanych (`flex items-center justify-between gap-2
+  pb-2 mb-2 border-b border-line/60`): po lewej data z godziną w jednej linii
+  (`whitespace-nowrap tabular-nums`, np. `Niedz., 20 gru · 11:00` — nie łamie
+  się na 360 px), po prawej typ wydarzenia (ikona + `Mecz`/`Sparing`/`Turniej`)
+  i kompaktowa plakietka `D`/`W`. Pod nim drużyny jedna pod drugą (gospodarz,
+  potem gość — pełna szerokość karty, `truncate` tylko jako zabezpieczenie),
+  aktywna drużyna z kropką koloru drużyny i `font-bold`, przeciwnik
+  `font-medium`; brak wpisanego przeciwnika to pełny, wyciszony kursywą opis
+  `Rywal do uzupełnienia` (`PRZECIWNIK_ZAPASOWY`, bez ucinania). Po prawej
+  wąski slot wyniku `w-[76px]` z celem dotyku min. 48 px i `touch-action:
+  manipulation`, więc karty nie skaczą szerokością między stanami: wynik
+  (dwie cyfry jedna pod drugą, kolory semantyczne z perspektywy naszej
+  drużyny, `aria-label` z rezultatem i „edytuj wynik”), zaległy mecz bez wyniku
+  (przerywana ramka, `– : –` + ołówek, `aria-label="Wpisz wynik"`) i mecz
+  zaplanowany (wyciszony slot `Plan.` z tym samym `aria-label`). Rozróżnienie
+  „rozegrany / zaplanowany” liczy `wydarzenieZakonczone()` z
+  `lib/sezon-termin.ts` w strefie `Europe/Warsaw`. Od `md` układ zostaje bez
+  zmian (jedna linia: data i para po lewej, wynik po prawej).
 
 ### 2.7 `/druzyny`, `/druzyny/nowa`, `/druzyny/[id]/edytuj`
 
@@ -715,9 +743,9 @@ Konto demo nie może włączyć pusha ani usunąć konta.
 | Miejsce | Zawartość |
 | --- | --- |
 | Sidebar trenera (`BottomNav`, od `md`) | GŁÓWNE: Pulpit, Kadra · TRENING: Kalendarz, Sezon, Statystyki · KONTO: Klub (tylko kierownik, `pokazKlub`), Drużyny, Ustawienia |
-| Dolna nawigacja trenera (`< md`) | Pływająca kapsuła (`mx-3`, `bottom-0`, 62 px wysokości, szkło `bg-surface-1/80` + `backdrop-blur-md`, ramka `border-line`, pełne zaokrąglenie) z 5 pozycjami: cztery linki (Pulpit, Kadra, Kalendarz, Statystyki) i przycisk „Więcej” (`aria-haspopup="dialog"`, `aria-controls="mobile-more-sheet"`); każda pozycja min. 48 px, ikona 18 px, podpis 12 px z krótką nazwą (`Pulpit`, `Kadra`, `Plan`, `Dane`, `Więcej`), pełna w `aria-label`; aktywna pozycja ma własne tło/poświatę ikony, `aria-label="Nawigacja (dolna)"` i `aria-current="page"` |
+| Dolna nawigacja trenera (`< md`) | Szklana kapsuła („liquid / frosted glass pill”): `inset-x-3 mx-auto max-w-md`, dół na `bottom-[env(safe-area-inset-bottom)]`, 62 px wysokości (`p-1.5` + 48 px celu + 1 px ramki), klasa `.nav-glass-pill` z `app/globals.css` (krycie `--nav-glass-bg` 62% ciemny / 76% jasny, jedno `backdrop-filter: blur(12px)` bez saturacji, refleksy inset, krawędź i cień; fallback 96% przy `@supports not (backdrop-filter)` i `prefers-reduced-transparency`) z 5 pozycjami: cztery linki (Pulpit, Kadra, Kalendarz, Statystyki) i przycisk „Więcej” (`aria-haspopup="dialog"`, `aria-controls="mobile-more-sheet"`); każda pozycja min. 48 px, ikona 18 px, podpis 12 px z krótką nazwą (`Pulpit`, `Kadra`, `Plan`, `Dane`, `Więcej`), pełna w `aria-label`; aktywna pozycja dostaje tonalną pigułkę `.nav-glass-active` obejmującą razem ikonę i podpis (bez drugiego rozmycia), `aria-label="Nawigacja (dolna)"` i `aria-current="page"`; `<main>` rezerwuje `8.5rem + var(--safe-bottom)`, a FAB-y stoją `4.5rem + var(--safe-bottom)` od dołu |
 | Arkusz „Więcej” (`< md`) | Dolny arkusz w portalu do `document.body` (`z-[70]`, nad kapsułą i kartą instalacji PWA, pod modalami), `role="dialog"` + `aria-modal="true"`; pozycje Sezon / Drużyny / Klub (tylko kierownik — `pozycjeArkuszaWiecej(pokazKlub)`) / Ustawienia jako linki (min. 56 px), podpis pod tytułem składa się z widocznych pozycji, zamykanie „×”, tłem, Escape, gestem Back Androida i automatycznie po zmianie ścieżki; `PozycjaWiecej.tsx` |
 | Nagłówek trenera (`PageHeader` + `TopBar`) | logo drużyny, tytuł ekranu, przełącznik drużyny, „Zarządzaj drużynami” |
 | Panel rodzica (od `md`) | pigułki Panel / Kalendarz / Ustawienia + opcjonalny „Panel trenera” (bez wylogowania — to jest w Ustawieniach) |
-| Dolna nawigacja rodzica (`< md`) | Panel / Kalendarz / Ustawienia, każda min. 54 px, w pływającej, zaokrąglonej kapsule z cieniem (inaczej niż dokowany pasek trenera); aktywna pozycja ma własne tło i `aria-current="page"` |
+| Dolna nawigacja rodzica (`< md`) | Panel / Kalendarz / Ustawienia — ta sama szklana kapsuła `.nav-glass-pill` 1:1 co pasek trenera (`inset-x-3 mx-auto max-w-md`, `bottom-[env(safe-area-inset-bottom)]`, `p-1.5`, 62 px wysokości) w siatce `grid-cols-3`; aktywna pozycja dostaje tonalną pigułkę `.nav-glass-active` na całą zakładkę (ikona + podpis) i `aria-current="page"`; `<main>` rezerwuje `5rem + var(--safe-bottom)` |
 | FAB-y | `NewEventFAB` (desktop na pulpicie), `NewPlayerFAB` (kadra), `NewTeamFAB` (drużyny) |
