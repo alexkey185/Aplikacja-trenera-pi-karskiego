@@ -38,6 +38,11 @@ describe('service worker: /auth i /zaproszenia poza workerem', () => {
     expect(sprawdzenieMetody).toBeGreaterThan(bypass);
     expect(blokStartu).toBeGreaterThan(bypass);
 
+    // Metody inne niż GET (m.in. `POST /auth/confirm/verify`) wychodzą z
+    // handlera gołym `return` — przed blokiem `/start`, preloadem i cache.
+    expect(kod.slice(sprawdzenieMetody, sprawdzenieMetody + 80)).toContain('return;');
+    expect(sprawdzenieMetody).toBeLessThan(blokStartu);
+
     // Przed bypassem nie ma jeszcze żadnej obsługi żądania (preload/respondWith/cache).
     const przedBypassem = kod.slice(startFetch, bypass);
     expect(przedBypassem).not.toContain('preloadResponse');
@@ -67,9 +72,9 @@ describe('service worker: /auth i /zaproszenia poza workerem', () => {
     expect(lista).not.toContain('/zaproszenia');
   });
 
-  it('CACHE_NAME podbite do v18, żeby telefony pobrały poprawionego workera', () => {
-    expect(sw()).toMatch(/CACHE_NAME = 'talent-static-v18'/);
+  it('CACHE_NAME podbite do v19, żeby telefony pobrały poprawionego workera', () => {
+    expect(sw()).toMatch(/CACHE_NAME = 'talent-static-v19'/);
     const wersja = Number(sw().match(/CACHE_NAME = 'talent-static-v(\d+)'/)?.[1]);
-    expect(wersja).toBeGreaterThanOrEqual(18);
+    expect(wersja).toBeGreaterThanOrEqual(19);
   });
 });

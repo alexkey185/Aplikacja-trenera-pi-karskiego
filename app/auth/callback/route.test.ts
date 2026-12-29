@@ -203,6 +203,24 @@ describe('GET /auth/callback', () => {
     expect(url.searchParams.get('next')).toBe(next);
   });
 
+  it('ekran błędu (bez żadnego setAll z Supabase) też ma Cache-Control: no-store', async () => {
+    // `exchangeCodeForSession()` przy błędzie nie woła `setAll`, więc nagłówki
+    // cache nie przyszłyby z Supabase — a `/auth/callback` i tak nie może
+    // zostać zapamiętany przez CDN ani przeglądarkę.
+    mocks.exchangeCodeForSession.mockResolvedValue({
+      error: {
+        code: 'flow_state_not_found',
+        message: 'invalid flow state: flow state not found',
+      },
+    });
+    mocks.getUser.mockResolvedValue({ data: { user: null } });
+
+    const odpowiedz = await GET(zadanie('/auth/callback?code=abc'));
+
+    expect(odpowiedz.headers.get('location')).toContain('/auth/error');
+    expect(odpowiedz.headers.get('cache-control')).toBe('no-store');
+  });
+
   it('dwa żądania z tym samym kodem: drugie kończy się redirectem do aplikacji, gdy pierwsze zapisało sesję', async () => {
     // Odtworzenie incydentu z logów Supabase: `POST /token?grant_type=pkce`
     // leci dwa razy, drugi dostaje `404 flow_state_not_found`. Klient z

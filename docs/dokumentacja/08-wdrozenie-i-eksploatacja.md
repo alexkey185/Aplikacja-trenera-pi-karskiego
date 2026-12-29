@@ -153,7 +153,7 @@ limit 20;
 
 Warunek każdego testu push: **świeży service worker**. `sw.js` nie ma
 `skipWaiting()` w `install`, więc po deployu trzeba kliknąć „Odśwież”
-w toaście (albo zamknąć wszystkie okna PWA). Cache: `talent-static-v18`.
+w toaście (albo zamknąć wszystkie okna PWA). Cache: `talent-static-v19`.
 
 ## 6. Sentry (opcjonalnie)
 
@@ -233,7 +233,8 @@ Nagłówki (`next.config.ts`):
 | Push nie wychodzi | `vercel env ls` (VAPID), logi `[push]`, `last_used_at` w bazie |
 | Push wychodzi, ale nie widać | stary SW (kliknij „Odśwież”), iOS bez instalacji PWA, zgoda zablokowana |
 | Po kliknięciu ikony PWA widać surowy lot RSC (`:HL[…]`, `1:[["children",…`) zamiast splashu | cache service workera zatruty payloadem RSC pod kluczem `/start` — w `public/sw.js` podbij `CACHE_NAME` (kasuje stary cache w `activate`) i przeładuj PWA („Odśwież” w toaście albo zamknij wszystkie okna). Strażnik: `lib/sw-start-tylko-html.test.ts` |
-| `403 One-time token not found` / dwa `POST /verify` w tej samej sekundzie | skaner poczty albo podwójne kliknięcie zużyły token; od 2026-12-13 link z maila otwiera ekran z przyciskiem (`/auth/confirm`), a token zużywa dopiero `POST /auth/confirm/verify`; drugi strzał z istniejącą sesją kończy się sukcesem. Sprawdź, czy wdrożony `sw.js` ma bypass `/auth/*` na początku `fetch` i `CACHE_NAME = talent-static-v18` |
+| `403 One-time token not found` / dwa `POST /verify` w tej samej sekundzie | skaner poczty albo podwójne kliknięcie zużyły token; od 2026-12-13 link z maila otwiera ekran z przyciskiem (`/auth/confirm`), a token zużywa dopiero `POST /auth/confirm/verify`; drugi strzał z istniejącą sesją kończy się sukcesem. Sprawdź, czy wdrożony `sw.js` ma bypass `/auth/*` na początku `fetch` i `CACHE_NAME = talent-static-v19` |
+| `flow_state_not_found` po powrocie z Google | ciasteczko PKCE `code_verifier` nie dotarło do `/auth/callback` (inny host albo inna przeglądarka). Od teraz: `proxy.ts` + `next.config.ts` sprowadzają `talentapp.pl` → `www.talentapp.pl` (308) **przed** startem loginu, `redirectTo` liczy się z `window.location.origin`, przycisk Google blokuje dwuklik (`useRef`), a drugie żądanie z tym samym `code` przy aktywnej sesji kończy się sukcesem zamiast ekranu błędu (`lib/auth/callback-oauth.ts`). Sprawdź wdrożony `sw.js` (`talent-static-v19`) i czy w Supabase URL Configuration jest tylko `https://www.talentapp.pl/**` |
 | Rodzic po potwierdzeniu e-maila trafia na pusty `/dashboard` | brak `next` w linku — sprawdź szablon „Confirm signup” w Supabase i ciasteczko `pending_invite_next`; strażnicy: `lib/auth/potwierdzenie-email.test.ts`, `lib/auth/confirm-transport.test.ts` |
 
 | Mail z zaproszeniem nie wychodzi | `vercel env ls` (`RESEND_API_KEY`, `EMAIL_FROM`), logi `[email]`; `422` = domena niezweryfikowana w Resendzie (SPF/DKIM); brak wpisu w logach = klucza nie ma, a karta i tak pokazała notkę — wyślij link ręcznie |

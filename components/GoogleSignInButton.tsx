@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -23,7 +23,13 @@ type KlientSupabase = SupabaseClient<Database>;
  *  - logika OAuth i zapasowe ciasteczko zaproszenia zostają w jednym miejscu,
  *    ale klient Supabase przychodzi z ekranu — jeden klient na formularz,
  *    tak jak przy logowaniu hasłem (kilka instancji to kilka listenerów
- *    sesji i wyścig o ciasteczko).
+ *    sesji i wyścig o ciasteczko),
+ *  - przycisk blokuje się **synchronicznie** na czas startu przepływu PKCE:
+ *    drugi klik (albo dwuklik na telefonie) w tej samej klatce nie może
+ *    wystartować drugiego OAuth, bo drugi powrót z tym samym `code` kończy
+ *    się `flow_state_not_found`. Blokada puszcza wyłącznie błąd z Supabase
+ *    albo wyjątek — nigdy `finally`, bo w trakcie przekierowania do Google
+ *    przycisk musi zostać zablokowany.
  */
 export function GoogleSignInButton({
   supabase,
@@ -45,9 +51,15 @@ export function GoogleSignInButton({
   onError?: (komunikat: string) => void;
 }) {
   const [loading, setLoading] = useState(false);
+  // Ref zamiast samego `useState`: stan aktualizuje się dopiero przy
+  // re-renderze, więc dwa tapnięcia w tej samej klatce (dwuklik, „sticky”
+  // ekran dotykowy) przechodziły obie przez `if (loading)` i startowały dwa
+  // przepływy PKCE. `current` ustawiamy przed pierwszym `await`.
+  const wystartowal = useRef(false);
 
   const handleClick = async () => {
-    if (loading || disabled) return;
+    if (wystartowal.current || loading || disabled) return;
+    wystartowal.current = true;
 
     setLoading(true);
 
@@ -78,13 +90,19 @@ export function GoogleSignInButton({
 
       if (error) {
         onError?.(error.message);
+        // Błąd Supabase = przepływ nie wystartował, więc można spróbować znowu.
+        wystartowal.current = false;
         setLoading(false);
       }
+      // Brak błędu: przeglądarka lada chwila wychodzi na Google. Blokady NIE
+      // zdejmujemy (żadnego `finally`) — drugi klik w trakcie przekierowania
+      // wystartowałby drugi przepływ PKCE i skończył się `flow_state_not_found`.
     } catch (blad) {
-      // Przy sukcesie przeglądarka wychodzi na Google, więc spinner zostaje.
-      // Wyjątek (sieć, zablokowane okno) musi jednak odblokować przycisk.
+      // Wyjątek (sieć, zablokowane okno) znaczy, że do przekierowania nie
+      // doszło — przycisk musi wrócić do stanu wyjściowego.
       console.error('[auth] Google OAuth nie wystartował', blad);
       onError?.('Nie udało się połączyć z Google. Spróbuj ponownie.');
+      wystartowal.current = false;
       setLoading(false);
     }
   };

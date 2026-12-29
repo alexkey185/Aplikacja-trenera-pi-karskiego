@@ -1,3 +1,9 @@
+// v19: ten sam twardy bypass `/auth/*` obejmuje teraz jawnie także powrót
+// z Google OAuth (`/auth/callback?code=…`). Jednorazowy `code` PKCE nie może
+// przejść przez Navigation Preload ani cache — drugie żądanie po tym samym
+// kodzie kończy się `flow_state_not_found`. Podbicie nazwy cache wymusza
+// aktywację workera na telefonach, które trzymały jeszcze v18.
+//
 // v18: bypass `/auth/*` i `/zaproszenia/*` stoi teraz na samym początku
 // handlera `fetch` — przed sprawdzaniem metody i jakimkolwiek `preloadResponse`
 // albo cache. Podbicie nazwy cache wymusza aktywację poprawionego workera
@@ -18,7 +24,7 @@
 // v15: cache v14 bywał zatruty payloadem RSC pod kluczem '/start' — iPhone PWA
 // po kliknięciu ikony pokazywał surowy lot RSC (`:HL[...]`) zamiast splashu.
 // Podbicie nazwy kasuje tamten wpis przy aktywacji nowego workera.
-const CACHE_NAME = 'talent-static-v18';
+const CACHE_NAME = 'talent-static-v19';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',
@@ -205,6 +211,9 @@ self.addEventListener('fetch', (event) => {
 
   // TWARDY BYPASS tras autoryzacji i zaproszeń — na samym początku handlera.
   //
+  // `/auth/callback?code=…` to powrót z Google OAuth z jednorazowym kodem
+  // PKCE: każde dodatkowe żądanie (preload wyprzedzający nawigację, ponowienie
+  // z cache) zużywa kod drugi raz i Supabase odpowiada `flow_state_not_found`.
   // `/auth/confirm` renderuje formularz zużywający jednorazowy token dopiero
   // po POST, a `/zaproszenia/<token>` zależy od ciasteczek i sesji. Gdy
   // przechodziły przez workera, Navigation Preload potrafił wyprzedzić
@@ -219,7 +228,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Ignorujemy wszystko co nie jest GET
+  // Ignorujemy wszystko co nie jest GET (m.in. `POST /auth/confirm/verify`
+  // i POST-y Server Actions — worker nie może ich przechwycić ani zbuforować).
   if (request.method !== 'GET') return;
 
   // Tylko własne zasoby (Supabase, Google Fonts itd. zostawiamy przeglądarce)

@@ -54,6 +54,11 @@ export async function GET(request: NextRequest) {
   // Jeden finalny redirect — wszystkie ciasteczka z `setAll` trafiają na ten
   // sam obiekt odpowiedzi, więc sesja nie ginie po drodze.
   const odpowiedz = NextResponse.redirect(`${baza(request)}${cel}`);
+  // Każda odpowiedź callbacku — także ekran błędu i przypadek, w którym
+  // Supabase nie oddało żadnego `setAll` — musi być niecache'owalna. Nagłówki
+  // z `@supabase/ssr` (`Cache-Control: private, no-store`, `Pragma: no-cache`)
+  // nakładamy niżej i mają pierwszeństwo nad tym domyślnym.
+  odpowiedz.headers.set('Cache-Control', 'no-store');
   zapiszNaOdpowiedzi(odpowiedz);
   // Po udanym logowaniu Google kontekst zaproszenia jest już w `next` —
   // ciasteczko nie może odsyłać na nie przy kolejnym potwierdzeniu e-maila.
