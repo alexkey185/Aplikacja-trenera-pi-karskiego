@@ -7,6 +7,7 @@ import { TopBar } from '@/components/TopBar';
 import { MiesiacDropdown } from '@/components/MiesiacDropdown';
 import { OkresDropdown } from '@/components/OkresDropdown';
 import { PageHeader } from '@/components/PageHeader';
+import { PlakietkaDruzyny } from '@/components/PlakietkaDruzyny';
 import { ArrowLeft, BarChart3, Calendar as CalendarIcon } from 'lucide-react';
 import { StatystykiClient } from './StatystykiClient';
 import type {
@@ -149,6 +150,9 @@ export default async function Statystyki({ searchParams }: { searchParams: Promi
             </>
           }
         />
+        <div className="mt-2">
+          <PlakietkaDruzyny nazwa={activeDruzyna?.nazwa ?? null} />
+        </div>
       </header>
 
       <div className="mb-5 bg-surface-1/80 backdrop-blur-md border border-line rounded-2xl p-3 md:p-4 relative z-30">

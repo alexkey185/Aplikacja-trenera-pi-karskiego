@@ -12,6 +12,7 @@ import {
   paraMeczu,
   wynikDlaNas,
 } from '@/lib/sezon-para';
+import { bilansSezonu, procentWygranych, type BilansSezonu } from '@/lib/sezon-bilans';
 
 export type MeczSezon = {
   id: number;
@@ -34,6 +35,39 @@ const formatDzien = (iso: string) => {
   });
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 };
+
+/**
+ * Jedna linia bilansu (mecze albo sparingi): „3 W · 1 R · 1 P”, bramki
+ * i skuteczność. Kolor tylko wzmacnia liczby — obok nich stoją litery W/R/P,
+ * więc czytnik ekranu i daltonista czytają to samo.
+ */
+function BilansWiersz({ etykieta, bilans }: { etykieta: string; bilans: BilansSezonu }) {
+  return (
+    <div className="min-w-0">
+      <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-fg-faint">
+        {etykieta}
+      </div>
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-fg-soft">
+        <span className="whitespace-nowrap">
+          <b className="tabular-nums text-ok">{bilans.wygrane}</b> W
+          <span className="text-fg-muted"> · </span>
+          <b className="tabular-nums text-warn">{bilans.remisy}</b> R
+          <span className="text-fg-muted"> · </span>
+          <b className="tabular-nums text-danger">{bilans.porazki}</b> P
+        </span>
+        <span className="whitespace-nowrap">
+          Bramki{' '}
+          <b className="tabular-nums text-fg">
+            {bilans.bramkiZdobyte}:{bilans.bramkiStracone}
+          </b>
+        </span>
+        <span className="whitespace-nowrap">
+          Skuteczność <b className="tabular-nums text-fg">{procentWygranych(bilans)}%</b>
+        </span>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Lista meczów sezonu.
@@ -65,6 +99,12 @@ export function SezonClient({
     acc[key].push(mecz);
     return acc;
   }, {} as Record<string, MeczSezon[]>);
+
+  // Bilans liczony z tych samych wierszy, które strona już pobrała — sparingi
+  // osobno, żeby „6-0-0” z samych sparingów nie udawało bilansu meczowego.
+  const bilansMeczow = bilansSezonu(mecze, 'mecz');
+  const bilansSparingow = bilansSezonu(mecze, 'sparing');
+  const maWyniki = bilansMeczow.mecze + bilansSparingow.mecze > 0;
 
   const startEdit = (mecz: MeczSezon) => {
     setEditingId(mecz.id);
@@ -137,6 +177,19 @@ export function SezonClient({
 
   return (
     <div className="space-y-6 md:space-y-8 animate-fadeIn pb-10">
+      {maWyniki && (
+        <section
+          aria-label="Bilans sezonu"
+          className="rounded-2xl border border-line bg-surface-1/70 p-4 md:p-5"
+        >
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+            {bilansMeczow.mecze > 0 && <BilansWiersz etykieta="Mecze" bilans={bilansMeczow} />}
+            {bilansSparingow.mecze > 0 && (
+              <BilansWiersz etykieta="Sparingi" bilans={bilansSparingow} />
+            )}
+          </div>
+        </section>
+      )}
       {Object.entries(grouped).map(([miesiac, lista]) => (
         <div key={miesiac}>
           <div className="text-xs font-bold text-fg-faint uppercase tracking-widest mb-3 pl-1">

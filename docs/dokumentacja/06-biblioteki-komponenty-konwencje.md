@@ -53,6 +53,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/zakres-dat.ts` | stan jednego kalendarza zakresu: `klikDnia()` (pierwszy klik = początek, drugi = koniec, trzeci zaczyna nowy, klik przed początkiem zamienia końce), `domknijZakres()`, `czyZakresGotowy()`, `czyWZakresie()`, `czyBrzegZakresu()`, `dniZakresu()` (liczone w UTC, więc zmiana czasu nie gubi dnia), `opisDni()` („1 dzień / 2 dni / 5 dni”). Czyste funkcje — komponent `ZakresDat` tylko rysuje |
 | `lib/swieta.ts` | polskie święta, Wielkanoc algorytmem Meeusa, cache per rok |
 | `lib/sezon-para.ts` | kolejność gospodarz/gość, wynik z naszej perspektywy |
+| `lib/sezon-bilans.ts` | `bilansSezonu(wiersze, 'mecz' \| 'sparing')` (W–R–P, bramki zdobyte/stracone, pomija wiersze bez kompletu wyniku) i `procentWygranych()` — bilans nad listą `/sezon` |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
 | `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci` / `tagObecnosci`, `czyPowiadomicKadre`, `urlObecnosci`, `urlTestowegoPusha` |
 | `lib/platforma.ts` | `wykryjPlatforme()` (`desktop` / `android` / `ios`, też iPad udający Maca po `maxTouchPoints`), `czyPlatformaMobilna()`, `COOKIE_URZADZENIA` — jedno źródło dla `proxy.ts`, `lib/device.ts` i instalacji PWA; osobne warianty mobilne wybiera SSR |
@@ -137,6 +138,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `EventCard` | klient | karta wydarzenia (typ, godzina, rywal) — bez liczników frekwencji |
 | `SiatkaMiesiaca` | klient | siatka miesiąca **obu paneli**: numer dnia, kropki wydarzeń w kolorach drużyn, bursztynowe okresy wolne, czerwone numery świąt; bez `onWybierz` rysuje kratki tylko do odczytu (rodzic), z nim przyciski z `aria-pressed` (trener). Dostaje `MapaWydarzen<{ id, kolor }>` z `kropkiWydarzen()` (`lib/kalendarz-miesiac.ts`), więc przez granicę serwer → klient nie przechodzi żadna funkcja |
 | `StatystykiMiesiaca` | RSC | pasek „N wydarzeń │ N treningów N meczów …” nad siatką (obie panele); prop to `readonly { typ: string }[]`, więc trener i rodzic podają własne typy wydarzeń |
+| `PlakietkaDruzyny` | RSC | plakietka „tylko aktywna drużyna: <nazwa>” w nagłówku `/statystyki` i `/sezon` — mówi, że liczby dotyczą jednej drużyny (ta sama stylistyka co „wszystkie drużyny” na pulpicie i w kalendarzu) |
 | `ModalDnia` | klient | modal z wydarzeniami dnia (pulpit) |
 | `NewEventFAB`, `NewPlayerFAB`, `NewTeamFAB` | klient | pływające przyciski „dodaj” |
 | `DeleteEventButtonLazy` | klient | leniwe usuwanie wydarzenia (pojedyncze/seria) |

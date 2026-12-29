@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId, getDruzyny } from '@/lib/druzyny';
 import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
+import { PlakietkaDruzyny } from '@/components/PlakietkaDruzyny';
 import { Trophy } from 'lucide-react';
 import { SezonClient, type MeczSezon } from './SezonClient';
 
@@ -35,6 +36,9 @@ export default async function SezonPage() {
           color="purple"
           actions={<TopBar druzyny={druzyny} activeId={druzynaId} />}
         />
+        <div className="mt-2">
+          <PlakietkaDruzyny nazwa={activeDruzyna?.nazwa ?? null} />
+        </div>
       </header>
 
       <div className="max-w-4xl">

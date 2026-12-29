@@ -299,6 +299,9 @@ Zasady kalendarza:
 - Kafle: liczba treningów, wpisy, obecni, procent ogółem, treningi bez wpisów,
   ranking z brakami, osoby poniżej 70%, wykres miesięczny, najlepszy miesiąc.
 - Linki „popraw obecność” prowadzą do `/kalendarz/[id]/obecnosc`.
+- Nagłówek z plakietką „tylko aktywna drużyna: <nazwa>” (`PlakietkaDruzyny`,
+  R14) — ekran liczy jedną drużynę, w przeciwieństwie do pulpitu i kalendarza,
+  które pokazują wszystkie drużyny trenera.
 
 ### 2.6 `/sezon`
 
@@ -309,6 +312,11 @@ Zasady kalendarza:
   wyjazd 1:3 jest zielony, a przegrany dom 1:3 czerwony.
 - Pole wyniku: tekst + `inputMode="numeric"`, max 2 cyfry, bez wiodących zer.
 - Zapis: `zapiszWynikMeczu` (walidacja liczb, `revalidatePath`).
+- Nagłówek z plakietką „tylko aktywna drużyna: <nazwa>” (`PlakietkaDruzyny`,
+  R14) — ten sam wzorzec co na `/statystyki`.
+- Bilans sezonu nad listą (`lib/sezon-bilans.ts`): W–R–P, bramki i skuteczność
+  liczone z pobranych wierszy, z perspektywy naszej drużyny; sparingi mają
+  osobną linię, a wiersze bez kompletu wyniku są pomijane.
 
 ### 2.7 `/druzyny`, `/druzyny/nowa`, `/druzyny/[id]/edytuj`
 
