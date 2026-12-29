@@ -21,11 +21,22 @@ import { pozycjeArkuszaWiecej, type WlasciwosciNawigacjiMobilnej } from './dane'
  * zakładki (48 px celu, ikona 18 px, podpis 12 px z globalnego limitu
  * czytelności), więc kapsuła nadal ma 62 px wysokości i `grid-cols-5`.
  *
- * Arkusz jest w portalu do `document.body` z `z-[70]`: nad kapsułą (`z-40`)
- * i kartą instalacji PWA (`z-[60]`), pod modalami (`z-[100]`). Tło przyciemnia
- * stronę od `z-30`, ale kapsuła i FAB-y zostają nad nim — tapnięcie FAB-a
- * z otwartym arkuszem ma nadal działać, a arkusz zamyka się sam po zmianie
- * ścieżki (tak jak menu drużyn w `TopBar`).
+ * Warstwy (portal do `document.body`, więc poza kontekstem stosu `<nav>`):
+ *  - tło `fixed inset-0 z-[55]` — nad kapsułą (`z-40`), pod arkuszem,
+ *  - arkusz `pointer-events-none fixed … z-[70]` z panelem `pointer-events-auto`
+ *    — nad tłem i nad modalami `z-[60]`, pod dialogami `z-[100]`.
+ *
+ * Arkusz stoi NAD kapsułą (`bottom-[calc(var(--nav-bottom)+4.75rem)]`), a nie
+ * przy samej krawędzi ekranu: ostatnia pozycja („Ustawienia”) nie chowa się pod
+ * paskiem przeglądarki ani Home Indicatorem, a kapsuła zostaje widoczna.
+ * Wysokość ogranicza `max-h-[85dvh]`, a lista przewija się wewnątrz
+ * (`overflow-y-auto overscroll-contain`), więc na niskich ekranach każda
+ * pozycja jest osiągalna.
+ *
+ * WAŻNE: mimo portalu arkusz jest dzieckiem `<nav>` w drzewie REACTA, więc jego
+ * zdarzenia bąbelkują do handlerów kapsuły. `kapsula.ts` odcina je bramką
+ * `zdarzenieZKapsuly()` — bez niej tapnięcie pozycji było przepinane na
+ * najbliższą zakładkę kapsuły i kończyło się nawigacją na złą trasę.
  */
 export const ID_ARKUSZA_WIECEJ = 'mobile-more-sheet';
 
@@ -43,9 +54,12 @@ export function PozycjaWiecej({
   const pozycje = pozycjeArkuszaWiecej(pokazKlub);
 
   // Arkusz jest otwarty tylko na ścieżce, na której go otwarto. Po nawigacji
-  // `sciezka` się zmienia, więc arkusz znika sam — bez `setState` w `onClick`
-  // linku. Dzięki temu `useModalBack` (cleanup `usun()`) widzi inną ścieżkę
-  // i nie woła `history.back()`, które cofałoby przejście do wybranej sekcji.
+  // `sciezka` się zmienia, więc arkusz znika sam — bez zamykania go w
+  // `onPointerDown` (to odmontowywałoby arkusz przed `click` i gubiło
+  // nawigację). Dzięki temu `useModalBack` (cleanup `usun()`) widzi inną
+  // ścieżkę i nie woła `history.back()`, które cofałoby przejście do wybranej
+  // sekcji. Wyjątek: tapnięcie pozycji bieżącej trasy (`if (aktywna)`) — wtedy
+  // ścieżka się nie zmieni, więc arkusz domyka się ręcznie w `onClick`.
   const [otwarteNaSciezce, setOtwarteNaSciezce] = useState<string | null>(null);
   const otwarte = otwarteNaSciezce === sciezka;
   const zamknijStan = () => setOtwarteNaSciezce(null);
@@ -100,87 +114,103 @@ export function PozycjaWiecej({
 
       {zamontowany && otwarte
         ? createPortal(
-            <div className="fixed inset-0 z-[70] flex items-end justify-center">
+            <>
               {/* Tło ma inną nazwę niż „×”, żeby czytnik nie czytał dwóch
-                  przycisków „Zamknij menu” na jednym ekranie. */}
+                  przycisków „Zamknij menu” na jednym ekranie. Osobna warstwa
+                  (`z-[55]`) — nad kapsułą (`z-40`), pod arkuszem (`z-[70]`). */}
               <button
                 type="button"
                 aria-label="Zamknij arkusz"
+                data-testid="tlo-arkusza-wiecej"
                 onClick={zamknij}
-                className="absolute inset-0 h-full w-full cursor-default bg-surface-0/80 backdrop-blur-md"
+                className="pointer-events-auto fixed inset-0 z-[55] h-full w-full cursor-default bg-surface-0/80 backdrop-blur-md"
               />
 
-              <div
-                ref={panelRef}
-                id={ID_ARKUSZA_WIECEJ}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="mobile-more-tytul"
-                data-testid="arkusz-wiecej"
-                className="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-line bg-surface-1 shadow-2xl shadow-shadow/80"
-              >
-                <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <h2 id="mobile-more-tytul" className="text-base font-bold text-fg">
-                      Więcej
-                    </h2>
-                    <p className="truncate text-xs text-fg-muted">
-                      {pozycje.map((pozycja) => pozycja.label.toLowerCase()).join(', ')}
-                    </p>
-                  </div>
-                  <button
-                    ref={zamknijRef}
-                    type="button"
-                    onClick={zamknij}
-                    aria-label="Zamknij menu"
-                    className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-overlay-1 text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
-                  >
-                    <X className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </header>
+              {/* Kontener nie łapie dotknięć (`pointer-events-none`) — nad
+                  panelem nie ma żadnej przezroczystej nakładki, która
+                  przechwytywałaby pierwsze tapnięcie w pozycję menu. */}
+              <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-bottom)+4.75rem)] z-[70] flex justify-center px-3">
+                <div
+                  ref={panelRef}
+                  id={ID_ARKUSZA_WIECEJ}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="mobile-more-tytul"
+                  data-testid="arkusz-wiecej"
+                  className="pointer-events-auto relative flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-line bg-surface-1 shadow-2xl shadow-shadow/80"
+                >
+                  <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <h2 id="mobile-more-tytul" className="text-base font-bold text-fg">
+                        Więcej
+                      </h2>
+                      <p className="truncate text-xs text-fg-muted">
+                        {pozycje.map((pozycja) => pozycja.label.toLowerCase()).join(', ')}
+                      </p>
+                    </div>
+                    <button
+                      ref={zamknijRef}
+                      type="button"
+                      onClick={zamknij}
+                      aria-label="Zamknij menu"
+                      className="flex h-11 w-11 flex-shrink-0 touch-manipulation items-center justify-center rounded-full bg-overlay-1 text-fg-soft transition-colors transition-transform hover:bg-overlay-2 hover:text-fg active:scale-[0.96]"
+                    >
+                      <X className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </header>
 
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[calc(1rem_+_var(--safe-bottom))]">
-                  <ul className="m-0 grid list-none gap-1.5 p-0">
-                    {pozycje.map((pozycja) => {
-                      const Icon = pozycja.icon;
-                      const aktywna = aktywnaPozycja(pozycja.href);
-                      return (
-                        <li key={pozycja.href}>
-                          <Link
-                            href={pozycja.href}
-                            prefetch={true}
-                            onPointerDown={() => wybierz(pozycja.href)}
-                            aria-current={aktywna ? 'page' : undefined}
-                            className={`flex min-h-[56px] w-full touch-manipulation items-center gap-3 rounded-2xl border px-4 py-2 text-sm font-semibold transition-colors transition-transform active:scale-[0.98] ${
-                              aktywna
-                                ? 'border-ok/40 bg-ok/10 text-ok'
-                                : 'border-line bg-overlay-1 text-fg-soft hover:bg-overlay-2 hover:text-fg'
-                            }`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full ${
-                                aktywna ? 'bg-ok/15 ring-1 ring-ok/30' : 'bg-surface-2'
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[calc(1rem_+_var(--safe-bottom))]">
+                    <ul className="m-0 grid list-none gap-1.5 p-0">
+                      {pozycje.map((pozycja) => {
+                        const Icon = pozycja.icon;
+                        const aktywna = aktywnaPozycja(pozycja.href);
+                        return (
+                          <li key={pozycja.href}>
+                            <Link
+                              href={pozycja.href}
+                              prefetch={true}
+                              onClick={() => {
+                                // `pendingHref` ustawiamy dopiero na `click` —
+                                // bez `preventDefault()`, więc Next nawiguje
+                                // normalnie (arkusz zamyka się sam po zmianie
+                                // ścieżki).
+                                wybierz(pozycja.href);
+                                // Ta sama trasa: `sciezka` się nie zmieni, więc
+                                // arkusz musi zamknąć się ręcznie.
+                                if (aktywna) zamknijStan();
+                              }}
+                              aria-current={aktywna ? 'page' : undefined}
+                              className={`flex min-h-[56px] w-full touch-manipulation items-center gap-3 rounded-2xl border px-4 py-2 text-sm font-semibold transition-colors transition-transform active:scale-[0.98] ${
+                                aktywna
+                                  ? 'border-ok/40 bg-ok/10 text-ok'
+                                  : 'border-line bg-overlay-1 text-fg-soft hover:bg-overlay-2 hover:text-fg'
                               }`}
                             >
-                              <Icon
-                                className="h-5 w-5 flex-shrink-0"
-                                strokeWidth={aktywna ? 2.4 : 2}
+                              <span
+                                aria-hidden="true"
+                                className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full ${
+                                  aktywna ? 'bg-ok/15 ring-1 ring-ok/30' : 'bg-surface-2'
+                                }`}
+                              >
+                                <Icon
+                                  className="h-5 w-5 flex-shrink-0"
+                                  strokeWidth={aktywna ? 2.4 : 2}
+                                />
+                              </span>
+                              <span className="min-w-0 flex-1 truncate">{pozycja.label}</span>
+                              <ChevronRight
+                                className="h-4 w-4 flex-shrink-0 text-fg-muted"
+                                aria-hidden="true"
                               />
-                            </span>
-                            <span className="min-w-0 flex-1 truncate">{pozycja.label}</span>
-                            <ChevronRight
-                              className="h-4 w-4 flex-shrink-0 text-fg-muted"
-                              aria-hidden="true"
-                            />
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 </div>
               </div>
-            </div>,
+            </>,
             document.body,
           )
         : null}

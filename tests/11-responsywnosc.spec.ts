@@ -285,16 +285,20 @@ test.describe('Wąski telefon (360 px)', () => {
       await pozycje.evaluateAll((els) => els.map((el) => el.getAttribute('href'))),
     ).toEqual(['/sezon', '/druzyny', '/klub', '/ustawienia']);
 
-    // Arkusz jest przyklejony do dolnej krawędzi ekranu, a każda pozycja ma
-    // co najmniej 48 px wysokości (jak zakładki kapsuły).
+    // Arkusz stoi NAD szklaną kapsułą (nie na samej krawędzi ekranu), więc
+    // ostatnia pozycja („Ustawienia”) jest w całości widoczna i klikalna, a
+    // kapsuła zostaje widoczna pod nim.
     const ramkaArkusza = await arkusz.boundingBox();
+    const ramkaKapsuly = await dolna.boundingBox();
     const widok = await page.evaluate(() => window.innerHeight);
-    const odstepOdDolu = widok - ((ramkaArkusza?.y ?? 0) + (ramkaArkusza?.height ?? 0));
-    expect(odstepOdDolu).toBeGreaterThanOrEqual(0);
-    expect(odstepOdDolu).toBeLessThanOrEqual(1);
+    expect((ramkaArkusza?.y ?? 0) + (ramkaArkusza?.height ?? 0)).toBeLessThanOrEqual(
+      (ramkaKapsuly?.y ?? 0) - 8,
+    );
+    expect(ramkaArkusza?.y ?? 0).toBeGreaterThan(0);
     for (const pozycja of await pozycje.all()) {
       const ramka = await pozycja.boundingBox();
       expect(ramka?.height ?? 0).toBeGreaterThanOrEqual(48);
+      expect((ramka?.y ?? 0) + (ramka?.height ?? 0)).toBeLessThanOrEqual(widok);
     }
     const pozaEkranem = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -12,6 +12,15 @@ import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent }
  * Nie ruszamy `p-1.5` z kapsuły (testy i geometria 62 px), nie dokładamy
  * przezroczystych nakładek na wierzchu treści — jedyne, co robimy, to
  * przekierowanie zdarzenia, które i tak trafiło w samą kapsułę.
+ *
+ * WAŻNE: handler wisi na `<nav>`, a arkusz „Więcej” jest wprawdzie w portalu do
+ * `document.body`, ale w drzewie REACTA nadal jest dzieckiem tej kapsuły.
+ * Zdarzenia z portalu bąbelkują więc po drzewie komponentów i docierają do
+ * `onPointerDown`/`onClick` kapsuły, choć w DOM nie są jej dziećmi. Bez bramki
+ * `zdarzenieZKapsuly()` tapnięcie „Sezon” w arkuszu było dodatkowo
+ * przekierowywane na najbliższą zakładkę kapsuły i kończyło się nawigacją na
+ * złą trasę (albo — gdy najbliższą była bieżąca zakładka — „brakiem reakcji”
+ * i otwartym arkuszem).
  */
 
 /** Atrybut na zakładkach kapsuły (linki i przycisk „Więcej”). */
@@ -45,10 +54,27 @@ function trafionoWZakladke(zdarzenie: ReactMouseEvent<HTMLElement> | ReactPointe
 }
 
 /**
+ * Czy zdarzenie pochodzi z wnętrza kapsuły w DOM.
+ *
+ * Zdarzenia z portalu (`PozycjaWiecej` → `document.body`) bąbelkują po drzewie
+ * Reacta przez `<nav>`, ale `target` nie jest dzieckiem kapsuły. Ta bramka
+ * odcina je, zanim `trafienieWRamkeKapsuly` / `ramkaKapsulyPointerDown` zdążą
+ * przepiąć tapnięcie na najbliższą zakładkę.
+ */
+function zdarzenieZKapsuly(
+  pojemnik: HTMLElement,
+  zdarzenie: { target: EventTarget | null },
+): boolean {
+  const cel = zdarzenie.target;
+  return cel instanceof Node && pojemnik.contains(cel);
+}
+
+/**
  * `onClick` kapsuły: tap w ramkę klika najbliższą zakładkę (prawdziwy link
  * Nexta, więc nawigacja jest kliencka i prefetchowana).
  */
 export function trafienieWRamkeKapsuly(zdarzenie: ReactMouseEvent<HTMLElement>): void {
+  if (!zdarzenieZKapsuly(zdarzenie.currentTarget, zdarzenie)) return;
   if (trafionoWZakladke(zdarzenie)) return;
   najblizszaZakladka(zdarzenie.currentTarget, zdarzenie.clientX)?.click();
 }
@@ -61,6 +87,7 @@ export function ramkaKapsulyPointerDown(
   zdarzenie: ReactPointerEvent<HTMLElement>,
   wybierz: (href: string) => void,
 ): void {
+  if (!zdarzenieZKapsuly(zdarzenie.currentTarget, zdarzenie)) return;
   if (trafionoWZakladke(zdarzenie)) return;
   const href = najblizszaZakladka(zdarzenie.currentTarget, zdarzenie.clientX)?.getAttribute('data-href');
   if (href) wybierz(href);

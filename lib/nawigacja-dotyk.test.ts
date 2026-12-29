@@ -104,4 +104,17 @@ describe('kapsuła: brak martwych stref', () => {
     expect(kod).toContain('if (trafionoWZakladke(zdarzenie)) return;');
     expect(kod).toContain('?.click()');
   });
+
+  it('zdarzenia spoza DOM kapsuły (portal arkusza „Więcej”) nie są przepinane na zakładki', () => {
+    // Portal wisi w `document.body`, ale w drzewie Reacta jest dzieckiem
+    // `<nav>`, więc `onClick`/`onPointerDown` kapsuły dostają jego zdarzenia.
+    // Bez bramki `pojemnik.contains(target)` tapnięcie „Sezon” w arkuszu
+    // klikało najbliższą zakładkę kapsuły i kończyło się złą trasą.
+    const kod = bezKomentarzy(kapsula());
+    expect(kod).toContain('function zdarzenieZKapsuly(');
+    expect(kod).toContain('cel instanceof Node && pojemnik.contains(cel)');
+    expect(kod).toContain('if (!zdarzenieZKapsuly(zdarzenie.currentTarget, zdarzenie)) return;');
+    // Bramka stoi w obu handlerach: `onClick` i `onPointerDown`.
+    expect(kod.match(/zdarzenieZKapsuly\(zdarzenie\.currentTarget, zdarzenie\)/g)).toHaveLength(2);
+  });
 });

@@ -123,9 +123,13 @@ describe('piąta pozycja kapsuły: przycisk „Więcej” z arkuszem', () => {
       "'use client'",
       'createPortal',
       'document.body',
-      'z-[70]',
-      'items-end',
-      'rounded-t-3xl',
+      // Tło i arkusz to dwie osobne warstwy portalu: tło nad kapsułą
+      // (`z-40`), arkusz nad tłem i nad modalami `z-[60]`.
+      'pointer-events-auto fixed inset-0 z-[55]',
+      'pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-bottom)+4.75rem)] z-[70]',
+      'pointer-events-auto relative flex max-h-[85dvh]',
+      'rounded-3xl',
+      'overflow-hidden',
       'pb-[calc(1rem_+_var(--safe-bottom))]',
       'min-h-0 flex-1 overflow-y-auto overscroll-contain',
       'role="dialog"',
@@ -145,6 +149,12 @@ describe('piąta pozycja kapsuły: przycisk „Więcej” z arkuszem', () => {
     expect(kod).not.toContain('z-[40]');
     expect(kod).not.toContain('z-[100]');
     expect(kod).not.toContain('z-50');
+
+    // Arkusz nie wisi już na samej dolnej krawędzi ekranu — stoi nad kapsułą,
+    // żeby ostatnia pozycja („Ustawienia”) nie była przycięta.
+    expect(kod).not.toContain('items-end');
+    expect(kod).not.toContain('rounded-t-3xl');
+    expect(kod).not.toContain('rounded-b-none');
   });
 
   it('arkusz nawiguje po stronie klienta i zamyka się sam po zmianie ścieżki', () => {
@@ -166,5 +176,14 @@ describe('piąta pozycja kapsuły: przycisk „Więcej” z arkuszem', () => {
     // bez duplikowania listy w JSX.
     expect(zrodlo).toContain('pozycje.map');
     expect(zrodlo).toContain('{pozycja.label}');
+
+    // Wiersz nie może blokować nawigacji ani zamykać arkusza przed `click`,
+    // bo wtedy tapnięcie w pozycję kończyłoby się niczym (`pendingHref`
+    // ustawiamy dopiero w `onClick`, bez `preventDefault()`).
+    const kod = bezKomentarzy(zrodlo);
+    expect(kod).not.toContain('onPointerDown');
+    expect(kod).not.toContain('preventDefault');
+    expect(kod).not.toContain('disabled');
+    expect(kod).toContain('if (aktywna) zamknijStan();');
   });
 });

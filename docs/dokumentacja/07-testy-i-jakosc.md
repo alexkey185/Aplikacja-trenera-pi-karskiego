@@ -124,6 +124,7 @@ przy błędzie, locale `pl-PL`, strefa `Europe/Warsaw`, auto-start `npm run dev`
 | `17-rodzic-kalendarz.spec.ts` | kalendarz rodzica pokazuje okres wolny i święta tak samo jak u trenera |
 | `18-android-modal-back.spec.ts` | Android: systemowy wstecz zamyka modal dnia i zostaje w kalendarzu, „Dodaj wydarzenie” z modala nie jest cofane przez cleanup historii, X usuwa wpis historii, tekst pomocniczy statystyk min. 12 px, obecność zapisana offline czeka w kolejce, filtr drużyn ma cele dotykowe 44 px |
 | `19-topbar-druzyny.spec.ts` | przełącznik drużyny w TopBarze: menu i przejście na `/druzyny`; mobilny Pulpit (390×844) nie renderuje paska z wyborem drużyny, a `/kadra` nadal go ma |
+| `20-arkusz-wiecej.spec.ts` | arkusz „Więcej” na 360×740 i 390×844: każda pozycja w całości widoczna (także ostatnia „Ustawienia” nad kapsułą), `elementFromPoint` trafia w link (nie w tło ani kapsułę), każda pozycja nawiguje na właściwą trasę i zamyka arkusz (także bieżąca trasa), zamknięcie „×”, tapnięciem tła i Escape |
 
 Pomocnicze pliki: `tests/helpers.ts` (logowanie, wspólne selektory),
 `tests/rodzic-dane.ts` (tworzy i sprząta konto rodzica, dziecko, drużynę,
