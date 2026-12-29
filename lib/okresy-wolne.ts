@@ -33,6 +33,21 @@ export function okresDlaDnia(iso: string, okresy: readonly OkresWolny[]): OkresW
   return okresy.find((okres) => iso >= okres.od && iso <= okres.do_dnia) ?? null;
 }
 
+/**
+ * Okresy wolne wybranej drużyny (`null` = wszystkie przypisane trenerowi).
+ *
+ * Ten sam filtr co `wydarzeniaDruzyny` w kalendarzu: po tapnięciu pigułki
+ * `2014` pomarańczowe zaznaczenia w siatce, licznik przy palmie, lista
+ * w panelu okresów i baner w panelu dnia dotyczą wyłącznie tej drużyny.
+ */
+export function okresyDruzyny(
+  okresy: readonly OkresWolny[],
+  filtr: string | null,
+): readonly OkresWolny[] {
+  if (filtr === null) return okresy;
+  return okresy.filter((okres) => okres.druzyna_id === filtr);
+}
+
 /** Sortowanie po dacie startu — lista okresów ma być przewidywalna. */
 export function sortujOkresy(okresy: readonly OkresWolny[]): OkresWolny[] {
   return [...okresy].sort((a, b) => a.od.localeCompare(b.od) || a.nazwa.localeCompare(b.nazwa));

@@ -36,6 +36,41 @@ usuwa zaproszenia nieprzyjęte 30 dni po wygaśnięciu i przyjęte po 12 miesią
 `Authorization: Bearer …`; bez niego endpoint odpowiada `503`, a z błędnym
 sekretem `401`.
 
+### Warmup funkcji serverless (cron-job.org)
+
+Po dłuższym uśpieniu projektu na Vercelu pierwsze wejście trenera/rodzica płaci
+za zimny start funkcji + TLS do Supabase (`307` na logowanie, potem pełny render).
+Zewnętrzny cron co 5–10 minut (7:00–21:00) budzi funkcję i bazę **bez sesji**:
+
+- zmienna w Vercelu: `WARMUP_SECRET` (Settings → Environment Variables,
+  **Production**; wartość losowa, np. 32+ znaki),
+- cron-job.org: metoda `GET`, adres `https://www.talentapp.pl/dashboard`
+  (drugi wpis: `https://www.talentapp.pl/rodzic`), interwał co 5–10 min,
+  okno 07:00–21:00, nagłówek `x-warmup-key: <WARMUP_SECRET>`,
+- bramka (`lib/warmup.ts` + `lib/supabase/proxy.ts`): tylko `GET`/`HEAD` na
+  `/dashboard` albo `/rodzic`, porównanie stałoczasowe (`crypto.timingSafeEqual`)
+  po sprawdzeniu długości buforów; brak `WARMUP_SECRET` = warmup wyłączony
+  (fail-closed). `proxy.ts` usuwa przychodzący nagłówek wewnętrzny
+  `x-talent-warmup` (ochrona przed spoofingiem) i ustawia go dopiero po
+  weryfikacji klucza; wtedy nie woła `getClaims()` i nie robi `307`,
+- w trybie warmup layouty `(app)`/`(rodzic)` nie czytają sesji ani danych,
+  a strony `/dashboard` i `/rodzic` wykonują jedno minimalne zapytanie do bazy
+  (`head: true` + `limit(1)`, `lib/warmup-baza.ts`) i zwracają `<div
+  data-warmup="ok">ok</div>` (`force-dynamic`, zero danych konta, zero ciasteczek sesji),
+- bez poprawnego klucza odpowiedź jest taka jak dla anonimowego użytkownika
+  (`307` na `/auth/login`) — autoryzacja zwykłych użytkowników bez zmian.
+
+### `/start` — hint panelu rodzica
+
+`/start` (statyczny splash PWA) czyta nieczułe ciasteczko `talent_last_panel`
+(`/rodzic` albo `/dashboard`, `Path=/`, `SameSite=Lax`, bez `HttpOnly`),
+zapisywane po stronie klienta przez `components/ZapiszOstatniPanel.tsx` w obu
+layoutach i czyszczone przy wylogowaniu (`lib/auth-akcje.ts`). Rodzic trafia
+wtedy prosto na `/rodzic`, zamiast płacić za `307 /dashboard → /rodzic`.
+To wyłącznie podpowiedź UX — uprawnienia egzekwuje serwer i RLS; `public/sw.js`
+zostaje bez zmian (ta sama wersja `talent-static-v19`, te same kontrakty
+`redirect: 'manual'`, `navigationPreload` i ochrona przed `304`/RSC).
+
 Kolejność przy zmianie zmiennych:
 
 1. dodaj zmienną w Vercelu (**Production** i **Preview**),

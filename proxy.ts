@@ -1,5 +1,6 @@
 ﻿import { updateSession } from '@/lib/supabase/proxy';
 import { COOKIE_URZADZENIA, wykryjPlatforme } from '@/lib/platforma';
+import { NAGLOWEK_WARMUP_WEWNETRZNY } from '@/lib/warmup';
 import { NextResponse, type NextRequest } from 'next/server';
 
 /**
@@ -44,6 +45,12 @@ export async function proxy(request: NextRequest) {
   if (existing !== device) {
     request.cookies.set(COOKIE_URZADZENIA, device);
   }
+
+  // Ochrona przed spoofingiem: wewnętrzny nagłówek warmup nigdy nie może
+  // przyjść z zewnątrz. Usuwamy go, ZANIM `updateSession` cokolwiek przeczyta —
+  // jedyne miejsce, które go ustawia, to `updateSession` po weryfikacji
+  // `x-warmup-key` względem `WARMUP_SECRET`.
+  request.headers.delete(NAGLOWEK_WARMUP_WEWNETRZNY);
 
   const response = await updateSession(request);
 

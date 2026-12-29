@@ -4,6 +4,7 @@ import {
   etykietaDruzyn,
   grupujOkresy,
   okresDlaDnia,
+  okresyDruzyny,
   opisZakresu,
   sortujOkresy,
   type OkresWolny,
@@ -43,6 +44,41 @@ describe('okresDlaDnia', () => {
     const jeden: OkresWolny = { ...przerwa, od: '2026-12-24', do_dnia: '2026-12-24' };
     expect(okresDlaDnia('2026-12-24', [jeden])?.id).toBe('2');
     expect(okresDlaDnia('2026-12-25', [jeden])).toBeNull();
+  });
+});
+
+describe('okresyDruzyny', () => {
+  const wakacjeA: OkresWolny = { ...wakacje, id: '1', druzyna_id: 'd1' };
+  const wakacjeB: OkresWolny = { ...wakacje, id: '2', druzyna_id: 'd2' };
+  const przerwaA: OkresWolny = { ...przerwa, id: '3', druzyna_id: 'd1' };
+  const wszystkie = [wakacjeA, wakacjeB, przerwaA];
+
+  it('`null` (Wszystkie) zwraca tę samą listę bez kopiowania', () => {
+    expect(okresyDruzyny(wszystkie, null)).toBe(wszystkie);
+  });
+
+  it('filtr drużyny zostawia wyłącznie jej okresy (także w liczniku przy palmie)', () => {
+    expect(okresyDruzyny(wszystkie, 'd1').map((o) => o.id)).toEqual(['1', '3']);
+    expect(okresyDruzyny(wszystkie, 'd2').map((o) => o.id)).toEqual(['2']);
+  });
+
+  it('licznik grup po filtrze liczy przerwy tylko jednej drużyny', () => {
+    // Przerwa „dla wszystkich drużyn” to w bazie po wierszu na drużynę —
+    // po filtrze zostaje jeden wiersz, więc nadal jedna grupa.
+    expect(grupujOkresy(wszystkie).length).toBe(2);
+    expect(grupujOkresy(okresyDruzyny(wszystkie, 'd1')).length).toBe(2);
+    expect(grupujOkresy(okresyDruzyny(wszystkie, 'd2')).length).toBe(1);
+  });
+
+  it('drużyna bez okresów daje pustą listę (zero przy palmie, nie „wszystkie”)', () => {
+    expect(okresyDruzyny(wszystkie, 'd3')).toEqual([]);
+    expect(grupujOkresy(okresyDruzyny(wszystkie, 'd3')).length).toBe(0);
+  });
+
+  it('filtr okresów wpływa też na baner dnia (`okresDlaDnia`)', () => {
+    const dzienWakacji = '2026-07-15';
+    expect(okresyDruzyny(wszystkie, 'd2').some((o) => okresDlaDnia(dzienWakacji, [o]))).toBe(true);
+    expect(okresDlaDnia(dzienWakacji, okresyDruzyny(wszystkie, 'd3'))).toBeNull();
   });
 });
 

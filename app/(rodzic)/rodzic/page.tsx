@@ -1,6 +1,9 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react';
 import { getRodzicPanel } from '@/lib/rodzic';
+import { NAGLOWEK_WARMUP_WEWNETRZNY, czyWartoscWarmup } from '@/lib/warmup';
+import { obudzBazeWarmup } from '@/lib/warmup-baza';
 import { formatDzienGodzinaPL, isEventStartPassed } from '@/lib/dates';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { znacznikDnia } from '@/lib/rodzic-czas';
@@ -42,7 +45,22 @@ const STYL_TYPU: Record<string, { ramka: string; ikona: string }> = {
   turniej: { ramka: 'border-info/40 bg-info/10', ikona: 'text-info' },
 };
 
+// Panel rodzica czyta sesję i RPC, więc nigdy nie może być cache'owany —
+// także ścieżka warmup musi za każdym razem uderzyć w świeżą bazę.
+export const dynamic = 'force-dynamic';
+
 export default async function RodzicPage() {
+  // Warmup z crona (patrz `lib/warmup.ts`): bez sesji, bez danych dziecka —
+  // jedno minimalne zapytanie do bazy i minimalny komponent z `no-store`.
+  if (czyWartoscWarmup((await headers()).get(NAGLOWEK_WARMUP_WEWNETRZNY))) {
+    await obudzBazeWarmup();
+    return (
+      <div data-warmup="ok" className="p-4 text-sm text-fg">
+        ok
+      </div>
+    );
+  }
+
   const panel = await getRodzicPanel();
   const { dzieci, wydarzenia } = panel;
 

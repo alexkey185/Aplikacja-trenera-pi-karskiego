@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { WordmarkTalent } from '@/components/WordmarkTalent';
+import { SKRYPT_PRZEKIEROWANIA_STARTU } from '@/lib/start-cel';
 
 /**
  * Przejście z /start na Pulpit — NATYCHMIAST po pierwszym malowaniu splashu.
@@ -25,8 +26,13 @@ import { WordmarkTalent } from '@/components/WordmarkTalent';
  *  - `readyState === 'complete'` (np. powrót z bfcache) — nie czekamy na nic,
  *  - `pathname` inny niż `/start` — React zdążył już nawigować, nie ruszamy,
  *  - brak JS — `<noscript>` niżej daje zwykły link do pulpitu.
+ *
+ * Cel przejścia pochodzi z nieczułego ciasteczka `talent_last_panel`
+ * (`lib/start-cel.ts`): rodzic trafia od razu na `/rodzic`, zamiast płacić za
+ * `307 /dashboard → /rodzic`. To wyłącznie podpowiedź — uprawnienia nadal
+ * egzekwuje serwer i RLS (bez sesji `/rodzic` odbija na logowanie).
  */
-const PRZEKIEROWANIE_DO_PULPITU = `(function(){function idz(){if(location.pathname!==('/start'))return;location.replace('/dashboard');}function start(){requestAnimationFrame(function(){requestAnimationFrame(idz);});}if(document.readyState==='complete'){start();}else{document.addEventListener('DOMContentLoaded',start,{once:true});}})();`;
+const PRZEKIEROWANIE_DO_PULPITU = SKRYPT_PRZEKIEROWANIA_STARTU;
 
 /**
  * Statyczny "app shell" fallbacku startu PWA (/start).

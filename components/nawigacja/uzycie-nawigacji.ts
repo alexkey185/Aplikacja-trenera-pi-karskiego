@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { czyPozycjaAktywna } from '@/lib/nawigacja';
+import { useOptymistycznyWybor } from './uzycie-wyboru';
 
 /**
  * Stan aktywnej pozycji nawigacji wspólny dla sidebara i obu wariantów
@@ -18,20 +18,16 @@ import { czyPozycjaAktywna } from '@/lib/nawigacja';
  * i dociąganiem chunka trasy — trener widział wtedy „nic się nie dzieje”
  * i tapiał kilka razy. Teraz dotyk dostaje natychmiastową odpowiedź.
  *
- * Nie używamy `useEffect` do czyszczenia: stan pamięta ścieżkę, na której
- * padł wybór, więc po przejściu na nową trasę (`usePathname()`) porównanie
- * przestaje pasować i wraca podświetlenie z prawdziwej ścieżki — bez
- * dodatkowego renderu i bez ostrzeżeń react-hooks.
+ * Stan i bezpiecznik 4 s żyją w `useOptymistycznyWybor`; tu dokładamy tylko
+ * regułę „która pozycja jest aktywna” z `lib/nawigacja`.
  */
 export function useNawigacja() {
   const pathname = usePathname();
   const isActive = (href: string) => czyPozycjaAktywna(pathname, href);
+  const { optymistyczna, ustawPending } = useOptymistycznyWybor(pathname);
 
-  const [wybor, setWybor] = useState<{ href: string; sciezka: string | null } | null>(null);
-  const optymistyczna = wybor && wybor.sciezka === pathname ? wybor.href : null;
   const aktywnaPozycja = (href: string) =>
     optymistyczna ? optymistyczna === href : isActive(href);
-  const wybierz = (href: string) => setWybor({ href, sciezka: pathname });
 
-  return { aktywnaPozycja, wybierz };
+  return { aktywnaPozycja, wybierz: ustawPending };
 }

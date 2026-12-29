@@ -64,18 +64,27 @@ export function liczbaWydarzenWRoku<T>(mapa: MapaWydarzen<T>, rok: number): numb
 }
 
 /**
- * Wydarzenia bez drużyn, które trener wyłączył pigułkami w legendzie.
+ * Filtr drużyny w kalendarzu: `null` = wszystkie drużyny trenera, `string` =
+ * dokładnie ta jedna drużyna (pigułka pod siatką miesiąca).
  *
- * Filtr działa na tym samym zbiorze, który widzi siatka, podsumowanie miesiąca
- * i panel dnia — inaczej licznik mówiłby „9 wydarzeń”, a w kratkach byłoby ich
- * trzy. Pusta lista `ukryte` zwraca wejście bez kopiowania, bo to stan domyślny.
+ * Wcześniej legenda była zbiorem „ukrytych” drużyn (`ReadonlySet<string>`):
+ * pigułka `2014` UKRYWAŁA 2014 (a nie zawężała do niej), więc po tapnięciu
+ * widać było drugą drużynę, a okresy wolne i tak szły z przełącznika
+ * w nagłówku — jedno tapnięcie nie dawało spójnego widoku. Teraz jest jedno
+ * źródło prawdy dla siatki, liczników, panelu dnia i okresów wolnych.
  */
-export function filtrujPoDruzynach<T extends { druzyna_id: string }>(
+export type FiltrDruzyny = string | null;
+
+/**
+ * Wydarzenia wybranej drużyny (`null` = wszystkie przypisane trenerowi).
+ * `null` zwraca wejście bez kopiowania — to stan domyślny po wejściu w Plan.
+ */
+export function wydarzeniaDruzyny<T extends { druzyna_id: string }>(
   wydarzenia: readonly T[],
-  ukryte: ReadonlySet<string>,
+  filtr: FiltrDruzyny,
 ): readonly T[] {
-  if (ukryte.size === 0) return wydarzenia;
-  return wydarzenia.filter((wydarzenie) => !ukryte.has(wydarzenie.druzyna_id));
+  if (filtr === null) return wydarzenia;
+  return wydarzenia.filter((wydarzenie) => wydarzenie.druzyna_id === filtr);
 }
 
 /**
@@ -83,18 +92,36 @@ export function filtrujPoDruzynach<T extends { druzyna_id: string }>(
  *
  * Dni bez widocznych wydarzeń znikają z mapy (a nie zostają jako puste listy),
  * bo i tak trafiają do gałęzi „brak wydarzeń” — a mniejsza mapa to mniej pracy
- * przy każdym kliknięciu dnia.
+ * przy każdym kliknięciu dnia. Dzięki temu po wybraniu `2014` kropki `2019`
+ * znikają z siatki.
  */
-export function filtrujMapePoDruzynach<T extends { druzyna_id: string }>(
+export function filtrujMapeDruzyny<T extends { druzyna_id: string }>(
   mapa: MapaWydarzen<T>,
-  ukryte: ReadonlySet<string>,
+  filtr: FiltrDruzyny,
 ): MapaWydarzen<T> {
-  if (ukryte.size === 0) return mapa;
+  if (filtr === null) return mapa;
 
   const wynik: Record<string, readonly T[]> = {};
   for (const [data, wydarzenia] of Object.entries(mapa)) {
-    const widoczne = filtrujPoDruzynach(wydarzenia, ukryte);
+    const widoczne = wydarzeniaDruzyny(wydarzenia, filtr);
     if (widoczne.length > 0) wynik[data] = widoczne;
+  }
+  return wynik;
+}
+
+/**
+ * Liczniki kategorii (Treningi / Mecze / Sparingi / Turnieje) z JEDNEGO,
+ * już przefiltrowanego zbioru wydarzeń miesiąca. Każdy typ jest zawsze
+ * obecny (także z zerem), żeby panel podsumowania nie „skakał” po filtrze.
+ */
+export function licznikiTypow<T extends { typ: string }>(
+  wydarzenia: readonly T[],
+  typy: readonly string[],
+): Record<string, number> {
+  const wynik: Record<string, number> = {};
+  for (const typ of typy) wynik[typ] = 0;
+  for (const wydarzenie of wydarzenia) {
+    if (wydarzenie.typ in wynik) wynik[wydarzenie.typ] += 1;
   }
   return wynik;
 }

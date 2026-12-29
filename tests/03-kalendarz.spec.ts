@@ -129,4 +129,60 @@ test.describe('Kalendarz', () => {
     await page.keyboard.press('Escape');
     await expect(modal).toHaveCount(0);
   });
+
+  test('pigułka drużyny zawęża cały Plan, a „Wszystkie” przywraca obie', async ({ page }) => {
+    await page.goto('/kalendarz');
+    await waitForPage(page);
+
+    const siatka = page.locator('section[aria-label="Kalendarz miesiąca"]');
+    const wszystkie = siatka.getByRole('button', { name: 'Wszystkie' });
+    // Pigułki drużyn to wszystkie `aria-pressed` w legendzie poza „Wszystkie”.
+    const pigułki = siatka.locator('button[aria-pressed]').filter({ hasNotText: 'Wszystkie' });
+    const podsumowanie = page.getByTestId('pasek-podsumowania');
+    const panelDnia = page.getByTestId('panel-dnia');
+
+    const liczbaDruzyn = await pigułki.count();
+    test.skip(liczbaDruzyn === 0, 'Konto testowe nie ma drużyn w kalendarzu.');
+
+    // 1) Po wejściu w Plan aktywne jest „Wszystkie” i widać wszystkie kropki.
+    await expect(wszystkie).toHaveAttribute('aria-pressed', 'true');
+    await expect(siatka.locator('button[aria-pressed="true"]')).toHaveCount(1);
+    const przed = Number.parseInt(((await podsumowanie.innerText()) ?? '').trim(), 10);
+
+    // 2) Tapnięcie pigułki jednej drużyny zawęża widok jednym kliknięciem.
+    const pierwsza = pigułki.first();
+    const etykieta = ((await pierwsza.innerText()) ?? '').trim();
+    await pierwsza.click();
+
+    await expect(pierwsza).toHaveAttribute('aria-pressed', 'true');
+    await expect(wszystkie).toHaveAttribute('aria-pressed', 'false');
+    await expect(siatka.locator('button[aria-pressed="true"]')).toHaveCount(1);
+
+    const poFiltrze = Number.parseInt(((await podsumowanie.innerText()) ?? '').trim(), 10);
+    expect(poFiltrze).toBeLessThanOrEqual(przed);
+
+    // Panel dnia pokazuje wyłącznie wydarzenia tej drużyny albo czytelny
+    // stan pusty — nigdy wydarzeń drugiej drużyny.
+    await expect(panelDnia).toBeVisible();
+    const wierszePanelu = panelDnia.locator('button');
+    const liczbaWierszy = await wierszePanelu.count();
+    for (let i = 0; i < liczbaWierszy; i += 1) {
+      await expect(wierszePanelu.nth(i)).toContainText(etykieta);
+    }
+    if (liczbaWierszy === 0) {
+      await expect(panelDnia).toContainText(`Brak wydarzeń dla tej drużyny (${etykieta}).`);
+    }
+
+    // 3) Ponowne tapnięcie aktywnej pigułki wraca do „Wszystkie”.
+    await pierwsza.click();
+    await expect(wszystkie).toHaveAttribute('aria-pressed', 'true');
+    await expect(pierwsza).toHaveAttribute('aria-pressed', 'false');
+    const poPowrocie = Number.parseInt(((await podsumowanie.innerText()) ?? '').trim(), 10);
+    expect(poPowrocie).toBe(przed);
+
+    // „Wszystkie” też czyści filtr po wybraniu drużyny.
+    await pierwsza.click();
+    await wszystkie.click();
+    await expect(wszystkie).toHaveAttribute('aria-pressed', 'true');
+  });
 });

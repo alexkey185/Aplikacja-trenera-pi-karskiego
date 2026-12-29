@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
 import { CalendarDays, LayoutDashboard, Settings } from 'lucide-react';
+import { ramkaKapsulyPointerDown, trafienieWRamkeKapsuly } from './nawigacja/kapsula';
+import { useOptymistycznyWybor } from './nawigacja/uzycie-wyboru';
 
 const ITEMS = [
   { href: '/rodzic', label: 'Panel', icon: LayoutDashboard },
@@ -35,14 +36,18 @@ export function RodzicBottomNav() {
 
   // Podświetlenie zapala się na `pointerdown` (natychmiast po dotknięciu),
   // a nie dopiero po wyrenderowaniu nowego ekranu — tak samo jak w pasku
-  // trenera. Stan pamięta ścieżkę wyboru, więc po nawigacji sam się zeruje.
-  const [wybor, setWybor] = useState<{ href: string; sciezka: string | null } | null>(null);
-  const optymistyczna = wybor && wybor.sciezka === pathname ? wybor.href : null;
+  // trenera. Stan (`pendingHref`) i bezpiecznik 4 s żyją we wspólnym hooku
+  // `useOptymistycznyWybor`, więc oba paski działają identycznie.
+  const { optymistyczna, ustawPending } = useOptymistycznyWybor(pathname);
   const czyAktywna = (href: string) => (optymistyczna ? optymistyczna === href : aktywny(href));
 
   return (
     <nav
       aria-label="Nawigacja rodzica (dolna)"
+      // Ramka kapsuły (`p-1.5`) też należy do najbliższej zakładki — bez tego
+      // 6 px wokół siatki było martwą strefą.
+      onPointerDown={(zdarzenie) => ramkaKapsulyPointerDown(zdarzenie, ustawPending)}
+      onClick={trafienieWRamkeKapsuly}
       className="fixed inset-x-3 bottom-[var(--nav-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-3 items-center gap-0.5">
@@ -50,14 +55,16 @@ export function RodzicBottomNav() {
           const Icon = item.icon;
           const isActive = czyAktywna(item.href);
           return (
-            <li key={item.href} className="min-w-0">
+            <li key={item.href} className="flex min-w-0">
               <Link
                 href={item.href}
                 prefetch={true}
                 aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
-                onPointerDown={() => setWybor({ href: item.href, sciezka: pathname })}
-                className={`flex min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-0.5 text-[10px] font-semibold leading-none transition-colors ${
+                data-zakladka-kapsuly=""
+                data-href={item.href}
+                onPointerDown={() => ustawPending(item.href)}
+                className={`flex h-full min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-0.5 text-[10px] font-semibold leading-none transition-colors transition-transform active:scale-[0.96] ${
                   isActive
                     ? 'nav-glass-active text-ok'
                     : 'text-fg-muted hover:text-fg active:text-fg'

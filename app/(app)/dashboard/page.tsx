@@ -1,5 +1,8 @@
 ﻿import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { NAGLOWEK_WARMUP_WEWNETRZNY, czyWartoscWarmup } from '@/lib/warmup';
+import { obudzBazeWarmup } from '@/lib/warmup-baza';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { getDzisISO, addDays, toISO, isEventStartPassed, oknoSiedmiuDni, isValidISO, parseISO } from '@/lib/dates';
 import { dniPulpituMobilnego } from '@/lib/dashboard-prezentacja';
@@ -71,6 +74,18 @@ export default async function Dashboard({
 }: {
   searchParams: Promise<{ w?: string }>;
 }) {
+  // Warmup z crona (patrz `lib/warmup.ts`): jedno minimalne zapytanie budzi
+  // bazę, a strona oddaje pusty szkielet tekstowy. Zero danych jakiegokolwiek
+  // konta, zero ciasteczek sesji i zero `redirect()` — cron ma dostać 200.
+  if (czyWartoscWarmup((await headers()).get(NAGLOWEK_WARMUP_WEWNETRZNY))) {
+    await obudzBazeWarmup();
+    return (
+      <div data-warmup="ok" className="p-4 text-sm text-fg">
+        ok
+      </div>
+    );
+  }
+
   const params = await searchParams;
   const teraz = new Date();
   const dzisStr = getDzisISO();

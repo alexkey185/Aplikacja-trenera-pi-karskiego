@@ -1,8 +1,8 @@
 export default function ObecnoscLoading() {
   return (
     <main className="relative min-h-dvh w-full overflow-hidden bg-surface-0">
-      <div className="fixed inset-0 z-10 bg-surface-0/70 md:backdrop-blur-sm" />
-
+      {/* Bez pełnoekranowej warstwy `fixed inset-0` (przechwytywała pierwsze
+          dotknięcie w treść przy wolnym łączu) — patrz `kadra/loading.tsx`. */}
       <div className="relative z-20 p-4 md:p-6 pb-28">
         <div className="max-w-2xl">
           <header className="mb-6 flex items-center gap-3">

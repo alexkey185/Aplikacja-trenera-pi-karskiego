@@ -1,5 +1,11 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+  NAGLOWEK_KLUCZA_WARMUP,
+  NAGLOWEK_WARMUP_WEWNETRZNY,
+  czyWarmup,
+  czyZadanieWarmup,
+} from '@/lib/warmup';
 
 const PUBLIC_PATHS = [
   '/',
@@ -33,6 +39,21 @@ export async function updateSession(request: NextRequest) {
 
   if (isPublicPath(pathname)) {
     return NextResponse.next({ request });
+  }
+
+  // Warmup dla crona (cron-job.org): `GET`/`HEAD` na `/dashboard` albo `/rodzic`
+  // z poprawnym `x-warmup-key` przechodzi bez weryfikacji sesji i bez `307` na
+  // logowanie. Nagłówek wewnętrzny ustawiamy dopiero tutaj, po sprawdzeniu
+  // klucza (proxy.ts wcześniej usuwa ewentualny przychodzący
+  // `x-talent-warmup`, więc nie da się go podszyć z zewnątrz). W trybie warmup
+  // NIE wołamy `getClaims()` — nie ma sesji, nie ma czego odświeżać, a właśnie
+  // brak round-tripu do Supabase Auth jest sednem tej ścieżki.
+  if (czyZadanieWarmup(request.method, pathname)) {
+    const klucz = request.headers.get(NAGLOWEK_KLUCZA_WARMUP);
+    if (czyWarmup(klucz)) {
+      request.headers.set(NAGLOWEK_WARMUP_WEWNETRZNY, '1');
+      return NextResponse.next({ request });
+    }
   }
 
   let supabaseResponse = NextResponse.next({ request });

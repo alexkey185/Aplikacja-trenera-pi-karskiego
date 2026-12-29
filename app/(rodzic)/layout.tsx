@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AppBackground } from '@/components/AppBackground';
 import { PanelTreneraLink } from '@/components/PanelTreneraLink';
@@ -8,8 +9,10 @@ import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { RodzicBottomNav } from '@/components/RodzicBottomNav';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
+import { ZapiszOstatniPanel } from '@/components/ZapiszOstatniPanel';
 import { getAuthUserId } from '@/lib/auth';
 import { getDzieciRodzica } from '@/lib/rodzic';
+import { NAGLOWEK_WARMUP_WEWNETRZNY, czyWartoscWarmup } from '@/lib/warmup';
 
 const LINKI_NAWIGACJI = [
   { href: '/rodzic', label: 'Panel' },
@@ -29,6 +32,14 @@ export default async function RodzicLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Warmup z crona: nagłówek ustawia wyłącznie `lib/supabase/proxy.ts` po
+  // weryfikacji `x-warmup-key`. Layout nie woła wtedy `getAuthUserId()` ani
+  // `getDzieciRodzica()` — przepuszcza lekką treść strony, żeby funkcja i baza
+  // zdążyły się rozgrzać bez `307` na logowanie.
+  if (czyWartoscWarmup((await headers()).get(NAGLOWEK_WARMUP_WEWNETRZNY))) {
+    return <div className="min-h-dvh w-full bg-surface-0">{children}</div>;
+  }
+
   const userId = await getAuthUserId();
   if (!userId) redirect('/auth/login');
 
@@ -125,6 +136,7 @@ export default async function RodzicLayout({
       </main>
 
       <RodzicBottomNav />
+      <ZapiszOstatniPanel />
 
       <Suspense fallback={null}>
         <ToastListener />

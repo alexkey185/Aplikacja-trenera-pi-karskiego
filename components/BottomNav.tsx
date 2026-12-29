@@ -87,8 +87,9 @@ export function BottomNav({
                     <Link
                       key={item.href}
                       href={item.href}
+                      prefetch={true}
                       onPointerDown={() => wybierz(item.href)}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors transition-transform active:scale-[0.98] ${
                         active
                           ? 'bg-green-500/10 text-ok'
                           : 'text-fg-muted hover:text-fg hover:bg-surface-2/50'

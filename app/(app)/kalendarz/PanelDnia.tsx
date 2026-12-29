@@ -41,6 +41,7 @@ export function PanelDnia({
   dzis,
   swieto,
   okresWolny,
+  etykietaFiltru = null,
   onOtworzWydarzenie,
 }: {
   iso: string;
@@ -48,6 +49,12 @@ export function PanelDnia({
   dzis: string;
   swieto: string | null;
   okresWolny: OkresWolny | null;
+  /**
+   * Etykieta drużyny z filtra pod siatką (np. `2014`) albo `null`, gdy widać
+   * wszystkie drużyny. Przy aktywnym filtrze pusty dzień mówi wprost
+   * „Brak wydarzeń dla tej drużyny”, zamiast sugerować, że plan jest pusty.
+   */
+  etykietaFiltru?: string | null;
   onOtworzWydarzenie: (wydarzenie: WydarzenieKalendarza) => void;
 }) {
   const data = parseISO(iso);
@@ -114,7 +121,12 @@ export function PanelDnia({
         </p>
       )}
 
-      <ListaWydarzen iso={iso} wydarzenia={wydarzenia} onOtworzWydarzenie={onOtworzWydarzenie} />
+      <ListaWydarzen
+        iso={iso}
+        wydarzenia={wydarzenia}
+        etykietaFiltru={etykietaFiltru}
+        onOtworzWydarzenie={onOtworzWydarzenie}
+      />
     </section>
   );
 }
@@ -122,17 +134,23 @@ export function PanelDnia({
 function ListaWydarzen({
   iso,
   wydarzenia,
+  etykietaFiltru,
   onOtworzWydarzenie,
 }: {
   iso: string;
   wydarzenia: readonly WydarzenieKalendarza[];
+  etykietaFiltru: string | null;
   onOtworzWydarzenie: (wydarzenie: WydarzenieKalendarza) => void;
 }) {
   if (wydarzenia.length === 0) {
     return (
       <div className="mt-2 flex items-center gap-2 rounded-xl border border-dashed border-line px-2.5 py-2">
         <Info className="w-3.5 h-3.5 flex-shrink-0 text-fg-faint" aria-hidden="true" />
-        <p className="min-w-0 flex-1 text-[11px] text-fg-muted">Nic nie zaplanowano na ten dzień.</p>
+        <p className="min-w-0 flex-1 text-[11px] text-fg-muted">
+          {etykietaFiltru
+            ? `Brak wydarzeń dla tej drużyny (${etykietaFiltru}).`
+            : 'Nic nie zaplanowano na ten dzień.'}
+        </p>
         <Link
           href={`/kalendarz/nowy?data=${iso}`}
           aria-label="Dodaj wydarzenie w wybranym dniu"
@@ -159,7 +177,7 @@ function ListaWydarzen({
             aria-label={`Szczegóły wydarzenia: ${styl.label}${
               wydarzenie.przeciwnik ? ` vs ${wydarzenie.przeciwnik}` : ''
             }, ${wydarzenie.godzina.slice(0, 5)}`}
-            className={`flex w-full items-center gap-2.5 rounded-xl border border-line border-l-[3px] text-left ${getKolorBorder(wydarzenie.druzyna_kolor)} bg-surface-2/40 hover:bg-surface-2 px-2.5 py-2 transition-colors md:gap-3 md:py-2.5 md:pl-3`}
+            className={`flex w-full touch-manipulation items-center gap-2.5 rounded-xl border border-line border-l-[3px] text-left ${getKolorBorder(wydarzenie.druzyna_kolor)} bg-surface-2/40 hover:bg-surface-2 active:bg-surface-2 px-2.5 py-2 transition-colors transition-transform active:scale-[0.99] md:gap-3 md:py-2.5 md:pl-3`}
           >
             <span className="w-10 flex-shrink-0 text-[13px] font-bold text-fg tabular-nums md:w-11 md:text-sm">
               {wydarzenie.godzina.slice(0, 5)}

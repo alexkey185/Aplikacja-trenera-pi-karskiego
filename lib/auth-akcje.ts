@@ -13,6 +13,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ACTIVE_DRUZYNA_COOKIE } from '@/lib/constants';
 import { czyKontoDemo } from '@/lib/demo-guard';
+import { NAZWA_CIASTECZKA_PANELU } from '@/lib/start-cel';
 import { createClient } from '@/lib/supabase/server';
 
 /**
@@ -34,5 +35,9 @@ export async function wyloguj() {
   await supabase.auth.signOut();
   const cookieStore = await cookies();
   cookieStore.delete(ACTIVE_DRUZYNA_COOKIE);
+  // Wskazówka ostatniego panelu dla `/start` też znika — inaczej po wylogowaniu
+  // i zalogowaniu na inne konto splash wysłałby nowego użytkownika do panelu
+  // poprzednika (samo `/rodzic` i tak odbiłoby na logowanie, ale bez sensu).
+  cookieStore.delete(NAZWA_CIASTECZKA_PANELU);
   redirect(isDemo ? '/' : '/auth/login');
 }

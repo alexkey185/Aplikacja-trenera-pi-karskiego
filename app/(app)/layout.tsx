@@ -1,20 +1,31 @@
 import { Suspense } from 'react';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AppBackground } from '@/components/AppBackground';
 import { BottomNav } from '@/components/BottomNav';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastListener } from '@/components/ToastListener';
+import { ZapiszOstatniPanel } from '@/components/ZapiszOstatniPanel';
 import { getAuthUser } from '@/lib/auth';
 import { getDevice } from '@/lib/device';
 import { getActiveDruzyna, getDruzyny, isParentOnly } from '@/lib/druzyny';
 import { daneProfilu } from '@/lib/profil';
+import { NAGLOWEK_WARMUP_WEWNETRZNY, czyWartoscWarmup } from '@/lib/warmup';
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Warmup z crona (`proxy.ts` ustawia nagłówek dopiero po weryfikacji
+  // `x-warmup-key`): layout NIE dotyka sesji ani bazy, tylko przepuszcza
+  // lekką treść strony. Bez tego `/dashboard` z crona dostawałby `307` na
+  // logowanie i funkcja w ogóle nie zdążyłaby się rozgrzać.
+  if (czyWartoscWarmup((await headers()).get(NAGLOWEK_WARMUP_WEWNETRZNY))) {
+    return <div className="min-h-dvh w-full bg-surface-0">{children}</div>;
+  }
+
   // Rodzic nie ma dostępu do danych drużyny (RLS nie wpuści go do kadry,
   // statystyk ani kalendarza). Cały panel trenera przekierowujemy do /rodzic,
   // żeby nie pokazywać mu pustych/„zepsutych” ekranów.
@@ -79,6 +90,9 @@ export default async function AppLayout({
       {/* Rejestracja Service Workera (offline + szybsze powroty) i zachęta do instalacji PWA. */}
       <ServiceWorkerRegister />
       <PWAInstallPrompt />
+      {/* Nieczuła wskazówka ostatniego panelu dla przekierowania ze `/start`
+          (rodzic nie płaci wtedy za `307 /dashboard → /rodzic`). */}
+      <ZapiszOstatniPanel />
     </div>
   );
 }

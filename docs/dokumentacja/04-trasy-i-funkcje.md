@@ -220,16 +220,24 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
   dzień z wypełnionym kółkiem i podpisem „Dziś”, wolne dni z przerywaną
   bursztynową ramką, a legenda pokazuje podpis „Drużyny” dopiero od `md`.
   Telefon (`< md`) zostaje bez zmian.
-- Legenda pod siatką jest jednocześnie **filtrem drużyn**: każda drużyna to
-  pigułka (`aria-pressed`), a „Wszystkie” przywraca cały grafik. Filtr działa
-  przez `filtrujPoDruzynach()` / `filtrujMapePoDruzynach()` z
-  `lib/kalendarz-miesiac.ts` na jednym zbiorze, więc kropki w siatce, licznik
-  nad siatką, liczby w wyborze miesiąca i panel dnia zawsze się zgadzają.
-  Pigułki są liczone z pełnego miesiąca, inaczej wyłączona drużyna zniknęłaby
-  razem ze swoim włącznikiem. Gdy filtr jest wyłączony, a w miesiącu są
-  wydarzenia więcej niż jednej drużyny, przy liczniku stoi plakietka
-  „wszystkie drużyny” (ten sam wzorzec co „Nadchodzące” na pulpicie) — bo
-  przełącznik w nagłówku pokazuje jedną drużynę, a kalendarz rysuje wszystkie.
+- Legenda pod siatką jest jednocześnie **filtrem drużyn** (`filtrDruzyny:
+  string | null` w `KalendarzKlient`, start: `null`). Po wejściu w Plan
+  aktywne jest „Wszystkie” i widać wszystkie drużyny przypisane trenerowi;
+  tapnięcie pigułki (`2014`) zawęża JEDNYM dotknięciem cały widok — siatkę
+  (kropki), liczniki miesiąca, przycisk „Okresy wolne” z listą, `PanelDnia`
+  i `ModalDnia`. Ponowne tapnięcie aktywnej pigułki albo „Wszystkie” wraca do
+  `null`. Filtr działa przez `wydarzeniaDruzyny()` / `filtrujMapeDruzyny()` /
+  `licznikiTypow()` z `lib/kalendarz-miesiac.ts` i `okresyDruzyny()` z
+  `lib/okresy-wolne.ts`, więc wszystko liczy się z jednego zbioru. Filtr jest
+  lokalny: nie zmienia przełącznika aktywnej drużyny w nagłówku ani ciasteczka
+  sesyjnego i zostaje przy zmianie miesiąca. Pigułki są liczone z pełnego okna
+  ±1 rok + lista drużyn trenera, inaczej wybrana drużyna zniknęłaby razem ze
+  swoim włącznikiem. Stan aktywny: obwódka `border-ok/60`, wypełnienie
+  `bg-ok/15`, pogrubienie; nieaktywne są stonowane (`text-fg-muted`, brak
+  wypełnienia) z małą kolorową kropką drużyny. Wcześniej legenda była zbiorem
+  „ukrytych drużyn” (`ReadonlySet`), więc tapnięcie `2014` UKRYWAŁO `2014`
+  (pokazywało `2019`), a okresy wolne szły z przełącznika w nagłówku — jedno
+  tapnięcie nie dawało spójnego widoku.
 - Usunięcie wydarzenia z modalu dnia (`DeleteEventButton` → `usunTreningZakres`)
   wraca od razu do widoku Planu: po potwierdzeniu zamyka się okno potwierdzenia
   **i** modal dnia (`poUsunieciuWydarzenia` w `KalendarzKlient`), usunięty

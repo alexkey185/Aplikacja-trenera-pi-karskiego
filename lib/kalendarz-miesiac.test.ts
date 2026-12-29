@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   dniMiesiaca,
   domyslnyDzienWMiesiacu,
-  filtrujMapePoDruzynach,
-  filtrujPoDruzynach,
+  filtrujMapeDruzyny,
   kropkiWydarzen,
   liczbaWydarzenWMiesiacu,
   liczbaWydarzenWRoku,
+  licznikiTypow,
   miesiacKlucz,
   przesunMiesiac,
+  wydarzeniaDruzyny,
 } from './kalendarz-miesiac';
 
 describe('dniMiesiaca', () => {
@@ -89,29 +90,30 @@ describe('domyslnyDzienWMiesiacu', () => {
   });
 });
 
-describe('filtrujPoDruzynach', () => {
+describe('wydarzeniaDruzyny', () => {
   const wydarzenia = [
     { id: 1, druzyna_id: 'a' },
     { id: 2, druzyna_id: 'b' },
     { id: 3, druzyna_id: 'a' },
   ];
 
-  it('bez ukrytych drużyn zwraca tę samą tablicę', () => {
-    const wynik = filtrujPoDruzynach(wydarzenia, new Set());
+  it('domyślny stan `null` = wszystkie drużyny (ta sama tablica, bez kopiowania)', () => {
+    const wynik = wydarzeniaDruzyny(wydarzenia, null);
     expect(wynik).toBe(wydarzenia);
+    expect(wynik.map((w) => w.id)).toEqual([1, 2, 3]);
   });
 
-  it('usuwa wydarzenia ukrytej drużyny i zostawia kolejność', () => {
-    expect(filtrujPoDruzynach(wydarzenia, new Set(['b'])).map((w) => w.id)).toEqual([1, 3]);
-    expect(filtrujPoDruzynach(wydarzenia, new Set(['a'])).map((w) => w.id)).toEqual([2]);
+  it('filtr drużyny zawęża do jednej drużyny i zostawia kolejność', () => {
+    expect(wydarzeniaDruzyny(wydarzenia, 'a').map((w) => w.id)).toEqual([1, 3]);
+    expect(wydarzeniaDruzyny(wydarzenia, 'b').map((w) => w.id)).toEqual([2]);
   });
 
-  it('ukrycie wszystkich drużyn daje pustą listę', () => {
-    expect(filtrujPoDruzynach(wydarzenia, new Set(['a', 'b']))).toEqual([]);
+  it('nieznana drużyna daje pustą listę (a nie wszystkie wydarzenia)', () => {
+    expect(wydarzeniaDruzyny(wydarzenia, 'c')).toEqual([]);
   });
 });
 
-describe('filtrujMapePoDruzynach', () => {
+describe('filtrujMapeDruzyny', () => {
   const mapa = {
     '2026-12-01': [{ id: 1, druzyna_id: 'a' }],
     '2026-12-02': [
@@ -121,20 +123,72 @@ describe('filtrujMapePoDruzynach', () => {
     '2026-12-03': [{ id: 4, druzyna_id: 'b' }],
   };
 
-  it('bez ukrytych drużyn zwraca tę samą mapę', () => {
-    const wynik = filtrujMapePoDruzynach(mapa, new Set());
+  it('`null` (Wszystkie) zwraca tę samą mapę', () => {
+    const wynik = filtrujMapeDruzyny(mapa, null);
     expect(wynik).toBe(mapa);
   });
 
-  it('zostawia tylko dni z widocznymi wydarzeniami', () => {
-    const wynik = filtrujMapePoDruzynach(mapa, new Set(['a']));
-    expect(Object.keys(wynik)).toEqual(['2026-12-02', '2026-12-03']);
-    expect(wynik['2026-12-02'].map((w) => w.id)).toEqual([3]);
+  it('zostawia tylko dni z wydarzeniami wybranej drużyny', () => {
+    const wynik = filtrujMapeDruzyny(mapa, 'a');
+    expect(Object.keys(wynik)).toEqual(['2026-12-01', '2026-12-02']);
+    expect(wynik['2026-12-02'].map((w) => w.id)).toEqual([2]);
   });
 
-  it('dzień bez żadnej widocznej drużyny znika z mapy', () => {
-    const wynik = filtrujMapePoDruzynach(mapa, new Set(['a', 'b']));
-    expect(Object.keys(wynik)).toEqual([]);
+  it('dzień, w którym jest tylko druga drużyna, znika z mapy (kropki 2019 gasną)', () => {
+    const wynik = filtrujMapeDruzyny(mapa, 'a');
+    expect(wynik['2026-12-03']).toBeUndefined();
+    expect(filtrujMapeDruzyny(mapa, 'b')['2026-12-01']).toBeUndefined();
+  });
+
+  it('filtr drużyny bez wydarzeń daje pustą mapę', () => {
+    expect(Object.keys(filtrujMapeDruzyny(mapa, 'c'))).toEqual([]);
+  });
+});
+
+describe('licznikiTypow', () => {
+  const typy = ['trening', 'mecz', 'sparing', 'turniej'] as const;
+  const wydarzenia = [
+    { id: 1, typ: 'trening' },
+    { id: 2, typ: 'trening' },
+    { id: 3, typ: 'mecz' },
+    { id: 4, typ: 'turniej' },
+  ];
+
+  it('liczy wszystkie kategorie, także z zerem (panel podsumowania się nie zwija)', () => {
+    expect(licznikiTypow(wydarzenia, typy)).toEqual({
+      trening: 2,
+      mecz: 1,
+      sparing: 0,
+      turniej: 1,
+    });
+  });
+
+  it('po przefiltrowaniu wydarzeń liczniki liczą tylko wybraną drużynę', () => {
+    const wydarzeniaDwoch = [
+      { id: 1, typ: 'trening', druzyna_id: 'a' },
+      { id: 2, typ: 'mecz', druzyna_id: 'b' },
+      { id: 3, typ: 'mecz', druzyna_id: 'a' },
+    ];
+    const tylkoA = wydarzeniaDruzyny(wydarzeniaDwoch, 'a');
+    expect(licznikiTypow(tylkoA, typy)).toEqual({
+      trening: 1,
+      mecz: 1,
+      sparing: 0,
+      turniej: 0,
+    });
+  });
+
+  it('pusty zbiór daje same zera', () => {
+    expect(licznikiTypow([], typy)).toEqual({ trening: 0, mecz: 0, sparing: 0, turniej: 0 });
+  });
+
+  it('nieznany typ nie jest doliczany do żadnej kategorii', () => {
+    expect(licznikiTypow([{ typ: 'inne' }], typy)).toEqual({
+      trening: 0,
+      mecz: 0,
+      sparing: 0,
+      turniej: 0,
+    });
   });
 });
 

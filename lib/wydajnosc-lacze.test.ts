@@ -127,12 +127,19 @@ describe('szybkość na wolnym łączu', () => {
     // to ~330 ms stania na napisie (1419 ms vs 1092 ms do nagłówka pulpitu).
     expect(kod).not.toContain('StartRedirect');
     expect(kod).toContain('dangerouslySetInnerHTML');
-    expect(kod).toContain("location.replace('/dashboard')");
+    // Cel przejścia bierze się z ciasteczka `talent_last_panel` (rodzic pomija
+    // `307 /dashboard → /rodzic`), a domyślnym celem zostaje Pulpit.
+    expect(kod).toContain('SKRYPT_PRZEKIEROWANIA_STARTU');
+    const skrypt = czytaj('lib', 'start-cel.ts');
+    expect(skrypt).toContain("location.replace(cel())");
+    expect(skrypt).toContain("CEL_STARTU_DOMYSLNY = '/dashboard'");
+    expect(skrypt).toContain("CEL_STARTU_RODZIC = '/rodzic'");
 
     // Splash musi się najpierw namalować (marka), stąd czekanie na DOM + ramki,
-    // a nie natychmiastowe przejście z parsera HTML.
-    expect(kod).toContain('DOMContentLoaded');
-    expect(kod).toContain('requestAnimationFrame');
+    // a nie natychmiastowe przejście z parsera HTML. Skrypt żyje w
+    // `lib/start-cel.ts` (eksportowany jako `SKRYPT_PRZEKIEROWANIA_STARTU`).
+    expect(skrypt).toContain('DOMContentLoaded');
+    expect(skrypt).toContain('requestAnimationFrame');
 
     // Bez JS zostaje zwykły link — inaczej użytkownik utknąłby na spinnerze.
     expect(kod).toContain('href="/dashboard"');

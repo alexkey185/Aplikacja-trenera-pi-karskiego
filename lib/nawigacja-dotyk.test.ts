@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Strażnik „pierwsze tapnięcie działa” w dolnej nawigacji.
+ *
+ * Zgłoszenie: wrażenie podwójnego klikania w dolnym pasku — pigułka
+ * przeskakiwała dopiero po odpowiedzi serwera, a tap w ramkę kapsuły
+ * (6 px paddingu) nie robił nic. Test pilnuje kompletu poprawek:
+ *
+ *  1. optymistyczne `pendingHref` z bezpiecznikiem 4 s (`useOptymistycznyWybor`),
+ *  2. `prefetch={true}` na każdej zakładce (także w arkuszu „Więcej”),
+ *  3. natychmiastowy sygnał dotyku (`active:scale`) bez `transition-all`,
+ *  4. tap w ramkę kapsuły trafia w najbliższą zakładkę,
+ *  5. każdy link wypełnia swój slot (`h-full w-full`).
+ */
+
+const czytaj = (...czesci: string[]) =>
+  readFileSync(join(...czesci), 'utf8').replace(/\r\n/g, '\n');
+const bezKomentarzy = (zrodlo: string) =>
+  zrodlo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+const android = () => czytaj('components', 'nawigacja', 'MobilnaNawigacjaAndroid.tsx');
+const ios = () => czytaj('components', 'nawigacja', 'MobilnaNawigacjaIos.tsx');
+const wiecej = () => czytaj('components', 'nawigacja', 'PozycjaWiecej.tsx');
+const rodzic = () => czytaj('components', 'RodzicBottomNav.tsx');
+const hook = () => czytaj('components', 'nawigacja', 'uzycie-wyboru.ts');
+const kapsula = () => czytaj('components', 'nawigacja', 'kapsula.ts');
+
+describe('optymistyczne podświetlenie zakładki (pendingHref)', () => {
+  it('ustawia stan na pointerdown i pamięta ścieżkę wyboru', () => {
+    const kod = bezKomentarzy(hook());
+    expect(kod).toContain('const [pendingHref, setPendingHref] = useState<WyborZakladki | null>(null)');
+    expect(kod).toContain('pendingHref.sciezka === sciezka ? pendingHref.href : null');
+    expect(kod).toContain('ustawPending');
+  });
+
+  it('ma bezpiecznik 4 s, gdy nawigacja zostanie przerwana', () => {
+    const kod = bezKomentarzy(hook());
+    expect(kod).toContain('export const CZAS_BEZPIECZNIKA_WYBORU_MS = 4000');
+    expect(kod).toContain('setTimeout(() => setPendingHref(null), CZAS_BEZPIECZNIKA_WYBORU_MS)');
+    expect(kod).toContain('clearTimeout(bezpiecznik)');
+  });
+
+  it('korzysta z niego zarówno pasek trenera, jak i pasek rodzica', () => {
+    expect(bezKomentarzy(czytaj('components', 'nawigacja', 'uzycie-nawigacji.ts'))).toContain(
+      'useOptymistycznyWybor(pathname)',
+    );
+    expect(bezKomentarzy(rodzic())).toContain('useOptymistycznyWybor(pathname)');
+    // Rodzic nie trzyma już własnej, drugiej kopii stanu wyboru.
+    expect(bezKomentarzy(rodzic())).not.toContain('useState<{ href: string');
+  });
+});
+
+describe('każda zakładka kapsuły', () => {
+  for (const [nazwa, zrodlo] of [
+    ['android', android()],
+    ['ios', ios()],
+    ['rodzic', rodzic()],
+  ] as const) {
+    it(`${nazwa}: ma jawny prefetch, pełny slot i sygnał dotyku`, () => {
+      const kod = bezKomentarzy(zrodlo);
+      expect(kod, nazwa).toContain('prefetch={true}');
+      expect(kod, nazwa).not.toContain('prefetch={false}');
+      expect(kod, nazwa).toContain('flex h-full min-h-[48px] w-full');
+      expect(kod, nazwa).toContain('active:scale-[0.96]');
+      expect(kod, nazwa).toContain('transition-colors transition-transform');
+      expect(kod, nazwa).not.toContain('transition-all');
+      expect(kod, nazwa).toContain('touch-manipulation');
+      expect(kod, nazwa).toContain('data-zakladka-kapsuly=""');
+    });
+
+    it(`${nazwa}: ramka kapsuły trafia w najbliższą zakładkę`, () => {
+      const kod = bezKomentarzy(zrodlo);
+      expect(kod, nazwa).toContain('ramkaKapsulyPointerDown(zdarzenie,');
+      expect(kod, nazwa).toContain('onClick={trafienieWRamkeKapsuly}');
+    });
+  }
+
+  it('przycisk „Więcej” jest 1:1 z zakładkami i otwiera arkusz jednym klikiem', () => {
+    const kod = bezKomentarzy(wiecej());
+    expect(kod).toContain('data-zakladka-kapsuly=""');
+    expect(kod).toContain('active:scale-[0.96]');
+    expect(kod).toContain('onClick={przelacz}');
+    // Żadnej logiki zależnej od hovera/fokusu przy otwieraniu arkusza.
+    expect(kod).not.toContain('onMouseEnter');
+    expect(kod).not.toContain('group-hover');
+    // Pozycje w arkuszu też mają prefetch.
+    expect(kod).toContain('prefetch={true}');
+  });
+});
+
+describe('kapsuła: brak martwych stref', () => {
+  it('najbliższa zakładka liczona po środku kafla', () => {
+    const kod = bezKomentarzy(kapsula());
+    expect(kod).toContain('getBoundingClientRect()');
+    expect(kod).toContain('ramka.left + ramka.width / 2');
+    expect(kod).toContain('Number.POSITIVE_INFINITY');
+  });
+
+  it('tap w samą zakładkę nie jest dublowany przez handler ramki', () => {
+    const kod = bezKomentarzy(kapsula());
+    expect(kod).toContain('if (trafionoWZakladke(zdarzenie)) return;');
+    expect(kod).toContain('?.click()');
+  });
+});

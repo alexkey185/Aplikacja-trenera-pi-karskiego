@@ -68,7 +68,7 @@ export function PozycjaWiecej({
 
   return (
     <>
-      <li className="min-w-0">
+      <li className="flex min-w-0">
         <button
           type="button"
           aria-label="Więcej"
@@ -76,8 +76,9 @@ export function PozycjaWiecej({
           aria-expanded={otwarte}
           aria-controls={ID_ARKUSZA_WIECEJ}
           aria-current={aktywnaWiecej ? 'page' : undefined}
+          data-zakladka-kapsuly=""
           onClick={przelacz}
-          className={`flex min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-0.5 text-[10px] font-semibold leading-none transition-colors ${
+          className={`flex h-full min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-0.5 text-[10px] font-semibold leading-none transition-colors transition-transform active:scale-[0.96] ${
             aktywnaWiecej ? 'nav-glass-active text-ok' : 'text-fg-muted hover:text-fg active:text-fg'
           }`}
         >
@@ -147,9 +148,10 @@ export function PozycjaWiecej({
                         <li key={pozycja.href}>
                           <Link
                             href={pozycja.href}
+                            prefetch={true}
                             onPointerDown={() => wybierz(pozycja.href)}
                             aria-current={aktywna ? 'page' : undefined}
-                            className={`flex min-h-[56px] w-full touch-manipulation items-center gap-3 rounded-2xl border px-4 py-2 text-sm font-semibold transition-colors ${
+                            className={`flex min-h-[56px] w-full touch-manipulation items-center gap-3 rounded-2xl border px-4 py-2 text-sm font-semibold transition-colors transition-transform active:scale-[0.98] ${
                               aktywna
                                 ? 'border-ok/40 bg-ok/10 text-ok'
                                 : 'border-line bg-overlay-1 text-fg-soft hover:bg-overlay-2 hover:text-fg'

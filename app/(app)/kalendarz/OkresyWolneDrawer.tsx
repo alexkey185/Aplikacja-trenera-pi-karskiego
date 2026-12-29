@@ -30,12 +30,16 @@ export function OkresyWolneDrawer({
   okresy,
   druzyny,
   aktywnaDruzynaId,
+  filtrDruzyny = null,
 }: {
   otwarty: boolean;
   onZamknij: () => void;
+  /** Lista już przefiltrowana filtrem Planu (albo pełna przy „Wszystkie”). */
   okresy: readonly OkresWolny[];
   druzyny: readonly DruzynaSkrot[];
   aktywnaDruzynaId: string;
+  /** Etykieta drużyny z filtra pod siatką (np. `2014`) albo `null`. */
+  filtrDruzyny?: string | null;
 }) {
   const zamontowany = useMounted();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -95,6 +99,7 @@ export function OkresyWolneDrawer({
             okresy={okresy}
             druzyny={druzyny}
             aktywnaDruzynaId={aktywnaDruzynaId}
+            filtrDruzyny={filtrDruzyny}
           />
         </div>
       </div>

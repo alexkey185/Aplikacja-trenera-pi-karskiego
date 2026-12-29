@@ -42,7 +42,9 @@ export function OkresyWolnePanel({
   druzyny,
   aktywnaDruzynaId,
   domyslnieOtwarty = false,
+  filtrDruzyny = null,
 }: {
+  /** Lista przerw do pokazania — w kalendarzu już przefiltrowana filtrem Planu. */
   okresy: readonly OkresWolny[];
   /** Wszystkie drużyny trenera — z nich wybiera zakres przerwy. */
   druzyny: readonly DruzynaSkrot[];
@@ -50,6 +52,8 @@ export function OkresyWolnePanel({
   aktywnaDruzynaId: string;
   /** Czy formularz ma być rozwinięty po wejściu (dedykowana strona: tak). */
   domyslnieOtwarty?: boolean;
+  /** Etykieta drużyny z filtra Planu (np. `2014`) albo `null` = bez filtra. */
+  filtrDruzyny?: string | null;
 }) {
   // Lista pokazuje JEDEN wpis na przerwę, choć w bazie stoi po wierszu na
   // drużynę — dlatego grupujemy po nazwie i zakresie.
@@ -110,7 +114,9 @@ export function OkresyWolnePanel({
 
       {grupy.length === 0 ? (
         <p className="mt-1.5 text-[11px] text-fg-muted">
-          Zaznacz wakacje albo ferie — dni będą widoczne jako przerwa, a nie brak planu.
+          {filtrDruzyny
+            ? `Brak okresów wolnych dla drużyny ${filtrDruzyny}.`
+            : 'Zaznacz wakacje albo ferie — dni będą widoczne jako przerwa, a nie brak planu.'}
         </p>
       ) : (
         <ul className="mt-2 space-y-1">
@@ -246,8 +252,9 @@ export function OkresyWolnePanel({
             )}
 
             <p className="mt-1.5 text-[10px] leading-relaxed text-fg-muted">
-              Kalendarz maluje przerwy drużyny wybranej w przełączniku u góry — wybierz ją, żeby
-              zobaczyć ten wpis. Ta lista pokazuje zawsze przerwy wszystkich Twoich drużyn.
+              {filtrDruzyny
+                ? `Kalendarz i ta lista pokazują teraz przerwy drużyny ${filtrDruzyny} — kliknij „Wszystkie” pod siatką, żeby zobaczyć wszystkie drużyny.`
+                : 'Kalendarz maluje przerwy wszystkich Twoich drużyn. Wybierz pigułkę drużyny pod siatką, żeby zawęzić plan i tę listę do jednej drużyny.'}
             </p>
           </fieldset>
 

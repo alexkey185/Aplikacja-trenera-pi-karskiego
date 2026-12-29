@@ -1,8 +1,9 @@
 export default function DruzynyLoading() {
   return (
     <main className="relative min-h-dvh w-full overflow-hidden bg-surface-0">
-      <div className="fixed inset-0 z-10 bg-surface-0/70 md:backdrop-blur-sm" />
-
+      {/* Bez pełnoekranowej warstwy `fixed inset-0`: przy wolnym łączu
+          przechwytywała pierwsze dotknięcie w treść (trener tapiał drugi raz).
+          Szkielet w miejscu treści wystarcza — patrz `kadra/loading.tsx`. */}
       <div className="relative z-20 p-4 md:p-6 pb-28">
         <div className="max-w-4xl">
           <header className="mb-6 flex items-center justify-between">

@@ -20,7 +20,6 @@ import { SiatkaMiesiaca } from '@/components/SiatkaMiesiaca';
 import {
   etykietaDruzyny,
   formatLiczbeWydarzen,
-  getKolorBadge,
   getKolorDruzyny,
   odmienPoLiczbie,
 } from '@/lib/dashboard-prezentacja';
@@ -28,16 +27,18 @@ import { MONTHS_PL } from '@/lib/dates';
 import { filtrujUsuniete, type UsunieteWydarzenie } from '@/lib/kalendarz-usuwanie';
 import {
   domyslnyDzienWMiesiacu,
-  filtrujMapePoDruzynach,
-  filtrujPoDruzynach,
+  filtrujMapeDruzyny,
   kropkiWydarzen,
   liczbaWydarzenWRoku,
+  licznikiTypow,
   miesiacKlucz,
+  wydarzeniaDruzyny,
 } from '@/lib/kalendarz-miesiac';
 import { useModalBack } from '@/lib/modal-back';
 import {
   grupujOkresy,
   okresDlaDnia,
+  okresyDruzyny,
   type DruzynaSkrot,
   type OkresWolny,
 } from '@/lib/okresy-wolne';
@@ -176,10 +177,15 @@ export function KalendarzKlient({
   /** Wydarzenie z panelu dnia, dla którego otwarty jest modal (jak na pulpicie). */
   const [modalWydarzenie, setModalWydarzenie] = useState<WydarzenieKalendarza | null>(null);
   /**
-   * Drużyny wyłączone pigułkami w legendzie. Pusty zbiór = cały grafik, więc
-   * domyślnie trener widzi dokładnie to, co wcześniej i nic nie musi klikać.
+   * Filtr drużyny z pigułek pod siatką. `null` = wszystkie drużyny przypisane
+   * trenerowi — tak wygląda Plan po wejściu w zakładkę. Tapnięcie pigułki
+   * `2014` zawęża CAŁY widok (siatka, liczniki, okresy wolne, panel dnia) do
+   * tej jednej drużyny; ponowne tapnięcie albo „Wszystkie” wraca do `null`.
+   *
+   * Filtr jest lokalny: nie dotyka przełącznika aktywnej drużyny w górnym
+   * pasku ani ciasteczka sesyjnego i nie znika przy zmianie miesiąca.
    */
-  const [ukryteDruzyny, setUkryteDruzyny] = useState<ReadonlySet<string>>(() => new Set());
+  const [filtrDruzyny, setFiltrDruzyny] = useState<string | null>(null);
   /**
    * Podsumowanie miesiąca (Opcja C): pigułka w belce miesiąca rozwija panel
    * z czterema kategoriami. Domyślnie ZWINIĘTE na telefonie (`< md`) — panel
@@ -193,8 +199,8 @@ export function KalendarzKlient({
 
   /** Mapa po filtrze — z niej rysują się kropki w siatce i liczby w miesiącach. */
   const mapaWidoczne = useMemo(
-    () => filtrujMapePoDruzynach(mapa, ukryteDruzyny),
-    [mapa, ukryteDruzyny],
+    () => filtrujMapeDruzyny(mapa, filtrDruzyny),
+    [mapa, filtrDruzyny],
   );
 
   /**
@@ -208,21 +214,23 @@ export function KalendarzKlient({
   );
 
   /**
-   * Przerwy do MALOWANIA kalendarza — tylko aktywnej drużyny: siatka i panel
-   * dnia muszą odpowiadać drużynie z przełącznika w nagłówku.
+   * Przerwy do MALOWANIA kalendarza — z tego samego filtra co wydarzenia.
+   * Wcześniej szły z przełącznika aktywnej drużyny w nagłówku, więc tapnięcie
+   * pigułki `2014` nie zmieniało pomarańczowych zaznaczeń w ogóle.
    */
-  const okresyAktywne = useMemo(
-    () => okresyWolne.filter((okres) => okres.druzyna_id === aktywnaDruzynaId),
-    [okresyWolne, aktywnaDruzynaId],
+  const okresyWidoczne = useMemo(
+    () => okresyDruzyny(okresyWolne, filtrDruzyny),
+    [okresyWolne, filtrDruzyny],
   );
 
   /**
    * Liczba na przycisku w pasku miesiąca. Liczymy GRUPY, nie wiersze: przerwa
    * „dla wszystkich drużyn” to w bazie po wierszu na drużynę, a trener myśli
    * o niej jak o jednej przerwie — inaczej przycisk pokazywałby „(3)” dla
-   * jednych ferii w trzyzespołowym klubie.
+   * jednych ferii w trzyzespołowym klubie. Po filtrze liczymy tylko przerwy
+   * wybranej drużyny (albo wszystkie, gdy filtr stoi na „Wszystkie”).
    */
-  const liczbaPrzerw = useMemo(() => grupujOkresy(okresyWolne).length, [okresyWolne]);
+  const liczbaPrzerw = useMemo(() => grupujOkresy(okresyWidoczne).length, [okresyWidoczne]);
 
   const licznikiMiesiecy = useMemo(
     () => liczbaWydarzenWRoku(mapaWidoczne, rok),
@@ -231,7 +239,7 @@ export function KalendarzKlient({
 
   const wydarzeniaDnia = mapaWidoczne[wybrany] ?? [];
   const swieto = nazwaSwieta(wybrany);
-  const okresWolnyDnia = okresDlaDnia(wybrany, okresyAktywne);
+  const okresWolnyDnia = okresDlaDnia(wybrany, okresyWidoczne);
 
   const wydarzeniaMiesiaca = useMemo(() => {
     const prefiks = miesiacKlucz(rok, miesiacIdx);
@@ -242,40 +250,46 @@ export function KalendarzKlient({
 
   /** Wydarzenia miesiąca po filtrze — z nich liczy się pigułka i panel podsumowania. */
   const wydarzeniaMiesiacaWidoczne = useMemo(
-    () => filtrujPoDruzynach(wydarzeniaMiesiaca, ukryteDruzyny),
-    [wydarzeniaMiesiaca, ukryteDruzyny],
+    () => wydarzeniaDruzyny(wydarzeniaMiesiaca, filtrDruzyny),
+    [wydarzeniaMiesiaca, filtrDruzyny],
   );
 
   /**
-   * Liczniki kategorii w wybranym miesiącu. Przeliczają się lokalnie razem
-   * z filtrem drużyn (pigułki w legendzie) — bez zapytań do bazy.
+   * Liczniki kategorii w wybranym miesiącu — z jednego, już przefiltrowanego
+   * zbioru (`licznikiTypow`), więc pigułka `X wydarzeń` i cztery kategorie po
+   * rozwinięciu zawsze się zgadzają. Wszystko lokalnie, bez zapytań do bazy.
    */
-  const licznikiMiesiaca = useMemo(
-    () =>
-      POZYCJE_MIESIACA.map(({ typ, etykieta, formy }) => ({
-        typ,
-        etykieta,
-        formy,
-        ile: wydarzeniaMiesiacaWidoczne.filter((wydarzenie) => wydarzenie.typ === typ).length,
-      })),
-    [wydarzeniaMiesiacaWidoczne],
-  );
+  const licznikiMiesiaca = useMemo(() => {
+    const liczby = licznikiTypow(
+      wydarzeniaMiesiacaWidoczne,
+      POZYCJE_MIESIACA.map((pozycja) => pozycja.typ),
+    );
+    return POZYCJE_MIESIACA.map(({ typ, etykieta, formy }) => ({
+      typ,
+      etykieta,
+      formy,
+      ile: liczby[typ] ?? 0,
+    }));
+  }, [wydarzeniaMiesiacaWidoczne]);
   const liczbaWydarzenMiesiaca = wydarzeniaMiesiacaWidoczne.length;
 
   /**
-   * Drużyny miesiąca liczone z **pełnego** zbioru, a nie z przefiltrowanego —
-   * inaczej wyłączona drużyna zniknęłaby razem ze swoją pigułką i nie dałoby
-   * się jej włączyć z powrotem.
+   * Pigułki drużyn liczone z PEŁNEGO okna (±1 rok) plus wszystkie drużyny
+   * trenera z propsów — gdyby liczyć je z przefiltrowanego zbioru, wybrana
+   * drużyna zniknęłaby razem ze swoją pigułką i nie dałoby się wrócić do
+   * „Wszystkie”. Dzięki temu lista pigułek nie skacze też przy zmianie miesiąca.
    */
-  const druzynyMiesiaca = useMemo(() => zbierzDruzyny(wydarzeniaMiesiaca), [wydarzeniaMiesiaca]);
+  const druzynyLegendy = useMemo(
+    () => zbierzDruzyny(wydarzeniaWidoczne, druzyny),
+    [wydarzeniaWidoczne, druzyny],
+  );
 
-  function przelaczDruzyne(id: string) {
-    setUkryteDruzyny((poprzednie) => {
-      const nastepne = new Set(poprzednie);
-      if (nastepne.has(id)) nastepne.delete(id);
-      else nastepne.add(id);
-      return nastepne;
-    });
+  /**
+   * Jedno tapnięcie w pigułkę: nieaktywna zawęża widok do tej drużyny,
+   * a ponowne tapnięcie w już aktywną wraca do `null` (wszystkie drużyny).
+   */
+  function wybierzDruzyne(id: string) {
+    setFiltrDruzyny((poprzedni) => (poprzedni === id ? null : id));
   }
 
   function pokazMiesiac(rokDocelowy: number, idxDocelowy: number) {
@@ -285,7 +299,9 @@ export function KalendarzKlient({
     setMiesiacIdx(idxDocelowy);
     // Po zmianie miesiąca zaznaczamy dzień, który ma treść — inaczej panel
     // dnia pokazywałby pusty 1. dzień miesiąca mimo zaplanowanych zajęć.
-    setWybrany(domyslnyDzienWMiesiacu(mapa, rokDocelowy, idxDocelowy, dzis));
+    // Liczymy po przefiltrowanej mapie, żeby przy aktywnym filtrze drużyny
+    // zaznaczyć dzień z JEJ wydarzeniami, a nie z wydarzeniami innej drużyny.
+    setWybrany(domyslnyDzienWMiesiacu(mapaWidoczne, rokDocelowy, idxDocelowy, dzis));
   }
 
   const przesun = (delta: number) => {
@@ -336,6 +352,11 @@ export function KalendarzKlient({
   // otwarte menu, zamiast wychodzić z kalendarza. Drawer okresów wolnych ma
   // własną obsługę historii w `OkresyWolneDrawer`.
   useModalBack({ otwarty: wyborOtwarty, onZamknij: () => setWyborOtwarty(false) });
+
+  /** Etykieta wybranej drużyny (np. `2014`) — do stanów pustych i opisu filtra. */
+  const etykietaFiltruDruzyny = filtrDruzyny
+    ? (druzynyLegendy.find((druzyna) => druzyna.id === filtrDruzyny)?.etykieta ?? null)
+    : null;
 
   return (
     // Siatka obejmuje cały ekran, bo belka miesiąca ma się kończyć tam, gdzie
@@ -657,15 +678,15 @@ export function KalendarzKlient({
           dni={mapaKropek}
           wybrany={wybrany}
           dzis={dzis}
-          okresyWolne={okresyAktywne}
+          okresyWolne={okresyWidoczne}
           onWybierz={wybierzDzien}
         />
 
         <Legenda
-          druzyny={druzynyMiesiaca}
-          ukryte={ukryteDruzyny}
-          onPrzelacz={przelaczDruzyne}
-          onPokazWszystkie={() => setUkryteDruzyny(new Set())}
+          druzyny={druzynyLegendy}
+          filtr={filtrDruzyny}
+          onWybierz={wybierzDruzyne}
+          onWszystkie={() => setFiltrDruzyny(null)}
         />
       </section>
 
@@ -679,6 +700,7 @@ export function KalendarzKlient({
           dzis={dzis}
           swieto={swieto}
           okresWolny={okresWolnyDnia}
+          etykietaFiltru={etykietaFiltruDruzyny}
           onOtworzWydarzenie={setModalWydarzenie}
         />
       </div>
@@ -695,9 +717,10 @@ export function KalendarzKlient({
       <OkresyWolneDrawer
         otwarty={okresyOtwarte}
         onZamknij={() => setOkresyOtwarte(false)}
-        okresy={okresyWolne}
+        okresy={okresyWidoczne}
         druzyny={druzyny}
         aktywnaDruzynaId={aktywnaDruzynaId}
+        filtrDruzyny={etykietaFiltruDruzyny}
       />
 
       <Link
@@ -715,13 +738,18 @@ export function KalendarzKlient({
 type DruzynaLegendy = { id: string; etykieta: string; kolor: string | null };
 
 /**
- * Drużyny obecne w wydarzeniach miesiąca.
+ * Pigułki drużyn pod siatką.
  *
- * Bierzemy je z wydarzeń, a nie z listy wszystkich drużyn klubu — legenda
- * pokazuje tylko to, co da się zobaczyć w tej siatce, więc nie ma w niej
- * kolorów, których nigdzie nie ma.
+ * Źródła są dwa: wydarzenia z PEŁNEGO okna (±1 rok — dają rocznik i kolor
+ * kropki) oraz lista wszystkich drużyn trenera z propsów (drużyna bez
+ * wydarzeń też musi mieć pigułkę, inaczej nie da się jej wybrać). Dzięki temu
+ * lista pigułek nie znika po przefiltrowaniu ani nie skacze przy zmianie
+ * miesiąca — wybrana drużyna zawsze zostaje na ekranie i można ją odklikać.
  */
-function zbierzDruzyny(wydarzenia: readonly WydarzenieKalendarza[]): DruzynaLegendy[] {
+function zbierzDruzyny(
+  wydarzenia: readonly WydarzenieKalendarza[],
+  druzyny: readonly DruzynaSkrot[],
+): DruzynaLegendy[] {
   const znalezione = new Map<string, DruzynaLegendy>();
 
   for (const wydarzenie of wydarzenia) {
@@ -734,38 +762,44 @@ function zbierzDruzyny(wydarzenia: readonly WydarzenieKalendarza[]): DruzynaLege
     });
   }
 
+  for (const druzyna of druzyny) {
+    if (znalezione.has(druzyna.id)) continue;
+    znalezione.set(druzyna.id, { id: druzyna.id, etykieta: druzyna.nazwa, kolor: null });
+  }
+
   return [...znalezione.values()].sort((a, b) => a.etykieta.localeCompare(b.etykieta, 'pl'));
 }
 
 /**
- * Legenda pod siatką — jednocześnie filtr drużyn.
+ * Legenda pod siatką — jednocześnie JEDYNY przełącznik filtra Planu.
  *
- * Wcześniej był to sam opis kolorów („DRUŻYNY ● 2014 ● 2019 ● okres wolny
- * święto”), a okres wolny miał żółtą kropkę identyczną z kropką drużyny, choć
- * w siatce jest jasnym kafelkiem. Teraz każda drużyna jest pigułką: dotknięcie
- * wyłącza ją z siatki, licznika i panelu dnia, a „Wszystkie” przywraca cały
- * grafik. Filtr siedzi w legendzie, więc nie zabiera ani jednego piksela
- * wysokości na dodatkowy pasek ani dropdown — a pigułka (min. 28 px) jest
- * wygodniejsza w dotyku niż kropka 6 px z podpisem.
+ * Domyślnie zaznaczone jest „Wszystkie” (`filtr === null`) i widać wszystkie
+ * drużyny trenera. Tapnięcie pigułki `2014` zawęża cały widok (siatka, kropki,
+ * okresy wolne, liczniki, panel dnia) do tej jednej drużyny — jedna pigułka
+ * aktywna, reszta stonowana z małą kolorową kropką identyfikującą drużynę.
+ * Ponowne tapnięcie aktywnej pigułki (albo „Wszystkie”) wraca do `null`.
  *
- * W legendzie zostały wyłącznie klikalne pigułki drużyn („Wszystkie” + jedna
- * na drużynę). Opisy „okres wolny” i „święto” zniknęły — te znaczniki są
- * widoczne na samych kafelkach dni (bursztynowe tło, czerwony numer) i mają
- * opis w `aria-label`/`title` każdej kratki.
+ * Wcześniej pigułka UKRYWAŁA drużynę (zbiór `ukryte`), więc tapnięcie `2014`
+ * pokazywało `2019` — dokładnie odwrotnie, niż trener się spodziewał — a
+ * okresy wolne i tak szły z przełącznika w nagłówku.
+ *
+ * Minimalna wysokość 44 px (`min-h-11`) i `touch-manipulation` dają pewny cel
+ * dotyku na telefonie; `active:scale-[0.97]` to natychmiastowy sygnał
+ * przyjęcia dotyku (bez `transition-all`).
  */
 function Legenda({
   druzyny,
-  ukryte,
-  onPrzelacz,
-  onPokazWszystkie,
+  filtr,
+  onWybierz,
+  onWszystkie,
 }: {
   druzyny: readonly DruzynaLegendy[];
-  /** Id drużyn wyłączonych z widoku. */
-  ukryte: ReadonlySet<string>;
-  onPrzelacz: (id: string) => void;
-  onPokazWszystkie: () => void;
+  /** Id wybranej drużyny albo `null` = wszystkie drużyny trenera. */
+  filtr: string | null;
+  onWybierz: (id: string) => void;
+  onWszystkie: () => void;
 }) {
-  const wszystkieWidoczne = ukryte.size === 0;
+  const wszystkie = filtr === null;
 
   return (
     <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5 text-[10px] text-fg-muted md:gap-2 md:text-[11px]">
@@ -773,15 +807,15 @@ function Legenda({
           roczników mówią same, co robią, a słowo zabierało miejsce w wierszu. */}
       <span className="hidden font-bold uppercase tracking-wider md:inline">Drużyny</span>
 
-      {druzyny.length > 1 && (
+      {druzyny.length > 0 && (
         <button
           type="button"
-          onClick={onPokazWszystkie}
-          aria-pressed={wszystkieWidoczne}
-          className={`inline-flex min-h-11 touch-manipulation select-none items-center rounded-full border px-3 py-1 font-semibold transition-colors md:min-h-0 ${
-            wszystkieWidoczne
-              ? 'border-green-500/40 bg-green-500/10 text-ok'
-              : 'border-line bg-surface-2/60 text-fg-soft hover:bg-surface-2'
+          onClick={onWszystkie}
+          aria-pressed={wszystkie}
+          className={`inline-flex min-h-11 touch-manipulation select-none items-center rounded-full border px-3 py-1 transition-colors transition-transform active:scale-[0.97] md:min-h-0 ${
+            wszystkie
+              ? 'border-ok/60 bg-ok/15 font-bold text-ok'
+              : 'border-line bg-transparent font-semibold text-fg-muted hover:bg-surface-2/60'
           }`}
         >
           Wszystkie
@@ -789,24 +823,28 @@ function Legenda({
       )}
 
       {druzyny.map((druzyna) => {
-        const widoczna = !ukryte.has(druzyna.id);
+        const aktywna = filtr === druzyna.id;
 
         return (
           <button
             key={druzyna.id}
             type="button"
-            onClick={() => onPrzelacz(druzyna.id)}
-            aria-pressed={widoczna}
-            aria-label={`${widoczna ? 'Ukryj' : 'Pokaż'} drużynę ${druzyna.etykieta}`}
-            className={`inline-flex min-h-11 touch-manipulation select-none items-center gap-1.5 rounded-full border px-3 py-1 font-semibold transition-colors md:min-h-0 ${
-              widoczna
-                ? getKolorBadge(druzyna.kolor)
-                : 'border-line bg-transparent text-fg-faint hover:bg-surface-2/60'
+            onClick={() => onWybierz(druzyna.id)}
+            aria-pressed={aktywna}
+            aria-label={
+              aktywna
+                ? `Pokaż wszystkie drużyny (teraz filtr: ${druzyna.etykieta})`
+                : `Pokaż tylko drużynę ${druzyna.etykieta}`
+            }
+            className={`inline-flex min-h-11 touch-manipulation select-none items-center gap-1.5 rounded-full border px-3 py-1 transition-colors transition-transform active:scale-[0.97] md:min-h-0 ${
+              aktywna
+                ? 'border-ok/60 bg-ok/15 font-bold text-fg'
+                : 'border-line bg-transparent font-semibold text-fg-muted hover:bg-surface-2/60'
             }`}
           >
             <span
               className={`h-2 w-2 flex-shrink-0 rounded-full ${getKolorDruzyny(druzyna.kolor)} ${
-                widoczna ? '' : 'opacity-40'
+                aktywna ? '' : 'opacity-70'
               }`}
               aria-hidden="true"
             />
