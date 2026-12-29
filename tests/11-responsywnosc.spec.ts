@@ -812,14 +812,14 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const ramkaNawigacji = await dolna.boundingBox();
     expect(ramkaNawigacji).not.toBeNull();
 
-    // Szklana kapsuła stoi na `bottom-[env(safe-area-inset-bottom)]`: schodzi
-    // maksymalnie nisko nad Home Indicatorem (dokładnie 34 px safe area, bez
-    // dodatkowego unoszenia) i nie nachodzi na systemową kreskę.
+    // Szklana kapsuła stoi na `bottom-[var(--nav-bottom)]` = `max(0px, safe-area
+    // - 12 px)`: schodzi 12 px w głąb strefy bezpiecznej, czyli 22 px od dolnej
+    // krawędzi (34 px Home Indicatora minus 12 px) i nie nachodzi na kreskę.
     const widok = await page.evaluate(() => document.documentElement.clientWidth);
     const odstepPaskaOdDolu =
       844 - ((ramkaNawigacji?.y ?? 0) + (ramkaNawigacji?.height ?? 0));
-    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(33);
-    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(35);
+    expect(odstepPaskaOdDolu).toBeGreaterThanOrEqual(21);
+    expect(odstepPaskaOdDolu).toBeLessThanOrEqual(23);
     expect(ramkaNawigacji?.x ?? 0).toBeGreaterThanOrEqual(11);
     expect(ramkaNawigacji?.x ?? 0).toBeLessThanOrEqual(13);
     expect(Math.abs((ramkaNawigacji?.width ?? 0) - (widok - 24))).toBeLessThanOrEqual(1);
@@ -828,9 +828,9 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     const ramkaListy = await lista.boundingBox();
     const odstepDolu = 844 - ((ramkaListy?.y ?? 0) + (ramkaListy?.height ?? 0));
     // Kapsuła: border 1 px + `p-1.5` 6 px = 7 px nad dolną krawędź kapsuły,
-    // czyli 34 + 7 = 41 px od dołu ekranu.
-    expect(odstepDolu).toBeGreaterThanOrEqual(40);
-    expect(odstepDolu).toBeLessThanOrEqual(42);
+    // czyli 22 + 7 = 29 px od dołu ekranu.
+    expect(odstepDolu).toBeGreaterThanOrEqual(28);
+    expect(odstepDolu).toBeLessThanOrEqual(30);
 
     // FAB ma stać nad paskiem, a nie nachodzić na jego górną krawędź.
     const fab = page.getByRole('link', { name: 'Dodaj wydarzenie', exact: true });
@@ -840,7 +840,7 @@ test.describe('Safe area iPhone (390×844, inset 34 px)', () => {
     );
 
     // Główne `pb` rezerwuje `8.5rem + var(--safe-bottom)` (136 + 34 = 170 px),
-    // bo kapsuła stoi na `env(safe-area-inset-bottom)`. Wewnętrzny kontener
+    // bo kapsuła stoi na `--nav-bottom` (22 px od krawędzi). Wewnętrzny kontener
     // dokłada pb-4, więc ostatnia karta nie chowa się pod kapsułą po
     // przewinięciu na sam dół.
     const paddingMain = await page
@@ -1008,10 +1008,10 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
         await expect(dolna).toBeVisible();
         await expect(dolna).toHaveAttribute('data-platforma', 'android');
 
-        // Szklana kapsuła: krycie tafli 62% (ciemny) / 76% (jasny) + jedno
-        // rozmycie tła 12 px (bez saturacji). Etykiety zachowują kolory
-        // tokenów i nie są ucięte, także nad kartami z tekstem i kolorowymi
-        // pigułkami kalendarza.
+        // Szklana kapsuła (wersja „bardziej szklana”): krycie tafli 48%
+        // (ciemny) / 60% (jasny) + jedno rozmycie tła 20 px z saturacją 180%.
+        // Etykiety zachowują kolory tokenów i nie są ucięte, także nad kartami
+        // z tekstem i kolorowymi pigułkami kalendarza.
         const szklo = await dolna.evaluate((el) => {
           const styl = getComputedStyle(el);
           const tlo = styl.backgroundColor;
@@ -1033,11 +1033,14 @@ test.describe('Android — kompaktowy pasek i FAB w obu motywach', () => {
           };
         });
         expect(szklo.alfa, `przezroczystość paska ${motyw} @${ekran.nazwa}`).toBeCloseTo(
-          motyw === 'light' ? 0.76 : 0.62,
+          motyw === 'light' ? 0.6 : 0.48,
           2,
         );
         expect(szklo.blur, `rozmycie paska ${motyw} @${ekran.nazwa}`).toContain(
-          'blur(12px)',
+          'blur(20px)',
+        );
+        expect(szklo.blur, `saturacja paska ${motyw} @${ekran.nazwa}`).toContain(
+          'saturate',
         );
         const kolory =
           motyw === 'light'
@@ -1329,10 +1332,11 @@ test.describe('iPhone — serwer wybiera wariant iOS', () => {
     const ramka = await dolna.boundingBox();
     expect(ramka).not.toBeNull();
     const odstepOdDolu = 844 - ((ramka?.y ?? 0) + (ramka?.height ?? 0));
-    // Kapsuła stoi na `env(safe-area-inset-bottom)` — na iPhonie schodzi
-    // maksymalnie nisko nad Home Indicatorem (34 px), bez dodatkowego offsetu.
-    expect(odstepOdDolu).toBeGreaterThanOrEqual(33);
-    expect(odstepOdDolu).toBeLessThanOrEqual(35);
+    // Kapsuła stoi na `bottom-[var(--nav-bottom)]` = `max(0px, safe-area - 12 px)`:
+    // na iPhonie schodzi 12 px w głąb strefy bezpiecznej (34 px → 22 px od
+    // krawędzi) i wciąż zostaje nad Home Indicatorem.
+    expect(odstepOdDolu).toBeGreaterThanOrEqual(21);
+    expect(odstepOdDolu).toBeLessThanOrEqual(23);
     expect(Math.round(ramka?.height ?? 0)).toBe(62);
   });
 });

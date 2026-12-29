@@ -10,14 +10,14 @@ import { PozycjaWiecej } from './PozycjaWiecej';
  *
  * Tak jak na Androidzie kapsuła to szklana pigułka („liquid / frosted glass
  * pill”): cała materia szkła żyje w `app/globals.css` (`.nav-glass-pill`,
- * `.nav-glass-active`), a jedyne `backdrop-filter: blur(12px)` siedzi na
- * zewnętrznej kapsule. Aktywna zakładka dostaje tonalną pigułkę obejmującą
- * razem ikonę i podpis.
+ * `.nav-glass-active`), a jedyne `backdrop-filter: blur(20px) saturate(180%)`
+ * siedzi na zewnętrznej kapsule. Aktywna zakładka dostaje tonalną pigułkę
+ * obejmującą razem ikonę i podpis.
  *
- * Dół kapsuły to `bottom-[env(safe-area-inset-bottom)]`, więc na iPhonie
- * (Home Indicator) pasek schodzi maksymalnie nisko nad systemową kreskę
- * i nie nachodzi na nią, a na Androidzie z przyciskami systemowymi leży na
- * `bottom: 0`. Wysokość bez zmian: `p-1.5` + 48 px celu + 1 px ramki = 62 px.
+ * Dół kapsuły to `bottom-[var(--nav-bottom)]` = `max(0px, calc(var(--safe-bottom)
+ * - 0.75rem))`: na iPhonie (Home Indicator 34 px) pasek leży 22 px od dolnej
+ * krawędzi — 12 px niżej niż wcześniej, ale wciąż nad systemową kreską.
+ * Wysokość bez zmian: `p-1.5` + 48 px celu + 1 px ramki = 62 px.
  *
  * Piąty przycisk „Więcej” otwiera arkusz z Sezonem, Drużynami i Ustawieniami
  * (`PozycjaWiecej`), a kierownik ma tam jeszcze Klub — te sekcje nie mieszczą
@@ -32,7 +32,7 @@ export function MobilnaNawigacjaIos({
     <nav
       aria-label="Nawigacja (dolna)"
       data-platforma="ios"
-      className="fixed inset-x-3 bottom-[env(safe-area-inset-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden"
+      className="fixed inset-x-3 bottom-[var(--nav-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
         {MOBILNE_POZYCJE.map((item) => {

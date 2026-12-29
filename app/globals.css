@@ -89,6 +89,13 @@
      w testach Playwrighta — Chromium nie raportuje `env()` poza PWA. */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Dół szklanej kapsuły nawigacji — jedno źródło prawdy dla paska trenera
+     i paska rodzica. Kapsuła schodzi 12 px w głąb strefy bezpiecznej
+     (iPhone: 34 px → 22 px od krawędzi, wciąż nad Home Indicatorem),
+     a na Androidzie i desktopie (inset 0) zostaje przy samej krawędzi —
+     `max()` pilnuje, żeby nigdy nie wjechała pod ekran. */
+  --nav-bottom: max(0px, calc(var(--safe-bottom) - 0.75rem));
 }
 
 /* ============================================================
@@ -111,19 +118,22 @@
   --fab-glass-drop: rgba(2, 6, 23, 0.58);
 
   /* SZKLANA KAPSUŁA DOLNEJ NAWIGACJI („liquid glass pill”).
-     Ciemna tafla: przydymiony grafitowo-granatowy ton (`surface-1` 62%),
-     cienka jasna krawędź, delikatne rozświetlenie górnej i dolnej krawędzi.
+     Wersja „bardziej szklana”: cieńsza tafla (48% zamiast 62%), mocniejsze
+     rozmycie z saturacją (`blur(20px) saturate(180%)`) i jasny przebłysk
+     u góry — treść pod paskiem ma być widoczna jako rozmyta plama koloru,
+     a nie zasłonięta grafitową belką.
      Aktywna pigułka nie ma własnego `backdrop-filter` — drugie rozmycie pod
      pierwszym tylko mieliło telefon (Android), a kontrast robi tonalnie
      ciemniejsza tafla. */
-  --nav-glass-bg: color-mix(in srgb, var(--color-surface-1) 62%, transparent);
-  --nav-glass-border: rgba(255, 255, 255, 0.18);
-  --nav-glass-rim-top: rgba(255, 255, 255, 0.2);
-  --nav-glass-rim-bottom: rgba(255, 255, 255, 0.07);
-  --nav-glass-drop: rgba(2, 6, 23, 0.55);
-  --nav-glass-active-bg: color-mix(in srgb, var(--color-surface-0) 65%, transparent);
-  --nav-glass-active-border: rgba(255, 255, 255, 0.14);
-  --nav-glass-active-rim: rgba(255, 255, 255, 0.12);
+  --nav-glass-bg: color-mix(in srgb, var(--color-surface-1) 48%, transparent);
+  --nav-glass-border: rgba(255, 255, 255, 0.22);
+  --nav-glass-rim-top: rgba(255, 255, 255, 0.32);
+  --nav-glass-rim-bottom: rgba(255, 255, 255, 0.09);
+  --nav-glass-sheen: rgba(255, 255, 255, 0.12);
+  --nav-glass-drop: rgba(2, 6, 23, 0.5);
+  --nav-glass-active-bg: color-mix(in srgb, var(--color-surface-0) 55%, transparent);
+  --nav-glass-active-border: rgba(255, 255, 255, 0.17);
+  --nav-glass-active-rim: rgba(255, 255, 255, 0.15);
   /* Fallback bez `backdrop-filter` i przy `prefers-reduced-transparency`:
      tafla prawie kryjąca (96%), żeby tekst nad kolorowymi kartami został
      czytelny bez rozmycia. */
@@ -204,14 +214,15 @@ html.light {
   --fab-glass-depth: rgba(15, 23, 42, 0.16);
   --fab-glass-drop: rgba(15, 23, 42, 0.26);
 
-  --nav-glass-bg: color-mix(in srgb, var(--color-surface-1) 76%, transparent);
-  --nav-glass-border: rgba(15, 23, 42, 0.1);
-  --nav-glass-rim-top: rgba(255, 255, 255, 0.9);
-  --nav-glass-rim-bottom: rgba(15, 23, 42, 0.06);
-  --nav-glass-drop: rgba(15, 23, 42, 0.22);
-  --nav-glass-active-bg: color-mix(in srgb, var(--color-surface-2) 92%, transparent);
-  --nav-glass-active-border: rgba(15, 23, 42, 0.12);
-  --nav-glass-active-rim: rgba(255, 255, 255, 0.85);
+  --nav-glass-bg: color-mix(in srgb, var(--color-surface-1) 60%, transparent);
+  --nav-glass-border: rgba(15, 23, 42, 0.12);
+  --nav-glass-rim-top: rgba(255, 255, 255, 0.95);
+  --nav-glass-rim-bottom: rgba(15, 23, 42, 0.07);
+  --nav-glass-sheen: rgba(255, 255, 255, 0.6);
+  --nav-glass-drop: rgba(15, 23, 42, 0.2);
+  --nav-glass-active-bg: color-mix(in srgb, var(--color-surface-2) 76%, transparent);
+  --nav-glass-active-border: rgba(15, 23, 42, 0.14);
+  --nav-glass-active-rim: rgba(255, 255, 255, 0.9);
   --nav-glass-fallback-bg: rgba(255, 255, 255, 0.96);
   --nav-glass-active-fallback-bg: rgba(241, 245, 249, 0.96);
 }
@@ -308,14 +319,20 @@ html.light {
      i pozycjonowanie z Tailwinda mogły je nadpisać. Jedyne
      `backdrop-filter` siedzi na zewnętrznej kapsule — aktywna
      pigułka nie dokłada drugiego rozmycia (patrz komentarz przy
-     zmiennych `--nav-glass-*`).
+     zmiennych `--nav-glass-*`). Rozmycie ma 20 px i saturację 180%,
+     żeby treść pod paskiem była rozmyta, ale nadal barwna (efekt
+     „liquid glass” zamiast matowej szyby), a przebłysk u góry
+     (`--nav-glass-sheen`) rysuje szklaną taflę. Piszemy wyłącznie
+     standardowe `backdrop-filter` — Lightning CSS sam dokłada prefiks
+     `-webkit-`; ręczna kopia prefiksowana wypychała standardową
+     własność z arkusza (Firefox zostawał bez rozmycia).
      ============================================================ */
   .nav-glass-pill {
     border-radius: 9999px;
     border: 1px solid var(--nav-glass-border);
     background-color: var(--nav-glass-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background-image: linear-gradient(to bottom, var(--nav-glass-sheen), transparent 46%);
+    backdrop-filter: blur(20px) saturate(180%);
     box-shadow:
       inset 0 1px 0 var(--nav-glass-rim-top),
       inset 0 -1px 0 var(--nav-glass-rim-bottom),
@@ -353,8 +370,11 @@ html.light {
 @media (prefers-reduced-transparency: reduce) {
   .nav-glass-pill {
     background-color: var(--nav-glass-fallback-bg);
+    /* Tylko standardowa własność — Lightning CSS dokłada prefiks
+       `-webkit-` sam. Ręczna kopia prefiksowana przed standardową
+       wypadała z arkusza razem z nią, więc Firefox bez prefiksu nie
+       widział ani `none`, ani rozmycia. */
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   .nav-glass-active {

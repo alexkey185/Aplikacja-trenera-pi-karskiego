@@ -34,7 +34,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `kalendarz-usuwanie-kontrakt.test.ts` | 6 | strażnik przepływu usuwania: `onUsunieto` przed toastem, błąd nie zamyka modalu, `loading={isPending}`, modal → kafelek → przycisk, `router.refresh()` i chowanie w `KalendarzKlient` |
 | `kalendarz-miesiac.test.ts` | 19 | siatka miesiąca, przesunięcie, domyślny dzień, filtr drużyn (siatka, kropki, liczniki) |
 | `kolizje-wydarzen.test.ts` | 9 | ten sam slot dnia i godziny, normalizacja `HH:MM:SS`, komunikat |
-| `theme-tokens.test.ts` | 22 | parytet tokenów w obu paletach, kontrast WCAG, szkło FAB-ów i szklanej kapsuły nawigacji (`--nav-glass-*`, jedno `blur(12px)`, fallback 96%) |
+| `theme-tokens.test.ts` | 23 | parytet tokenów w obu paletach, kontrast WCAG, szkło FAB-ów i szklanej kapsuły nawigacji (`--nav-glass-*`, jedno `blur(20px) saturate(180%)` + przebłysk `--nav-glass-sheen`, `--nav-bottom`, fallback 96%) |
 | `deklaracje.test.ts` | 35 | statusy, powody, `etykietaPowoduNieobecnosci` (powód zgłoszenia przy statusie na liście trenera; „obecny”, brak powodu i śmieci → `null`), scalanie deklaracji z obecnościami (**ostatni zapis wygrywa**: rodzic po trenerze i trener po rodzicu, brak czasu lub remis → trener), widoczność pigułki |
 | `powiadomienia-wysylka.test.ts` | 20 | kto dostaje push, wykluczenie zgłaszającego, licznik zgłoszeń przy obecności, best effort; `rodziceDruzyny()` — opiekunowie drużyny, deduplikacja rodzeństwa, pusta drużyna, błędy odczytu |
 | `instalacja.test.ts` | 19 | platforma z `userAgent` (iPad udający Maca), przeglądarka wbudowana w WhatsAppa, kroki per platforma, treść wiadomości (oba systemy, brak „undefined”), obietnica powiadomień po instalacji |

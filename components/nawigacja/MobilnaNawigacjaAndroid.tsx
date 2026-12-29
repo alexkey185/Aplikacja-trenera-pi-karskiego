@@ -11,15 +11,16 @@ import { PozycjaWiecej } from './PozycjaWiecej';
  * Kapsuła to szklana pigułka („liquid / frosted glass pill”): cała materia
  * szkła — tło, krawędź, refleksy i cień — żyje w `app/globals.css` w klasie
  * `.nav-glass-pill`, więc w komponencie nie ma ani jednego literalnego koloru.
- * Jedyne `backdrop-filter: blur(12px)` siedzi na tej zewnętrznej kapsule;
- * aktywna zakładka dostaje tonalną pigułkę `.nav-glass-active` (bez drugiego
- * rozmycia), obejmującą razem ikonę i podpis.
+ * Jedyne `backdrop-filter: blur(20px) saturate(180%)` siedzi na tej zewnętrznej
+ * kapsule; aktywna zakładka dostaje tonalną pigułkę `.nav-glass-active` (bez
+ * drugiego rozmycia), obejmującą razem ikonę i podpis.
  *
- * Dół kapsuły to `bottom-[env(safe-area-inset-bottom)]`: na Androidzie z
- * przyciskami systemowymi pasek leży na `bottom: 0`, a na iPhone (Home
- * Indicator) i przy gestach Androida schodzi maksymalnie nisko nad systemową
- * kreskę, nie nachodząc na nią. `p-1.5` (6 px) + 48 px celu + 1 px ramki daje
- * te same 62 px wysokości co dotychczas — pasek nie urósł ani o piksel.
+ * Dół kapsuły to `bottom-[var(--nav-bottom)]` — token z `globals.css` równy
+ * `max(0px, calc(var(--safe-bottom) - 0.75rem))`: pasek schodzi 12 px w głąb
+ * strefy bezpiecznej (na iPhonie 34 px → 22 px od krawędzi, wciąż nad Home
+ * Indicatorem), a na Androidzie i desktopie z insetem 0 zostaje przy samej
+ * krawędzi ekranu. `p-1.5` (6 px) + 48 px celu + 1 px ramki daje te same
+ * 62 px wysokości co dotychczas — pasek nie urósł ani o piksel.
  *
  * Cztery zakładki i przycisk „Więcej” mają min. 48 px wysokości (cel dotyku
  * powyżej 44×44 px) i podpisy bez ucinania na 360 px. Pełna nazwa zostaje
@@ -37,7 +38,7 @@ export function MobilnaNawigacjaAndroid({
     <nav
       aria-label="Nawigacja (dolna)"
       data-platforma="android"
-      className="fixed inset-x-3 bottom-[env(safe-area-inset-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden"
+      className="fixed inset-x-3 bottom-[var(--nav-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-5 items-center gap-0.5">
         {MOBILNE_POZYCJE.map((item) => {

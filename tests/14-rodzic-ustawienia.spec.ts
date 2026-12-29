@@ -11,8 +11,8 @@ import { posprzatajDaneRodzica, przygotujDaneRodzica, type DaneRodzica } from '.
  *   • dolny pasek jest widoczny, a pigułki z nagłówka schowane,
  *   • każda pozycja paska ma 48 px wysokości (WCAG 2.5.5) i identyczną
  *     geometrię jak pasek trenera (62 px, szklana kapsuła na
- *     `bottom-[env(safe-area-inset-bottom)]`, czyli 34 px nad dolną krawędzią
- *     przy symulowanym Home Indicatorze),
+ *     `bottom-[var(--nav-bottom)]`, czyli 22 px nad dolną krawędzią
+ *     przy symulowanym Home Indicatorze 34 px),
  *   • strona nie przewija się w poziomie na 390 px,
  *   • `/rodzic/ustawienia` ma motyw, push, profil, hasło i wylogowanie,
  *   • karta powiadomień jest jedna (bez karty w karcie i bez powtórzonego opisu),
@@ -119,22 +119,24 @@ function sprawdzPasek(
 ) {
   expect(metryki.pozycja, `${opis}: position`).toBe('fixed');
   expect(Math.round(metryki.wysokosc), `${opis}: wysokość paska`).toBe(62);
-  // Szklana kapsuła stoi na `bottom-[env(safe-area-inset-bottom)]`: przy
-  // symulowanym Home Indicatorze (34 px) schodzi dokładnie nad kreskę gestów.
-  expect(metryki.odstepOdDolu, `${opis}: nad systemową kreską`).toBeGreaterThanOrEqual(33);
-  expect(metryki.odstepOdDolu, `${opis}: nad systemową kreską`).toBeLessThanOrEqual(35);
+  // Szklana kapsuła stoi na `bottom-[var(--nav-bottom)]` = `max(0px, safe-area
+  // - 12 px)`: przy symulowanym Home Indicatorze (34 px) schodzi 22 px od
+  // krawędzi — 12 px niżej niż wcześniej, wciąż nad kreską gestów.
+  expect(metryki.odstepOdDolu, `${opis}: nad systemową kreską`).toBeGreaterThanOrEqual(21);
+  expect(metryki.odstepOdDolu, `${opis}: nad systemową kreską`).toBeLessThanOrEqual(23);
   expect(Math.abs(metryki.x - 12), `${opis}: margines boczny`).toBeLessThanOrEqual(1);
   expect(metryki.promien, `${opis}: pełne zaokrąglenie`).toBeGreaterThanOrEqual(
     metryki.wysokosc / 2 - 1,
   );
   expect(Math.round(metryki.padding), `${opis}: wewnętrzny padding`).toBe(6);
   expect(Math.round(metryki.border), `${opis}: ramka`).toBe(1);
-  // Krycie tafli z tokenów `--nav-glass-bg`: 62% (ciemny) / 76% (jasny).
+  // Krycie tafli z tokenów `--nav-glass-bg`: 48% (ciemny) / 60% (jasny).
   expect(metryki.alfaTla, `${opis}: przezroczystość tła`).toBeCloseTo(
-    motyw === 'light' ? 0.76 : 0.62,
+    motyw === 'light' ? 0.6 : 0.48,
     2,
   );
-  expect(metryki.blur, `${opis}: rozmycie tła`).toContain('blur(12px)');
+  expect(metryki.blur, `${opis}: rozmycie tła`).toContain('blur(20px)');
+  expect(metryki.blur, `${opis}: saturacja tła`).toContain('saturate');
   expect(metryki.cien, `${opis}: cień`).not.toBe('none');
   // `8.5rem`/`5rem` + `var(--safe-bottom)`, bo kapsuła unosi się o safe area.
   expect(Math.round(metryki.paddingMain), `${opis}: padding <main>`).toBe(
@@ -264,8 +266,9 @@ test.describe('Rodzic: dolna nawigacja i ustawienia', () => {
     page,
   }) => {
     test.setTimeout(240_000);
-    // Symulujemy Home Indicator iPhone'a: pasek mimo safe-area ma leżeć
-    // przy samej dolnej krawędzi, a padding <main> nie może rosnąć od env().
+    // Symulujemy Home Indicator iPhone'a: pasek schodzi 12 px w głąb strefy
+    // bezpiecznej (`--nav-bottom`), więc leży bliżej dolnej krawędzi niż sam
+    // inset, a padding <main> nie może rosnąć od env().
     await ustawSafeAreaDolna(page, 34);
     await page.waitForTimeout(50);
     const widoki = [

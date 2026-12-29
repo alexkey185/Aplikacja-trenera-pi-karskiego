@@ -318,6 +318,7 @@ describe('szklana kapsuła dolnej nawigacji (app/globals.css)', () => {
     '--nav-glass-border',
     '--nav-glass-rim-top',
     '--nav-glass-rim-bottom',
+    '--nav-glass-sheen',
     '--nav-glass-drop',
     '--nav-glass-active-bg',
     '--nav-glass-active-border',
@@ -334,22 +335,27 @@ describe('szklana kapsuła dolnej nawigacji (app/globals.css)', () => {
     expect(Object.keys(szkloCiemne).sort()).toEqual(Object.keys(szkloJasne).sort());
   });
 
-  it('krycie tafli mieści się w zakresie z projektu (ciemny 55–68%, jasny 72–80%)', () => {
+  it('krycie tafli mieści się w zakresie z projektu (ciemny 44–52%, jasny 56–64%)', () => {
     expect(szkloCiemne['--nav-glass-bg']).toBe(
-      'color-mix(in srgb, var(--color-surface-1) 62%, transparent)',
+      'color-mix(in srgb, var(--color-surface-1) 48%, transparent)',
     );
     expect(szkloJasne['--nav-glass-bg']).toBe(
-      'color-mix(in srgb, var(--color-surface-1) 76%, transparent)',
+      'color-mix(in srgb, var(--color-surface-1) 60%, transparent)',
     );
     // Fallback (brak backdrop-filter / prefers-reduced-transparency) — 94–96%.
     expect(parsuj(szkloCiemne['--nav-glass-fallback-bg']).a).toBeGreaterThanOrEqual(0.94);
     expect(parsuj(szkloJasne['--nav-glass-fallback-bg']).a).toBeGreaterThanOrEqual(0.94);
   });
 
-  it('kapsuła ma jedno rozmycie 12 px, a aktywna pigułka nie dokłada drugiego', () => {
+  it('kapsuła ma jedno rozmycie 20 px z saturacją, a aktywna pigułka nie dokłada drugiego', () => {
     expect(css).toMatch(/\.nav-glass-pill\s*\{[^}]*background-color:\s*var\(--nav-glass-bg\)/);
-    expect(css).toMatch(/\.nav-glass-pill\s*\{[^}]*backdrop-filter:\s*blur\(12px\)/);
-    expect(css).not.toContain('blur(12px) saturate');
+    expect(css).toMatch(
+      /\.nav-glass-pill\s*\{[^}]*backdrop-filter:\s*blur\(20px\) saturate\(180%\)/,
+    );
+    // Przebłysk u góry (`--nav-glass-sheen`) rysuje szklaną taflę nad tłem.
+    expect(css).toMatch(
+      /\.nav-glass-pill\s*\{[^}]*background-image:\s*linear-gradient\(to bottom, var\(--nav-glass-sheen\), transparent/,
+    );
     // Aktywna pigułka jest tonalna — bez własnego `backdrop-filter`.
     const aktywna = blok('.nav-glass-active');
     expect(aktywna).toContain('background-color: var(--nav-glass-active-bg)');
@@ -363,6 +369,14 @@ describe('szklana kapsuła dolnej nawigacji (app/globals.css)', () => {
       /\.nav-glass-active\s*\{[^}]*border:\s*1px solid var\(--nav-glass-active-border\)/,
     );
     expect(css).toMatch(/\.nav-glass-active\s*\{[^}]*box-shadow:[^}]*inset/);
+  });
+
+  it('dół kapsuły schodzi 12 px w strefę bezpieczną, ale nigdy pod krawędź ekranu', () => {
+    // `--nav-bottom` = `max(0px, calc(var(--safe-bottom) - 0.75rem))`:
+    // iPhone (34 px) → 22 px od krawędzi, Android/desktop (0 px) → 0 px.
+    expect(css).toMatch(
+      /--nav-bottom:\s*max\(0px,\s*calc\(var\(--safe-bottom\) - 0\.75rem\)\);/,
+    );
   });
 
   it('ma fallback bez backdrop-filter i przy prefers-reduced-transparency', () => {

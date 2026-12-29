@@ -131,10 +131,11 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
       // Szklana kapsuła przy dolnej krawędzi: 12 px marginesu bocznego
       // (`inset-x-3`), wycentrowana z limitem `max-w-md`, pełne zaokrąglenie,
       // `p-1.5` (62 px wysokości razem z 48 px celu i 1 px ramki z
-      // `.nav-glass-pill`) i dół na `env(safe-area-inset-bottom)` — bez
-      // dodatkowego unoszenia paska nad systemową kreską.
+      // `.nav-glass-pill`) i dół na wspólnym tokenie `--nav-bottom`
+      // (`max(0px, var(--safe-bottom) - 0.75rem)`) — kapsuła schodzi 12 px
+      // w głąb strefy bezpiecznej, ale nigdy pod krawędź ekranu.
       expect(zrodlo, `wariant ${platforma}`).toContain(
-        'fixed inset-x-3 bottom-[env(safe-area-inset-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden',
+        'fixed inset-x-3 bottom-[var(--nav-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden',
       );
       // Zero starych, literalnych klas szkła w komponencie.
       expect(zrodlo, `wariant ${platforma}`).not.toContain('bg-surface-1/80');
@@ -181,9 +182,9 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
     const zrodlo = czytaj('components', 'RodzicBottomNav.tsx');
 
     // Kontener identyczny co do klasy z oba warianty trenera: ta sama szklana
-    // kapsuła, margines boczny, dół na safe-area i padding (62 px wysokości).
+    // kapsuła, margines boczny, dół na `--nav-bottom` i padding (62 px wysokości).
     expect(zrodlo).toContain(
-      'fixed inset-x-3 bottom-[env(safe-area-inset-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden',
+      'fixed inset-x-3 bottom-[var(--nav-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden',
     );
     // Trzy zakładki z tym samym celem dotyku (48 px), ikonami 18 px i
     // podpisami 10 px co pięć zakładek trenera.

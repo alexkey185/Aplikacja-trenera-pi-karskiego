@@ -18,7 +18,8 @@ const ITEMS = [
  * Kontener jest 1:1 z paskiem trenera (`MobilnaNawigacjaAndroid.tsx` /
  * `MobilnaNawigacjaIos.tsx`): ta sama szklana kapsuła (`nav-glass-pill`,
  * 12 px marginesu bocznego, `p-1.5`, 62 px wysokości), ten sam dół
- * `bottom-[env(safe-area-inset-bottom)]` i ten sam cień — co do piksela.
+ * `bottom-[var(--nav-bottom)]` (12 px w głąb strefy bezpiecznej, nigdy pod
+ * krawędź ekranu) i ten sam cień — co do piksela.
  * Trzy zakładki (Panel / Kalendarz / Ustawienia) w siatce `grid-cols-3`
  * dostają proporcjonalnie więcej szerokości, ale wysokość i pozycja pionowa
  * są identyczne jak w pasku trenera.
@@ -42,7 +43,7 @@ export function RodzicBottomNav() {
   return (
     <nav
       aria-label="Nawigacja rodzica (dolna)"
-      className="fixed inset-x-3 bottom-[env(safe-area-inset-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden"
+      className="fixed inset-x-3 bottom-[var(--nav-bottom)] z-40 mx-auto max-w-md rounded-full nav-glass-pill p-1.5 md:hidden"
     >
       <ul className="m-0 grid list-none grid-cols-3 items-center gap-0.5">
         {ITEMS.map((item) => {
