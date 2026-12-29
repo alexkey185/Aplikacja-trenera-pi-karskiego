@@ -79,7 +79,7 @@ describe('układ karty instalacji', () => {
   it('na telefonie zajmuje pełną szerokość z czystym marginesem nad dolną nawigacją', () => {
     expect(KLASY_KARTY).toContain('inset-x-3');
     // 5rem (80 px) nad dolną krawędź + safe area, bo szklana kapsuła nawigacji
-    // stoi na `bottom-[env(safe-area-inset-bottom)]` — karta nie może na nią
+    // stoi na `bottom-[var(--nav-bottom)]` — karta nie może na nią
     // nachodzić ani na iPhonie, ani na Androidzie.
     expect(KLASY_KARTY).toContain('bottom-[calc(5rem_+_var(--safe-bottom))]');
     // Ponad FAB-em (`z-40`), żeby karta przykrywała go czysto, a nie stała obok.

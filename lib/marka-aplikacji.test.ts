@@ -291,7 +291,7 @@ describe('dolna nawigacja jak w aplikacji mobilnej', () => {
   it('layout rezerwuje dolne miejsce na pasek i FAB', () => {
     const zrodlo = czytaj('app', '(app)', 'layout.tsx');
     // Padding rośnie razem z bezpiecznym dołem, bo szklana kapsuła stoi na
-    // `bottom-[env(safe-area-inset-bottom)]` — inaczej ostatnie karty
+    // `bottom-[var(--nav-bottom)]` — inaczej ostatnie karty
     // wjeżdżałyby pod pasek na iPhonie.
     expect(zrodlo).toContain('pb-[calc(8.5rem_+_var(--safe-bottom))]');
     expect(zrodlo).toContain('md:pb-8');

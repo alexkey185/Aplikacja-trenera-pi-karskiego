@@ -54,10 +54,11 @@ export default async function AppLayout({
         pb - na telefonie robi miejsce na szklaną kapsułę nawigacji
         (48 px pozycji + `p-1.5` 12 px + ramka 2 px = 62 px) oraz na FAB
         (56 px wysokości, 10 px nad paskiem, czyli 72 px od dolnej krawędzi).
-        Kapsuła stoi na `bottom-[env(safe-area-inset-bottom)]`, więc na iPhonie
-        (Home Indicator) unosi się o safe area — padding `<main>` rośnie razem
-        z nią (`calc(8.5rem + var(--safe-bottom))`), żeby ostatnie karty
-        przewijały się czysto nad paskiem bez zbędnej pustej luki.
+        Kapsuła stoi na `--nav-bottom` (`max(0px, var(--safe-bottom) - 12 px)`),
+        więc na iPhonie (Home Indicator) schodzi 12 px w głąb strefy bezpiecznej,
+        a padding `<main>` rośnie razem z safe area
+        (`calc(8.5rem + var(--safe-bottom))`), żeby ostatnie karty przewijały
+        się czysto nad paskiem bez zbędnej pustej luki.
         overflow-x-clip - żaden ekran nie może „pływać” w poziomie.
         w-full - wymusza pełną szerokość.
         Górny padding (`< md`) używa `max(1.25rem, var(--safe-top))`, więc wiersz

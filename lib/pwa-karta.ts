@@ -37,9 +37,9 @@ export const DNI_ODROCZENIA = 30;
  *
  * Na telefonie: pełna szerokość z marginesem 12 px (`inset-x-3`) i odstępem
  * nad `BottomNav` (5rem = 80 px, czyli 18 px nad 62-pikselową kapsułą).
- * Kapsuła stoi na `bottom-[env(safe-area-inset-bottom)]`, więc karta podnosi
- * się razem z nią (`calc(5rem + var(--safe-bottom))`) i na iPhonie nie
- * wchodzi pod pasek. `z-[60]` kładzie kartę nad FAB-em (`z-40`), więc nie ma
+ * Kapsuła stoi na `--nav-bottom` (`max(0px, var(--safe-bottom) - 0.75rem)`),
+ * więc karta podnosi się razem z nią (`calc(5rem + var(--safe-bottom))`) i na
+ * iPhonie nie wchodzi pod pasek. `z-[60]` kładzie kartę nad FAB-em (`z-40`), więc nie ma
  * ciasnego pudełka wciśniętego między ikonę a przyciski. Od `md` (gdy znika
  * dolna nawigacja) karta wraca do prawego dolnego rogu.
  *

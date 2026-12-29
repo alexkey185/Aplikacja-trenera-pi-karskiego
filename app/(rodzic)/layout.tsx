@@ -114,8 +114,8 @@ export default async function RodzicLayout({
       </header>
 
       {/* Szklana kapsuła nawigacji ma 62 px wysokości i stoi na
-          `bottom-[env(safe-area-inset-bottom)]` (Android z przyciskami
-          systemowymi: 0 px, iPhone: nad Home Indicatorem). Padding `<main>`
+          `--nav-bottom` (`max(0px, var(--safe-bottom) - 12 px)`: Android z
+          przyciskami systemowymi 0 px, iPhone 22 px nad krawędzią). Padding `<main>`
           5rem (80 px) + `p-4` (16 px) na wewnętrznym kontenerze zostawia
           34 px prześwitu nad jej górną krawędzią, a `var(--safe-bottom)`
           podnosi go razem z paskiem. `overflow-x-clip` na wrapperze wyżej

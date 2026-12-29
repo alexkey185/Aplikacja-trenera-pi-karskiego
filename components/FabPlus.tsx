@@ -16,8 +16,8 @@ export const KLASA_FAB_SZKLO =
 
 /**
  * Pozycja na telefonie: 10 px nad kapsułą nawigacji (`4.5rem` = 72 px od
- * dolnej krawędzi przy Androidzie). Kapsuła stoi na
- * `bottom-[env(safe-area-inset-bottom)]`, więc FAB unosi się razem z nią
+ * dolnej krawędzi przy Androidzie). Kapsuła stoi na `--nav-bottom`
+ * (`max(0px, var(--safe-bottom) - 0.75rem)`), więc FAB unosi się razem z nią
  * (`+ var(--safe-bottom)`) i na iPhonie nie nachodzi na pasek.
  */
 export const POZYCJA_FAB_MOBILNA = 'bottom-[calc(4.5rem_+_var(--safe-bottom))] right-5';
