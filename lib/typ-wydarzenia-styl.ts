@@ -20,6 +20,13 @@ export const TYP_STYL: Record<string, StylTypu> = {
     badge: 'border-green-400/40 bg-green-500/20 text-ok-soft',
     label: 'Trening',
   },
+  // Motoryka: błękit z tokenów motywu (`--color-motor*`) — odróżnia ją od
+  // zielonego treningu w obu motywach i nie koliduje ze statusami obecności.
+  trening_motoryczny: {
+    kropka: 'bg-motor',
+    badge: 'border-motor/40 bg-motor/20 text-motor-strong',
+    label: 'Motoryczny',
+  },
   mecz: {
     kropka: 'bg-red-400',
     badge: 'border-red-400/40 bg-red-500/20 text-danger-soft',

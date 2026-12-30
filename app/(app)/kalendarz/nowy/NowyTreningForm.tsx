@@ -41,7 +41,10 @@ export function NowyTreningForm({
   const [dataDo, setDataDo] = useState(zaMiesiac);
   const [miejsce, setMiejsce] = useState('');
 
-  const cyklDostepny = typ === 'trening';
+  // Seria cykliczna działa dla obu rodzajów treningu (zwykłego i motorycznego).
+  // Motoryczny nie pokazuje pól meczowych (`isMecz`), bo gra się dla niego
+  // identycznie jak dla `trening` — bez przeciwnika i bez wyniku.
+  const cyklDostepny = typ === 'trening' || typ === 'trening_motoryczny';
   const isMecz = typ === 'mecz' || typ === 'sparing'; 
 
   const mapsUrl = miejsce.trim()
@@ -98,10 +101,11 @@ export function NowyTreningForm({
           value={typ}
           onChange={(v) => {
             setTyp(v);
-            if (v !== 'trening') setCykl('nie_powtarzaj');
+            if (v !== 'trening' && v !== 'trening_motoryczny') setCykl('nie_powtarzaj');
           }}
           options={[
             { value: 'trening', label: 'Trening' },
+            { value: 'trening_motoryczny', label: 'Trening motoryczny' },
             { value: 'mecz', label: 'Mecz' },
             { value: 'sparing', label: 'Sparing' },
             { value: 'turniej', label: 'Turniej' },
@@ -194,7 +198,7 @@ export function NowyTreningForm({
           <div className="flex items-center gap-2">
             <Repeat className="w-4 h-4 text-ok" />
             <span className="text-xs font-bold text-fg-muted uppercase tracking-widest">Cykliczność</span>
-            <span className="text-[10px] text-fg-muted ml-auto">(tylko dla treningu)</span>
+            <span className="text-[10px] text-fg-muted ml-auto">(trening i motoryczny)</span>
           </div>
 
           <FormField icon={Repeat} label="Powtarzaj">

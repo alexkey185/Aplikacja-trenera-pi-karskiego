@@ -17,6 +17,7 @@ import { getNiedokonczoneZaproszenie } from './niedokonczone-zaproszenie';
 
 const TYP_LABEL: Record<string, string> = {
   trening: 'Trening',
+  trening_motoryczny: 'Trening motoryczny',
   mecz: 'Mecz',
   sparing: 'Sparing',
   turniej: 'Turniej',
@@ -29,6 +30,8 @@ const TYP_LABEL: Record<string, string> = {
  */
 const STYL_TYPU: Record<string, { ramka: string; ikona: string }> = {
   trening: { ramka: 'border-ok/40 bg-ok/10', ikona: 'text-ok' },
+  // Motoryka: błękit z tokenów motywu — ten sam akcent co w kalendarzu trenera.
+  trening_motoryczny: { ramka: 'border-motor/40 bg-motor/10', ikona: 'text-motor' },
   mecz: { ramka: 'border-warn/40 bg-warn/10', ikona: 'text-warn' },
   sparing: { ramka: 'border-fun/40 bg-fun/10', ikona: 'text-fun' },
   turniej: { ramka: 'border-info/40 bg-info/10', ikona: 'text-info' },

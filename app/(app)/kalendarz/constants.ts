@@ -26,6 +26,15 @@ export const TYP_STYL: Record<string, StylTypu> = {
     badge: 'bg-green-500/10 text-ok border-green-500/25',
     border: 'border-l-green-500',
   },
+  // Motoryka ma własny, błękitny akcent z tokenów motywu (`--color-motor`),
+  // żeby w liście dnia i legendzie odróżniała się od zieleni zwykłego treningu
+  // i od kolorów statusów obecności (zielony/czerwony).
+  trening_motoryczny: {
+    label: 'Motoryczny',
+    kropka: 'bg-motor',
+    badge: 'bg-motor/10 text-motor border-motor/25',
+    border: 'border-l-motor',
+  },
   mecz: {
     label: 'Mecz',
     kropka: 'bg-red-500',

@@ -4,6 +4,7 @@ import {
   login,
   slotTestowy,
   unikalnaDataPrzyszla,
+  waitForPage,
 } from './helpers';
 
 test.describe('Zarządzanie wydarzeniami (Treningi)', () => {
@@ -25,6 +26,36 @@ test.describe('Zarządzanie wydarzeniami (Treningi)', () => {
     expect(dodane).toBe(true);
     // Toast nazywa typ wydarzenia, a nie zawsze „trening” — tu dodajemy mecz.
     await expect(page.locator('text=Mecz dodany').first()).toBeVisible();
+  });
+
+  test('trener może dodać trening motoryczny (bez pól meczowych)', async ({ page }) => {
+    // Typ `trening_motoryczny` to wariant MVP rozdzielenia treningów — w
+    // formularzu musi być wybieralny i zachowywać się jak zwykły trening
+    // (brak przeciwnika, miejsca rozgrywki i wyniku).
+    await page.goto(`/kalendarz/nowy?data=${unikalnaDataPrzyszla()}`);
+    await waitForPage(page);
+
+    await page.getByRole('button', { name: /Typ wydarzenia/ }).click();
+    await page.getByRole('button', { name: 'Trening motoryczny', exact: true }).click();
+
+    // Motoryka nie pokazuje pól meczowych ani przełącznika domu/wyjazdu.
+    await expect(page.locator('input[name="przeciwnik"]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Na Wyjeździe/ })).toHaveCount(0);
+
+    // Cykliczność zostaje dostępna — tak samo jak dla zwykłego treningu.
+    await expect(page.getByText('Cykliczność')).toBeVisible();
+
+    const dodane = await dodajWydarzenie(page, {
+      data: unikalnaDataPrzyszla(),
+      slot: slotTestowy(),
+      miejsce: `Boisko Testowe ${Date.now()}`,
+      typ: 'Trening motoryczny',
+    });
+
+    expect(dodane).toBe(true);
+    await expect(page.locator('text=Trening motoryczny dodany').first()).toBeVisible();
+    // Surowy klucz z bazy nie może wyciec na ekran kalendarza.
+    await expect(page.locator('body')).not.toContainText('trening_motoryczny');
   });
 
   test('ta sama drużyna nie dostanie dwóch wydarzeń o tej samej godzinie', async ({ page }) => {

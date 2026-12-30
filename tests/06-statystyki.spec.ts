@@ -43,4 +43,50 @@ test.describe('Dane', () => {
         await expect(page.locator('text="Coś poszło nie tak"')).not.toBeVisible();
     }
   });
+
+  test('filtr rodzaju zajęć przełącza Wszystkie / Trening / Motoryczny', async ({ page }) => {
+    await page.goto('/statystyki');
+    await waitForPage(page);
+
+    const filtr = page.getByTestId('statystyki-filtr-typu');
+    await expect(filtr).toBeVisible();
+    await expect(filtr.getByRole('link', { name: 'Wszystkie', exact: true })).toBeVisible();
+    await expect(filtr.getByRole('link', { name: 'Trening', exact: true })).toBeVisible();
+    await expect(filtr.getByRole('link', { name: 'Motoryczny', exact: true })).toBeVisible();
+
+    // Trening: filtr trafia do adresu (odświeżenie i „wstecz” go zachowują).
+    await filtr.getByRole('link', { name: 'Trening', exact: true }).click();
+    await waitForPage(page);
+    await expect(page).toHaveURL(/typ=trening(&|$)/);
+    await expect(page.locator('text="Coś poszło nie tak"')).not.toBeVisible();
+
+    // Motoryczny: przelicza ekran bez błędu i bez surowego klucza z bazy.
+    await page.getByTestId('statystyki-filtr-typu')
+      .getByRole('link', { name: 'Motoryczny', exact: true })
+      .click();
+    await waitForPage(page);
+    await expect(page).toHaveURL(/typ=trening_motoryczny/);
+    await expect(page.locator('text="Coś poszło nie tak"')).not.toBeVisible();
+    await expect(page.locator('body')).not.toContainText('NaN');
+    await expect(page.locator('body')).not.toContainText('trening_motoryczny');
+
+    // Powrót do Wszystkie czyści parametr z adresu.
+    await page.getByTestId('statystyki-filtr-typu')
+      .getByRole('link', { name: 'Wszystkie', exact: true })
+      .click();
+    await waitForPage(page);
+    await expect(page).not.toHaveURL(/typ=/);
+  });
+
+  test('pusty stan dla motoryki w okresie bez zajęć nie pokazuje NaN', async ({ page }) => {
+    // Deterministycznie pusty miesiąc (styczeń 2000) — niezależnie od danych
+    // w bazie. Pusty stan musi być czytelny, a procent nie może dać NaN.
+    await page.goto('/statystyki?okres=month&m=2000-01&typ=trening_motoryczny');
+    await waitForPage(page);
+
+    await expect(page.getByTestId('statystyki-pusty-stan')).toBeVisible();
+    await expect(page.getByTestId('statystyki-pusty-stan')).toContainText('Brak zajęć motorycznych');
+    await expect(page.locator('body')).not.toContainText('NaN');
+    await expect(page.locator('text="Coś poszło nie tak"')).not.toBeVisible();
+  });
 });

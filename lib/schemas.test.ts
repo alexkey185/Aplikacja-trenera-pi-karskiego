@@ -146,6 +146,31 @@ describe('dodajTreningSchema', () => {
   it('odrzuca nieznany typ treningu', () => {
     expect(dodajTreningSchema.safeParse({ ...base, typ: 'trening_silowy' }).success).toBe(false);
   });
+
+  it('przyjmuje typ motoryczny', () => {
+    const r = dodajTreningSchema.safeParse({ ...base, typ: 'trening_motoryczny' });
+    expect(r.success).toBe(true);
+    if (!r.success) return;
+    expect(r.data.typ).toBe('trening_motoryczny');
+  });
+
+  it('dla serii motorycznej wymaga daty końcowej, tak jak dla zwykłego treningu', () => {
+    const bezDaty = dodajTreningSchema.safeParse({
+      ...base,
+      typ: 'trening_motoryczny',
+      cykl: 'co_tydzien',
+    });
+    expect(bezDaty.success).toBe(false);
+    expect(bezDaty.success === false && bezDaty.error.issues[0].path).toEqual(['data_do']);
+
+    const zData = dodajTreningSchema.safeParse({
+      ...base,
+      typ: 'trening_motoryczny',
+      cykl: 'co_tydzien',
+      data_do: '2026-08-01',
+    });
+    expect(zData.success).toBe(true);
+  });
 });
 
 describe('aktualizujTreningSchema', () => {

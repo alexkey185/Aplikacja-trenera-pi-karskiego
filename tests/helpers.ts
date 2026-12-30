@@ -107,7 +107,7 @@ export async function dodajWydarzenie(
     data: string;
     slot: string;
     miejsce: string;
-    typ: 'Trening' | 'Mecz';
+    typ: 'Trening' | 'Trening motoryczny' | 'Mecz';
     /** Nazwa rywala — domyślnie stała, żeby testy bez meczu jej nie potrzebowały. */
     przeciwnik?: string;
     /** Mecz na wyjeździe (domyślnie u siebie). */

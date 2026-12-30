@@ -18,6 +18,7 @@ import { znacznikDnia } from '@/lib/rodzic-czas';
 import { getKontaktTrenera } from '@/lib/trener-kontakt';
 import { formatDataKrotka, formatDzienMiesiacPL, isEventStartPassed } from '@/lib/dates';
 import { linkDoMapy } from '@/lib/mapa';
+import { SKROT_TYPU_WYDARZENIA } from '@/lib/etykiety-wydarzen';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
 import {
@@ -31,6 +32,7 @@ import { ObecnoscSzybka } from '../../ObecnoscSzybka';
 
 const TYP_LABEL: Record<string, string> = {
   trening: 'Trening',
+  trening_motoryczny: 'Trening motoryczny',
   mecz: 'Mecz',
   sparing: 'Sparing',
   turniej: 'Turniej',
@@ -199,7 +201,7 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                   <div className="flex items-start gap-3">
                     <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
                       <span className="text-[10px] font-bold uppercase text-ok">
-                        {(TYP_LABEL[wydarzenie.typ] ?? 'Wyd').slice(0, 3)}
+                        {SKROT_TYPU_WYDARZENIA[wydarzenie.typ] ?? 'Wyd'}
                       </span>
                       <span className="text-[10px] text-fg-muted">
                         {wydarzenie.godzina.slice(0, 5)}

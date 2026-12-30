@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, ClipboardCheck } from 'lucide-react';
 import type { AttendanceToCheck } from '@/lib/dashboard-types';
 import { linkObecnosci } from '@/lib/obecnosc-powrot';
+import { formatTypWydarzenia } from '@/lib/dashboard-prezentacja';
 
 /**
  * Sekcja „Obecność do sprawdzenia” — identyczna w widoku mobilnym i desktopowym
@@ -56,7 +57,7 @@ export function ObecnoscDoSprawdzenia({
               {' · '}
               {wydarzenie.godzina.slice(0, 5)}
               {' · '}
-              {wydarzenie.typ}
+              {formatTypWydarzenia(wydarzenie.typ)}
               {wydarzenie.przeciwnik && ` vs ${wydarzenie.przeciwnik}`}
               {wydarzenie.druzyna_nazwa && ` · ${wydarzenie.druzyna_nazwa}`}
             </span>

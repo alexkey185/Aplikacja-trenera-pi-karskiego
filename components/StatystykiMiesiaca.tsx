@@ -3,12 +3,19 @@ import { odmienPoLiczbie } from '@/lib/dashboard-prezentacja';
 /** Formy odmiany rzeczownika „wydarzenie” dla nagłówka paska. */
 const WYDARZENIA_FORMY = ['wydarzenie', 'wydarzenia', 'wydarzeń'] as const;
 
-/** Typy w kolejności, w jakiej liczymy je w podsumowaniu miesiąca. */
+/**
+ * Typy w kolejności, w jakiej liczymy je w podsumowaniu miesiąca.
+ *
+ * `trening_motoryczny` wchodzi do licznika „treningi” (z dopiskiem `(N motor.)`,
+ * gdy takie zajęcia są w miesiącu), żeby suma kategorii zawsze równała się
+ * „X wydarzeń” — rozbicie na osobną pozycję rozjeżdżałoby pasek na wąskim
+ * ekranie i gubiło zgodność z licznikiem obok.
+ */
 const POZYCJE = [
-  { typ: 'trening', formy: ['trening', 'treningi', 'treningów'] },
-  { typ: 'mecz', formy: ['mecz', 'mecze', 'meczów'] },
-  { typ: 'sparing', formy: ['sparing', 'sparingi', 'sparingów'] },
-  { typ: 'turniej', formy: ['turniej', 'turnieje', 'turniejów'] },
+  { typ: 'trening', typy: ['trening', 'trening_motoryczny'], formy: ['trening', 'treningi', 'treningów'] },
+  { typ: 'mecz', typy: ['mecz'], formy: ['mecz', 'mecze', 'meczów'] },
+  { typ: 'sparing', typy: ['sparing'], formy: ['sparing', 'sparingi', 'sparingów'] },
+  { typ: 'turniej', typy: ['turniej'], formy: ['turniej', 'turnieje', 'turniejów'] },
 ] as const;
 
 /**
@@ -42,10 +49,14 @@ export function StatystykiMiesiaca({
   wszystkieDruzyny?: boolean;
 }) {
 
-  const liczniki = POZYCJE.map(({ typ, formy }) => ({
+  const liczniki = POZYCJE.map(({ typ, typy, formy }) => ({
     typ,
     formy,
-    ile: wydarzenia.filter((wydarzenie) => wydarzenie.typ === typ).length,
+    ile: wydarzenia.filter((wydarzenie) => (typy as readonly string[]).includes(wydarzenie.typ)).length,
+    motor:
+      typ === 'trening'
+        ? wydarzenia.filter((wydarzenie) => wydarzenie.typ === 'trening_motoryczny').length
+        : 0,
   }));
 
   return (
@@ -68,7 +79,7 @@ export function StatystykiMiesiaca({
       {/* Zera na wąskim ekranie tylko rozpychają pasek (i ucinały ostatnią
           pozycję w połowie wyrazu) — na telefonie pokazujemy to, co faktycznie
           jest w miesiącu, a na desktopie pełną czwórkę. */}
-      {liczniki.map(({ typ, ile, formy }) => (
+      {liczniki.map(({ typ, ile, formy, motor }) => (
         <span
           key={typ}
           className={`${ile === 0 ? 'hidden md:inline-flex' : 'inline-flex'} flex-shrink-0 items-baseline gap-1 whitespace-nowrap`}
@@ -76,7 +87,10 @@ export function StatystykiMiesiaca({
           <b className={`font-semibold tabular-nums ${ile === 0 ? 'text-fg-muted' : 'text-fg'}`}>
             {ile}
           </b>
-          <span>{odmienPoLiczbie(ile, formy)}</span>
+          <span>
+            {odmienPoLiczbie(ile, formy)}
+            {motor > 0 && <span className="text-fg-muted"> ({motor} motor.)</span>}
+          </span>
         </span>
       ))}
     </section>

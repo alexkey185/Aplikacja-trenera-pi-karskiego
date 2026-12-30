@@ -114,6 +114,9 @@ describe('paleta motywów (app/globals.css)', () => {
       '--color-danger',
       '--color-warn',
       '--color-info',
+      // Motoryka (`trening_motoryczny`) — akcent musi być czytelny w obu
+      // motywach, bo koloruje etykiety, kropki i aktywny segment filtra.
+      '--color-motor',
     ] as const;
 
     for (const token of semantyczne) {

@@ -399,6 +399,11 @@ describe('formatTypWydarzenia', () => {
     expect(formatTypWydarzenia(null)).toBe('');
     expect(formatTypWydarzenia(undefined)).toBe('');
   });
+
+  it('tłumaczy klucz motoryki na polską etykietę (bez podkreślnika)', () => {
+    expect(formatTypWydarzenia('trening_motoryczny')).toBe('Trening motoryczny');
+    expect(formatTypWydarzenia('trening_motoryczny')).not.toContain('_');
+  });
 });
 
 describe('etykietaDruzyny', () => {

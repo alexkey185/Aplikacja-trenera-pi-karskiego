@@ -12,11 +12,17 @@ export function OkresDropdown({
   miesiace,
   aktywnyPreset,
   aktywnyMiesiac,
+  parametry,
 }: {
   presety: Preset[];
   miesiace: Miesiac[];
   aktywnyPreset: string | null;
   aktywnyMiesiac: string | null;
+  /**
+   * Dodatkowe parametry, które mają przetrwać zmianę okresu (np. `typ` na
+   * `/statystyki`) — bez tego wybór miesiąca gubił filtr rodzaju zajęć.
+   */
+  parametry?: Record<string, string>;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -36,6 +42,7 @@ export function OkresDropdown({
     const p = new URLSearchParams();
     p.set('okres', o);
     if (mm) p.set('m', mm);
+    for (const [klucz, wartosc] of Object.entries(parametry ?? {})) p.set(klucz, wartosc);
     return `/statystyki?${p.toString()}`;
   };
 

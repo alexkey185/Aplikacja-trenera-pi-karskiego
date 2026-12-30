@@ -888,6 +888,7 @@ export type Database = {
           p_druzyna_id: string
           p_miesiace?: number
           p_od: string
+          p_typ?: string
         }
         Returns: Json
       }

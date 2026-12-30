@@ -8,9 +8,23 @@
  */
 export const NAZWA_TYPU_WYDARZENIA: Record<string, string> = {
   trening: 'Trening',
+  trening_motoryczny: 'Trening motoryczny',
   mecz: 'Mecz',
   sparing: 'Sparing',
   turniej: 'Turniej',
+};
+
+/**
+ * Trzyliterowy skrót na wąskie kafelki (karta dziecka u rodzica).
+ * Motoryka ma własny skrót „Mot” — bez tego `slice(0, 3)` z pełnej nazwy
+ * dawałoby „Tre”, czyli to samo co zwykły trening.
+ */
+export const SKROT_TYPU_WYDARZENIA: Record<string, string> = {
+  trening: 'Tre',
+  trening_motoryczny: 'Mot',
+  mecz: 'Mec',
+  sparing: 'Spa',
+  turniej: 'Tur',
 };
 
 /**

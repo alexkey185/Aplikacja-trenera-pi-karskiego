@@ -30,7 +30,6 @@ import {
   filtrujMapeDruzyny,
   kropkiWydarzen,
   liczbaWydarzenWRoku,
-  licznikiTypow,
   miesiacKlucz,
   wydarzeniaDruzyny,
 } from '@/lib/kalendarz-miesiac';
@@ -52,12 +51,15 @@ import { grupujPoDniach } from './utils';
 /**
  * Cztery kategorie podsumowania miesiąca — zawsze wszystkie, także z zerami.
  * Formy odmiany: 1 / 2–4 / reszta („1 trening”, „4 treningi”, „0 treningów”).
+ *
+ * `trening_motoryczny` wchodzi do „Treningi” (z dopiskiem „w tym N motor.”),
+ * żeby suma czterech kategorii równała się pigułce „X wydarzeń”.
  */
 const POZYCJE_MIESIACA = [
-  { typ: 'trening', etykieta: 'Treningi', formy: ['trening', 'treningi', 'treningów'] },
-  { typ: 'mecz', etykieta: 'Mecze', formy: ['mecz', 'mecze', 'meczów'] },
-  { typ: 'sparing', etykieta: 'Sparingi', formy: ['sparing', 'sparingi', 'sparingów'] },
-  { typ: 'turniej', etykieta: 'Turnieje', formy: ['turniej', 'turnieje', 'turniejów'] },
+  { typ: 'trening', typy: ['trening', 'trening_motoryczny'], etykieta: 'Treningi', formy: ['trening', 'treningi', 'treningów'] },
+  { typ: 'mecz', typy: ['mecz'], etykieta: 'Mecze', formy: ['mecz', 'mecze', 'meczów'] },
+  { typ: 'sparing', typy: ['sparing'], etykieta: 'Sparingi', formy: ['sparing', 'sparingi', 'sparingów'] },
+  { typ: 'turniej', typy: ['turniej'], etykieta: 'Turnieje', formy: ['turniej', 'turnieje', 'turniejów'] },
 ] as const;
 
 const ZAPYTANIE_DESKTOP = '(min-width: 768px)';
@@ -256,19 +258,21 @@ export function KalendarzKlient({
 
   /**
    * Liczniki kategorii w wybranym miesiącu — z jednego, już przefiltrowanego
-   * zbioru (`licznikiTypow`), więc pigułka `X wydarzeń` i cztery kategorie po
+   * zbioru (`licznikiMiesiaca`), więc pigułka `X wydarzeń` i cztery kategorie po
    * rozwinięciu zawsze się zgadzają. Wszystko lokalnie, bez zapytań do bazy.
    */
   const licznikiMiesiaca = useMemo(() => {
-    const liczby = licznikiTypow(
-      wydarzeniaMiesiacaWidoczne,
-      POZYCJE_MIESIACA.map((pozycja) => pozycja.typ),
-    );
-    return POZYCJE_MIESIACA.map(({ typ, etykieta, formy }) => ({
+    return POZYCJE_MIESIACA.map(({ typ, typy, etykieta, formy }) => ({
       typ,
       etykieta,
       formy,
-      ile: liczby[typ] ?? 0,
+      ile: wydarzeniaMiesiacaWidoczne.filter((w) =>
+        (typy as readonly string[]).includes(w.typ),
+      ).length,
+      motor:
+        typ === 'trening'
+          ? wydarzeniaMiesiacaWidoczne.filter((w) => w.typ === 'trening_motoryczny').length
+          : 0,
     }));
   }, [wydarzeniaMiesiacaWidoczne]);
   const liczbaWydarzenMiesiaca = wydarzeniaMiesiacaWidoczne.length;
@@ -866,6 +870,8 @@ type LicznikKategorii = {
   etykieta: string;
   formy: readonly [string, string, string];
   ile: number;
+  /** Ile z `ile` to zajęcia motoryczne (tylko kategoria „Treningi”). */
+  motor?: number;
 };
 
 /**
@@ -884,7 +890,7 @@ function PodsumowanieKategorii({ liczniki }: { liczniki: readonly LicznikKategor
       className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
       aria-label="Wydarzenia miesiąca w podziale na kategorie"
     >
-      {liczniki.map(({ typ, etykieta, formy, ile }) => (
+      {liczniki.map(({ typ, etykieta, formy, ile, motor = 0 }) => (
         <div key={typ} className="rounded-xl border border-line bg-surface-2/50 px-2.5 py-2">
           <div className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
             {etykieta}
@@ -892,6 +898,9 @@ function PodsumowanieKategorii({ liczniki }: { liczniki: readonly LicznikKategor
           <div className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-fg">
             {ile} {odmienPoLiczbie(ile, formy)}
           </div>
+          {motor > 0 && (
+            <div className="whitespace-nowrap text-[10px] text-fg-muted">w tym {motor} motor.</div>
+          )}
         </div>
       ))}
     </div>

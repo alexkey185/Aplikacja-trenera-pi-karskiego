@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
-import { odmienPoLiczbie } from '@/lib/dashboard-prezentacja';
+import { odmienPoLiczbie, formatTypWydarzenia } from '@/lib/dashboard-prezentacja';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
 import { formatujNumer, numerRodzica } from '@/lib/whatsapp';
 import { DeleteButton } from './edytuj/DeleteButton';
@@ -402,8 +402,8 @@ export default async function KartaZawodnika({ params }: { params: Promise<{ id:
                               <Icon className={`h-3.5 w-3.5 ${info.color}`} strokeWidth={2.5} aria-hidden />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <div className="truncate text-xs font-semibold capitalize text-fg">
-                                {w.trening.typ}
+                              <div className="truncate text-xs font-semibold text-fg">
+                                {formatTypWydarzenia(w.trening.typ)}
                                 {w.trening.przeciwnik && (
                                   <span className="font-normal text-fg-muted"> vs {w.trening.przeciwnik}</span>
                                 )}

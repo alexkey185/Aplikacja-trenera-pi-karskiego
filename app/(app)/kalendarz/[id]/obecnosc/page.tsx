@@ -6,6 +6,7 @@ import { powrotZObecnosci } from '@/lib/obecnosc-powrot';
 import { jestStatusemDeklaracji, type ZapisZrodla } from '@/lib/deklaracje';
 import { getDeklaracjeWydarzenia, getWpisyObecnosciWydarzenia } from '@/lib/deklaracje-trener';
 import { formatDzienMiesiacPL } from '@/lib/dates';
+import { formatTypWydarzenia } from '@/lib/dashboard-prezentacja';
 import { ObecnoscForm, type DeklaracjaZawodnika } from './ObecnoscForm';
 import { ArrowLeft, Users, Calendar as CalendarIcon, Clock, MapPin, Pencil, Trophy, Activity } from 'lucide-react';
 
@@ -105,9 +106,9 @@ export default async function Obecnosc({
           </div>
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold leading-tight text-fg drop-shadow-lg">Obecność</h1>
-            <div className="text-xs text-fg-soft font-medium mt-0.5 truncate capitalize drop-shadow flex items-center gap-1.5">
+            <div className="text-xs text-fg-soft font-medium mt-0.5 truncate drop-shadow flex items-center gap-1.5">
               <IconTyp className="w-3.5 h-3.5" />
-              <span>{trening.typ}</span>
+              <span>{formatTypWydarzenia(trening.typ)}</span>
               {trening.przeciwnik && <span>vs {trening.przeciwnik}</span>}
             </div>
           </div>

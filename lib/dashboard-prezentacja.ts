@@ -9,6 +9,7 @@
  * Tu nie ma JSX-a i Reacta — tylko dane wejściowe → dane wyjściowe.
  */
 import { DAYS_LONG, MONTHS_PL_GENITIVE, addDays, parseISO, toISO } from './dates';
+import { NAZWA_TYPU_WYDARZENIA } from './etykiety-wydarzen';
 import type { TreningZObecnoscia } from './dashboard-types';
 
 /** Kolor kropki / tła dla koloru drużyny z bazy (`text`, nullable). */
@@ -213,6 +214,12 @@ export function oznaczenieMeczu(wydarzenie: {
 /**
  * Nazwa typu wydarzenia do wyświetlenia: „Mecz”, „Trening”, „Sparing”…
  *
+ * Klucz z bazy (`trening_motoryczny`) tłumaczymy na etykietę z jednego
+ * słownika (`NAZWA_TYPU_WYDARZENIA`), a nie „kapitalizujemy” surowego stringa —
+ * wcześniej nowy typ z podkreśleniem wyciekał na ekran jako „Trening_motoryczny”.
+ * Typ spoza słownika dostaje tylko wielką literę na początku (zachowanie sprzed
+ * zmiany, np. dla „INNE”).
+ *
  * Wielka litera trafia wyłącznie na początek. Wiersze wydarzeń używały wcześniej
  * CSS `capitalize`, a to podnosi każde słowo — z „mecz vs Zuch Orzepowice”
  * robiło się „Mecz Vs Zuch Orzepowice”, więc skrót „vs” wyglądał jak nazwa.
@@ -220,7 +227,7 @@ export function oznaczenieMeczu(wydarzenie: {
 export function formatTypWydarzenia(typ: string | null | undefined): string {
   const nazwa = typ?.trim();
   if (!nazwa) return '';
-  return nazwa.charAt(0).toUpperCase() + nazwa.slice(1);
+  return NAZWA_TYPU_WYDARZENIA[nazwa] ?? nazwa.charAt(0).toUpperCase() + nazwa.slice(1);
 }
 
 /** Sortuje wydarzenia po godzinie, nie zmieniając wejściowej tablicy. */

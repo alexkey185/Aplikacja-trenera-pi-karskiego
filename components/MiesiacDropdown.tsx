@@ -15,10 +15,13 @@ export function MiesiacDropdown({
   miesiace,
   aktywny,
   sort,
+  parametry,
 }: {
   miesiace: Miesiac[];
   aktywny: string | null;
   sort: string;
+  /** Dodatkowe parametry do zachowania w adresie (np. `typ` na `/statystyki`). */
+  parametry?: Record<string, string>;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -39,6 +42,7 @@ export function MiesiacDropdown({
     p.set('okres', 'month');
     p.set('m', mm);
     if (sort && sort !== 'obecnosci') p.set('sort', sort);
+    for (const [klucz, wartosc] of Object.entries(parametry ?? {})) p.set(klucz, wartosc);
     return `/statystyki?${p.toString()}`;
   };
 

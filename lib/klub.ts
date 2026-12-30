@@ -451,7 +451,11 @@ export function zbudujRaportZajec(
     return {
       druzynaId: druzyna.id,
       druzyna: druzyna.nazwa,
-      treningi: wydarzeniaDruzyny.filter((w) => w.typ === 'trening').length,
+      // Motoryka to też trening — bez tego kolumna „Treningi” nie sumowała się
+      // z „odbytymi” zajęciami, a raport klubu gubił nowy typ wydarzenia.
+      treningi: wydarzeniaDruzyny.filter(
+        (w) => w.typ === 'trening' || w.typ === 'trening_motoryczny',
+      ).length,
       mecze: wydarzeniaDruzyny.filter((w) => w.typ === 'mecz').length,
       sparingiTurnieje: wydarzeniaDruzyny.filter(
         (w) => w.typ === 'sparing' || w.typ === 'turniej',

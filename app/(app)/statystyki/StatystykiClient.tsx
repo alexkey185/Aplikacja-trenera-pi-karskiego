@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { formatMiesiac, formatDataKrotka } from '@/lib/dates';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
+import { odmienPoLiczbie } from '@/lib/dashboard-prezentacja';
 import { linkObecnosci } from '@/lib/obecnosc-powrot';
 import type { StatystykiClientProps } from '@/lib/statystyki-types';
 import type { LucideIcon } from 'lucide-react';
@@ -20,13 +21,24 @@ import type { LucideIcon } from 'lucide-react';
 /** Poziomy osi Y wykresu frekwencji — wspólne dla etykiet i linii siatki. */
 const OS_Y = [100, 75, 50, 25, 0] as const;
 
+const FORMY_MOTORYCZNE = ['trening motoryczny', 'treningi motoryczne', 'treningów motorycznych'] as const;
+
 export function StatystykiClient({
-  zakres, totalTreningi, totalWpisy, obecniRazem, procentOgolem,
-  treningiZWpisami, treningiBezWpisow, rankingZBraki, liczbaDoPoprawy,
-  miesiaceWykres, najlepszy, m
+  zakres, filtrTypu, totalTreningi, totalWpisy, obecniRazem, procentOgolem,
+  treningiZWpisami, treningiZwykle, treningiMotoryczne, treningiBezWpisow,
+  rankingZBraki, liczbaDoPoprawy, miesiaceWykres, najlepszy, m
 }: StatystykiClientProps) {
   const nieobecniRazem = totalWpisy - obecniRazem;
   const maLuki = treningiBezWpisow.length > 0;
+  const tylkoMotoryczne = filtrTypu === 'trening_motoryczny';
+  const brakZajec = totalTreningi === 0;
+
+  /** Nagłówek listy zaległości odmieniony wg aktywnego filtra rodzaju zajęć. */
+  const opisZaleglosci = tylkoMotoryczne
+    ? `${treningiBezWpisow.length} ${odmienPoLiczbie(treningiBezWpisow.length, FORMY_MOTORYCZNE)} bez zapisanej obecności`
+    : treningiBezWpisow.length === 1
+      ? '1 trening bez zapisanej obecności'
+      : `${treningiBezWpisow.length} treningi bez zapisanej obecności`;
 
   const doPoprawy = rankingZBraki.filter((r) => r.procent < 70).sort((a, b) => a.procent - b.procent);
 
@@ -40,10 +52,10 @@ export function StatystykiClient({
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-bold text-warn-soft text-sm md:text-base">
-                {treningiBezWpisow.length === 1 ? '1 trening bez zapisanej obecności' : `${treningiBezWpisow.length} treningi bez zapisanej obecności`}
+                {opisZaleglosci}
               </div>
               <div className="text-xs md:text-sm text-warn-soft/70 mt-1 leading-relaxed">
-                W okresie <strong className="text-warn-soft">{zakres.label}</strong> masz zaległe treningi.
+                W okresie <strong className="text-warn-soft">{zakres.label}</strong> masz zaległe {tylkoMotoryczne ? 'zajęcia motoryczne' : 'treningi'}.
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {treningiBezWpisow.slice(0, 3).map((t) => (
@@ -59,9 +71,51 @@ export function StatystykiClient({
         </div>
       )}
 
+      {/* Pusty stan: przy filtrze „Motoryczny” (albo „Trening”) w okresie bez
+          takich zajęć ekran nie może pokazywać mylącego „0%” i wykresu bez
+          wyjaśnienia — procent liczy się tylko z wpisów (brak dzielenia przez
+          zero), a kafelek frekwencji dostaje kreskę zamiast zera. */}
+      {brakZajec && (
+        <div
+          role="status"
+          data-testid="statystyki-pusty-stan"
+          className="rounded-2xl border border-line bg-surface-1/80 p-4 md:p-5 backdrop-blur-md"
+        >
+          <div className="text-sm font-bold text-fg">
+            {tylkoMotoryczne
+              ? 'Brak zajęć motorycznych'
+              : filtrTypu === 'trening'
+                ? 'Brak zwykłych treningów'
+                : 'Brak wydarzeń'}{' '}
+            w okresie <span className="text-ok">{zakres.label}</span>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-fg-muted">
+            {tylkoMotoryczne || filtrTypu === 'trening'
+              ? 'Wybierz inny okres albo przełącz rodzaj zajęć na „Wszystkie”.'
+              : 'Wybierz inny okres albo dodaj wydarzenie w kalendarzu.'}
+          </p>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-2.5">
-        <Kafelek label="Frekwencja" value={`${procentOgolem}%`} sub={`${totalWpisy} wpisów`} icon={TrendingUp} color="green" />
-        <Kafelek label="Treningi" value={totalTreningi} sub={zakres.label} icon={CalendarIcon} color="blue" />
+        <Kafelek
+          label="Frekwencja"
+          value={totalWpisy > 0 ? `${procentOgolem}%` : '—'}
+          sub={`${totalWpisy} wpisów`}
+          icon={TrendingUp}
+          color="green"
+        />
+        <Kafelek
+          label={tylkoMotoryczne ? 'Motoryczne' : 'Treningi'}
+          value={totalTreningi}
+          sub={
+            filtrTypu === 'all' && treningiMotoryczne > 0
+              ? `${treningiZwykle} piłk. · ${treningiMotoryczne} motor.`
+              : zakres.label
+          }
+          icon={CalendarIcon}
+          color="blue"
+        />
         <Kafelek label="Zawodnicy" value={rankingZBraki.length} sub="z wpisami" icon={Users} color="purple" />
         <Kafelek label="Do poprawy" value={liczbaDoPoprawy} sub="Frekwencja < 70%" icon={AlertTriangle} color="red" />
       </div>

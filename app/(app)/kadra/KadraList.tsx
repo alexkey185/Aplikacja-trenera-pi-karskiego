@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ChevronRight, UserRoundCheck } from 'lucide-react';
 import { ETYKIETA_OBECNOSCI, naStatusObecnosci } from '@/lib/statusy-obecnosci';
+import { formatTypWydarzenia } from '@/lib/dashboard-prezentacja';
 
 type Zawodnik = {
   id: number;
@@ -103,7 +104,7 @@ export function KadraList({
                         })
                       : '';
                     const label = labelStatus(status);
-                    const title = w ? `${dateStr} · ${w.typ} - ${label}` : label;
+                    const title = w ? `${dateStr} · ${formatTypWydarzenia(w.typ)} - ${label}` : label;
                     const hideOnMobile = idx >= 3;
                     return (
                       <span

@@ -81,6 +81,7 @@ export function znajdzKolizje(
 
 const NAZWY_TYPU: Record<string, string> = {
   trening: 'trening',
+  trening_motoryczny: 'trening motoryczny',
   mecz: 'mecz',
   sparing: 'sparing',
   turniej: 'turniej',

@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { enforceRateLimit } from '@/lib/rate-limit';
-import { dodajTreningSchema } from '@/lib/schemas';
+import { dodajTreningSchema, TYPY_TRENINGU_CYKLICZNEGO } from '@/lib/schemas';
 import { getErrorMessage } from '@/lib/errors';
 import { revalidateKalendarz, type FormState } from '@/lib/action-result';
 import { komunikatKolizji } from '@/lib/kolizje-wydarzen';
@@ -49,7 +49,8 @@ export async function dodajTrening(
 
   const { data, godzina, miejsce, typ, przeciwnik, notatki, cykl, is_home, data_do: dataDo } = parsed.data;
 
-  const cyklDostepny = typ === 'trening' && cykl !== 'nie_powtarzaj';
+  const cyklDostepny =
+    (TYPY_TRENINGU_CYKLICZNEGO as readonly string[]).includes(typ) && cykl !== 'nie_powtarzaj';
   const dates: string[] = [];
 
   if (!cyklDostepny) {

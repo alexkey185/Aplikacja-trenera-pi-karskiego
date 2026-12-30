@@ -72,7 +72,15 @@ const isoTime = z
 // TRENINGI
 // ═══════════════════════════════════════════════════════════════
 
-export const TYP_TRENINGU = ['trening', 'mecz', 'sparing', 'turniej'] as const;
+/**
+ * Typy wydarzeń zapisywane w `treningi.typ`. `trening_motoryczny` to wariant
+ * MVP rozdzielenia treningów na zwykłe (`trening`) i motoryczne — bez nowej
+ * kolumny kategorii; historia zostaje jako `trening`.
+ */
+export const TYP_TRENINGU = ['trening', 'mecz', 'sparing', 'turniej', 'trening_motoryczny'] as const;
+
+/** Typy, dla których wolno zaplanować serię cykliczną (`cykl_id`). */
+export const TYPY_TRENINGU_CYKLICZNEGO = ['trening', 'trening_motoryczny'] as const;
 export const CYKL_TRENINGU = ['nie_powtarzaj', 'co_tydzien', 'co_2_tygodnie'] as const;
 
 export const dodajTreningSchema = z
@@ -95,7 +103,12 @@ export const dodajTreningSchema = z
   })
   .refine(
     (d) => {
-      if (d.typ === 'trening' && d.cykl !== 'nie_powtarzaj') {
+      // Cykl dotyczy obu rodzajów treningu (zwykłego i motorycznego) — seria
+      // zajęć motorycznych to ta sama mechanika `cykl_id`.
+      if (
+        (TYPY_TRENINGU_CYKLICZNEGO as readonly string[]).includes(d.typ) &&
+        d.cykl !== 'nie_powtarzaj'
+      ) {
         return !!d.data_do;
       }
       return true;

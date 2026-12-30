@@ -103,6 +103,7 @@ export function EdytujForm({ trening }: { trening: Trening }) {
         <FormField icon={Trophy} label="Typ wydarzenia" required>
           <Select name="typ" value={typ} onChange={setTyp} options={[
             { value: 'trening', label: 'Trening' },
+            { value: 'trening_motoryczny', label: 'Trening motoryczny' },
             { value: 'mecz', label: 'Mecz' },
             { value: 'sparing', label: 'Sparing' },
             { value: 'turniej', label: 'Turniej' },
@@ -137,9 +138,14 @@ export function EdytujForm({ trening }: { trening: Trening }) {
           </div>
         </FormField>
 
-        <FormField icon={Trophy} label="Przeciwnik">
-          <input name="przeciwnik" defaultValue={trening.przeciwnik ?? ''} autoComplete="new-password" spellCheck={false} className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2" />
-        </FormField>
+        {/* Motoryka nie ma rywala ani wyniku (tak jak zwykły trening w formularzu
+            dodawania) — przy edycji ukrywamy pole tylko dla tego typu, żeby
+            historycznych treningów nie dało się przypadkiem wyczyścić. */}
+        {typ !== 'trening_motoryczny' && (
+          <FormField icon={Trophy} label="Przeciwnik">
+            <input name="przeciwnik" defaultValue={trening.przeciwnik ?? ''} autoComplete="new-password" spellCheck={false} className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2" />
+          </FormField>
+        )}
 
         {/* Ta sama treść, co w formularzu nowego wydarzenia (`treningi.notatki`
             czyta rodzic na trzech ekranach) — etykieta i podpowiedź muszą być
