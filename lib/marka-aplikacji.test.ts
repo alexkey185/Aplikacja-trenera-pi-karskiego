@@ -375,7 +375,7 @@ describe('szkielety tras z własnym loading.tsx', () => {
 });
 
 describe('ikony PWA marki Talent.', () => {
-  it('manifest startuje z /dashboard, ma ciemne tło i standardowe ikony tarczy T.', () => {
+  it('manifest startuje z /dashboard, ma jasne tło i standardowe ikony sygnetu t.', () => {
     const dane = JSON.parse(czytaj('public', 'manifest.json')) as {
       start_url?: string;
       background_color?: string;
@@ -384,7 +384,7 @@ describe('ikony PWA marki Talent.', () => {
     const ikony = dane.icons ?? [];
 
     expect(dane.start_url).toBe('/dashboard');
-    expect(dane.background_color?.toLowerCase()).toBe('#101728');
+    expect(dane.background_color?.toLowerCase()).toBe('#ffffff');
 
     expect(ikony.filter((ikona) => ikona.purpose === 'any').map((ikona) => ikona.src)).toEqual([
       '/icons/icon-192.png',
@@ -401,6 +401,26 @@ describe('ikony PWA marki Talent.', () => {
       expect(`${plik.readUInt32BE(16)}x${plik.readUInt32BE(20)}`).toBe(ikona.sizes);
       expect(ikona.type).toBe('image/png');
     }
+  });
+
+  it('ikona SVG i komponent SygnetTalent rysują ten sam wektor (wariant C: t.)', () => {
+    const svg = czytaj('public', 'icons', 'icon.svg');
+    const wektor = czytaj('lib', 'sygnet-talent.ts');
+    const sciezka = wektor.match(/SCIEZKA_SYGNETU = '([^']{100,})'/)?.[1] ?? '';
+    const kropka = wektor.match(/KROPKA_SYGNETU = \{ cx: ([\d.]+), cy: ([\d.]+), r: ([\d.]+) \}/);
+
+    expect(sciezka.length, 'brak SCIEZKA_SYGNETU w lib/sygnet-talent.ts').toBeGreaterThan(100);
+    expect(kropka, 'brak KROPKA_SYGNETU w lib/sygnet-talent.ts').not.toBeNull();
+    expect(svg).toContain(`d="${sciezka}"`);
+    expect(svg).toContain(
+      `cx="${kropka?.[1]}" cy="${kropka?.[2]}" r="${kropka?.[3]}"`,
+    );
+
+    // Wariant C to sam sygnet (białe tło + ciemna litera + zielona kropka) —
+    // żadnej tarczy ani ciemnego kwadratu z poprzedniej ikony.
+    expect(svg).toContain('<rect width="200" height="200" fill="#ffffff"/>');
+    expect(svg).not.toContain('#101728');
+    expect(svg.trim().endsWith('</svg>')).toBe(true);
   });
 });
 

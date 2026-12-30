@@ -61,7 +61,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `start-splash.test.ts` | 7 | statyczny splash: krzywe zgodne z `public/wordmark-bold.svg`, brak `<text>`/fontu, kolory z tokenów, cache `/start` |
 | `topbar-motyw.test.ts` | 4 | brak przełącznika motywu w TopBarze |
 | `marka-aplikacji.test.ts` | 18 | szkielet ładowania zamiast logo (pulpit i fallback sekcji, także na telefonie), szkielet Ustawień, powitanie po imieniu, pływająca dolna nawigacja w obu wariantach (Android/iOS) |
-| `logo-druzyny.test.ts` | 3 | pełne wypełnienie logo klubu i tarczy `T.`; herb nie dubluje się w przełączniku drużyny (`TopBar` — drużynę znaczy kropka `getKolorDruzyny`) ani przy powitaniu na desktopie |
+| `logo-druzyny.test.ts` | 3 | pełne wypełnienie logo klubu i sygnetu `t.` (białe tło w 100% viewBox); herb nie dubluje się w przełączniku drużyny (`TopBar` — drużynę znaczy kropka `getKolorDruzyny`) ani przy powitaniu na desktopie |
 | `theme-literals.test.ts` | 1 | brak literalnych kolorów w komponentach |
 | `nawigacja.test.ts` | 6 | podświetlenie dolnej nawigacji: trasa i jej podstrony, alias `/zawodnicy/...` → Kadra, granica po ukosnej, brak ścieżki |
 | `zakres-dat.test.ts` | 19 | logika jednego kalendarza zakresu (`components/ZakresDat.tsx`): pierwszy klik ustawia początek, drugi domyka zakres, trzeci zaczyna nowy, klik przed początkiem zamienia końce miejscami, liczba dni liczona w UTC (przetrwa zmianę czasu), zaznaczanie i brzegi zakresu, odmiana „1 dzień / 2 dni / 5 dni”, gotowość zakresu |

@@ -72,6 +72,10 @@ describe('motyw zmienia się tylko w Ustawieniach', () => {
     // (lub `light`) daje jasny motyw.
     expect(layout).toContain("var s=localStorage.getItem('talent-theme')");
     expect(layout).toContain("s==='dark'||(s==='system'&&ciemny)");
-    expect(layout).toContain("themeColor: '#f1f5f9'");
+    // Pasek adresu PWA idzie za systemowym schematem: jasny `surface-0`
+    // (domyślny motyw) i ciemny `surface-0` przy `prefers-color-scheme: dark`.
+    expect(layout).toContain("{ media: '(prefers-color-scheme: light)', color: '#f1f5f9' }");
+    expect(layout).toContain("{ media: '(prefers-color-scheme: dark)', color: '#020617' }");
+    expect(layout).not.toMatch(/themeColor: '#/);
   });
 });

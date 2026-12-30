@@ -106,11 +106,11 @@ describe('service worker: cache shella /start tylko dla dokumentu HTML', () => {
     expect(odczyt.indexOf('if (!czyHtml(cached))')).toBeLessThan(odczyt.indexOf('return cached'));
   });
 
-  it('CACHE_NAME podbite do v19, więc cache v18 znika w activate', () => {
+  it('CACHE_NAME podbite do v20, więc cache z v19 znika w activate', () => {
     const zrodlo = sw();
 
-    expect(zrodlo).toMatch(/CACHE_NAME = 'talent-static-v19'/);
+    expect(zrodlo).toMatch(/CACHE_NAME = 'talent-static-v20'/);
     const wersja = Number(zrodlo.match(/CACHE_NAME = 'talent-static-v(\d+)'/)?.[1]);
-    expect(wersja).toBeGreaterThanOrEqual(18);
+    expect(wersja).toBeGreaterThanOrEqual(20);
   });
 });

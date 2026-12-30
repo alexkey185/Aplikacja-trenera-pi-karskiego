@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Strażnik logo klubu i znaku zastępczego `T.`.
+ * Strażnik logo klubu i znaku zastępczego `t.` (sygnet marki Talent).
  *
  * Grafika ma wypełniać 100% zaokrąglonego kontenera od krawędzi do krawędzi —
  * bez ramki, obwódki, jasnego tła, paddingu i `object-contain`, które w jasnym
@@ -14,7 +14,7 @@ const czytaj = (...czesci: string[]) =>
 const bezKomentarzy = (zrodlo: string) =>
   zrodlo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
-describe('LogoDruzyny — full-bleed herb lub tarcza T.', () => {
+describe('LogoDruzyny — full-bleed herb lub sygnet t.', () => {
   it('wspólny komponent używa object-cover i pełnego przycięcia kontenera', () => {
     const zrodlo = bezKomentarzy(czytaj('components', 'LogoDruzyny.tsx'));
 
@@ -27,11 +27,14 @@ describe('LogoDruzyny — full-bleed herb lub tarcza T.', () => {
     expect(zrodlo).not.toContain('border-line');
   });
 
-  it('domyślny znak T. ma ciemne tło w 100% viewBox (bez marginesu)', () => {
+  it('domyślny znak zastępczy (sygnet t.) ma białe tło w 100% viewBox (bez marginesu)', () => {
     const svg = czytaj('public', 'icons', 'icon.svg');
 
     expect(svg).toMatch(/viewBox="0 0 200 200"/);
-    expect(svg).toMatch(/<rect width="200" height="200" fill="#101728"\/>/);
+    expect(svg).toMatch(/<rect width="200" height="200" fill="#ffffff"\/>/);
+    // Litera i kropka marki — ten sam sygnet co w ikonach PWA (wariant C).
+    expect(svg).toMatch(/<path d="M[^"]{100,}" fill="#0f172a"\/>/);
+    expect(svg).toMatch(/<circle cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#15803d"\/>/);
   });
 
   it('wszystkie renderowane miejsca korzystają z pełnego wypełnienia', () => {

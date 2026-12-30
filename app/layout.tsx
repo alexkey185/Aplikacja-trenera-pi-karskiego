@@ -74,8 +74,10 @@ export const metadata: Metadata = {
   },
 };
 
-// Pasek adresu/statusu PWA dostaje jasny kolor powierzchni — zgodnie
-// z domyślnym motywem jasnym aplikacji (--color-surface-0 z html.light).
+// Pasek adresu/statusu PWA dostaje kolor powierzchni zależny od systemowego
+// schematu: jasny `--color-surface-0` z `html.light` (#f1f5f9) to domyślny
+// motyw aplikacji, a przy `prefers-color-scheme: dark` ciemny `#020617` —
+// wcześniej jeden jasny kolor zostawiał jasny pasek nad ciemną aplikacją.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -84,7 +86,10 @@ export const viewport: Viewport = {
   // w ogóle zwracało niezerowe wartości w PWA na iPhone'ie. Bez tego
   // dolna nawigacja i karta instalacji stały pod Home Indicatorem.
   viewportFit: 'cover',
-  themeColor: '#f1f5f9',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f1f5f9' },
+    { media: '(prefers-color-scheme: dark)', color: '#020617' },
+  ],
 };
 
 // Skrypt anty-FOUC. Musi wykonać się PRZED pierwszym malowaniem treści,

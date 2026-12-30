@@ -49,9 +49,9 @@ export function LogoDruzyny({
           />
         )
       ) : (
-        // Ikona PWA ma ciemne tło od krawędzi do krawędzi — jako zwykły <img>
-        // nie przechodzi przez optymalizator SVG Nexta i nie wymaga
-        // `dangerouslyAllowSVG`.
+        // Ikona PWA (sygnet `t.` marki Talent) ma białe tło od krawędzi do
+        // krawędzi — jako zwykły <img> nie przechodzi przez optymalizator SVG
+        // Nexta i nie wymaga `dangerouslyAllowSVG`.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src="/icons/icon.svg"

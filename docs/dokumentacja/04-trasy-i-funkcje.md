@@ -429,7 +429,7 @@ Drużynami a Ustawieniami. Podświetlenie liczy `czyPozycjaAktywna('/klub',
 
 ## 3. Panel rodzica `(rodzic)`
 
-Layout: nagłówek z logo (herb klubu albo tarcza `T.` w pełnym wypełnieniu
+Layout: nagłówek z logo (herb klubu albo sygnet `t.` w pełnym wypełnieniu
 kafelka 60×60, bez ramki, tła i paddingu), nawigacja pigułkowa od `md`, dolna
 nawigacja na telefonie (Panel / Kalendarz / Ustawienia, min. 56 px, `prefetch`
 RSC jawnie włączony, żeby przejście na Kalendarz reagowało natychmiast),

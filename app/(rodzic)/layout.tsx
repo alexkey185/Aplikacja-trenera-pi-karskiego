@@ -97,7 +97,7 @@ export default async function RodzicLayout({
             <PanelTreneraLink />
           </Suspense>
           {/* Herb wypełnia cały kafelek od krawędzi do krawędzi — bez ramki,
-              tła i paddingu. Brak wgranego logo to tarcza `T.` marki Talent. */}
+              tła i paddingu. Brak wgranego logo to sygnet `t.` marki Talent. */}
           <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-2xl">
             {herbKlubu?.druzynaLogoUrl ? (
               <Image
@@ -108,9 +108,9 @@ export default async function RodzicLayout({
                 className="block h-full w-full object-cover"
               />
             ) : (
-              // Ikona PWA ma ciemne tło od krawędzi do krawędzi — jako zwykły
-              // <img> nie przechodzi przez optymalizator SVG Nexta i nie wymaga
-              // `dangerouslyAllowSVG`.
+              // Ikona PWA (sygnet `t.` marki Talent) ma białe tło od krawędzi do
+              // krawędzi — jako zwykły <img> nie przechodzi przez optymalizator
+              // SVG Nexta i nie wymaga `dangerouslyAllowSVG`.
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src="/icons/icon.svg"

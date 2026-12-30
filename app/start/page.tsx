@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SygnetTalent } from '@/components/SygnetTalent';
 import { WordmarkTalent } from '@/components/WordmarkTalent';
 import { SKRYPT_PRZEKIEROWANIA_STARTU } from '@/lib/start-cel';
 
@@ -51,9 +52,16 @@ const PRZEKIEROWANIE_DO_PULPITU = SKRYPT_PRZEKIEROWANIA_STARTU;
  * więc maluje się natychmiast, a dopiero potem przechodzimy do /dashboard.
  *
  * Branding: zamiast ikony z biblioteki (wyglądała jak placeholder) stoi tu
- * prawdziwy wordmark marki (`WordmarkTalent`) — grube, ciasno zestawione
- * litery z wypalonymi krzywymi SVG, więc napis maluje się z pierwszą klatką
- * i nie czeka na plik fontu ani na sieć.
+ * prawdziwy sygnet `t.` (`SygnetTalent`) i wordmark marki (`WordmarkTalent`) —
+ * grube, ciasno zestawione litery z wypalonymi krzywymi SVG, więc znak maluje
+ * się z pierwszą klatką i nie czeka na plik fontu ani na sieć.
+ *
+ * Sygnet jest tym samym wektorem co ikona aplikacji (wariant C), więc przejście
+ * „ikona na ekranie głównym → splash → Pulpit” nie zmienia logo. Tło splashu
+ * (`bg-surface-0`) jest jasne w domyślnym motywie i zbiega się z białym
+ * `background_color` w manifeście — systemowy splash Androida nie mignie już
+ * ciemną płachtą przed jasnym pulpitem. W ciemnym motywie kafelek i tło
+ * schodzą razem z tokenami.
  */
 export const dynamic = 'force-static';
 
@@ -67,8 +75,16 @@ export default function StartPage() {
   return (
     <main className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-surface-0 px-6">
       <div className="flex flex-col items-center">
-        <WordmarkTalent />
+        {/* Kafelek = ikona aplikacji: biały w jasnym motywie (jak ikona
+            w wariancie C), granatowy w ciemnym — ramka `border-line` oddziela
+            białe tło od jasnego splashu. */}
+        <div className="flex h-24 w-24 items-center justify-center rounded-[28px] border border-line bg-surface-1 shadow-lg">
+          <SygnetTalent className="w-24" />
+        </div>
 
+        <div className="mt-6">
+          <WordmarkTalent />
+        </div>
 
         <div className="mt-7 flex items-center gap-1.5" aria-hidden="true">
           <span className="w-1.5 h-1.5 rounded-full bg-green-400/80 animate-bounce [animation-delay:0ms]" />

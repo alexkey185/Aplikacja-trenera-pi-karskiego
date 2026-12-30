@@ -1,3 +1,8 @@
+// v20: ikony marki w wariancie C (sygnet `t.` na białym tle) i jasny splash
+// (`/start` z sygnetem, `background_color: #ffffff` w manifeście). Ścieżki
+// ikon się nie zmieniły, więc bez podbicia nazwy cache telefony odtwarzałyby
+// z pre-cache'u starą „tarczę T.” i stary `/start` (bez sygnetu).
+//
 // v19: ten sam twardy bypass `/auth/*` obejmuje teraz jawnie także powrót
 // z Google OAuth (`/auth/callback?code=…`). Jednorazowy `code` PKCE nie może
 // przejść przez Navigation Preload ani cache — drugie żądanie po tym samym
@@ -24,7 +29,7 @@
 // v15: cache v14 bywał zatruty payloadem RSC pod kluczem '/start' — iPhone PWA
 // po kliknięciu ikony pokazywał surowy lot RSC (`:HL[...]`) zamiast splashu.
 // Podbicie nazwy kasuje tamten wpis przy aktywacji nowego workera.
-const CACHE_NAME = 'talent-static-v19';
+const CACHE_NAME = 'talent-static-v20';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',

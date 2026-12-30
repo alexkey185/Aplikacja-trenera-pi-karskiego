@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { Download, X, Share, Plus } from 'lucide-react';
+import { X, Share, Plus } from 'lucide-react';
 
 import { useMounted } from '@/lib/use-mounted';
 import { useInstallPrompt } from '@/lib/install-prompt';
@@ -198,8 +198,20 @@ function KartaInstalacji({
         </button>
 
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ok-solid text-on-ok shadow-md">
-            <Download className="h-5 w-5" strokeWidth={2.5} />
+          {/* Miniatura to prawdziwa ikona aplikacji (sygnet `t.`, wariant C) —
+              ta sama, którą system wstawi na ekran główny. Ma białe tło, więc
+              ramka `border-line` oddziela ją od białej karty w jasnym motywie. */}
+          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-1">
+            {/* Ikona to SVG z `public/` — zwykły <img> nie przechodzi przez
+                optymalizator Nexta i nie wymaga `dangerouslyAllowSVG`. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icons/icon.svg"
+              alt=""
+              width={44}
+              height={44}
+              className="block h-full w-full object-cover"
+            />
           </div>
           <div className="min-w-0 flex-1 pr-12">
             <p className="text-sm font-bold leading-tight text-fg">{TYTUL_KARTY}</p>

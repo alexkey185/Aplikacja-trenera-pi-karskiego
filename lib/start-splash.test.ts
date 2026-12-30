@@ -64,6 +64,27 @@ describe('ekran startowy /start', () => {
     expect(zrodlo).not.toContain('<Zap');
   });
 
+  it('stawia sygnet t. (tę samą ikonę co PWA) nad wordmarkiem, w kafelku z tokenów', () => {
+    const zrodlo = strona();
+
+    // Wariant C: ekran główny telefonu → splash → Pulpit to jeden znak.
+    expect(zrodlo).toContain("from '@/components/SygnetTalent'");
+    expect(zrodlo).toContain('<SygnetTalent');
+    expect(zrodlo.indexOf('<SygnetTalent')).toBeLessThan(zrodlo.indexOf('<WordmarkTalent />'));
+
+    // Kafelek sygnetu: białe/granatowe tło z tokenu i ramka `border-line`,
+    // żeby biała ikona nie zlewała się z jasnym tłem splashu.
+    expect(zrodlo).toContain('border border-line bg-surface-1');
+    expect(zrodlo).toContain('rounded-[28px]');
+
+    // Sygnet nie dubluje etykiety wordmarka — jest dekoracją (aria-hidden).
+    const sygnet = czytaj('components', 'SygnetTalent.tsx');
+    expect(sygnet).toContain('aria-hidden="true"');
+    expect(sygnet).toContain('fill="var(--color-fg)"');
+    expect(sygnet).toContain('fill="var(--color-ok)"');
+    expect(sygnet).not.toContain('currentColor');
+  });
+
   it('komponent daje dostępny obraz i rozmiar mieszczący się w 360 px', () => {
     const zrodlo = komponent();
 
@@ -132,7 +153,7 @@ describe('ekran startowy /start', () => {
     expect(zrodlo).not.toMatch(/url\('\/wordmark-on-/);
   });
 
-  it('manifest startuje z /dashboard, ma standardowe ikony tarczy T. i ciemne tło splashu', () => {
+  it('manifest startuje z /dashboard, ma standardowe ikony sygnetu t. i jasne tło splashu', () => {
     const dane = JSON.parse(manifest()) as {
       start_url?: string;
       background_color?: string;
@@ -142,20 +163,21 @@ describe('ekran startowy /start', () => {
     const jasneTlo = css().match(
       /html\.light\s*\{[^}]*--color-surface-0:\s*(#[0-9a-fA-F]{6})/,
     )?.[1];
-    const ciemneTloTarczy = ikonaTarczy().match(
+    const tloSygnetu = ikonaTarczy().match(
       /<rect[^>]*fill="(#[0-9a-fA-F]{6})"/,
     )?.[1];
 
     expect(dane.start_url).toBe('/dashboard');
     expect(jasneTlo, 'brak --color-surface-0 w html.light').toBeTruthy();
-    expect(ciemneTloTarczy, 'brak tła tarczy w public/icons/icon.svg').toBe('#101728');
-    // Tło systemowego splashu Androida jest zawsze ciemne i zlewa się z tarczą T.,
-    // niezależnie od motywu wybranego w aplikacji (domyślny pozostaje jasny).
-    expect(dane.background_color?.toLowerCase()).toBe(ciemneTloTarczy?.toLowerCase());
+    expect(tloSygnetu, 'brak tła sygnetu w public/icons/icon.svg').toBe('#ffffff');
+    // Tło systemowego splashu Androida jest białe — jak tło ikony (sygnet `t.`
+    // w wariancie C) i domyślny, jasny motyw aplikacji. Wcześniej było ciemne
+    // (#101728), więc między ikoną a jasnym pulpitem mignęła ciemna płachta.
+    expect(dane.background_color?.toLowerCase()).toBe(tloSygnetu?.toLowerCase());
     expect(dane.theme_color?.toLowerCase()).toBe(jasneTlo?.toLowerCase());
 
-    // Standardowe ikony z tarczą T.: `any` dla pulpitu/ekranu startowego i
-    // `maskable` dla ekranu głównego.
+    // Standardowe ikony z sygnetem `t.`: `any` dla pulpitu/ekranu startowego
+    // i `maskable` dla ekranu głównego.
     expect(dane.icons).toEqual([
       {
         src: '/icons/icon-192.png',
