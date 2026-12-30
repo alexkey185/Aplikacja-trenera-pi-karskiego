@@ -36,9 +36,9 @@ export function PodsumowanieDniaMobile({
             className="block h-full w-full object-cover"
           />
         ) : (
-          // Ikona PWA (sygnet `t.` marki Talent) ma białe tło od krawędzi do
-          // krawędzi — jako zwykły <img> nie przechodzi przez optymalizator
-          // SVG Nexta i nie wymaga `dangerouslyAllowSVG`.
+          // Ikona PWA (sygnet `t.` marki Talent) to pełny ciemny kafel marki
+          // od krawędzi do krawędzi — jako zwykły <img> nie przechodzi przez
+          // optymalizator SVG Nexta i nie wymaga `dangerouslyAllowSVG`.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src="/icons/icon.svg"

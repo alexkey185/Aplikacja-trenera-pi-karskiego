@@ -68,8 +68,8 @@ zapisywane po stronie klienta przez `components/ZapiszOstatniPanel.tsx` w obu
 layoutach i czyszczone przy wylogowaniu (`lib/auth-akcje.ts`). Rodzic trafia
 wtedy prosto na `/rodzic`, zamiast płacić za `307 /dashboard → /rodzic`.
 To wyłącznie podpowiedź UX — uprawnienia egzekwuje serwer i RLS; `public/sw.js`
-zostaje bez zmian (ta sama wersja `talent-static-v19`, te same kontrakty
-`redirect: 'manual'`, `navigationPreload` i ochrona przed `304`/RSC).
+zostaje bez zmian poza wersją cache (obecnie `talent-static-v21`; te same
+kontrakty `redirect: 'manual'`, `navigationPreload` i ochrona przed `304`/RSC).
 
 Kolejność przy zmianie zmiennych:
 
@@ -188,7 +188,7 @@ limit 20;
 
 Warunek każdego testu push: **świeży service worker**. `sw.js` nie ma
 `skipWaiting()` w `install`, więc po deployu trzeba kliknąć „Odśwież”
-w toaście (albo zamknąć wszystkie okna PWA). Cache: `talent-static-v19`.
+w toaście (albo zamknąć wszystkie okna PWA). Cache: `talent-static-v21`.
 
 ## 6. Sentry (opcjonalnie)
 

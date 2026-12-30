@@ -1,3 +1,8 @@
+// v21: ikony marki to teraz ciemny kafel z białą literą `t` i zieloną kropką
+// (iOS + Android `any`/`maskable`/`monochrome`), a `manifest.json` ma nowy
+// wpis `purpose: monochrome`. Ikony i manifest są w pre-cache poniżej, więc
+// bez podbicia nazwy cache telefony trzymałyby jasną ikonę z v20.
+//
 // v20: ikony marki w wariancie C (sygnet `t.` na białym tle) i jasny splash
 // (`/start` z sygnetem, `background_color: #ffffff` w manifeście). Ścieżki
 // ikon się nie zmieniły, więc bez podbicia nazwy cache telefony odtwarzałyby
@@ -29,7 +34,7 @@
 // v15: cache v14 bywał zatruty payloadem RSC pod kluczem '/start' — iPhone PWA
 // po kliknięciu ikony pokazywał surowy lot RSC (`:HL[...]`) zamiast splashu.
 // Podbicie nazwy kasuje tamten wpis przy aktywacji nowego workera.
-const CACHE_NAME = 'talent-static-v20';
+const CACHE_NAME = 'talent-static-v21';
 const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/icon-192.png',

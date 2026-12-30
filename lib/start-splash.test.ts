@@ -163,18 +163,24 @@ describe('ekran startowy /start', () => {
     const jasneTlo = css().match(
       /html\.light\s*\{[^}]*--color-surface-0:\s*(#[0-9a-fA-F]{6})/,
     )?.[1];
+    const ciemnyKafel = css().match(
+      /@theme\s*\{[^}]*--color-surface-1:\s*(#[0-9a-fA-F]{6})/,
+    )?.[1];
     const tloSygnetu = ikonaTarczy().match(
       /<rect[^>]*fill="(#[0-9a-fA-F]{6})"/,
     )?.[1];
 
     expect(dane.start_url).toBe('/dashboard');
     expect(jasneTlo, 'brak --color-surface-0 w html.light').toBeTruthy();
-    expect(tloSygnetu, 'brak tła sygnetu w public/icons/icon.svg').toBe('#ffffff');
-    // Tło systemowego splashu Androida jest białe — jak tło ikony (sygnet `t.`
-    // w wariancie C) i domyślny, jasny motyw aplikacji. Wcześniej było ciemne
-    // (#101728), więc między ikoną a jasnym pulpitem mignęła ciemna płachta.
-    expect(dane.background_color?.toLowerCase()).toBe(tloSygnetu?.toLowerCase());
+    expect(ciemnyKafel, 'brak --color-surface-1 w @theme').toBeTruthy();
+    expect(tloSygnetu, 'brak tła ikony w public/icons/icon.svg').toBe(ciemnyKafel);
+    // Tło systemowego splashu Androida zostaje JAŚNE (białe), a sama ikona to
+    // ciemny kafel marki. To celowy kontrast: ciemny kwadrat z białą literą `t`
+    // czyta się na jasnym splashu mocniej niż jasny kafel, który zlałby się
+    // z tłem ekranu startowego.
+    expect(dane.background_color?.toLowerCase()).toBe('#ffffff');
     expect(dane.theme_color?.toLowerCase()).toBe(jasneTlo?.toLowerCase());
+    expect(tloSygnetu?.toLowerCase()).not.toBe(dane.background_color?.toLowerCase());
 
     // Standardowe ikony z sygnetem `t.`: `any` dla pulpitu/ekranu startowego
     // i `maskable` dla ekranu głównego.
@@ -202,6 +208,12 @@ describe('ekran startowy /start', () => {
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
+      },
+      {
+        src: '/icons/icon-monochrome-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'monochrome',
       },
     ]);
   });

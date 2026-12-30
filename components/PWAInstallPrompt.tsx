@@ -198,9 +198,10 @@ function KartaInstalacji({
         </button>
 
         <div className="flex items-start gap-3">
-          {/* Miniatura to prawdziwa ikona aplikacji (sygnet `t.`, wariant C) —
-              ta sama, którą system wstawi na ekran główny. Ma białe tło, więc
-              ramka `border-line` oddziela ją od białej karty w jasnym motywie. */}
+          {/* Miniatura to prawdziwa ikona aplikacji (sygnet `t.` na ciemnym
+              kaflu marki) — ta sama, którą system wstawi na ekran główny.
+              Ramka `border-line` odcina kafel od karty `bg-surface-1` w obu
+              motywach: w jasnym od białej karty, w ciemnym od granatowej. */}
           <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-1">
             {/* Ikona to SVG z `public/` — zwykły <img> nie przechodzi przez
                 optymalizator Nexta i nie wymaga `dangerouslyAllowSVG`. */}

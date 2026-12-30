@@ -416,11 +416,32 @@ describe('ikony PWA marki Talent.', () => {
       `cx="${kropka?.[1]}" cy="${kropka?.[2]}" r="${kropka?.[3]}"`,
     );
 
-    // Wariant C to sam sygnet (białe tło + ciemna litera + zielona kropka) —
-    // żadnej tarczy ani ciemnego kwadratu z poprzedniej ikony.
-    expect(svg).toContain('<rect width="200" height="200" fill="#ffffff"/>');
+    // Ciemny kafel marki + czysto biała litera `t` + żywa zielona kropka —
+    // kolory ciemnej palety `@theme` (`--color-surface-1`, `--color-fg`,
+    // `--color-ok`). Ani tarcza `T.` na `#101728`, ani jasny kafel `#ffffff`
+    // z poprzednich wariantów nie wracają: iOS z ciemnym stylem ikon
+    // przyciemniał jasne tło i nie odwracał ciemnej litery na biel.
+    expect(svg).toContain('<rect width="200" height="200" fill="#0f172a"/>');
+    expect(svg).toContain('fill="#ffffff"');
+    expect(svg).toContain('fill="#4ade80"');
     expect(svg).not.toContain('#101728');
+    expect(svg).not.toContain('fill="#15803d"');
     expect(svg.trim().endsWith('</svg>')).toBe(true);
+  });
+
+  it('kolory ikony to ciemna paleta marki z app/globals.css, nie literały z sufitu', () => {
+    const ciemne = czytaj('app', 'globals.css').match(/@theme\s*\{([^}]*)\}/)?.[1] ?? '';
+    const token = (nazwa: string) =>
+      ciemne.match(new RegExp(`${nazwa}:\\s*(#[0-9a-fA-F]{6})`))?.[1]?.toLowerCase();
+
+    expect(token('--color-surface-1'), 'tło kafla ikony').toBe('#0f172a');
+    expect(token('--color-fg'), 'litera t').toBe('#ffffff');
+    expect(token('--color-ok'), 'kropka .').toBe('#4ade80');
+
+    const svg = czytaj('public', 'icons', 'icon.svg').toLowerCase();
+    for (const nazwa of ['--color-surface-1', '--color-fg', '--color-ok'] as const) {
+      expect(svg, `${nazwa} w icon.svg`).toContain(`fill="${token(nazwa)}"`);
+    }
   });
 });
 

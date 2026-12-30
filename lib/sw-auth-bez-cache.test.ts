@@ -72,9 +72,9 @@ describe('service worker: /auth i /zaproszenia poza workerem', () => {
     expect(lista).not.toContain('/zaproszenia');
   });
 
-  it('CACHE_NAME podbite do v20, żeby telefony pobrały świeże ikony i splash', () => {
-    expect(sw()).toMatch(/CACHE_NAME = 'talent-static-v20'/);
+  it('CACHE_NAME podbite do v21, żeby telefony pobrały ciemne ikony i manifest', () => {
+    expect(sw()).toMatch(/CACHE_NAME = 'talent-static-v21'/);
     const wersja = Number(sw().match(/CACHE_NAME = 'talent-static-v(\d+)'/)?.[1]);
-    expect(wersja).toBeGreaterThanOrEqual(20);
+    expect(wersja).toBeGreaterThanOrEqual(21);
   });
 });

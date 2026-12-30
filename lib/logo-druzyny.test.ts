@@ -27,14 +27,19 @@ describe('LogoDruzyny — full-bleed herb lub sygnet t.', () => {
     expect(zrodlo).not.toContain('border-line');
   });
 
-  it('domyślny znak zastępczy (sygnet t.) ma białe tło w 100% viewBox (bez marginesu)', () => {
+  it('domyślny znak zastępczy (sygnet t.) ma pełny ciemny kafel w 100% viewBox (bez marginesu)', () => {
     const svg = czytaj('public', 'icons', 'icon.svg');
 
     expect(svg).toMatch(/viewBox="0 0 200 200"/);
-    expect(svg).toMatch(/<rect width="200" height="200" fill="#ffffff"\/>/);
-    // Litera i kropka marki — ten sam sygnet co w ikonach PWA (wariant C).
-    expect(svg).toMatch(/<path d="M[^"]{100,}" fill="#0f172a"\/>/);
-    expect(svg).toMatch(/<circle cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#15803d"\/>/);
+    // Ciemny kafel marki od krawędzi do krawędzi — ten sam co ikona na ekranie
+    // głównym iOS i Androida (żadnego białego marginesu ani ramki).
+    expect(svg).toMatch(/<rect width="200" height="200" fill="#0f172a"\/>/);
+    // Litera czysto biała, kropka w żywej zieleni marki — kolory ciemnej
+    // palety `@theme` (`--color-fg`, `--color-ok`), a nie jasnego motywu.
+    expect(svg).toMatch(/<path d="M[^"]{100,}" fill="#ffffff"\/>/);
+    expect(svg).toMatch(/<circle cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#4ade80"\/>/);
+    // Zero zaokrąglenia rogów — maski iOS i Androida nakłada system.
+    expect(svg).not.toMatch(/\brx=|\bry=/);
   });
 
   it('wszystkie renderowane miejsca korzystają z pełnego wypełnienia', () => {
