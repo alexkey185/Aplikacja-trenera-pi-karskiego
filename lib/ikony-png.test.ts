@@ -166,6 +166,7 @@ function kontrast(kolor: string, tlo: string): number {
 /** Ikony, które muszą być nieprzezroczystym RGB: iOS, Android i favicony. */
 const BEZ_ALFY = [
   ['public/icons', 'apple-touch-icon.png', 180],
+  ['public', 'apple-touch-icon.png', 180],
   ['app', 'apple-icon.png', 180],
   ['public/icons', 'icon-192.png', 192],
   ['public/icons', 'icon-512.png', 512],
@@ -211,6 +212,15 @@ describe('ikony aplikacji — piksele, nie tylko źródła', () => {
       expect(kontrast(TLO, LITERA), `${plik}: kontrast litery`).toBeGreaterThanOrEqual(12);
       expect(kontrast(TLO, KROPKA), `${plik}: kontrast kropki`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('fallback `public/apple-touch-icon.png` jest identyczny z `app/apple-icon.png`', () => {
+    // iOS bez linku `apple-touch-icon` (statyczny landing `/`, bo `/` to rewrite
+    // HTML-a, a nie strona Nexta) sam pyta o `/apple-touch-icon.png`. Kopia musi
+    // być tym samym plikiem, inaczej landing miałby inną ikonę niż aplikacja.
+    const app = czytaj('app', 'apple-icon.png');
+    const root = czytaj('public', 'apple-touch-icon.png');
+    expect(root.equals(app)).toBe(true);
   });
 
   it('`maskable` trzyma znak w kole bezpiecznym 40% boku (żadna maska go nie utnie)', () => {

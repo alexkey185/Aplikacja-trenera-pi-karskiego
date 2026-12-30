@@ -34,7 +34,9 @@
 //   - `public/icons/icon-192.png`, `icon-512.png`,
 //   - `public/icons/icon-maskable-192.png`, `icon-maskable-512.png`,
 //   - `public/icons/icon-monochrome-512.png` (`purpose: monochrome`),
-//   - `public/icons/apple-touch-icon.png`, `app/apple-icon.png` (180×180),
+//   - `public/icons/apple-touch-icon.png`, `app/apple-icon.png` (180×180)
+//     oraz kopia `public/apple-touch-icon.png` — fallback iOS dla stron bez
+//     metadanych Nexta (statyczny landing `/`),
 //   - `public/icons/favicon-16.png`, `favicon-32.png`, `app/favicon.ico`,
 //   - blok `SYGNET-TALENT` w `lib/sygnet-talent.ts` (komponent `SygnetTalent`).
 //
@@ -733,6 +735,15 @@ try {
     writeFileSync(cel, png);
     console.log(`zapisano ${cel.replace(KORZEN, '.')} (${png.length} B, ${rozmiar}×${rozmiar}, RGB)`);
   }
+
+  // Fallback iOS pod domyślnym adresem `/apple-touch-icon.png`. Strony Nexta
+  // mają `<link rel="apple-touch-icon" href="/apple-icon.png…">` z metadanych,
+  // ale landing `/` jest statycznym HTML-em bez tych linków — iOS szuka wtedy
+  // właśnie tego adresu. Ten sam plik co `app/apple-icon.png`.
+  const apple = readFileSync(join(KORZEN, 'app', 'apple-icon.png'));
+  const celAppleRoot = join(KORZEN, 'public', 'apple-touch-icon.png');
+  writeFileSync(celAppleRoot, apple);
+  console.log(`zapisano ${celAppleRoot.replace(KORZEN, '.')} (${apple.length} B, 180×180, RGB)`);
 
   // Ikona tematyczna Androida 13+ — jedyna z kanałem alfa (przezroczyste tło).
   const monochromatyczna = await renderPngMonochromatyczny(przegladarka, 512);
