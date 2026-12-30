@@ -30,6 +30,8 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `push.test.ts` | 13 | VAPID, TTL 12 h, 404/410, Sentry, `last_used_at`, brak kluczy |
 | `sezon-para.test.ts` | 13 | gospodarz/gość, wynik z naszej perspektywy, normalizacja wyniku |
 | `sezon-termin.test.ts` | 9 | „teraz” i termin wydarzenia w `Europe/Warsaw` (UTC na serwerze, północ, zmiana czasu), rozróżnienie meczu zaległego od zaplanowanego |
+| `sezon-bilans.test.ts` | 8 | bilans z naszej perspektywy (W–R–P, bramki), sparingi osobno, `bilansLaczny()` — mecze + sparingi razem dla karty bilansu sezonu |
+| `sezon-miesiace.test.ts` | 22 | domyślny miesiąc `/sezon` (bieżący / najbliższy nadchodzący / najnowszy), kolejność meczów (przyszły rosnąco: `10 sty` przed `31 sty`, przeszły malejąco, bieżący mieszany), odmiana „mecz/mecze/meczów” i „zaplanowany/zaplanowane/zaplanowanych”, miesiące od najbliższego, sąsiad na liście |
 | `kalendarz-usuwanie.test.ts` | 7 | `filtrujUsuniete()`: usunięcie po `id`, seria po `cykl_id`, kumulacja, brak zbędnych przeliczeń |
 | `kalendarz-usuwanie-kontrakt.test.ts` | 6 | strażnik przepływu usuwania: `onUsunieto` przed toastem, błąd nie zamyka modalu, `loading={isPending}`, modal → kafelek → przycisk, `router.refresh()` i chowanie w `KalendarzKlient` |
 | `kalendarz-miesiac.test.ts` | 19 | siatka miesiąca, przesunięcie, domyślny dzień, filtr drużyn (siatka, kropki, liczniki) |
@@ -111,7 +113,7 @@ przy błędzie, locale `pl-PL`, strefa `Europe/Warsaw`, auto-start `npm run dev`
 | `04-obecnosc.spec.ts` | wejście w listę obecności pierwszego treningu |
 | `05-auth-guard.spec.ts` | przekierowanie na login dla chronionych ścieżek |
 | `06-statystyki.spec.ts` | widok statystyk i zmiana okresu |
-| `07-sezon.spec.ts` | gospodarz po lewej, wynik z naszej strony, max 2 cyfry |
+| `07-sezon.spec.ts` | gospodarz po lewej, wynik z naszej strony, max 2 cyfry, karta bilansu bez „Skuteczności” i pasek miesięcy (`Wszystkie` z `aria-pressed`; testy włączają ten tryb, bo wydarzenia powstają w losowych miesiącach 2030+) |
 | `08-trening-crud.spec.ts` | dodanie treningu; blokada kolizji tej samej godziny |
 | `09-obecnosc-zapis.spec.ts` | zapis listy obecności + toast |
 | `10-import-csv.spec.ts` | podgląd importu z wklejonego CSV |

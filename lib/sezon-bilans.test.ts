@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bilansSezonu, procentWygranych, PUSTY_BILANS, type WierszBilansu } from './sezon-bilans';
+import { bilansLaczny, bilansSezonu, PUSTY_BILANS, type WierszBilansu } from './sezon-bilans';
 
 /** Wiersz sezonu: domyślnie mecz u siebie, z podanym wynikiem gospodarzy i gości. */
 const mecz = (
@@ -27,7 +27,6 @@ describe('bilansSezonu', () => {
       bramkiZdobyte: 8,
       bramkiStracone: 6,
     });
-    expect(procentWygranych(bilans)).toBe(60);
   });
 
   it('wyjazd czyta z drugiej kolumny (1:3 na wyjeździe to zwycięstwo 3:1)', () => {
@@ -80,14 +79,50 @@ describe('bilansSezonu', () => {
     });
   });
 
-  it('bez wyników zwraca pusty bilans i 0%', () => {
+  it('bez wyników zwraca pusty bilans', () => {
     expect(bilansSezonu([], 'mecz')).toEqual(PUSTY_BILANS);
     expect(bilansSezonu([mecz(null, null)], 'mecz')).toEqual(PUSTY_BILANS);
-    expect(procentWygranych(PUSTY_BILANS)).toBe(0);
+  });
+});
+
+describe('bilansLaczny', () => {
+  it('sumuje mecze i sparingi — karta bilansu pokazuje cały sezon', () => {
+    const bilans = bilansLaczny([
+      mecz(2, 1), // mecz: wygrana 2:1
+      mecz(1, 1), // mecz: remis 1:1
+      mecz(0, 3, true, 'sparing'), // sparing: porażka 0:3
+      mecz(1, 1, false, 'sparing'), // sparing na wyjeździe: remis 1:1
+    ]);
+
+    expect(bilans).toEqual({
+      mecze: 4,
+      wygrane: 1,
+      remisy: 2,
+      porazki: 1,
+      bramkiZdobyte: 4,
+      bramkiStracone: 6,
+    });
   });
 
-  it('zaokrągla procent wygranych do całości', () => {
-    expect(procentWygranych(bilansSezonu([mecz(1, 0), mecz(0, 1), mecz(0, 1)], 'mecz'))).toBe(33);
-    expect(procentWygranych(bilansSezonu([mecz(1, 0), mecz(1, 0), mecz(0, 1)], 'mecz'))).toBe(67);
+  it('pomija turnieje, treningi i wiersze bez kompletu wyniku', () => {
+    expect(
+      bilansLaczny([
+        mecz(2, 0),
+        mecz(null, null),
+        mecz(5, 0, true, 'turniej'),
+        mecz(3, 3, true, 'trening'),
+      ]),
+    ).toEqual({
+      mecze: 1,
+      wygrane: 1,
+      remisy: 0,
+      porazki: 0,
+      bramkiZdobyte: 2,
+      bramkiStracone: 0,
+    });
+  });
+
+  it('bez spotkań zwraca pusty bilans', () => {
+    expect(bilansLaczny([])).toEqual(PUSTY_BILANS);
   });
 });

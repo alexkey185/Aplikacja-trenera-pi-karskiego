@@ -67,7 +67,25 @@ export function bilansSezonu(
   }, PUSTY_BILANS);
 }
 
-/** Procent wygranych spotkań (zaokrąglony); 0, gdy nic nie rozegrano. */
-export function procentWygranych(bilans: BilansSezonu): number {
-  return bilans.mecze > 0 ? Math.round((bilans.wygrane / bilans.mecze) * 100) : 0;
+/**
+ * Dorobek wszystkich spotkań sezonu — mecze i sparingi razem.
+ *
+ * Karta bilansu na `/sezon` jest zwarta (dwa wiersze): „BILANS · X meczów”
+ * i jedna linia `W`/`R`/`P` + bramki. Wcześniej stały tam dwie osobne linie
+ * (mecze, sparingi) z trzecim podpisem „Skuteczność XX%”, który zabierał
+ * miejsce na telefonie i nic nie dodawał do liczb obok. `bilansSezonu()`
+ * zostaje dla rozbicia na typy — tej funkcji używa ekran, gdy liczy całość.
+ */
+export function bilansLaczny(wiersze: readonly WierszBilansu[]): BilansSezonu {
+  const mecze = bilansSezonu(wiersze, 'mecz');
+  const sparingi = bilansSezonu(wiersze, 'sparing');
+
+  return {
+    mecze: mecze.mecze + sparingi.mecze,
+    wygrane: mecze.wygrane + sparingi.wygrane,
+    remisy: mecze.remisy + sparingi.remisy,
+    porazki: mecze.porazki + sparingi.porazki,
+    bramkiZdobyte: mecze.bramkiZdobyte + sparingi.bramkiZdobyte,
+    bramkiStracone: mecze.bramkiStracone + sparingi.bramkiStracone,
+  };
 }

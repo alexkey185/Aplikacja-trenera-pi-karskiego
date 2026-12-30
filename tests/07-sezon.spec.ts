@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   dodajWydarzenie,
   login,
@@ -6,6 +6,23 @@ import {
   unikalnaDataPrzyszla,
   waitForPage,
 } from './helpers';
+
+/**
+ * `/sezon` otwiera się na jednym miesiącu (bieżącym albo najbliższym z meczami),
+ * a testy tworzą wydarzenia w losowych miesiącach 2030+ — bez tego nowy wiersz
+ * byłby schowany za kilkoma kliknięciami `›`. Dlatego po wejściu na ekran
+ * (i po każdym przeładowaniu, bo stan wraca do miesiąca domyślnego) włączamy
+ * tryb „Wszystkie”.
+ */
+async function pokazWszystkieMecze(page: Page) {
+  const wszystkie = page.getByRole('button', { name: 'Wszystkie' });
+
+  // Przy jednym miesiącu w sezonie przycisk jest ukryty — wtedy i tak widać wszystko.
+  if ((await wszystkie.count()) === 0) return;
+
+  await wszystkie.click();
+  await expect(wszystkie).toHaveAttribute('aria-pressed', 'true');
+}
 
 /**
  * Lista sezonu pokazuje pełną parę, a nie tylko nazwę rywala.
@@ -50,6 +67,7 @@ test.describe('Sezon', () => {
 
     await page.goto('/sezon');
     await waitForPage(page);
+    await pokazWszystkieMecze(page);
 
     // U siebie: „<nasza drużyna> vs rywal” — rywal na końcu.
     const etykietaUSiebie = await page
@@ -91,6 +109,7 @@ test.describe('Sezon', () => {
 
     await page.goto('/sezon');
     await waitForPage(page);
+    await pokazWszystkieMecze(page);
 
     const wiersz = page.getByRole('group', { name: new RegExp(` vs ${rywal}$`) }).first();
     await wiersz.getByRole('button', { name: 'Wpisz wynik' }).click();
@@ -147,6 +166,7 @@ test.describe('Sezon', () => {
 
     await page.goto('/sezon');
     await waitForPage(page);
+    await pokazWszystkieMecze(page);
 
     async function wpiszWynik(rywal: RegExp, gosp: string, gosc: string) {
       const wiersz = page.getByRole('group', { name: rywal }).first();
@@ -159,6 +179,7 @@ test.describe('Sezon', () => {
       // z bazy, a nie z pamięci klienta.
       await page.reload();
       await waitForPage(page);
+      await pokazWszystkieMecze(page);
     }
 
     await wpiszWynik(new RegExp(`^${rywalWyjazd} vs `), '1', '3');
@@ -174,5 +195,27 @@ test.describe('Sezon', () => {
     const wynikDomu = dom.getByRole('button', { name: /porażka/ });
     await expect(wynikDomu).toBeVisible({ timeout: 15000 });
     await expect(wynikDomu).toHaveClass(/text-danger/);
+  });
+
+  test('karta bilansu bez „Skuteczności”, a pasek miesięcy przełącza tryb Wszystkie', async ({
+    page,
+  }) => {
+    await page.goto('/sezon');
+    await waitForPage(page);
+
+    // Karta bilansu całego sezonu: „BILANS · X meczów” z poprawną odmianą.
+    const bilans = page.getByRole('region', { name: 'Bilans sezonu' });
+    await expect(bilans).toBeVisible();
+    await expect(bilans).toContainText(/Bilans · \d+ (mecz|mecze|meczów)/i);
+    // „Skuteczność XX%” zniknęła z ekranu razem ze starą kartą.
+    await expect(page.getByText('Skuteczność')).toHaveCount(0);
+
+    // Pasek miesięcy (Wariant C) ma obie strzałki i przełącznik „Wszystkie”.
+    const pasek = page.getByRole('region', { name: 'Miesiąc sezonu' });
+    await expect(pasek.getByRole('button', { name: 'Poprzedni miesiąc' })).toBeVisible();
+    await expect(pasek.getByRole('button', { name: 'Następny miesiąc' })).toBeVisible();
+
+    await pokazWszystkieMecze(page);
+    await expect(pasek).toContainText('Cały sezon');
   });
 });

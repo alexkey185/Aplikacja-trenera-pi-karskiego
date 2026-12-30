@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState, type KeyboardEvent } from 'react';
-import { X, Edit2, Trophy, Shield } from 'lucide-react';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { X, Edit2, Trophy, Shield, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { zapiszWynikMeczu } from './actions';
 import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
@@ -13,8 +13,20 @@ import {
   paraMeczu,
   wynikDlaNas,
 } from '@/lib/sezon-para';
-import { bilansSezonu, procentWygranych, type BilansSezonu } from '@/lib/sezon-bilans';
+import { bilansLaczny } from '@/lib/sezon-bilans';
 import { wydarzenieZakonczone } from '@/lib/sezon-termin';
+import {
+  biezacyMiesiac,
+  domyslnyMiesiac,
+  dostepneMiesiace,
+  kluczMiesiaca,
+  nazwaMiesiaca,
+  opisMeczow,
+  opisZaplanowanych,
+  pogrupujMeczeWMiesiace,
+  sasiedniMiesiac,
+  sortujMeczeWMiesiacu,
+} from '@/lib/sezon-miesiace';
 
 export type MeczSezon = {
   id: number;
@@ -39,36 +51,39 @@ const formatDzien = (iso: string) => {
 };
 
 /**
- * Jedna linia bilansu (mecze albo sparingi): „3 W · 1 R · 1 P”, bramki
- * i skuteczność. Kolor tylko wzmacnia liczby — obok nich stoją litery W/R/P,
- * więc czytnik ekranu i daltonista czytają to samo.
+ * Semantyczna pigułka bilansu (`3 W`, `1 R`, `0 P`).
+ *
+ * Kolor mówi to samo co litera, ale nigdy nie jest jedynym nośnikiem
+ * informacji — obok liczby stoi `W`/`R`/`P`, więc czytnik ekranu i daltonista
+ * czytają identycznie. `tabular-nums`, żeby liczby nie „skakały” przy edycji.
  */
-function BilansWiersz({ etykieta, bilans }: { etykieta: string; bilans: BilansSezonu }) {
+function Pigulka({
+  liczba,
+  litera,
+  opis,
+  klasa,
+}: {
+  liczba: number;
+  litera: string;
+  opis: string;
+  klasa: string;
+}) {
   return (
-    <div className="min-w-0">
-      <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-fg-faint">
-        {etykieta}
-      </div>
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-fg-soft">
-        <span className="whitespace-nowrap">
-          <b className="tabular-nums text-ok">{bilans.wygrane}</b> W
-          <span className="text-fg-muted"> · </span>
-          <b className="tabular-nums text-warn">{bilans.remisy}</b> R
-          <span className="text-fg-muted"> · </span>
-          <b className="tabular-nums text-danger">{bilans.porazki}</b> P
-        </span>
-        <span className="whitespace-nowrap">
-          Bramki{' '}
-          <b className="tabular-nums text-fg">
-            {bilans.bramkiZdobyte}:{bilans.bramkiStracone}
-          </b>
-        </span>
-        <span className="whitespace-nowrap">
-          Skuteczność <b className="tabular-nums text-fg">{procentWygranych(bilans)}%</b>
-        </span>
-      </div>
-    </div>
+    <span
+      className={`inline-flex items-baseline gap-1 rounded-lg px-2 py-1 text-xs font-bold leading-none ${klasa}`}
+      title={opis}
+    >
+      <b className="tabular-nums">{liczba}</b>
+      <span className="text-[10px] font-semibold uppercase leading-none">{litera}</span>
+    </span>
   );
+}
+
+/** `(+2)`, `(-1)`, `(0)` — różnica bramek obok wyniku sezonu. */
+function opisRoznicyBramek(zdobyte: number, stracone: number): string {
+  const roznica = zdobyte - stracone;
+  if (roznica === 0) return '(0)';
+  return roznica > 0 ? `(+${roznica})` : `(${roznica})`;
 }
 
 /**
@@ -115,6 +130,13 @@ function WierszDruzyny({
 /**
  * Lista meczów sezonu.
  *
+ * U góry zwarta karta bilansu całego sezonu (`BILANS · X meczów` + plan po
+ * prawej, pod spodem pigułki `W`/`R`/`P` i `Bramki X:Y (+n)`) oraz pasek
+ * miesięcy (Wariant C: `‹ Miesiąc Rok ›` + `Wszystkie`). Lista pokazuje jeden
+ * miesiąc naraz; `Wszystkie` rozwija wszystkie miesiące z nagłówkami. Który
+ * miesiąc otwiera się na starcie i w jakiej kolejności stoją mecze, wylicza
+ * `lib/sezon-miesiace.ts` (czyste funkcje z testami).
+ *
  * `nazwaDruzyny` to nazwa aktywnej drużyny — bez niej wiersz pokazywał tylko
  * przeciwnika i nie było wiadomo, kto jest gospodarzem. Pełną parę („gospodarz
  * vs gość”) składa `paraMeczu`.
@@ -143,22 +165,72 @@ export function SezonClient({
   const [isPending, setIsPending] = useState(false);
   const goscRef = useRef<HTMLInputElement>(null);
 
-  // Grupowanie po miesiącach
-  const grouped = mecze.reduce((acc, mecz) => {
-    const dateObj = new Date(mecz.data + 'T00:00:00');
-    const monthYear = dateObj.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' });
-    const key = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
-    
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(mecz);
-    return acc;
-  }, {} as Record<string, MeczSezon[]>);
+  // „Teraz” liczone raz na montaż: z niego wynika domyślny miesiąc, podział na
+  // zaplanowane/rozegrane i kolejność w obrębie miesiąca (czas warszawski).
+  const teraz = useMemo(() => new Date(), []);
+  const klucze = useMemo(() => dostepneMiesiace(mecze), [mecze]);
+  // `null` = tryb `Wszystkie`. Startujemy od miesiąca wg `domyslnyMiesiac()`:
+  // bieżący, przy pustym — najbliższy nadchodzący, w ostatku najnowszy.
+  const [wybranyMiesiac, setWybranyMiesiac] = useState<string | null>(() =>
+    domyslnyMiesiac(klucze, teraz),
+  );
 
-  // Bilans liczony z tych samych wierszy, które strona już pobrała — sparingi
-  // osobno, żeby „6-0-0” z samych sparingów nie udawało bilansu meczowego.
-  const bilansMeczow = bilansSezonu(mecze, 'mecz');
-  const bilansSparingow = bilansSezonu(mecze, 'sparing');
-  const maWyniki = bilansMeczow.mecze + bilansSparingow.mecze > 0;
+  const biezacy = biezacyMiesiac(teraz);
+  const pokazWszystkie = wybranyMiesiac === null;
+  // Strzałki w trybie `Wszystkie` liczą sąsiada od miesiąca domyślnego, więc
+  // pierwsze kliknięcie `›` wychodzi z `Wszystkie` na następny miesiąc.
+  const aktywny = wybranyMiesiac ?? domyslnyMiesiac(klucze, teraz);
+  const poprzedni = aktywny ? sasiedniMiesiac(klucze, aktywny, -1) : null;
+  const nastepny = aktywny ? sasiedniMiesiac(klucze, aktywny, 1) : null;
+
+  const meczeWMiesiacu = useMemo(
+    () => (wybranyMiesiac ? mecze.filter((m) => kluczMiesiaca(m.data) === wybranyMiesiac) : []),
+    [mecze, wybranyMiesiac],
+  );
+
+  // Jedna grupa w trybie miesiąca (bez nagłówka — miesiąc stoi w pasku),
+  // wszystkie miesiące od najbliższego w trybie `Wszystkie`.
+  const grupy = useMemo(
+    () =>
+      wybranyMiesiac === null
+        ? pogrupujMeczeWMiesiace(mecze, teraz)
+        : [
+            {
+              klucz: wybranyMiesiac,
+              nazwa: nazwaMiesiaca(wybranyMiesiac),
+              mecze: sortujMeczeWMiesiacu(meczeWMiesiacu, teraz),
+            },
+          ],
+    [mecze, meczeWMiesiacu, teraz, wybranyMiesiac],
+  );
+
+  // Karta bilansu liczy CAŁY sezon (mecze i sparingi razem), a nie widoczny
+  // miesiąc — podgląd stycznia nie może zmienić dorobku na „0 W · 0 R · 0 P”.
+  const bilans = useMemo(() => bilansLaczny(mecze), [mecze]);
+
+  // Zaplanowany = jeszcze się nie zaczął i nie ma kompletu wyniku (czas polski).
+  const czyZaplanowany = (mecz: MeczSezon) =>
+    !wydarzenieZakonczone(mecz.data, mecz.godzina, teraz) &&
+    (mecz.wynik_gospodarzy === null || mecz.wynik_gosci === null);
+  const zaplanowaneSezonu = mecze.filter(czyZaplanowany).length;
+
+  let tytulPaska = 'Cały sezon';
+  let podtytulPaska = opisMeczow(mecze.length);
+
+  if (wybranyMiesiac) {
+    tytulPaska = nazwaMiesiaca(wybranyMiesiac);
+    podtytulPaska =
+      wybranyMiesiac === biezacy
+        ? `bieżący miesiąc · ${opisMeczow(meczeWMiesiacu.length)}`
+        : wybranyMiesiac > biezacy
+          ? opisZaplanowanych(meczeWMiesiacu.filter(czyZaplanowany).length)
+          : opisMeczow(meczeWMiesiacu.length);
+  }
+
+  const idzDoMiesiaca = (kierunek: -1 | 1) => {
+    const cel = aktywny ? sasiedniMiesiac(klucze, aktywny, kierunek) : null;
+    if (cel) setWybranyMiesiac(cel);
+  };
 
   const startEdit = (mecz: MeczSezon) => {
     setEditingId(mecz.id);
@@ -219,7 +291,7 @@ export function SezonClient({
 
   const kolorKropki = getKolorDruzyny(kolorDruzyny);
 
-  if (Object.keys(grouped).length === 0) {
+  if (mecze.length === 0) {
     return (
       <div className="bg-surface-1/80 border border-line rounded-3xl p-12 text-center shadow-xl shadow-shadow/40">
         <div className="w-16 h-16 rounded-3xl bg-surface-2/70 border border-line flex items-center justify-center mx-auto mb-4">
@@ -232,29 +304,124 @@ export function SezonClient({
   }
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-fadeIn pb-10">
-      {maWyniki && (
-        <section
-          aria-label="Bilans sezonu"
-          className="rounded-2xl border border-line bg-surface-1/70 p-4 md:p-5"
+    <div className="space-y-4 md:space-y-6 animate-fadeIn pb-10">
+      {/* Karta bilansu — dwa wiersze, cały sezon (mecze i sparingi razem).
+          Nie reaguje na wybrany miesiąc: podgląd stycznia nie może zmienić
+          dorobku drużyny na „0 W · 0 R · 0 P”. */}
+      <section
+        aria-label="Bilans sezonu"
+        className="rounded-2xl border border-line bg-surface-1/70 px-4 py-3 md:px-5"
+      >
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="truncate text-[10px] font-bold uppercase tracking-widest text-fg-faint">
+            Bilans · {opisMeczow(bilans.mecze)}
+          </span>
+          {zaplanowaneSezonu > 0 && (
+            <span className="whitespace-nowrap text-[11px] tabular-nums text-fg-muted">
+              {opisZaplanowanych(zaplanowaneSezonu)}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <Pigulka liczba={bilans.wygrane} litera="W" opis="Zwycięstwa" klasa="bg-ok/15 text-ok" />
+            <Pigulka liczba={bilans.remisy} litera="R" opis="Remisy" klasa="bg-warn/15 text-warn" />
+            <Pigulka
+              liczba={bilans.porazki}
+              litera="P"
+              opis="Porażki"
+              klasa="bg-danger/15 text-danger"
+            />
+          </div>
+          {bilans.mecze > 0 && (
+            <span className="whitespace-nowrap text-sm text-fg-soft">
+              Bramki{' '}
+              <b className="tabular-nums text-fg">
+                {bilans.bramkiZdobyte}:{bilans.bramkiStracone}
+              </b>{' '}
+              <span
+                className={`text-xs font-bold tabular-nums ${
+                  bilans.bramkiZdobyte > bilans.bramkiStracone
+                    ? 'text-ok'
+                    : bilans.bramkiZdobyte < bilans.bramkiStracone
+                      ? 'text-danger'
+                      : 'text-fg-muted'
+                }`}
+              >
+                {opisRoznicyBramek(bilans.bramkiZdobyte, bilans.bramkiStracone)}
+              </span>
+            </span>
+          )}
+        </div>
+      </section>
+
+      {/* Nawigacja miesiąca (Wariant C): `‹ Miesiąc Rok ›` + `Wszystkie`.
+          Wszystkie elementy w jednej linii — na 360 px środek dostaje `flex-1`
+          i sam się ucina (`truncate`), a strzałki trzymają 44 px celu dotyku. */}
+      <section
+        aria-label="Miesiąc sezonu"
+        className="flex items-center gap-1 rounded-2xl border border-line bg-surface-1/70 p-1.5"
+      >
+        <button
+          type="button"
+          aria-label="Poprzedni miesiąc"
+          onClick={() => idzDoMiesiaca(-1)}
+          disabled={!poprzedni}
+          className="flex min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center rounded-xl text-fg-soft transition-colors hover:bg-overlay-1 hover:text-fg active:scale-95 disabled:pointer-events-none disabled:opacity-30"
         >
-          <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
-            {bilansMeczow.mecze > 0 && <BilansWiersz etykieta="Mecze" bilans={bilansMeczow} />}
-            {bilansSparingow.mecze > 0 && (
-              <BilansWiersz etykieta="Sparingi" bilans={bilansSparingow} />
-            )}
-          </div>
-        </section>
-      )}
-      {Object.entries(grouped).map(([miesiac, lista]) => (
-        <div key={miesiac}>
-          <div className="text-xs font-bold text-fg-faint uppercase tracking-widest mb-3 pl-1">
-            {miesiac}
-          </div>
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+
+        <div className="min-w-0 flex-1 text-center leading-tight" aria-live="polite">
+          <div className="truncate text-sm font-bold text-fg">{tytulPaska}</div>
+          <div className="truncate text-[11px] tabular-nums text-fg-muted">{podtytulPaska}</div>
+        </div>
+
+        {klucze.length > 1 && (
+          <button
+            type="button"
+            aria-pressed={pokazWszystkie}
+            onClick={() => setWybranyMiesiac(null)}
+            className={`min-h-[40px] shrink-0 touch-manipulation whitespace-nowrap rounded-xl border px-2.5 text-[11px] font-semibold transition-colors ${
+              pokazWszystkie
+                ? 'border-ok/30 bg-ok/15 text-ok'
+                : 'border-line bg-overlay-1 text-fg-soft hover:border-line-strong hover:text-fg'
+            }`}
+          >
+            Wszystkie
+          </button>
+        )}
+
+        <button
+          type="button"
+          aria-label="Następny miesiąc"
+          onClick={() => idzDoMiesiaca(1)}
+          disabled={!nastepny}
+          className="flex min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center rounded-xl text-fg-soft transition-colors hover:bg-overlay-1 hover:text-fg active:scale-95 disabled:pointer-events-none disabled:opacity-30"
+        >
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </section>
+
+      {grupy.map((grupa) => (
+        <div key={grupa.klucz}>
+          {/* Nagłówek miesiąca tylko w trybie `Wszystkie` — w trybie miesiąca
+              nazwa stoi w pasku nad listą, więc nie dublujemy jej tutaj. */}
+          {pokazWszystkie && (
+            <div className="mb-3 flex items-baseline justify-between gap-2 pl-1">
+              <span className="text-xs font-bold uppercase tracking-widest text-fg-faint">
+                {grupa.nazwa}
+              </span>
+              <span className="whitespace-nowrap text-[11px] tabular-nums text-fg-muted">
+                {opisMeczow(grupa.mecze.length)}
+              </span>
+            </div>
+          )}
           <div className="space-y-2">
 
 
-            {lista.map((mecz) => {
+            {grupa.mecze.map((mecz) => {
               const isEditing = editingId === mecz.id;
               const isDom = mecz.is_home ?? true;
               // Para liczona raz na wiersz: kolejność stron zależy od tego, czy

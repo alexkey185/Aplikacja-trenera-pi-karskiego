@@ -7,7 +7,7 @@ wymienia kolumna „Dostęp”. Egzekwowanie ról opisuje [01 §7](01-architektu
 
 | Trasa | Plik | Dostęp | Co robi |
 | --- | --- | --- | --- |
-| `/` | rewrite → `public/talent-landing-v10-intro.html` | publiczny | statyczny landing (SEO, `og:image`, cache CDN) |
+| `/` | rewrite → `public/talent-landing-v10-intro.html` | publiczny | statyczny landing (SEO, `og:image`, cache CDN); zielona kropka wordmarku `talent.` w Hero jest dyskretnym linkiem `<a href="/auth/login" aria-label="Logowanie">` (bez podkreślenia, `cursor:default`, `pointer-events:auto` nad canvasem tła) |
 | `/start` | `app/start/page.tsx` | publiczny | fallback splashu PWA (`force-static`) → `/dashboard` inline skryptem (bez hydratacji); manifest startuje z `/dashboard` |
 | `/prywatnosc` | `app/prywatnosc/page.tsx` | publiczny | polityka prywatności |
 | `/regulamin` | `app/regulamin/page.tsx` | publiczny | regulamin usługi |
@@ -322,18 +322,35 @@ Zasady kalendarza:
 
 ### 2.6 `/sezon`
 
-- Tylko `mecz` i `sparing`, od najnowszych.
+- Tylko `mecz` i `sparing`. Zapytanie pobiera je od najnowszych, ale kolejność
+  na liście ustala `lib/sezon-miesiace.ts` w czasie warszawskim: **miesiąc
+  przeszły** malejąco (najnowszy wynik u góry), **przyszły** rosnąco (najbliższy
+  mecz pierwszy — `10 sty` przed `31 sty`), **bieżący/mieszany** — najpierw
+  zaplanowane rosnąco, pod nimi rozegrane malejąco.
+- Domyślny miesiąc przy wejściu: bieżący (jeśli ma mecze), inaczej najbliższy
+  nadchodzący, a gdy przyszłości już nie ma — najnowszy z rozegranych.
 - Para liczona przez `paraMeczu()`: gospodarz zawsze pierwszy, nasza drużyna
   zmienia stronę zależnie od `is_home` (NULL = u siebie).
 - Wynik liczony **z perspektywy naszej drużyny** (`wynikDlaNas()`), więc wygrany
   wyjazd 1:3 jest zielony, a przegrany dom 1:3 czerwony.
 - Pole wyniku: tekst + `inputMode="numeric"`, max 2 cyfry, bez wiodących zer.
 - Zapis: `zapiszWynikMeczu` (walidacja liczb, `revalidatePath`).
-- Nagłówek z plakietką „tylko aktywna drużyna: <nazwa>” (`PlakietkaDruzyny`,
-  R14) — ten sam wzorzec co na `/statystyki`.
-- Bilans sezonu nad listą (`lib/sezon-bilans.ts`): W–R–P, bramki i skuteczność
-  liczone z pobranych wierszy, z perspektywy naszej drużyny; sparingi mają
-  osobną linię, a wiersze bez kompletu wyniku są pomijane.
+- Karta bilansu (dwa wiersze, `lib/sezon-bilans.ts` → `bilansLaczny()`):
+  `BILANS · X meczów` (polska odmiana) po lewej i `N zaplanowane` po prawej
+  (tylko gdy > 0), pod spodem pigułki `W`/`R`/`P` (`tabular-nums`) oraz
+  `Bramki X:Y (+n)`. Liczona z **całego sezonu** (mecze + sparingi razem), więc
+  podgląd innego miesiąca nie zmienia dorobku na `0 W · 0 R · 0 P`. Linia
+  „Skuteczność XX%” została usunięta razem z `procentWygranych()`.
+- Pasek miesięcy pod kartą bilansu (Wariant C): `‹ Miesiąc Rok ›` +
+  `Wszystkie` (`aria-pressed`), w jednej linii także na 360 px (środek
+  `min-w-0 flex-1 truncate`, strzałki po 44 px celu dotyku). Lista miesięcy to
+  wyłącznie miesiące z co najmniej jednym spotkaniem; `Wszystkie` rozwija
+  wszystkie miesiące z nagłówkami (`GRUDZIEŃ 2026`) i licznikiem, a `‹`/`›`
+  w tym trybie automatycznie z niego wychodzą. Przy jednym miesiącu w sezonie
+  przycisk `Wszystkie` jest ukryty, a strzałki wyłączone.
+- Nagłówek bez plakietki „tylko aktywna drużyna: <nazwa>” — aktywną drużynę
+  pokazuje przełącznik w `TopBar`; plakietka (`PlakietkaDruzyny`) zostaje na
+  `/statystyki`.
 - Telefon (`< md`): karta meczu ma kompaktowy układ dwuwierszowy w stylu
   Flashscore. Górny pasek metadanych (`flex items-center justify-between gap-2
   pb-2 mb-2 border-b border-line/60`): po lewej data z godziną w jednej linii
