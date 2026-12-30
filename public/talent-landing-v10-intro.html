@@ -79,8 +79,14 @@ h1 .ln{display:block;overflow:hidden;padding-bottom:.1em}h1 .ln span{display:inl
 :root{--y:#fbbf24;--b:#38bdf8;--r:#f87171;--o:#f97316}
 .fx{pointer-events:none}.fx .t{pointer-events:auto}
 .mk{position:absolute;right:4vw;top:50%;transform:translateY(-52%);display:flex;overflow:hidden;padding:0 .05em .14em;font-weight:800;letter-spacing:-.07em;line-height:.9;font-size:clamp(84px,15.5vw,250px);color:#f4f4f5;user-select:none}
-.mk span{display:inline-block;transform:translateY(108%);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d)*90ms + .5s)}
+.mk span,.mk a{display:inline-block;transform:translateY(108%);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d)*90ms + .5s)}
 .mk .g{color:var(--g);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards,pl 2.6s ease-in-out infinite;animation-delay:calc(var(--d)*90ms + .5s),2s;transform-origin:50% 80%}
+/* Kropka wordmarku jest dyskretnym wejściem na /auth/login: ten sam glif,
+   bez podkreślenia i z `cursor:default`, żeby nie zdradzać linku wzrokiem.
+   `.fx` ma `pointer-events:none`, więc kropka musi je sobie przywrócić —
+   inaczej kliknięcie przeszłoby przez nią do canvasu z tłem. */
+.mk a.g{position:relative;z-index:2;pointer-events:auto;cursor:default;text-decoration:none}
+.mk a.g:focus-visible{outline-offset:6px}
 @keyframes pl{50%{transform:scale(1.16)}}
 @media(max-width:899px){.mk{right:auto;left:50%;top:21vh;transform:translate(-50%,-50%);font-size:25vw}}
 .stg{position:fixed;z-index:1;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(26px) scale(.97);transition:opacity .5s,transform .5s}
@@ -159,7 +165,7 @@ body.intro{overflow:hidden;height:100svh}
    Wcześniej było tu `body.intro .fx .t{opacity:0!important}` — treść malowała
    się dopiero po 2.9 s (koniec intra), co podnosiło LCP do ~3.9 s na 4G.
    Teraz tekst jest namalowany od razu, a panele tylko go zasłaniają. */
-body.intro h1 .ln span,body.intro .mk span{animation-play-state:paused}
+body.intro h1 .ln span,body.intro .mk span,body.intro .mk a{animation-play-state:paused}
 #intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center}
 #intro .pn{position:absolute;left:0;right:0;height:50.3%;background:#0A0A0A;transition:transform 1s cubic-bezier(.76,0,.24,1) .3s}
 #intro .pn.t{top:0}#intro .pn.b{bottom:0}
@@ -180,7 +186,7 @@ body.intro h1 .ln span,body.intro .mk span{animation-play-state:paused}
 #intro.open .ln0{transform:scaleX(1);opacity:0;transition:transform .35s,opacity .4s .8s}
 #skip{position:absolute;right:clamp(20px,5vw,72px);bottom:28px;z-index:4;background:none;border:1px solid #334155;color:var(--m);border-radius:999px;padding:8px 18px;font:inherit;font-size:14px;cursor:pointer;transition:opacity .3s,border-color .2s}#skip:hover{border-color:var(--g);color:#fff}
 @media(prefers-reduced-motion:reduce){#intro{display:none}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fx.rv .t{opacity:1;transform:none;transition:none}h1 .ln span,.mk span{transform:none;animation:none}.stg,.rw,.scr,.c i,.bars i,.rk .br u{transition:none}.c i{transform:scale(1)}.bars i{transform:none}.rw{opacity:1;transform:none}.rk .br u{width:var(--w)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fx.rv .t{opacity:1;transform:none;transition:none}h1 .ln span,.mk span,.mk a{transform:none;animation:none}.stg,.rw,.scr,.c i,.bars i,.rk .br u{transition:none}.c i{transform:scale(1)}.bars i{transform:none}.rw{opacity:1;transform:none}.rk .br u{width:var(--w)}}
 </style>
 <noscript><style>#intro{display:none!important}/* Klasa "intro" jest na sztywno w <body>, a body.intro blokuje scroll
      (overflow:hidden; height:100svh). Bez JS zdejmujemy więc i tę blokadę. */body.intro{overflow:auto!important;height:auto!important}</style></noscript>
@@ -217,7 +223,11 @@ setTimeout(function(){if(!document.body.classList.contains('intro'))return;var e
 
 <main>
   <section class="fx" data-shape="mark" aria-labelledby="h1">
-    <div class="mk" aria-hidden="true"><span style="--d:0">t</span><span style="--d:1">a</span><span style="--d:2">l</span><span style="--d:3">e</span><span style="--d:4">n</span><span style="--d:5">t</span><span class="g" style="--d:6">.</span></div>
+    <!-- Kropka wordmarku to dyskretne wejście do logowania: wygląda i zachowuje
+         się jak zwykła kropka (brak podkreślenia, `cursor:default`), a dla
+         czytników ekranu jest linkiem „Logowanie”. Litery są `aria-hidden`,
+         żeby nawigacja głosowa nie czytała „t a l e n t” przed linkiem. -->
+    <div class="mk"><span aria-hidden="true" style="--d:0">t</span><span aria-hidden="true" style="--d:1">a</span><span aria-hidden="true" style="--d:2">l</span><span aria-hidden="true" style="--d:3">e</span><span aria-hidden="true" style="--d:4">n</span><span aria-hidden="true" style="--d:5">t</span><a class="g" href="/auth/login" aria-label="Logowanie" style="--d:6">.</a></div>
     <div class="t">
       <h1 id="h1"><span class="ln"><span style="--d:0">Twoja</span> <span style="--d:1">drużyna,</span></span> <span class="ln"><span style="--d:2">Twoje</span> <span style="--d:3">zasady.</span></span></h1>
       <p class="lead">talent. to aplikacja dla trenerów — nie tylko piłki nożnej. Kadra, kalendarz i frekwencja w jednym miejscu, a statystyki liczą się same. Rodzic dostaje link zaproszenia, widzi plan i deklaruje obecność dziecka jednym kliknięciem.</p>
