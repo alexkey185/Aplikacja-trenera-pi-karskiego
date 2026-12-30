@@ -15,17 +15,6 @@ import { ObecnoscSzybka } from './ObecnoscSzybka';
 import { DokonczZaproszenie } from './DokonczZaproszenie';
 import { getNiedokonczoneZaproszenie } from './niedokonczone-zaproszenie';
 
-const KOLORY: Record<string, string> = {
-  green: 'from-green-400 to-green-700',
-  blue: 'from-blue-400 to-blue-700',
-  purple: 'from-purple-400 to-purple-700',
-  orange: 'from-orange-400 to-orange-700',
-  red: 'from-red-400 to-red-700',
-  yellow: 'from-yellow-400 to-yellow-700',
-  pink: 'from-pink-400 to-pink-700',
-  slate: 'from-fg-muted to-surface-3',
-};
-
 const TYP_LABEL: Record<string, string> = {
   trening: 'Trening',
   mecz: 'Mecz',
@@ -114,7 +103,6 @@ export default async function RodzicPage() {
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
               {dzieci.map((dziecko) => {
-                const gradient = KOLORY[dziecko.druzynaKolor] ?? KOLORY.green;
                 const frekwencja = dziecko.frekwencja;
                 const inicjaly = inicjalyZawodnika(dziecko.imie, dziecko.nazwisko);
                 return (
@@ -126,17 +114,20 @@ export default async function RodzicPage() {
                   >
                     <div className="absolute right-0 top-0 h-32 w-32 translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500/20 blur-3xl" />
                     <div className="relative flex items-start gap-4">
-                      <div className="relative flex-shrink-0">
-                        <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${gradient} opacity-60 blur-lg`} />
-                        <div className={`relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-xl font-bold text-fg shadow-2xl`}>
-                          {/* Numer z koszulki, a gdy go nie ma — inicjały.
-                              Sam myślnik czytał się jak brakująca ikona. */}
-                          {dziecko.numer != null ? (
-                            <span className="tabular-nums">{dziecko.numer}</span>
-                          ) : (
-                            <span className="tracking-wide">{inicjaly}</span>
-                          )}
-                        </div>
+                      {/* Kwadrat z numerem (albo inicjałami) jest NEUTRALNY:
+                          wcześniej nosił gradient koloru drużyny, a przy
+                          czerwonej drużynie wyglądał jak ostrzeżenie obok
+                          „Nieobecny”. Kolor drużyny zostaje tam, gdzie niesie
+                          informację (kropki w kalendarzu, panel trenera) —
+                          tutaj liczy się tylko numer. */}
+                      <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl border border-line bg-surface-2 text-xl font-extrabold tabular-nums text-fg">
+                        {/* Numer z koszulki, a gdy go nie ma — inicjały.
+                            Sam myślnik czytał się jak brakująca ikona. */}
+                        {dziecko.numer != null ? (
+                          <span>{dziecko.numer}</span>
+                        ) : (
+                          <span className="tracking-wide">{inicjaly}</span>
+                        )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <h3 className="truncate text-lg font-bold leading-tight text-fg">

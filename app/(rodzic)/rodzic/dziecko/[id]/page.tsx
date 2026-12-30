@@ -29,17 +29,6 @@ import { AutoOdswiez } from '@/components/AutoOdswiez';
 import { NotatkaWydarzenia } from '@/components/NotatkaWydarzenia';
 import { ObecnoscSzybka } from '../../ObecnoscSzybka';
 
-const KOLORY: Record<string, string> = {
-  green: 'from-green-400 to-green-700',
-  blue: 'from-blue-400 to-blue-700',
-  purple: 'from-purple-400 to-purple-700',
-  orange: 'from-orange-400 to-orange-700',
-  red: 'from-red-400 to-red-700',
-  yellow: 'from-yellow-400 to-yellow-700',
-  pink: 'from-pink-400 to-pink-700',
-  slate: 'from-fg-muted to-surface-3',
-};
-
 const TYP_LABEL: Record<string, string> = {
   trening: 'Trening',
   mecz: 'Mecz',
@@ -75,7 +64,6 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
 
   const { dziecko, historia, deklaracje, nadchodzace } = dane;
   const frekwencja = dziecko.frekwencja;
-  const gradient = KOLORY[dziecko.druzynaKolor] ?? KOLORY.green;
   // Awatar: numer z koszulki, a bez numeru — inicjały (wspólne z panelem
   // rodzica i kartą u trenera). Sam myślnik czytał się jak brakująca ikona.
   const inicjaly = inicjalyZawodnika(dziecko.imie, dziecko.nazwisko);
@@ -112,19 +100,16 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
       <section className="relative mb-5 overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-5 shadow-2xl shadow-black/60 animate-fadeIn">
         <div className="absolute right-0 top-0 h-32 w-32 translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500/20 blur-3xl" />
         <div className="relative flex items-start gap-4">
-          <div className="relative flex-shrink-0">
-            <div
-              className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${gradient} opacity-60 blur-lg`}
-            />
-            <div
-              className={`relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-2xl font-bold text-fg shadow-2xl`}
-            >
-              {dziecko.numer != null ? (
-                <span className="tabular-nums">{dziecko.numer}</span>
-              ) : (
-                <span className="tracking-wide">{inicjaly}</span>
-              )}
-            </div>
+          {/* Kwadrat z numerem (albo inicjałami) jest NEUTRALNY — ten sam styl
+              co karta dziecka na pulpicie rodzica. Wcześniej nosił gradient
+              koloru drużyny i przy czerwonej drużynie wyglądał jak ostrzeżenie
+              obok „Nieobecny”; kolor drużyny zostaje w kalendarzu i u trenera. */}
+          <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-2xl border border-line bg-surface-2 text-2xl font-extrabold tabular-nums text-fg">
+            {dziecko.numer != null ? (
+              <span>{dziecko.numer}</span>
+            ) : (
+              <span className="tracking-wide">{inicjaly}</span>
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
