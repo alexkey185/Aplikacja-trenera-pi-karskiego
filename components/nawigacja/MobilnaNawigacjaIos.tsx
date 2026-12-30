@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useRef } from 'react';
 import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
 import { ramkaKapsulyPointerDown, trafienieWRamkeKapsuly } from './kapsula';
 import { PozycjaWiecej } from './PozycjaWiecej';
@@ -29,6 +30,13 @@ export function MobilnaNawigacjaIos({
   wybierz,
   pokazKlub,
 }: WlasciwosciNawigacjiMobilnej) {
+  // Arkusz „Więcej” (portal do `document.body`) zapisuje tutaj swoją funkcję
+  // zamykającą. Dzięki temu tapnięcie Pulpitu, Kadry, Planu albo Danych
+  // zamyka arkusz JAWNIE (nie przez negację stanu i nie tylko przez zmianę
+  // ścieżki) — inaczej po powrocie na trasę, na której menu było otwarte,
+  // arkusz „przypominał się” razem z nią („Więcej → Sezon → Pulpit”).
+  const zamknijArkuszRef = useRef<(() => void) | null>(null);
+
   return (
     <nav
       aria-label="Nawigacja (dolna)"
@@ -52,7 +60,12 @@ export function MobilnaNawigacjaIos({
                 aria-current={active ? 'page' : undefined}
                 data-zakladka-kapsuly=""
                 data-href={item.href}
-                onPointerDown={() => wybierz(item.href)}
+                onPointerDown={() => {
+                  // Główna zakładka jawnie domyka arkusz „Więcej”, a dopiero
+                  // potem zapala optymistyczną pigułkę (`pendingHref`).
+                  zamknijArkuszRef.current?.();
+                  wybierz(item.href);
+                }}
                 className={`flex h-full min-h-[48px] w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-0.5 text-[10px] font-semibold leading-none transition-colors transition-transform active:scale-[0.96] ${
                   active
                     ? 'nav-glass-active text-ok'
@@ -79,6 +92,7 @@ export function MobilnaNawigacjaIos({
           aktywnaPozycja={aktywnaPozycja}
           wybierz={wybierz}
           pokazKlub={pokazKlub}
+          zamknijArkuszRef={zamknijArkuszRef}
         />
       </ul>
     </nav>

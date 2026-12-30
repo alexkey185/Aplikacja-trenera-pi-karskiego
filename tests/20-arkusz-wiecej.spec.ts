@@ -133,6 +133,57 @@ for (const widok of [
       await expect(page).toHaveURL(/\/ustawienia$/);
     });
 
+    test('sekwencja „Więcej → Sezon → główna zakładka” nie otwiera arkusza ponownie', async ({
+      page,
+    }) => {
+      // Cztery przebiegi (Pulpit, Kadra, Plan, Dane), każdy z pełnym
+      // wejściem na `/dashboard` i powrotem przez `/sezon` — 90 s z `beforeEach`
+      // nie wystarcza na wszystkie (networkidle po każdej nawigacji).
+      test.setTimeout(240_000);
+
+      const dolna = page.getByRole('navigation', { name: 'Nawigacja (dolna)' });
+
+      // `aria-label` zakładek to pełne nazwy z `dane.ts` (`label`), a nie
+      // krótkie podpisy z kapsuły (`Plan`, `Dane`).
+      for (const [zakladka, trasa] of [
+        ['Pulpit', /\/dashboard$/],
+        ['Kadra', /\/kadra$/],
+        ['Kalendarz', /\/kalendarz$/],
+        ['Dane', /\/statystyki$/],
+      ] as const) {
+        await page.goto('/dashboard');
+        await waitForPage(page);
+
+        // 1. „Więcej” → „Sezon”: arkusz znika razem ze zmianą trasy.
+        const arkusz = await otworzArkusz(page);
+        await arkusz.getByRole('link', { name: 'Sezon' }).click();
+        await page.waitForURL(/\/sezon$/);
+        await waitForPage(page);
+        await expect(page.getByRole('dialog', { name: 'Więcej' })).toHaveCount(0);
+
+        // 2. Powrót główną zakładką: powrót na trasę, na której arkusz był
+        //    otwarty, nie może „przypomnieć” menu ani zostawić po nim tła.
+        await dolna.getByRole('link', { name: zakladka }).click();
+        await page.waitForURL(trasa);
+        await waitForPage(page);
+
+        await expect(page.getByRole('dialog', { name: 'Więcej' })).toHaveCount(0);
+        await expect(page.getByTestId('tlo-arkusza-wiecej')).toHaveCount(0);
+        await expect(dolna.getByRole('button', { name: 'Więcej' })).toHaveAttribute(
+          'aria-expanded',
+          'false',
+        );
+        await expect(dolna.getByRole('link', { name: zakladka })).toHaveAttribute(
+          'aria-current',
+          'page',
+        );
+        // Zamknięcie oddaje też przewijanie dokumentu (brak blokady tła).
+        await expect
+          .poll(() => page.evaluate(() => document.body.style.overflow))
+          .toBe('');
+      }
+    });
+
     test('„×”, tapnięcie w tło i Escape zamykają arkusz bez zmiany trasy', async ({ page }) => {
       await page.goto('/dashboard');
       await waitForPage(page);

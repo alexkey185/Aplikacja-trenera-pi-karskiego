@@ -157,6 +157,49 @@ describe('piąta pozycja kapsuły: przycisk „Więcej” z arkuszem', () => {
     expect(kod).not.toContain('rounded-b-none');
   });
 
+  it('po zmianie ścieżki stary znacznik otwarcia jest czyszczony jawnym `null`', () => {
+    const kod = bezKomentarzy(arkusz());
+
+    // Przyczyna „Więcej → Sezon → Pulpit”: znacznik zostawał na `/dashboard`
+    // po przejściu na `/sezon`, a powrót na Pulpit znów spełniał
+    // `otwarteNaSciezce === sciezka` — arkusz wyskakiwał sam. Efekt musi
+    // czyścić nieaktualny znacznik jawnym `null`, nie negacją stanu.
+    expect(kod).toContain('useEffect(');
+    expect(kod).toContain('setOtwarteNaSciezce((poprzednia) =>');
+    expect(kod).toMatch(/poprzednia === null \|\| poprzednia === sciezka \? poprzednia : null/);
+    expect(kod).toMatch(/\},\s*\[sciezka\]\);/);
+    expect(kod).not.toMatch(/setOtwarteNaSciezce\(\s*!/);
+    expect(kod).not.toMatch(/setOtwarteNaSciezce\(\(poprzedni\w*\)\s*=>\s*!poprzedni/);
+  });
+
+  it('główne zakładki kapsuły jawnie zamykają arkusz (ref → `zamknijStan`)', () => {
+    const zrodlo = arkusz();
+
+    // Arkusz oddaje kapsule funkcję zamykającą; tapnięcie Pulpitu, Kadry,
+    // Planu czy Danych domyka menu jawnie, zamiast liczyć tylko na to, że
+    // zmiana ścieżki „przypadkiem” zgasi porównanie.
+    expect(zrodlo).toContain('zamknijArkuszRef');
+    expect(zrodlo).toContain('zamknijArkuszRef.current = zamknijStan;');
+    expect(zrodlo).toContain('zamknijArkuszRef: RefObject<(() => void) | null>');
+
+    for (const [platforma, zrodloKapsuly] of [
+      ['android', kapsuly()[0]],
+      ['ios', kapsuly()[1]],
+    ] as const) {
+      const kod = bezKomentarzy(zrodloKapsuly);
+      expect(kod, `wariant ${platforma}`).toContain("import { useRef } from 'react'");
+      expect(kod, `wariant ${platforma}`).toContain('useRef<(() => void) | null>(null)');
+      expect(kod, `wariant ${platforma}`).toContain('zamknijArkuszRef.current?.();');
+      expect(kod, `wariant ${platforma}`).toContain('zamknijArkuszRef={zamknijArkuszRef}');
+      // Zamknięcie stoi PRZED optymistycznym wyborem zakładki.
+      const zamkniecie = kod.indexOf('zamknijArkuszRef.current?.();');
+      expect(zamkniecie, `wariant ${platforma}`).toBeGreaterThan(-1);
+      expect(kod.indexOf('wybierz(item.href)', zamkniecie), `wariant ${platforma}`).toBeGreaterThan(
+        zamkniecie,
+      );
+    }
+  });
+
   it('arkusz nawiguje po stronie klienta i zamyka się sam po zmianie ścieżki', () => {
     const zrodlo = arkusz();
 

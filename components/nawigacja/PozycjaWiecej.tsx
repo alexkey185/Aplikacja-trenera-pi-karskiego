@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -40,11 +40,30 @@ import { pozycjeArkuszaWiecej, type WlasciwosciNawigacjiMobilnej } from './dane'
  */
 export const ID_ARKUSZA_WIECEJ = 'mobile-more-sheet';
 
+/**
+ * Właściwości arkusza: wspólne z kapsułą (`WlasciwosciNawigacjiMobilnej`) plus
+ * ref, przez który arkusz oddaje kapsule funkcję zamykającą.
+ *
+ * Ref jest potrzebny, bo arkusz jest dzieckiem kapsuły w drzewie REACTA
+ * (mimo portalu do `document.body`) — dzięki niemu tapnięcie PULPITU, KADRY,
+ * PLANU albo DANYCH domyka menu jawnie, zamiast liczyć tylko na to, że zmiana
+ * ścieżki zgasi porównanie `otwarteNaSciezce === sciezka`.
+ */
+export type WlasciwosciPozycjiWiecej = WlasciwosciNawigacjiMobilnej & {
+  /**
+   * Miejsce, w którym arkusz zapisuje `zamknijStan` (albo `null` po
+   * odmontowaniu). Nazwa kończy się na `Ref` — reguła
+   * `react-hooks/immutability` pozwala modyfikować tylko refy o takiej nazwie.
+   */
+  zamknijArkuszRef: RefObject<(() => void) | null>;
+};
+
 export function PozycjaWiecej({
   aktywnaPozycja,
   wybierz,
   pokazKlub,
-}: WlasciwosciNawigacjiMobilnej) {
+  zamknijArkuszRef,
+}: WlasciwosciPozycjiWiecej) {
   const sciezka = usePathname();
   const zamontowany = useMounted();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -62,9 +81,38 @@ export function PozycjaWiecej({
   // ścieżka się nie zmieni, więc arkusz domyka się ręcznie w `onClick`.
   const [otwarteNaSciezce, setOtwarteNaSciezce] = useState<string | null>(null);
   const otwarte = otwarteNaSciezce === sciezka;
-  const zamknijStan = () => setOtwarteNaSciezce(null);
+  const zamknijStan = useCallback(() => setOtwarteNaSciezce(null), []);
   const przelacz = () =>
     setOtwarteNaSciezce((poprzednia) => (poprzednia === sciezka ? null : sciezka));
+
+  // Znacznik otwarcia jest ważny WYŁĄCZNIE na ścieżce, na której arkusz
+  // otwarto, więc po przejściu gdzie indziej trzeba go skasować jawnym
+  // `null` (nie negacją poprzedniego stanu). Bez tego zostawał w stanie:
+  // „Więcej → Sezon → Pulpit” wracało na `/dashboard`, porównanie
+  // `otwarteNaSciezce === sciezka` znów było prawdziwe i arkusz wyskakiwał
+  // sam — z wpisem historii (`useModalBack`), fokusem na „×” (`useModalA11y`)
+  // i tłem `z-[55]` przechwytującym dotyk kapsuły.
+  //
+  // To jedyne miejsce, gdzie stan gasimy w efekcie: `sciezka` pochodzi z
+  // routera Nexta (system zewnętrzny), a bez tego menu „przypominałoby się”
+  // po powrocie na trasę. Alternatywa (kluczowanie komponentu ścieżką)
+  // przemontowywałaby przycisk „Więcej” przy każdej nawigacji i gubiła cel
+  // przywracania fokusu z `useModalA11y`.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOtwarteNaSciezce((poprzednia) =>
+      poprzednia === null || poprzednia === sciezka ? poprzednia : null,
+    );
+  }, [sciezka]);
+
+  // Kapsuła dostaje przez ten ref `zamknijStan`, żeby wybór głównej zakładki
+  // (Pulpit, Kadra, Plan, Dane) zawsze kończył się zamkniętym arkuszem.
+  useEffect(() => {
+    zamknijArkuszRef.current = zamknijStan;
+    return () => {
+      zamknijArkuszRef.current = null;
+    };
+  }, [zamknijArkuszRef, zamknijStan]);
 
   const zamknij = useModalBack({ otwarty: otwarte, onZamknij: zamknijStan });
   useModalA11y({
