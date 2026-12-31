@@ -47,6 +47,8 @@ type TreningRow = {
   druzyna_kolor?: string | null;
   obecni?: number | null;
   nieobecni?: number | null;
+  odwolany?: boolean | null;
+  powod_odwolania?: string | null;
 };
 
 function doWydarzenia(t: TreningRow, druzynaRocznik: number | null): TreningZObecnoscia {
@@ -64,6 +66,8 @@ function doWydarzenia(t: TreningRow, druzynaRocznik: number | null): TreningZObe
     wynik_gosci: t.wynik_gosci ?? null,
     druzyna_nazwa: t.druzyna_nazwa ?? null,
     druzyna_kolor: t.druzyna_kolor ?? null,
+    odwolany: t.odwolany ?? false,
+    powod_odwolania: t.powod_odwolania ?? null,
     druzyna_rocznik: druzynaRocznik,
     obecnosc: [],
   };
@@ -165,13 +169,13 @@ export default async function Dashboard({
           p_do: koniecOknaNadchodzacych,
         })
         .select(
-          'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_nazwa, druzyna_kolor',
+          'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_nazwa, druzyna_kolor, odwolany, powod_odwolania',
         ),
       supabase.rpc('get_treningi_z_frekwencja', {
         p_druzyna_ids: teamIds,
         p_od: startOknaPrzypomnien,
         p_do: koniecMiesiaca,
-      }).select('id,data,godzina,typ,przeciwnik,druzyna_nazwa,obecni,nieobecni'),
+      }).select('id,data,godzina,typ,przeciwnik,druzyna_nazwa,obecni,nieobecni,odwolany'),
       // Frekwencja miesiąca liczy się zawsze z aktywnej drużyny: przełączenie
       // drużyny w selektorze ma zmienić statystyki, a nie tylko nazwę w nagłówku.
       supabase
@@ -206,6 +210,7 @@ export default async function Dashboard({
     data: string | null;
     obecni: number | null;
     nieobecni: number | null;
+    odwolany: boolean | null;
   }[];
 
   // Rocznik drużyny per wydarzenie: RPC zwraca tylko nazwę i kolor, więc
@@ -291,6 +296,9 @@ export default async function Dashboard({
   let miesObecni = 0;
   let miesTotal = 0;
   for (const wpis of wpisyFrekwencji) {
+    // Odwołane zajęcia się nie odbyły — nie wchodzą do frekwencji miesiąca
+    // (ten sam warunek jest w RPC `get_statystyki_druzyny`).
+    if (wpis.odwolany) continue;
     // Tylko treningi, które się odbyły — przyszłe wpisy (np. stara ścieżka
     // „zgłoszenie → decyzja” zapisywała je przed zajęciami) zaniżały frekwencję.
     if (wpis.data && wpis.data > dzisStr) continue;
@@ -310,6 +318,9 @@ export default async function Dashboard({
 
   const attendanceToCheck: AttendanceToCheck[] = [];
   for (const t of treningiWOkresie) {
+    // Odwołane zajęcia nie mają czego uzupełniać — inaczej trener dostawałby
+    // na pulpicie listę „do sprawdzenia” złożoną z zajęć, które się nie odbyły.
+    if (t.odwolany) continue;
     const obecni = Number(t.obecni ?? 0);
     const nieobecni = Number(t.nieobecni ?? 0);
 

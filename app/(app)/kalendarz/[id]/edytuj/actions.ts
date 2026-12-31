@@ -1,5 +1,6 @@
 ﻿'use server';
 
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { enforceRateLimit, checkRateLimit } from '@/lib/rate-limit';
 import { aktualizujTreningSchema } from '@/lib/schemas';
@@ -7,6 +8,16 @@ import { getErrorMessage } from '@/lib/errors';
 import { revalidateKalendarz } from '@/lib/action-result';
 import { komunikatKolizji } from '@/lib/kolizje-wydarzen';
 import { sprawdzKolizje } from '@/lib/kolizje-wydarzen-serwer';
+import { wyslijPush } from '@/lib/push';
+import { rodziceDruzyny } from '@/lib/powiadomienia-wysylka';
+import {
+  URL_PANELU_RODZICA,
+  czyIstotnaZmianaPlanu,
+  tagZmianyPlanu,
+  tagZmianySerii,
+  trescZmianyPlanu,
+  trescZmianySerii,
+} from '@/lib/powiadomienia-tresci';
 
 export async function aktualizujTrening(
   id: number,
@@ -31,13 +42,13 @@ export async function aktualizujTrening(
   // innego rocznika tego samego trenera.
   const { data: trening, error: errFetch } = await supabase
     .from('treningi')
-    .select('id, cykl_id, druzyna_id')
+    .select('id, cykl_id, druzyna_id, data, godzina, miejsce')
     .eq('id', id)
     .single();
 
   if (errFetch || !trening) throw new Error('Nie znaleziono wydarzenia lub brak do niego dostępu.');
 
-  const { data, godzina, miejsce, typ, przeciwnik, notatki, is_home } = parsed.data;
+  const { data, godzina, miejsce, typ, przeciwnik, notatki, is_home, powiadom } = parsed.data;
 
   if (scope === 'single' || !trening.cykl_id) {
     // Walidacja przed zapisem: ta sama drużyna nie może mieć dwóch wydarzeń
@@ -85,6 +96,54 @@ export async function aktualizujTrening(
       .eq('druzyna_id', trening.druzyna_id);
 
     if (error) throw new Error(getErrorMessage(error));
+  }
+
+  // ── Push do rodziców o istotnej zmianie planu (Sprint B, etap 2) ──────────
+  //
+  // Liczy się wyłącznie zmiana daty, godziny albo miejsca. Poprawa literówki
+  // w nocie, zmiana przeciwnika czy typu wydarzenia nie wysyła nic — rodzic
+  // dostawałby alert „zmiana w planie” o treści, która go nie dotyczy.
+  //
+  // Dla serii (`scope === 'all'`) leci JEDEN zbiorczy alert z tagiem
+  // `seria-{cyklId}`: seria bywa dwumiesięczna, więc powiadomienie na każdy
+  // termin zamieniłoby jedno kliknięcie trenera w kilkanaście alertów.
+  //
+  // `after()` — odpowiedź dla trenera nie czeka na usługę push, a Vercel
+  // doczeka funkcji do końca. Wykonawca (`user.id`) nie dostaje własnego alertu.
+  const seriaZmieniona = Boolean(trening.cykl_id) && scope === 'all';
+  const istotnaZmiana = seriaZmieniona
+    ? czyIstotnaZmianaPlanu(
+        { data: trening.data, godzina: trening.godzina, miejsce: trening.miejsce },
+        // Przy edycji serii dni zostają te same — zmieniają się godzina i miejsce.
+        { data: trening.data, godzina, miejsce },
+      )
+    : czyIstotnaZmianaPlanu(
+        { data: trening.data, godzina: trening.godzina, miejsce: trening.miejsce },
+        { data, godzina, miejsce },
+      );
+
+  if (powiadom && istotnaZmiana) {
+    const wykonawcaId = user?.id ?? null;
+    const cyklId = trening.cykl_id;
+    after(async () => {
+      const odbiorcy = await rodziceDruzyny(trening.druzyna_id, wykonawcaId);
+      if (odbiorcy.length === 0) return;
+
+      if (seriaZmieniona && cyklId) {
+        await wyslijPush(odbiorcy, {
+          ...trescZmianySerii({ typ, godzina, miejsce }),
+          url: URL_PANELU_RODZICA,
+          tag: tagZmianySerii(cyklId),
+        });
+        return;
+      }
+
+      await wyslijPush(odbiorcy, {
+        ...trescZmianyPlanu({ typ, data, godzina, miejsce }),
+        url: URL_PANELU_RODZICA,
+        tag: tagZmianyPlanu(id),
+      });
+    });
   }
 
   revalidateKalendarz();

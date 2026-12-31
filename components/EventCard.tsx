@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { MapPin, Clock, ClipboardCheck, Pencil } from 'lucide-react';
 import { DeleteEventButtonLazy } from '@/components/DeleteEventButtonLazy';
+import { PlakietkaOdwolane } from '@/components/PlakietkaOdwolane';
 import { getKolorBadge, getKolorBorder, formatTypWydarzenia } from '@/lib/dashboard-prezentacja';
 import type { UsunieteWydarzenie } from '@/lib/kalendarz-usuwanie';
 import { linkDoMapy } from '@/lib/mapa';
@@ -25,6 +26,9 @@ type EventCardProps = {
     wynik_gosci?: number | null;
     druzyna_nazwa?: string | null;
     druzyna_kolor?: string | null;
+    /** Trener odwołał zajęcia — kafelek zostaje, ale z plakietką ODWOŁANE. */
+    odwolany?: boolean | null;
+    powod_odwolania?: string | null;
   };
   variant?: 'full' | 'compact';
 };
@@ -57,10 +61,21 @@ export function EventCard({ trening, variant = 'full', onUsunieto }: EventCardPr
             )}
             
             <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-fg">
-              {formatTypWydarzenia(trening.typ)}
-              {trening.przeciwnik && <span className="text-fg-muted font-medium">vs. {trening.przeciwnik}</span>}
+              <span className={trening.odwolany ? 'text-fg-muted line-through' : undefined}>
+                {formatTypWydarzenia(trening.typ)}
+                {trening.przeciwnik && <span className="text-fg-muted font-medium">vs. {trening.przeciwnik}</span>}
+              </span>
+              {trening.odwolany && <PlakietkaOdwolane />}
             </div>
           </div>
+
+          {trening.odwolany && (
+            <p className="mb-1 text-xs text-danger">
+              {trening.powod_odwolania
+                ? `Powód odwołania: ${trening.powod_odwolania}`
+                : 'Zajęcia odwołane przez trenera.'}
+            </p>
+          )}
           
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted mt-1">
             <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {trening.godzina}</span>

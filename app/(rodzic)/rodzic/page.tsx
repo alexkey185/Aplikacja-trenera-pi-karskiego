@@ -10,6 +10,7 @@ import { znacznikDnia } from '@/lib/rodzic-czas';
 import { linkDoMapy } from '@/lib/mapa';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
 import { NotatkaWydarzenia } from '@/components/NotatkaWydarzenia';
+import { PlakietkaOdwolane } from '@/components/PlakietkaOdwolane';
 import { AutoOdswiez } from '@/components/AutoOdswiez';
 import { ObecnoscSzybka } from './ObecnoscSzybka';
 import { DokonczZaproszenie } from './DokonczZaproszenie';
@@ -199,10 +200,11 @@ export default async function RodzicPage() {
                   const znacznik = znacznikDnia(wydarzenie.data, wydarzenie.godzina);
                   // Po rozpoczęciu zajęć zgłoszenie i tak zostanie odrzucone
                   // przez akcję — nie pokazujemy wtedy martwych przycisków.
-                  const moznaZglosic = !isEventStartPassed(
-                    wydarzenie.data,
-                    wydarzenie.godzina,
-                  );
+                  // Odwołane zajęcia to ta sama sytuacja: akcja `ustawDeklaracje`
+                  // odrzuca zapis, więc przyciski byłyby tylko pułapką.
+                  const moznaZglosic =
+                    !wydarzenie.odwolany &&
+                    !isEventStartPassed(wydarzenie.data, wydarzenie.godzina);
                   // Rodzic jedzie na miejsce pierwszy raz — link do Map oszczędza
                   // przepisywania adresu na telefonie (`null` = brak miejsca).
                   const linkMapy = linkDoMapy(wydarzenie.miejsce);
@@ -239,12 +241,26 @@ export default async function RodzicPage() {
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[15px] font-semibold leading-snug text-fg">
-                          {TYP_LABEL[wydarzenie.typ] ?? wydarzenie.typ}
-                          {wydarzenie.przeciwnik && (
-                            <span className="font-normal text-fg-muted"> vs {wydarzenie.przeciwnik}</span>
-                          )}
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <div
+                            className={`min-w-0 truncate text-[15px] font-semibold leading-snug ${
+                              wydarzenie.odwolany ? 'text-fg-muted line-through' : 'text-fg'
+                            }`}
+                          >
+                            {TYP_LABEL[wydarzenie.typ] ?? wydarzenie.typ}
+                            {wydarzenie.przeciwnik && (
+                              <span className="font-normal text-fg-muted"> vs {wydarzenie.przeciwnik}</span>
+                            )}
+                          </div>
+                          {wydarzenie.odwolany && <PlakietkaOdwolane />}
                         </div>
+                        {wydarzenie.odwolany && (
+                          <p className="mt-1 text-[11px] leading-tight text-danger">
+                            {wydarzenie.powodOdwolania
+                              ? `Powód odwołania: ${wydarzenie.powodOdwolania}`
+                              : 'Zajęcia odwołane przez trenera.'}
+                          </p>
+                        )}
                         {/* Data i godzina stoją obok siebie — jedno spojrzenie
                             wystarcza, żeby wiedzieć kiedy i o której. */}
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -300,7 +316,7 @@ export default async function RodzicPage() {
                     {/* Obecność oznaczana od razu tutaj — bez wchodzenia w kartę
                         dziecka. Przy dwójce dzieci z tej samej drużyny każde ma
                         własny komplet przycisków podpisany imieniem. */}
-                    {wydarzenie.dzieci.length > 0 && (
+                    {wydarzenie.dzieci.length > 0 && !wydarzenie.odwolany && (
                       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                         {wydarzenie.dzieci.map((dziecko) => (
                           <div

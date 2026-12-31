@@ -65,6 +65,14 @@ export type NadchodzaceWydarzenie = {
    * była czytana w `app/(rodzic)/**` — „Zbiórka 17:30” nie docierało do rodzica.
    */
   notatki: string | null;
+  /**
+   * Trener odwołał zajęcia. Wydarzenie zostaje na liście (rodzic musi wiedzieć,
+   * że trening się nie odbędzie), ale z plakietką ODWOŁANE, bez przycisków
+   * deklaracji — patrz `PlakietkaOdwolane` i `app/(rodzic)/rodzic/page.tsx`.
+   */
+  odwolany: boolean;
+  /** Powód odwołania podany przez trenera (opcjonalny). */
+  powodOdwolania: string | null;
 };
 
 /** Stan obecności jednego dziecka na jednym wydarzeniu (panel rodzica). */
@@ -211,7 +219,7 @@ export const getRodzicPanel = cache(
         supabase.from('obecnosc').select('zawodnik_id, status').in('zawodnik_id', zawodnikIds),
         supabase
           .from('treningi')
-          .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id')
+          .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania')
           .in('druzyna_id', druzynaIds)
           .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
           .order('data', { ascending: true })
@@ -292,6 +300,8 @@ export const getRodzicPanel = cache(
       typ: trening.typ,
       przeciwnik: trening.przeciwnik,
       notatki: trening.notatki,
+      odwolany: trening.odwolany,
+      powodOdwolania: trening.powod_odwolania,
       druzynaId: trening.druzyna_id,
       druzynaNazwa: druzynyMap.get(trening.druzyna_id)?.nazwa ?? 'Drużyna',
       dzieci: lista
@@ -438,7 +448,7 @@ export const getDzieckoSzczegoly = cache(
         .limit(30),
       supabase
         .from('treningi')
-        .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id')
+        .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania')
         .eq('druzyna_id', dziecko.druzynaId)
         // Tylko zajęcia, które jeszcze się nie zaczęły — inaczej po 18:00
         // lista „Najbliższe zajęcia” pokazuje dzisiejszy trening z 18:00
@@ -537,6 +547,8 @@ export const getDzieckoSzczegoly = cache(
           typ: trening.typ,
           przeciwnik: trening.przeciwnik,
           notatki: trening.notatki,
+          odwolany: trening.odwolany,
+          powodOdwolania: trening.powod_odwolania,
           druzynaId: trening.druzyna_id,
           druzynaNazwa: dziecko.druzynaNazwa,
           widoczny: widocznyDla(
@@ -647,7 +659,7 @@ export const getRodzicKalendarz = cache(
     ] = await Promise.all([
       supabase
         .from('treningi')
-        .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id')
+        .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania')
         .in('druzyna_id', druzynaIds)
         .gte('data', zakres.od)
         .lte('data', zakres.do)
@@ -718,6 +730,8 @@ export const getRodzicKalendarz = cache(
       typ: trening.typ,
       przeciwnik: trening.przeciwnik,
       notatki: trening.notatki,
+      odwolany: trening.odwolany,
+      powodOdwolania: trening.powod_odwolania,
       druzynaId: trening.druzyna_id,
       druzynaNazwa: druzynyMap.get(trening.druzyna_id) ?? 'Drużyna',
       druzynaKolor: koloryMap.get(trening.druzyna_id) ?? 'green',

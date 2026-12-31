@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { POWOD_ODWOLANIA_MAX, odwolajWydarzenieSchema } from './schemas';
 import {
   aktualizujTreningSchema,
   authEmailSchema,
@@ -314,5 +315,56 @@ describe('dodajDruzynaSchema', () => {
   it('odrzuca nieznany kolor i zbyt krótką nazwę', () => {
     expect(dodajDruzynaSchema.safeParse({ nazwa: 'Orliki', kolor: 'tęcza' }).success).toBe(false);
     expect(dodajDruzynaSchema.safeParse({ nazwa: 'A' }).success).toBe(false);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+// Sprint B — odwołanie wydarzenia
+// ═══════════════════════════════════════════════════════════════
+
+describe('odwolajWydarzenieSchema', () => {
+  it('powód jest opcjonalny — odwołanie bez powodu przechodzi', () => {
+    const wynik = odwolajWydarzenieSchema.safeParse({});
+    expect(wynik.success).toBe(true);
+    // Brak klucza = `undefined`; akcja normalizuje to do `null` (`powod ?? ''`).
+    if (wynik.success) expect(wynik.data.powod ?? null).toBeNull();
+  });
+
+  it('pusty powód i same spacje zapisują się jako null', () => {
+    const wynik = odwolajWydarzenieSchema.safeParse({ powod: '    ' });
+    expect(wynik.success).toBe(true);
+    if (wynik.success) expect(wynik.data.powod).toBeNull();
+  });
+
+  it(`przyjmuje powód równy limitowi (${POWOD_ODWOLANIA_MAX} znaków)`, () => {
+    const wynik = odwolajWydarzenieSchema.safeParse({ powod: 'a'.repeat(POWOD_ODWOLANIA_MAX) });
+    expect(wynik.success).toBe(true);
+  });
+
+  it('odrzuca powód o znak dłuższy niż limit', () => {
+    const wynik = odwolajWydarzenieSchema.safeParse({
+      powod: 'a'.repeat(POWOD_ODWOLANIA_MAX + 1),
+    });
+    expect(wynik.success).toBe(false);
+  });
+});
+
+describe('aktualizujTreningSchema — checkbox „Powiadom rodziców”', () => {
+  const bazowy = {
+    data: '2026-12-12',
+    godzina: '17:00',
+    typ: 'trening',
+  };
+
+  it('brak pola = brak powiadomienia (bezpieczny domyślny)', () => {
+    const wynik = aktualizujTreningSchema.safeParse(bazowy);
+    expect(wynik.success).toBe(true);
+    if (wynik.success) expect(wynik.data.powiadom).toBe(false);
+  });
+
+  it('zaznaczony checkbox („true”) włącza powiadomienie', () => {
+    const wynik = aktualizujTreningSchema.safeParse({ ...bazowy, powiadom: 'true' });
+    expect(wynik.success).toBe(true);
+    if (wynik.success) expect(wynik.data.powiadom).toBe(true);
   });
 });

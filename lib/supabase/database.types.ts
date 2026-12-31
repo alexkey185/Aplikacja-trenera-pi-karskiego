@@ -496,7 +496,11 @@ export type Database = {
           is_home: boolean | null
           miejsce: string | null
           notatki: string | null
+          odwolany: boolean
+          odwolany_at: string | null
+          powod_odwolania: string | null
           przeciwnik: string | null
+          przypomnienie_wyslane_at: string | null
           typ: string
           user_id: string | null
           wynik_gosci: number | null
@@ -513,7 +517,11 @@ export type Database = {
           is_home?: boolean | null
           miejsce?: string | null
           notatki?: string | null
+          odwolany?: boolean
+          odwolany_at?: string | null
+          powod_odwolania?: string | null
           przeciwnik?: string | null
+          przypomnienie_wyslane_at?: string | null
           typ?: string
           user_id?: string | null
           wynik_gosci?: number | null
@@ -529,7 +537,11 @@ export type Database = {
           is_home?: boolean | null
           miejsce?: string | null
           notatki?: string | null
+          odwolany?: boolean
+          odwolany_at?: string | null
+          powod_odwolania?: string | null
           przeciwnik?: string | null
+          przypomnienie_wyslane_at?: string | null
           typ?: string
           user_id?: string | null
           wynik_gosci?: number | null
@@ -906,6 +918,8 @@ export type Database = {
           nieobecni: number
           notatki: string
           obecni: number
+          odwolany: boolean
+          powod_odwolania: string
           przeciwnik: string
           typ: string
           wynik_gosci: number

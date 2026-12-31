@@ -13,6 +13,7 @@ import { okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
 import { etykietaStatusu, statusyDnia, type ZapisDziecka } from '@/lib/rodzic-kalendarz';
 import { nazwaSwieta } from '@/lib/swieta';
 import { stylTypu } from '@/lib/typ-wydarzenia-styl';
+import { PlakietkaOdwolane } from '@/components/PlakietkaOdwolane';
 import { useMounted } from '@/lib/use-mounted';
 import type { RozstrzygniecieFrekwencji } from '@/lib/deklaracje';
 import type { KropkaWydarzenia, MapaWydarzen } from '@/lib/kalendarz-miesiac';
@@ -35,6 +36,10 @@ export type WydarzenieDnia = {
   druzynaId: string;
   druzynaNazwa: string;
   druzynaKolor: string;
+  /** Trener odwołał zajęcia — kafelek w modalu dostaje plakietkę ODWOŁANE. */
+  odwolany?: boolean;
+  /** Powód odwołania podany przez trenera (opcjonalny). */
+  powodOdwolania?: string | null;
   /** Wpisy trenera (`obecnosc`) dla tego wydarzenia. */
   statusy: readonly ZapisDziecka[];
   /** Deklaracje rodziców (`deklaracje_obecnosci`) dla tego wydarzenia. */
@@ -246,10 +251,13 @@ function OknoDniaTresc({ data, wydarzenia, dzieci, okresyWolne, onZamknij }: Wla
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${styl.badge}`}
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                              wydarzenie.odwolany ? `${styl.badge} line-through` : styl.badge
+                            }`}
                           >
                             {styl.label}
                           </span>
+                          {wydarzenie.odwolany && <PlakietkaOdwolane />}
                           <span className="inline-flex min-w-0 items-center gap-1 truncate text-[11px] text-fg-muted">
                             <span
                               className={`inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full ${getKolorDruzyny(wydarzenie.druzynaKolor)}`}
@@ -258,6 +266,14 @@ function OknoDniaTresc({ data, wydarzenia, dzieci, okresyWolne, onZamknij }: Wla
                             {wydarzenie.druzynaNazwa}
                           </span>
                         </div>
+
+                        {wydarzenie.odwolany && (
+                          <p className="mt-1 text-[11px] leading-tight text-danger">
+                            {wydarzenie.powodOdwolania
+                              ? `Powód odwołania: ${wydarzenie.powodOdwolania}`
+                              : 'Zajęcia odwołane przez trenera.'}
+                          </p>
+                        )}
 
                         {wydarzenie.przeciwnik && (
                           <div className="mt-0.5 truncate text-sm font-semibold text-fg">

@@ -21,6 +21,10 @@ export type WydarzenieKalendarza = {
   is_home: boolean | null;
   wynik_gospodarzy: number | null;
   wynik_gosci: number | null;
+  /** Trener odwołał zajęcia — wiersz zostaje, ale z plakietką ODWOŁANE. */
+  odwolany: boolean;
+  /** Powód odwołania podany przez trenera (opcjonalny). */
+  powod_odwolania: string | null;
   druzyna_id: string;
   druzyna_nazwa: string | null;
   druzyna_kolor: string | null;

@@ -39,6 +39,8 @@ type WlasciwosciOkna = {
     wynik_gosci?: number | null;
     druzyna_nazwa?: string | null;
     druzyna_kolor?: string | null;
+    odwolany?: boolean | null;
+    powod_odwolania?: string | null;
   }[];
   onZamknij: () => void;
   /**

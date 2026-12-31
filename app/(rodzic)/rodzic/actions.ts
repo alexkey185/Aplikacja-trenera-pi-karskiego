@@ -123,7 +123,7 @@ async function sprawdzWydarzenie({
 }): Promise<{ trening: { data: string } } | { blad: string }> {
   const { data: trening, error } = await supabase
     .from('treningi')
-    .select('id, data, godzina, druzyna_id')
+    .select('id, data, godzina, druzyna_id, odwolany')
     .eq('id', treningId)
     .maybeSingle();
 
@@ -133,6 +133,13 @@ async function sprawdzWydarzenie({
   }
   if (trening.druzyna_id !== druzynaId) {
     return { blad: 'Wydarzenie nie dotyczy drużyny tego zawodnika.' };
+  }
+
+  // Odwołane zajęcia nie odbędą się — deklaracja obecności nie ma tu sensu,
+  // a zapisany wiersz myliłby trenera na liście obecności (i liczyłby się do
+  // frekwencji, gdyby ktoś później cofnął odwołanie).
+  if (trening.odwolany) {
+    return { blad: 'Zajęcia zostały odwołane — nie trzeba zgłaszać obecności.' };
   }
 
   // Po rozpoczęciu zajęć obecność zapisuje trener — rodzic nie nadpisuje listy.

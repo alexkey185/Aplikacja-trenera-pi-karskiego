@@ -18,6 +18,10 @@ export type TreningZObecnoscia = {
   is_home?: boolean | null;
   wynik_gospodarzy?: number | null;
   wynik_gosci?: number | null;
+  /** Trener odwołał zajęcia — wiersz zostaje, ale z plakietką ODWOŁANE. */
+  odwolany?: boolean | null;
+  /** Powód odwołania podany przez trenera (opcjonalny). */
+  powod_odwolania?: string | null;
   obecnosc: { trening_id: number; status: string }[] | null;
   druzyna_kolor?: string | null;
   druzyna_nazwa?: string | null;
@@ -59,4 +63,6 @@ export type MonthlyAttendanceEvent = {
   druzyna_nazwa: string | null;
   obecni: number | null;
   nieobecni: number | null;
+  /** Odwołane zajęcia nie wchodzą do frekwencji ani „do sprawdzenia”. */
+  odwolany?: boolean | null;
 };

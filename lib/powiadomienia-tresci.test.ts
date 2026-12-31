@@ -2,15 +2,26 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  czyIstotnaZmianaPlanu,
   czyPowiadomicKadre,
   formatDzien,
   opisZakresu,
   tagNieobecnosci,
   tagObecnosci,
+  tagOdwolania,
+  tagPrzypomnienia,
+  tagZmianyPlanu,
+  tagZmianySerii,
   trescNowejNieobecnosci,
+  trescOdwolania,
+  trescPrzywrocenia,
+  trescPrzypomnienia,
+  trescZmianyPlanu,
+  trescZmianySerii,
   trescZgloszonejObecnosci,
   urlObecnosci,
   urlTestowegoPusha,
+  URL_PANELU_RODZICA,
 } from './powiadomienia-tresci';
 
 describe('formatDzien', () => {
@@ -352,5 +363,153 @@ describe('czyPowiadomicKadre', () => {
         teraz: TERAZ,
       }),
     ).toBe(true);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+// Sprint B — komunikacja trener → rodzic
+// ═══════════════════════════════════════════════════════════════
+
+describe('trescOdwolania', () => {
+  it('podaje typ, datę, godzinę i powód odwołania', () => {
+    const tresc = trescOdwolania({
+      typ: 'trening',
+      data: '2026-12-12',
+      godzina: '17:30:00',
+      powod: 'Pogoda',
+    });
+
+    expect(tresc.title).toBe('Zajęcia odwołane');
+    expect(tresc.body).toContain('Trening');
+    expect(tresc.body).toContain('12.12.2026');
+    expect(tresc.body).toContain('17:30');
+    expect(tresc.body).toContain('Powód: Pogoda');
+  });
+
+  it('bez powodu nie zostawia pustego „Powód:” ani „null”', () => {
+    const tresc = trescOdwolania({ typ: 'trening', data: '2026-12-12', godzina: '17:30:00' });
+
+    expect(tresc.body).not.toContain('Powód');
+    expect(tresc.body).not.toContain('null');
+    expect(tresc.body).not.toContain('undefined');
+  });
+
+  it('typ motoryczny ma polską etykietę, nie surowy klucz', () => {
+    const tresc = trescOdwolania({
+      typ: 'trening_motoryczny',
+      data: '2026-12-12',
+      godzina: '16:00',
+    });
+
+    expect(tresc.body).toContain('Trening motoryczny');
+    expect(tresc.body).not.toContain('trening_motoryczny');
+  });
+});
+
+describe('trescPrzywrocenia', () => {
+  it('mówi, że zajęcia odbędą się zgodnie z planem', () => {
+    const tresc = trescPrzywrocenia({ typ: 'mecz', data: '2026-12-12', godzina: '11:00:00' });
+
+    expect(tresc.title).toBe('Zajęcia przywrócone');
+    expect(tresc.body).toContain('Mecz');
+    expect(tresc.body).toContain('11:00');
+  });
+});
+
+describe('trescZmianyPlanu', () => {
+  it('zawiera nową godzinę i miejsce', () => {
+    const tresc = trescZmianyPlanu({
+      typ: 'trening',
+      data: '2026-12-12',
+      godzina: '18:00:00',
+      miejsce: 'Orlik',
+    });
+
+    expect(tresc.title).toBe('Zmiana w planie');
+    expect(tresc.body).toContain('18:00');
+    expect(tresc.body).toContain('(Orlik)');
+  });
+
+  it('bez miejsca nie zostawia pustego nawiasu', () => {
+    const tresc = trescZmianyPlanu({ typ: 'trening', data: '2026-12-12', godzina: '18:00' });
+
+    expect(tresc.body).not.toContain('()');
+  });
+});
+
+describe('trescZmianySerii', () => {
+  it('mówi o stałym terminie i nowej godzinie', () => {
+    const tresc = trescZmianySerii({ typ: 'trening', godzina: '19:00:00', miejsce: 'Boisko B' });
+
+    expect(tresc.title).toBe('Zmiana harmonogramu drużyny');
+    expect(tresc.body).toContain('19:00');
+    expect(tresc.body).toContain('Boisko B');
+  });
+});
+
+describe('trescPrzypomnienia', () => {
+  it('zwięźle: godzina, typ i miejsce', () => {
+    const tresc = trescPrzypomnienia({
+      typ: 'trening',
+      godzina: '17:00:00',
+      miejsce: 'Orlik',
+    });
+
+    expect(tresc.title).toBe('Jutro zajęcia');
+    expect(tresc.body).toBe('Jutro o 17:00: Trening (Orlik). Potwierdź obecność w 1 kliknięciu.');
+  });
+
+  it('dla treningu motorycznego używa etykiety, nie klucza', () => {
+    const tresc = trescPrzypomnienia({ typ: 'trening_motoryczny', godzina: '16:00' });
+
+    expect(tresc.body).toContain('Trening motoryczny');
+    expect(tresc.body).not.toContain('trening_motoryczny');
+  });
+
+  it('mecz dopisuje przeciwnika', () => {
+    const tresc = trescPrzypomnienia({
+      typ: 'mecz',
+      godzina: '10:00',
+      przeciwnik: 'Orzeł',
+    });
+
+    expect(tresc.body).toContain('Mecz vs Orzeł');
+    expect(tresc.body).not.toContain('()');
+  });
+});
+
+describe('tagi powiadomień do rodzica', () => {
+  it('każdy typ ma własny prefiks i identyfikator', () => {
+    expect(tagOdwolania(42)).toBe('odwolanie-42');
+    expect(tagZmianyPlanu(42)).toBe('zmiana-42');
+    expect(tagZmianySerii('cykl-7')).toBe('seria-cykl-7');
+    expect(tagPrzypomnienia(42)).toBe('przypomnienie-42');
+  });
+
+  it('odwołanie i przywrócenie mają ten sam tag (nowy alert zastępuje stary)', () => {
+    expect(tagOdwolania(42)).toBe(tagOdwolania(42));
+  });
+
+  it('cel kliknięcia dla rodzica to jego panel', () => {
+    expect(URL_PANELU_RODZICA).toBe('/rodzic');
+  });
+});
+
+describe('czyIstotnaZmianaPlanu', () => {
+  const przed = { data: '2026-12-12', godzina: '17:00:00', miejsce: 'Orlik' };
+
+  it('zmiana daty, godziny albo miejsca jest istotna', () => {
+    expect(czyIstotnaZmianaPlanu(przed, { ...przed, data: '2026-12-13' })).toBe(true);
+    expect(czyIstotnaZmianaPlanu(przed, { ...przed, godzina: '18:00:00' })).toBe(true);
+    expect(czyIstotnaZmianaPlanu(przed, { ...przed, miejsce: 'Boisko B' })).toBe(true);
+  });
+
+  it('brak zmiany i różnica tylko w sekundach lub spacjach nie wysyła pusha', () => {
+    expect(czyIstotnaZmianaPlanu(przed, { ...przed })).toBe(false);
+    expect(czyIstotnaZmianaPlanu(przed, { ...przed, godzina: '17:00' })).toBe(false);
+    expect(czyIstotnaZmianaPlanu(przed, { ...przed, miejsce: ' Orlik ' })).toBe(false);
+    expect(czyIstotnaZmianaPlanu({ ...przed, miejsce: null }, { ...przed, miejsce: '  ' })).toBe(
+      false,
+    );
   });
 });

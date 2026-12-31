@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { PigulkaFrekwencji } from '@/components/dashboard/PigulkaFrekwencji';
+import { PlakietkaOdwolane } from '@/components/PlakietkaOdwolane';
 import {
   etykietaDruzyny,
   formatTypWydarzenia,
@@ -44,11 +45,15 @@ export function WydarzenieMobile({
 
   // Napis „zakończony” znika z ekranu — wiersz po czasie jest wyszarzony
   // (`opacity-60`), a informację dla czytników ekranu niesie `aria-label`.
+  const odwolane = trening.odwolany === true;
+  const powodOdwolania = trening.powod_odwolania?.trim();
+
   const opisDlaCzytnika = [
     tytul,
     `o ${godzina}`,
     etykieta ? `drużyna ${etykieta}` : null,
     mecz ? `${mecz.opis}: ${mecz.etykieta}` : miejsce ? `miejsce: ${miejsce}` : null,
+    odwolane ? 'odwołane' : null,
     zakonczone ? 'zakończony' : null,
   ]
     .filter(Boolean)
@@ -71,9 +76,14 @@ export function WydarzenieMobile({
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="min-w-0 truncate text-sm font-bold leading-tight text-fg">
+          <span
+            className={`min-w-0 truncate text-sm font-bold leading-tight ${
+              odwolane ? 'text-fg-muted line-through' : 'text-fg'
+            }`}
+          >
             {tytul}
           </span>
+          {odwolane && <PlakietkaOdwolane />}
           {etykieta && (
             <span
               className={`max-w-[4.5rem] flex-shrink-0 truncate rounded-md border px-1.5 py-0.5 text-[10px] font-bold leading-none ${getKolorBadge(
@@ -85,7 +95,11 @@ export function WydarzenieMobile({
           )}
         </span>
 
-        {mecz ? (
+        {odwolane && powodOdwolania ? (
+          <span className="block min-w-0 truncate text-[11px] leading-tight text-danger">
+            Powód: {powodOdwolania}
+          </span>
+        ) : mecz ? (
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
             <span
               role="img"

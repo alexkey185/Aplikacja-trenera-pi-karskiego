@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { CalendarPlus, ChevronRight, Info, Palmtree, PartyPopper, Plus } from 'lucide-react';
 import { DAYS_LONG, MONTHS_PL, MONTHS_PL_GENITIVE, parseISO } from '@/lib/dates';
+import { PlakietkaOdwolane } from '@/components/PlakietkaOdwolane';
 import {
   etykietaDruzyny,
   formatLiczbeWydarzen,
@@ -176,16 +177,23 @@ function ListaWydarzen({
             onClick={() => onOtworzWydarzenie(wydarzenie)}
             aria-label={`Szczegóły wydarzenia: ${styl.label}${
               wydarzenie.przeciwnik ? ` vs ${wydarzenie.przeciwnik}` : ''
-            }, ${wydarzenie.godzina.slice(0, 5)}`}
+            }, ${wydarzenie.godzina.slice(0, 5)}${wydarzenie.odwolany ? ', odwołane' : ''}`}
             className={`flex w-full touch-manipulation items-center gap-2.5 rounded-xl border border-line border-l-[3px] text-left ${getKolorBorder(wydarzenie.druzyna_kolor)} bg-surface-2/40 hover:bg-surface-2 active:bg-surface-2 px-2.5 py-2 transition-colors transition-transform active:scale-[0.99] md:gap-3 md:py-2.5 md:pl-3`}
           >
             <span className="w-10 flex-shrink-0 text-[13px] font-bold text-fg tabular-nums md:w-11 md:text-sm">
               {wydarzenie.godzina.slice(0, 5)}
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block truncate text-[13px] font-semibold text-fg md:text-sm">
-                {styl.label}
-                {wydarzenie.przeciwnik ? ` vs ${wydarzenie.przeciwnik}` : ''}
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span
+                  className={`min-w-0 truncate text-[13px] font-semibold md:text-sm ${
+                    wydarzenie.odwolany ? 'text-fg-muted line-through' : 'text-fg'
+                  }`}
+                >
+                  {styl.label}
+                  {wydarzenie.przeciwnik ? ` vs ${wydarzenie.przeciwnik}` : ''}
+                </span>
+                {wydarzenie.odwolany && <PlakietkaOdwolane />}
               </span>
               {/* Kolor plakietki = kolor kropki w siatce, więc trener widzi
                   od razu, że kropka i ten wiersz to ta sama drużyna. */}
@@ -201,6 +209,11 @@ function ListaWydarzen({
                   <span className="truncate">{miejsce || 'Bez dodatkowych informacji'}</span>
                 )}
               </span>
+              {wydarzenie.odwolany && wydarzenie.powod_odwolania && (
+                <span className="mt-0.5 block truncate text-[11px] text-danger">
+                  Powód: {wydarzenie.powod_odwolania}
+                </span>
+              )}
             </span>
             <ChevronRight className="w-4 h-4 flex-shrink-0 text-fg-faint" aria-hidden="true" />
           </button>

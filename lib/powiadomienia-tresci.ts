@@ -9,6 +9,7 @@
 // push o każdej zmianie deklaracji rodzica: nieobecności **i obecności**.
 // ═══════════════════════════════════════════════════════════════
 import { etykietaLicznika } from './deklaracje';
+import { formatTypWydarzenia } from './dashboard-prezentacja';
 
 export type TrescPowiadomienia = { title: string; body: string };
 
@@ -218,3 +219,191 @@ export function czyPowiadomicKadre({
 
   return (teraz ?? Date.now()) - czasZmiany >= oknoMs;
 }
+
+// ═══════════════════════════════════════════════════════════════
+// Sprint B — komunikacja trener → rodzic
+//
+// Od etapu 2 push idzie także w drugą stronę: od trenera do rodziców
+// (odwołane zajęcia, istotna zmiana planu, przypomnienie dzień przed).
+// Treści trzymamy tutaj — tak samo jak te dla kadry — żeby etykieta typu
+// wydarzenia (`formatTypWydarzenia`) nigdy nie wyciekła surowa
+// (`trening_motoryczny` czytałoby się jak kod, nie jak polskie zdanie).
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Dokąd prowadzi kliknięcie powiadomienia dla rodzica.
+ *
+ * `/rodzic` to panel rodzica z listą najbliższych wydarzeń i przyciskami
+ * deklaracji — jedno miejsce, w którym da się cokolwiek zrobić po przeczytaniu
+ * alertu. Kalendarz (`/rodzic/kalendarz`) służy do przeglądania, nie do
+ * potwierdzenia obecności, więc nie jest celem domyślnym.
+ */
+export const URL_PANELU_RODZICA = '/rodzic';
+
+/** `17:30:00` → `17:30` (baza trzyma sekundy, rodzic ich nie potrzebuje). */
+function godzinaKrotka(godzina: string): string {
+  return godzina.slice(0, 5);
+}
+
+export type OdwolanieWejscie = {
+  typ: string;
+  data: string;
+  godzina: string;
+  /** Powód podany przez trenera; brak = zdanie bez powodu, nie „Powód: null”. */
+  powod?: string | null;
+};
+
+/** Treść pusha o odwołanych zajęciach. */
+export function trescOdwolania({
+  typ,
+  data,
+  godzina,
+  powod,
+}: OdwolanieWejscie): TrescPowiadomienia {
+  const pow = powod?.trim();
+  return {
+    title: 'Zajęcia odwołane',
+    body:
+      `${formatTypWydarzenia(typ)} ${formatDzien(data)} o ${godzinaKrotka(godzina)} został odwołany.` +
+      `${pow ? ` Powód: ${pow}.` : ''} Sprawdź kalendarz.`,
+  };
+}
+
+/** Jeden alert na wydarzenie — kolejne odwołanie/przywrócenie zastępuje poprzedni. */
+export function tagOdwolania(treningId: number | string): string {
+  return `odwolanie-${treningId}`;
+}
+
+/**
+ * Treść pusha, gdy trener przywraca odwołane zajęcia.
+ *
+ * Ten sam tag co odwołanie (`tagOdwolania`), więc nowy alert **zastępuje**
+ * w pasku powiadomień rodzica stary „Zajęcia odwołane”. Bez tego telefon
+ * trzymałby nieprawdziwą informację do końca TTL (12 h), a rodzic, który
+ * odpuścił trening, nie dowiedziałby się, że jednak się odbywa.
+ */
+export function trescPrzywrocenia({
+  typ,
+  data,
+  godzina,
+}: Omit<OdwolanieWejscie, 'powod'>): TrescPowiadomienia {
+  return {
+    title: 'Zajęcia przywrócone',
+    body: `${formatTypWydarzenia(typ)} ${formatDzien(data)} o ${godzinaKrotka(godzina)} odbędzie się zgodnie z planem.`,
+  };
+}
+
+export type ZmianaPlanuWejscie = {
+  typ: string;
+  data: string;
+  godzina: string;
+  miejsce?: string | null;
+};
+
+/** Treść pusha o istotnej zmianie jednego wydarzenia (data, godzina, miejsce). */
+export function trescZmianyPlanu({
+  typ,
+  data,
+  godzina,
+  miejsce,
+}: ZmianaPlanuWejscie): TrescPowiadomienia {
+  const plac = miejsce?.trim();
+  return {
+    title: 'Zmiana w planie',
+    body:
+      `${formatTypWydarzenia(typ)} ${formatDzien(data)} o ${godzinaKrotka(godzina)}` +
+      `${plac ? ` (${plac})` : ''} — sprawdź szczegóły w kalendarzu.`,
+  };
+}
+
+export function tagZmianyPlanu(treningId: number | string): string {
+  return `zmiana-${treningId}`;
+}
+
+export type ZmianaSeriiWejscie = {
+  typ: string;
+  godzina: string;
+  miejsce?: string | null;
+};
+
+/**
+ * Treść pusha o zmianie całej serii (`cykl_id`).
+ *
+ * Jedno powiadomienie na serię, nie na każdy termin: zmiana godziny cyklu
+ * z 17:00 na 18:00 to jedno kliknięcie trenera, a seria bywa dwumiesięczna —
+ * dwadzieścia alertów o tej samej zmianie byłoby spamem.
+ */
+export function trescZmianySerii({
+  typ,
+  godzina,
+  miejsce,
+}: ZmianaSeriiWejscie): TrescPowiadomienia {
+  const plac = miejsce?.trim();
+  return {
+    title: 'Zmiana harmonogramu drużyny',
+    body:
+      `${formatTypWydarzenia(typ)} w stałym terminie — godzina ${godzinaKrotka(godzina)}` +
+      `${plac ? `, ${plac}` : ''}. Sprawdź kalendarz.`,
+  };
+}
+
+export function tagZmianySerii(cyklId: number | string): string {
+  return `seria-${cyklId}`;
+}
+
+export type PrzypomnienieWejscie = {
+  typ: string;
+  godzina: string;
+  miejsce?: string | null;
+  przeciwnik?: string | null;
+};
+
+/**
+ * Treść przypomnienia dzień przed zajęciami (cron `/api/cron/przypomnienia`).
+ *
+ * Krótko i z godziną na początku: rodzic czyta to na telefonie rano albo
+ * wieczorem i ma jednym spojrzeniem wiedzieć, czy musi coś kliknąć.
+ */
+export function trescPrzypomnienia({
+  typ,
+  godzina,
+  miejsce,
+  przeciwnik,
+}: PrzypomnienieWejscie): TrescPowiadomienia {
+  const plac = miejsce?.trim();
+  const rywal = przeciwnik?.trim();
+  const nazwa = `${formatTypWydarzenia(typ)}${rywal ? ` vs ${rywal}` : ''}`;
+  return {
+    title: 'Jutro zajęcia',
+    body: `Jutro o ${godzinaKrotka(godzina)}: ${nazwa}${plac ? ` (${plac})` : ''}. Potwierdź obecność w 1 kliknięciu.`,
+  };
+}
+
+/** Jeden alert na wydarzenie — ponowne uruchomienie crona nie mnoży wpisów. */
+export function tagPrzypomnienia(treningId: number | string): string {
+  return `przypomnienie-${treningId}`;
+}
+
+export type PlanWydarzenia = {
+  data: string;
+  godzina: string;
+  miejsce?: string | null;
+};
+
+/**
+ * Czy edycja naprawdę zmieniła plan (data, godzina albo miejsce)?
+ *
+ * Poprawa literówki w nocie albo zmiana przeciwnika nie może wysyłać pusha
+ * do całej drużyny: rodzic dostawałby alert „zmiana w planie” o treści,
+ * która go nie dotyczy. Data, godzina i miejsce to jedyne pola, które
+ * zmieniają organizację dnia — tylko one uruchamiają powiadomienie.
+ *
+ * Godzina jest porównywana bez sekund (`17:30` = `17:30:00`), a miejsce po
+ * `trim()`: spacja na końcu pola nie jest zmianą planu.
+ */
+export function czyIstotnaZmianaPlanu(przed: PlanWydarzenia, po: PlanWydarzenia): boolean {
+  if (przed.data !== po.data) return true;
+  if (godzinaKrotka(przed.godzina) !== godzinaKrotka(po.godzina)) return true;
+  return (przed.miejsce ?? '').trim() !== (po.miejsce ?? '').trim();
+}
+

@@ -25,6 +25,9 @@ type Trening = {
   notatki: string | null;
   cykl_id: string | null;
   is_home: boolean | null;
+  /** Trener odwołał zajęcia — formularz dostaje o tym informację w nagłówku. */
+  odwolany?: boolean | null;
+  powod_odwolania?: string | null;
 };
 
 export function EdytujForm({ trening }: { trening: Trening }) {
@@ -165,6 +168,29 @@ export function EdytujForm({ trening }: { trening: Trening }) {
             className="w-full bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 resize-none"
           />
         </FormField>
+
+        {/* Checkbox „Powiadom rodziców” — domyślnie zaznaczony, bo trener
+            zmieniający plan zwykle chce, żeby rodzice o tym wiedzieli. Push
+            i tak poleci WYŁĄCZNIE przy zmianie daty, godziny albo miejsca
+            (`czyIstotnaZmianaPlanu`): poprawa literówki w nocie nie wyśle nic.
+            Przy edycji serii leci jeden zbiorczy alert, nie seria. */}
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-overlay-1 px-3 py-2.5">
+          <input
+            type="checkbox"
+            name="powiadom"
+            value="true"
+            defaultChecked
+            className="mt-0.5 h-4 w-4 flex-shrink-0"
+          />
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold text-fg">Powiadom rodziców</span>
+            <span className="block text-[11px] leading-snug text-fg-muted">
+              {isCyclic
+                ? 'Push poleci tylko przy zmianie godziny lub miejsca — dla całej serii jako jedno powiadomienie.'
+                : 'Push poleci tylko przy zmianie daty, godziny lub miejsca.'}
+            </span>
+          </span>
+        </label>
 
         <div className="flex gap-2 pt-2">
           <Link href="/kalendarz" className="flex-1 flex items-center justify-center gap-2 bg-overlay-1 hover:bg-overlay-2 border border-line hover:border-line-strong text-fg-soft hover:text-fg font-bold py-3.5 rounded-2xl transition-all text-sm md:text-base">

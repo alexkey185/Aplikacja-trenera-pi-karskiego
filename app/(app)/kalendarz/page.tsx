@@ -31,7 +31,7 @@ export default async function KalendarzPage() {
       supabase
         .from('treningi')
         .select(
-          'id, data, godzina, typ, przeciwnik, miejsce, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_id',
+          'id, data, godzina, typ, przeciwnik, miejsce, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, odwolany, powod_odwolania, druzyna_id',
         )
         .in('druzyna_id', teamIds)
         .gte('data', od)
@@ -70,6 +70,8 @@ export default async function KalendarzPage() {
       is_home: trening.is_home,
       wynik_gospodarzy: trening.wynik_gospodarzy,
       wynik_gosci: trening.wynik_gosci,
+      odwolany: trening.odwolany,
+      powod_odwolania: trening.powod_odwolania,
       druzyna_id: trening.druzyna_id,
       druzyna_nazwa: druzyna?.nazwa ?? null,
       druzyna_kolor: druzyna?.kolor ?? null,

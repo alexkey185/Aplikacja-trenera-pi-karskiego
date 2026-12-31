@@ -11,6 +11,7 @@ import {
 import { SiatkaRodzica } from '@/components/SiatkaRodzica';
 import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
 import { NotatkaWydarzenia } from '@/components/NotatkaWydarzenia';
+import { PlakietkaOdwolane } from '@/components/PlakietkaOdwolane';
 import { getRodzicKalendarz, type WydarzenieKalendarza } from '@/lib/rodzic';
 import { STATUS_DEKLARACJI_KLASA, ostatniZapis } from '@/lib/deklaracje';
 import { kropkiWydarzen } from '@/lib/kalendarz-miesiac';
@@ -290,14 +291,24 @@ export default async function RodzicKalendarzPage({
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span
-                                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${styl.badge}`}
+                                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                    wydarzenie.odwolany ? `${styl.badge} line-through` : styl.badge
+                                  }`}
                                 >
                                   {styl.label}
                                 </span>
+                                {wydarzenie.odwolany && <PlakietkaOdwolane />}
                                 <span className="truncate text-[11px] text-fg-muted">
                                   {wydarzenie.druzynaNazwa}
                                 </span>
                               </div>
+                              {wydarzenie.odwolany && (
+                                <p className="mt-1 text-[11px] leading-tight text-danger">
+                                  {wydarzenie.powodOdwolania
+                                    ? `Powód odwołania: ${wydarzenie.powodOdwolania}`
+                                    : 'Zajęcia odwołane przez trenera.'}
+                                </p>
+                              )}
                               {wydarzenie.przeciwnik && (
                                 <div className="mt-0.5 truncate text-sm font-semibold text-fg">
                                   vs {wydarzenie.przeciwnik}

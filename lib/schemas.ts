@@ -129,9 +129,43 @@ export const aktualizujTreningSchema = z.object({
     .union([z.string(), z.boolean(), z.undefined()])
     .transform((v) => v === 'true' || v === true)
     .default(true),
+  /**
+   * Checkbox „Powiadom rodziców” w formularzu edycji (domyślnie zaznaczony).
+   *
+   * Brak pola = `false`, czyli brak powiadomienia. Świadomie nie odwrotnie:
+   * gdyby starszy formularz albo inne wywołanie nie przysłało pola, lepiej
+   * nie wysłać pusha niż wysłać go do całej drużyny bez wyraźnej zgody trenera.
+   * Sam push i tak leci wyłącznie przy istotnej zmianie (data/godzina/miejsce) —
+   * patrz `czyIstotnaZmianaPlanu()`.
+   */
+  powiadom: z
+    .union([z.string(), z.boolean(), z.undefined()])
+    .transform((v) => v === 'true' || v === true)
+    .default(false),
 });
 
 export type AktualizujTreningInput = z.infer<typeof aktualizujTreningSchema>;
+
+// ═══════════════════════════════════════════════════════════════
+// ODWOŁANIE WYDARZENIA (Sprint B, etap 2)
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Długość powodu odwołania — tyle samo pilnuje UI (licznik znaków
+ * w `OdwolajZajecia`) i walidacja Zod. Limit jest krótki celowo: powód
+ * trafia do treści powiadomienia push, a tam system obcina długie teksty.
+ */
+export const POWOD_ODWOLANIA_MAX = 120;
+
+/**
+ * Powód odwołania zajęć. Opcjonalny — trener odwołujący trening z powodu
+ * pogody nie musi nic pisać; rodzic i tak dostaje push z informacją o odwołaniu.
+ */
+export const odwolajWydarzenieSchema = z.object({
+  powod: optionalString(POWOD_ODWOLANIA_MAX),
+});
+
+export type OdwolajWydarzenieInput = z.infer<typeof odwolajWydarzenieSchema>;
 
 // ═══════════════════════════════════════════════════════════════
 // ZAWODNICY
