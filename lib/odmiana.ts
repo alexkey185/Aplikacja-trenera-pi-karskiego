@@ -15,13 +15,36 @@
  * bezwzględną — funkcja ma opisywać stan listy, nie walidować wejścia.
  */
 export function odmianaZawodnikow(liczba: number): string {
+  return formaLiczby(liczba, 'zawodnik', 'zawodnicy', 'zawodników');
+}
+
+/**
+ * Ta sama reguła dla dowolnego rzeczownika — ekran `/statystyki` i raport PDF
+ * odmieniają „drużyna”, „trening”, „mecz”, „zajęcia” i „wpis”. Wcześniej
+ * widok klubu pisał „3 drużyn”, a ranking „1 zawodników”.
+ */
+export function formaLiczby(liczba: number, jeden: string, kilka: string, wiele: string): string {
   const n = Math.abs(Math.trunc(liczba));
-  if (n === 1) return 'zawodnik';
+  if (n === 1) return jeden;
 
   const ostatnia = n % 10;
   const dwieOstatnie = n % 100;
   const formaMnoga = ostatnia >= 2 && ostatnia <= 4;
   const wyjatekNastek = dwieOstatnie >= 12 && dwieOstatnie <= 14;
 
-  return formaMnoga && !wyjatekNastek ? 'zawodnicy' : 'zawodników';
+  return formaMnoga && !wyjatekNastek ? kilka : wiele;
+}
+
+/**
+ * Liczba razem z odmienionym rzeczownikiem: `odmien(3, 'drużyna', 'drużyny',
+ * 'drużyn')` → „3 drużyny”. Wstawiamy to tam, gdzie liczba stoi w zdaniu
+ * obok rzeczownika (podpisy kafli, nagłówki list, raport A4).
+ */
+export function odmien(
+  liczba: number,
+  jeden: string,
+  kilka: string,
+  wiele: string,
+): string {
+  return `${liczba} ${formaLiczby(liczba, jeden, kilka, wiele)}`;
 }

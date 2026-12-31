@@ -1,16 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  Calendar as CalendarIcon,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  FileText,
-  Printer,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { formatDisplay } from '@/lib/dates';
 import { OPCJE_FILTRU_TYPU, type FiltrTypu } from '@/lib/statystyki-filtr';
 import {
   KWARTALY,
@@ -18,43 +10,42 @@ import {
   etykietaMiesiacaPelna,
   linkStatystyk,
   przesunMiesiac,
-  type Okres,
   type WyborOkresu,
 } from '@/lib/statystyki-okres';
 
 /**
- * Pasek filtrów ekranu `/statystyki`: przełącznik okresu (30 dni / Miesiąc /
- * Kwartał / Cały rok), nawigacja po miesiącach, kwartałach i latach, filtr
- * typu zajęć, akcje (porównanie kwartałów, PDF, CSV) oraz — u kierownika —
- * pigułki zakresu „Cały klub + roczniki”.
+ * Karta filtrów ekranu `/statystyki` — zwarta, w jednym DOM dla telefonu
+ * i desktopu (różni się tylko układ wiersza: na `< md` cztery pełne wiersze,
+ * od `md` wszystko w jednej linii).
+ *
+ * Co zniknęło względem poprzedniej wersji i dlaczego:
+ *  • etykiety sekcji („OKRES”, „TYP ZAJĘĆ”, „ZAKRES KLUBU”) i poziome `<hr>`
+ *    rozciągały kartę do ~260 px na telefonie, przez co pierwszy ekran nie
+ *    mieścił nawet kafli KPI (rolę etykiet pełnią teraz `aria-label` grup),
+ *  • zdublowany zakres dat („01.10.2026–31.12.2026” obok „IV kwartał 2026”) —
+ *    okres jest raz, w podtytule nagłówka strony,
+ *  • przyciski akcji (Porównaj / PDF / CSV) wyprowadziły się do nagłówka
+ *    (desktop) i paska akcji pod kaflami KPI (telefon).
  *
  * Wszystkie przełączniki to linki z parametrami w adresie, więc odświeżenie
  * i „wstecz” zachowują wybór, a `typ` i `druzyna` jadą razem z okresem.
  */
 export function PasekOkresu({
   wybor,
-  okres,
   filtrTypu,
   czyKlub,
   wybranaDruzynaId,
   zakresDruzyny,
   graniceMiesiecy,
   graniceLat,
-  urlPdf,
-  onPorownaj,
-  onEksportCsv,
 }: {
   wybor: WyborOkresu;
-  okres: Okres;
   filtrTypu: FiltrTypu;
   czyKlub: boolean;
   wybranaDruzynaId: string | null;
   zakresDruzyny: readonly { id: string; nazwa: string }[];
   graniceMiesiecy: { min: string; max: string };
   graniceLat: { min: number; max: number };
-  urlPdf: string;
-  onPorownaj: () => void;
-  onEksportCsv: () => void;
 }) {
   const linkOkres = (zmiany: Partial<WyborOkresu>, typ: FiltrTypu = filtrTypu) =>
     linkStatystyk({ ...wybor, ...zmiany }, { typ, druzyna: wybranaDruzynaId });
@@ -72,11 +63,11 @@ export function PasekOkresu({
   const moznaRokWstecz = wybor.rok > graniceLat.min;
   const moznaRokDalej = wybor.rok < graniceLat.max;
 
-  const stylPrzycisku =
-    'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors sm:text-sm';
-  const stylNieaktywny =
-    'border-line bg-overlay-1 text-fg-soft hover:border-line-strong hover:bg-overlay-2';
-  const stylAktywny = 'border-ok/60 bg-ok/15 text-ok';
+  /** Wspólny wygląd pozycji w segmencie (`h-8`, bez zawijania). */
+  const pozycja =
+    'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-semibold transition-colors';
+  const pozycjaWylaczona = 'text-fg-muted hover:text-fg';
+  const pozycjaAktywna = 'bg-ok/15 text-ok shadow-sm';
 
   const strzalka = (
     kierunek: 'wstecz' | 'dalej',
@@ -93,7 +84,7 @@ export function PasekOkresu({
       return (
         <span
           aria-disabled="true"
-          className={`${stylPrzycisku} w-11 cursor-not-allowed px-0 opacity-40 ${stylNieaktywny}`}
+          className="inline-flex h-8 w-8 shrink-0 cursor-not-allowed items-center justify-center rounded-lg text-fg-faint opacity-40"
         >
           {ikona}
         </span>
@@ -103,202 +94,165 @@ export function PasekOkresu({
       <Link
         href={href}
         aria-label={etykieta}
-        className={`${stylPrzycisku} ${stylNieaktywny} w-11 px-0`}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-overlay-1 hover:text-fg active:bg-overlay-2"
       >
         {ikona}
       </Link>
     );
   };
 
-  return (
-    <div className="mb-5 rounded-2xl border border-line bg-surface-1/80 p-3 backdrop-blur-md md:p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-shrink-0 items-center gap-2">
-          <CalendarIcon className="h-4 w-4 text-fg-muted" aria-hidden />
-          <span className="text-xs font-bold uppercase tracking-widest text-fg-muted">Okres</span>
-        </div>
-        <div
-          className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap"
-          role="group"
-          aria-label="Okres"
-          data-testid="statystyki-okres"
+  /** Stepper roku (`‹ 2026 ›`) — wspólny dla kwartału i całego roku. */
+  const stepperRoku = (
+    <div className="flex shrink-0 items-center gap-0.5">
+      {strzalka(
+        'wstecz',
+        moznaRokWstecz ? linkOkres({ rok: wybor.rok - 1 }) : null,
+        'Poprzedni rok',
+      )}
+      <span className="w-8 text-center text-xs font-bold tabular-nums text-fg xl:w-9">
+        {wybor.rok}
+      </span>
+      {strzalka(
+        'dalej',
+        moznaRokDalej ? linkOkres({ rok: wybor.rok + 1 }) : null,
+        'Następny rok',
+      )}
+    </div>
+  );
+
+
+  const szczegolOkresu =
+    wybor.tryb === 'miesiac' ? (
+      <div className="flex w-full items-center gap-2 md:w-auto">
+        {strzalka(
+          'wstecz',
+          moznaWsteczMiesiac ? linkOkres({ miesiac: poprzedniMiesiac }) : null,
+          'Poprzedni miesiąc',
+        )}
+        <span
+          className="min-w-0 flex-1 truncate text-center text-xs font-bold tabular-nums text-fg md:flex-none md:px-1"
+          data-testid="statystyki-okres-etykieta"
         >
-          {TRYBY_OKRESU.map((tryb) => {
-            const aktywny = wybor.tryb === tryb.key;
+          {etykietaMiesiacaPelna(wybor.miesiac)}
+        </span>
+        {strzalka(
+          'dalej',
+          moznaDalejMiesiac ? linkOkres({ miesiac: nastepnyMiesiac }) : null,
+          'Następny miesiąc',
+        )}
+      </div>
+    ) : wybor.tryb === 'kwartal' ? (
+      <div className="flex w-full items-center gap-2 md:w-auto">
+        {stepperRoku}
+        <div
+          className="grid min-w-0 flex-1 grid-cols-4 gap-1 md:flex-none"
+          role="group"
+          aria-label="Kwartał"
+          data-testid="statystyki-kwartaly"
+        >
+          {KWARTALY.map((kwartal) => {
+            const aktywny = wybor.kwartal === kwartal.nr;
             return (
               <Link
-                key={tryb.key}
-                href={linkOkres({ tryb: tryb.key })}
+                key={kwartal.nr}
+                href={linkOkres({ kwartal: kwartal.nr })}
+                aria-label={`Kwartał ${kwartal.rzymski} (${kwartal.opis})`}
                 aria-current={aktywny ? 'page' : undefined}
-                title={tryb.label}
-                className={`${stylPrzycisku} ${aktywny ? stylAktywny : stylNieaktywny}`}
+                className={`${pozycja} font-bold md:w-8 xl:w-9 ${
+                  aktywny ? pozycjaAktywna : pozycjaWylaczona
+                }`}
               >
-                {tryb.krotki}
+                {kwartal.rzymski}
               </Link>
             );
           })}
         </div>
-        <div className="ml-auto text-xs text-fg-muted">
-          <span className="hidden sm:inline">Zakres: </span>
-          <span className="font-semibold tabular-nums text-fg/80">
-            {formatDisplay(okres.od)}–{formatDisplay(okres.do)}
-          </span>
-        </div>
       </div>
+    ) : wybor.tryb === 'rok' ? (
+      <div className="flex w-full items-center md:w-auto">{stepperRoku}</div>
+    ) : null;
 
-      {/* Nawigacja zależna od trybu okresu. */}
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        {wybor.tryb === 'miesiac' && (
-          <>
-            {strzalka(
-              'wstecz',
-              moznaWsteczMiesiac ? linkOkres({ miesiac: poprzedniMiesiac }) : null,
-              'Poprzedni miesiąc',
-            )}
-            <span
-              className="min-w-0 flex-1 text-center text-sm font-bold tabular-nums text-fg sm:flex-none sm:px-2"
-              data-testid="statystyki-okres-etykieta"
-            >
-              {etykietaMiesiacaPelna(wybor.miesiac)}
-            </span>
-            {strzalka(
-              'dalej',
-              moznaDalejMiesiac ? linkOkres({ miesiac: nastepnyMiesiac }) : null,
-              'Następny miesiąc',
-            )}
-          </>
-        )}
-
-        {(wybor.tryb === 'kwartal' || wybor.tryb === 'rok') && (
-          <>
-            {strzalka(
-              'wstecz',
-              moznaRokWstecz ? linkOkres({ rok: wybor.rok - 1 }) : null,
-              'Poprzedni rok',
-            )}
-            <span className="px-1 text-sm font-bold tabular-nums text-fg">{wybor.rok}</span>
-            {strzalka(
-              'dalej',
-              moznaRokDalej ? linkOkres({ rok: wybor.rok + 1 }) : null,
-              'Następny rok',
-            )}
-          </>
-        )}
-
-        {wybor.tryb === 'kwartal' && (
+  return (
+    <div
+      data-testid="statystyki-filtry"
+      className="rounded-2xl border border-line bg-surface-1/80 p-2.5 backdrop-blur-md md:p-2"
+    >
+      <div className="flex flex-wrap items-center gap-2 md:justify-between md:gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 md:flex-none md:flex-nowrap">
           <div
-            className="grid w-full grid-cols-4 gap-1.5 sm:ml-1 sm:w-auto"
+            className="grid w-full grid-cols-4 gap-1 rounded-xl bg-surface-2 p-1 md:w-auto md:flex-none"
             role="group"
-            aria-label="Kwartał"
-            data-testid="statystyki-kwartaly"
+            aria-label="Okres"
+            data-testid="statystyki-okres"
           >
-            {KWARTALY.map((kwartal) => {
-              const aktywny = wybor.kwartal === kwartal.nr;
+            {TRYBY_OKRESU.map((tryb) => {
+              const aktywny = wybor.tryb === tryb.key;
               return (
                 <Link
-                  key={kwartal.nr}
-                  href={linkOkres({ kwartal: kwartal.nr })}
-                  aria-label={`Kwartał ${kwartal.rzymski} (${kwartal.opis})`}
+                  key={tryb.key}
+                  href={linkOkres({ tryb: tryb.key })}
                   aria-current={aktywny ? 'page' : undefined}
-                  className={`${stylPrzycisku} ${
-                    aktywny ? stylAktywny : stylNieaktywny
-                  } flex-col gap-0 px-2 py-1 leading-none`}
+                  className={`${pozycja} md:px-1.5 ${aktywny ? pozycjaAktywna : pozycjaWylaczona}`}
                 >
-                  <span className="text-sm font-bold">{kwartal.rzymski}</span>
-                  <span className="hidden text-[10px] font-medium opacity-80 sm:block">
-                    {kwartal.opis}
-                  </span>
+                  {/* Na telefonie i na wąskim desktopie (1024 px z paskiem
+                      bocznym) ostatni tryb musi się zmieścić w rzędzie filtrów,
+                      więc widać „Rok”; od `xl` wraca pełne „Cały rok”. */}
+                  {tryb.key === 'rok' ? (
+                    <>
+                      <span className="xl:hidden">Rok</span>
+                      <span className="hidden xl:inline">{tryb.krotki}</span>
+                    </>
+                  ) : (
+                    tryb.krotki
+                  )}
                 </Link>
               );
             })}
           </div>
-        )}
 
-        <span
-          className="w-full text-xs font-semibold text-fg-soft sm:ml-auto sm:w-auto"
-          data-testid="statystyki-okres-opis"
+          {szczegolOkresu}
+        </div>
+
+        <div
+          role="group"
+          aria-label="Typ zajęć"
+          data-testid="statystyki-filtr-typu"
+          className="grid w-full grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1 md:ml-auto md:w-auto md:flex-none"
         >
-          {okres.etykieta}
-          {okres.trwa && okres.stanNa ? ` · stan na ${formatDisplay(okres.stanNa)}` : ''}
-        </span>
-      </div>
-
-      {/* Filtr typu zajęć + akcje. */}
-      <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-fg-muted">
-            Typ zajęć
-          </span>
-          <div
-            role="group"
-            aria-label="Typ zajęć"
-            data-testid="statystyki-filtr-typu"
-            className="grid flex-1 grid-cols-3 gap-1.5 sm:flex sm:flex-none"
-          >
-            {OPCJE_FILTRU_TYPU.map((opcja) => {
-              const aktywny = filtrTypu === opcja.key;
-              return (
-                <Link
-                  key={opcja.key}
-                  href={linkTyp(opcja.key)}
-                  aria-current={aktywny ? 'page' : undefined}
-                  className={`${stylPrzycisku} px-2 sm:px-3 ${
-                    aktywny ? stylAktywny : stylNieaktywny
-                  }`}
-                >
-                  {opcja.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onPorownaj}
-            aria-haspopup="dialog"
-            className={`${stylPrzycisku} ${stylNieaktywny}`}
-          >
-            <FileText className="h-4 w-4" aria-hidden />
-            Porównaj kwartały
-          </button>
-          <Link
-            href={urlPdf}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${stylPrzycisku} border-ok/50 bg-ok/15 text-ok hover:bg-ok/25`}
-          >
-            <Printer className="h-4 w-4" aria-hidden />
-            Podgląd PDF (A4)
-          </Link>
-          <button
-            type="button"
-            onClick={onEksportCsv}
-            className={`${stylPrzycisku} ${stylNieaktywny}`}
-          >
-            <Download className="h-4 w-4" aria-hidden />
-            Eksport CSV
-          </button>
+          {OPCJE_FILTRU_TYPU.map((opcja) => {
+            const aktywny = filtrTypu === opcja.key;
+            return (
+              <Link
+                key={opcja.key}
+                href={linkTyp(opcja.key)}
+                aria-current={aktywny ? 'page' : undefined}
+                className={`${pozycja} md:px-1 xl:px-2 ${
+                  aktywny ? pozycjaAktywna : pozycjaWylaczona
+                }`}
+              >
+                {opcja.label}
+              </Link>
+            );
+          })}
         </div>
       </div>
 
-      {czyKlub && (
-        <div className="mt-3 border-t border-line pt-3">
-          <div className="mb-1.5 text-[11px] font-bold uppercase tracking-widest text-fg-muted">
-            Zakres klubu
-          </div>
+      {czyKlub && zakresDruzyny.length > 1 && (
+        <div className="mt-2 flex items-center gap-2 md:mt-2.5">
+          <span className="hidden shrink-0 text-xs text-fg-muted md:inline">Zakres:</span>
           <div
             role="group"
             aria-label="Zakres klubu"
             data-testid="statystyki-zakres-klubu"
-            className="flex flex-wrap gap-1.5"
+            // Jeden poziomo przewijany pasek: przy trzech–czterech drużynach
+            // zawijanie na dwie linie podnosiło kartę filtrów o 40 px.
+            className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <Link
               href={linkDruzyna(null)}
               aria-current={wybranaDruzynaId === null ? 'page' : undefined}
-              className={`${stylPrzycisku} ${
-                wybranaDruzynaId === null ? stylAktywny : stylNieaktywny
+              className={`${pozycja} shrink-0 rounded-full px-3 ${
+                wybranaDruzynaId === null ? pozycjaAktywna : pozycjaWylaczona
               }`}
             >
               Cały klub ({zakresDruzyny.length})
@@ -310,11 +264,11 @@ export function PasekOkresu({
                   key={druzyna.id}
                   href={linkDruzyna(druzyna.id)}
                   aria-current={aktywna ? 'page' : undefined}
-                  className={`${stylPrzycisku} max-w-full ${
-                    aktywna ? stylAktywny : stylNieaktywny
+                  className={`${pozycja} shrink-0 rounded-full px-3 ${
+                    aktywna ? pozycjaAktywna : pozycjaWylaczona
                   }`}
                 >
-                  <span className="truncate">{druzyna.nazwa}</span>
+                  {druzyna.nazwa}
                 </Link>
               );
             })}

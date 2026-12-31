@@ -348,7 +348,7 @@ describe('wykres trendu i macierz obecności', () => {
       '09.11',
       '02.12',
       '07.12',
-      'Frekwencja %',
+      'Frekwencja',
     ]);
     // Kowalski: 100 ✓, 105 ✓, 101 usprawiedliwiony ✗, 104 ✓, 102 brak wpisu –
     expect(macierz.wiersze[0]).toEqual([
@@ -394,7 +394,7 @@ describe('wykres trendu i macierz obecności', () => {
       'Obecny',
       'Nieobecny',
       'Razem',
-      'Frekwencja %',
+      'Frekwencja',
     ]);
     expect(macierz.wiersze[0]).toEqual([1, 'Jan Kowalski', 3, 1, 4, '75%']);
   });

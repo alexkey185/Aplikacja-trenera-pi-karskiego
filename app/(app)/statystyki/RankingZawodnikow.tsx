@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChevronDown, Search } from 'lucide-react';
 
 import { inicjalyZawodnika } from '@/lib/inicjaly';
+import { odmien } from '@/lib/odmiana';
 import type { WierszRankingu } from '@/lib/statystyki-obliczenia';
 
 /**
@@ -68,7 +69,7 @@ export function RankingZawodnikow({
       </h3>
       <p className="mb-4 mt-1 text-xs text-fg-muted">
         {podtytul ? `${podtytul} · ` : ''}
-        {ranking.length} zawodników
+        {odmien(ranking.length, 'zawodnik', 'zawodników', 'zawodników')}
       </p>
 
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">

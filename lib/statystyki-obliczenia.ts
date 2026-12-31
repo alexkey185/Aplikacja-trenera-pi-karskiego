@@ -509,7 +509,7 @@ export function zbudujMacierzObecnosci({
   if (posortowane.length > limitKolumn || posortowane.length === 0) {
     return {
       tryb: 'podsumowanie',
-      naglowki: ['Lp.', 'Zawodnik', 'Obecny', 'Nieobecny', 'Razem', 'Frekwencja %'],
+      naglowki: ['Lp.', 'Zawodnik', 'Obecny', 'Nieobecny', 'Razem', 'Frekwencja'],
       wiersze: ranking.map((r, indeks) => [
         indeks + 1,
         `${r.imie} ${r.nazwisko}`,
@@ -529,7 +529,7 @@ export function zbudujMacierzObecnosci({
       'Lp.',
       'Zawodnik',
       ...posortowane.map((w) => formatShort(w.data)),
-      'Frekwencja %',
+      'Frekwencja',
     ],
     wiersze: ranking.map((r, indeks) => [
       indeks + 1,

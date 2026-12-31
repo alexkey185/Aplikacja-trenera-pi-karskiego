@@ -6,13 +6,18 @@ import {
   AlertTriangle,
   Calendar as CalendarIcon,
   CheckCircle2,
+  Download,
+  FileText,
+  Printer,
   TrendingUp,
   Users,
   XCircle,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import { formatDataKrotka } from '@/lib/dates';
+import { TopBar } from '@/components/TopBar';
+import { formatDataKrotka, formatDisplay } from '@/lib/dates';
+import { formaLiczby, odmien } from '@/lib/odmiana';
 import { linkObecnosci } from '@/lib/obecnosc-powrot';
 import { budujParametryOkresu, linkStatystyk } from '@/lib/statystyki-okres';
 import { csvRankinguDruzyny, csvRankinguKlubu, nazwaPlikuCsv } from '@/lib/statystyki-csv';
@@ -38,12 +43,19 @@ function pobierzPlik(nazwa: string, tresc: string) {
 }
 
 /**
- * Ekran `/statystyki` w dwóch perspektywach:
+ * Ekran `/statystyki` (w nawigacji „Dane”) w dwóch perspektywach:
  *  • Trener (albo kierownik zarządzający 1 drużyną) — KPI jednej drużyny,
  *    alert nieuzupełnionych list, wykres trendu, podium TOP 3, pełny ranking,
  *  • Kierownik (multi-team) — pasek zakresu „Cały klub + roczniki”, KPI klubu,
  *    ranking drużyn i praca trenerów, TOP 3 w klubie + liderzy roczników,
  *    zbiorcza lista nieuzupełnionych list z kopiowaniem przypomnienia.
+ *
+ * Kolejność na telefonie jest inna niż na desktopie i to celowo: pod kartą
+ * filtrów stoją od razu cztery kafle KPI, a pod nimi jeden poziomy pasek
+ * akcji (PDF / CSV / Porównaj). Dzięki temu na ekranie 360×740 widać
+ * jednocześnie filtry, wszystkie KPI i eksport — bez przewijania i bez
+ * szukania przycisków w nagłówku. Desktop trzyma akcje w nagłówku
+ * (jeden wiersz: tytuł + podtytuł okresu po lewej, trzy przyciski po prawej).
  */
 export function StatystykiClient({
   dzis,
@@ -51,6 +63,8 @@ export function StatystykiClient({
   okres,
   filtrTypu,
   czyKlub,
+  druzyny,
+  aktywnaDruzynaId,
   zakresDruzyny,
   wybranaDruzynaId,
   statystyki,
@@ -104,6 +118,8 @@ export function StatystykiClient({
     );
   };
 
+  const otworzPorownanie = () => setPorownanieDla(kluczWidoku);
+
   const linkKwartalu = (kwartal: 1 | 2 | 3 | 4) =>
     linkStatystyk(
       { ...wybor, tryb: 'kwartal', kwartal, rok: rokPorownania },
@@ -148,32 +164,189 @@ export function StatystykiClient({
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+
+  // Jeden zwięzły podtytuł okresu: „IV kwartał 2026 · 01.10.2026–31.12.2026”.
+  const podtytulOkresu = `${okres.etykieta} · ${formatDisplay(okres.od)}–${formatDisplay(okres.do)}`;
+
   return (
-    <div className="space-y-5 animate-fadeIn">
+    <div className="w-full max-w-screen-2xl space-y-3 md:space-y-4">
+      {/* Nagłówek: tytuł + jeden podtytuł okresu; akcje tylko od `md` —
+          na telefonie mieszkają pod kaflami KPI (pasek `md:hidden`). */}
+      <header
+        className="flex items-center justify-between gap-3 md:gap-4"
+        data-testid="statystyki-naglowek"
+      >
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-bold leading-tight text-fg md:text-2xl">Dane</h1>
+          <p className="mt-0.5 truncate text-xs text-fg-muted md:text-sm">{podtytulOkresu}</p>
+        </div>
+
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
+          {/* Przełącznik drużyny tylko tam, gdzie jest jedynym wejściem:
+              trener z kilkoma drużynami, ale bez widoku klubu. */}
+          {!czyKlub && druzyny.length > 1 && (
+            <TopBar druzyny={druzyny} activeId={aktywnaDruzynaId} />
+          )}
+          <button
+            type="button"
+            onClick={otworzPorownanie}
+            aria-haspopup="dialog"
+            className={przyciskAkcji}
+          >
+            <FileText className="h-4 w-4" aria-hidden />
+            Porównaj kwartały
+          </button>
+          <button
+            type="button"
+            onClick={eksportujCsv}
+            aria-label="Eksport CSV"
+            className={przyciskAkcji}
+          >
+            <Download className="h-4 w-4" aria-hidden />
+            CSV
+          </button>
+          <Link
+            href={urlPdf}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${przyciskAkcji} border-ok/50 bg-ok/15 text-ok hover:border-ok/70 hover:bg-ok/25`}
+          >
+            <Printer className="h-4 w-4" aria-hidden />
+            Podgląd PDF (A4)
+          </Link>
+        </div>
+      </header>
+
       <PasekOkresu
         wybor={wybor}
-        okres={okres}
         filtrTypu={filtrTypu}
         czyKlub={czyKlub}
         wybranaDruzynaId={wybranaDruzynaId}
         zakresDruzyny={zakresDruzyny}
         graniceMiesiecy={graniceMiesiecy}
         graniceLat={graniceLat}
-        urlPdf={urlPdf}
-        onPorownaj={() => setPorownanieDla(kluczWidoku)}
-        onEksportCsv={eksportujCsv}
       />
+
+      <div
+        className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3"
+        data-testid="statystyki-kpi"
+      >
+        <Kafelek
+          label="Odbyte zajęcia"
+          value={statystyki.odbytych}
+          sub={[
+            odmien(statystyki.treningi, 'trening', 'treningi', 'treningów'),
+            odmien(statystyki.mecze, 'mecz', 'mecze', 'meczów'),
+            statystyki.motoryczne > 0
+              ? odmien(statystyki.motoryczne, 'motoryczny', 'motoryczne', 'motorycznych')
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          icon={CalendarIcon}
+          ton="info"
+        />
+        <Kafelek
+          label={czyKlub ? 'Frekwencja klubu' : 'Frekwencja'}
+          value={statystyki.procent === null ? '—' : `${statystyki.procent}%`}
+          sub={`${statystyki.obecni}/${statystyki.wpisy} ${formaLiczby(
+            statystyki.wpisy,
+            'wpis',
+            'wpisy',
+            'wpisów',
+          )}${roznicaOpis}`}
+          icon={TrendingUp}
+          ton="ok"
+        />
+        {czyKlub ? (
+          <>
+            <Kafelek
+              label="Zaległe listy"
+              value={statystyki.listyZalegle.length}
+              sub="bez uzupełnionej listy"
+              icon={AlertTriangle}
+              ton="danger"
+            />
+            <Kafelek
+              label="Konta rodziców"
+              value={`${statystyki.kontaRodzicow.procent}%`}
+              sub={`${statystyki.kontaRodzicow.zKontem} z ${statystyki.kontaRodzicow.zawodnikow} ${formaLiczby(
+                statystyki.kontaRodzicow.zawodnikow,
+                'zawodnik',
+                'zawodników',
+                'zawodników',
+              )}`}
+              icon={Users}
+              ton="fun"
+            />
+          </>
+        ) : (
+          <>
+            <Kafelek
+              label="Poniżej 70%"
+              value={statystyki.ponizej70}
+              sub="Kliknij, by filtrować ranking"
+              icon={AlertTriangle}
+              ton="danger"
+              onClick={przelaczPonizej70}
+              aktywny={tylkoPonizej70}
+            />
+            <Kafelek
+              label="Bez wpisów"
+              value={statystyki.listyZalegle.length}
+              sub="Nieuzupełnione listy"
+              icon={CalendarIcon}
+              ton="fun"
+            />
+          </>
+        )}
+      </div>
+
+
+      {/* Pasek akcji na telefonie — zaraz pod KPI, żeby „PDF / CSV / Porównaj”
+          były w pierwszym ekranie razem z filtrami i kaflami. */}
+      <div className="grid grid-cols-3 gap-2 md:hidden" data-testid="statystyki-akcje-mobile">
+        <Link
+          href={urlPdf}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Podgląd PDF (A4)"
+          className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-ok-solid px-2 text-xs font-semibold text-on-ok transition-colors hover:bg-ok-solid-hover active:scale-[0.98]"
+        >
+          <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          PDF (A4)
+        </Link>
+        <button
+          type="button"
+          onClick={eksportujCsv}
+          aria-label="Eksport CSV"
+          className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-line bg-overlay-1 px-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 active:scale-[0.98]"
+        >
+          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          CSV
+        </button>
+        <button
+          type="button"
+          onClick={otworzPorownanie}
+          aria-label="Porównaj kwartały"
+          aria-haspopup="dialog"
+          className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-line bg-overlay-1 px-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 active:scale-[0.98]"
+        >
+          <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          Porównaj
+        </button>
+      </div>
 
       {czyKlub ? (
         <ListaBrakow braki={statystyki.listyZalegle} />
       ) : (
         statystyki.listyZalegle.length > 0 && (
           <div
-            className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 shadow-lg shadow-amber-500/10 md:p-5"
+            className="rounded-2xl border border-warn/40 bg-warn/10 p-4 md:p-5"
             data-testid="statystyki-braki"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/20">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-warn/40 bg-warn/15">
                 <AlertTriangle className="h-5 w-5 text-warn" strokeWidth={2.5} aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
@@ -189,7 +362,7 @@ export function StatystykiClient({
                       key={t.id}
                       href={linkObecnosci(t.id, 'statystyki')}
                       aria-label={`Popraw obecność: ${formatDataKrotka(t.data)}`}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-warn-soft transition-all hover:bg-amber-500/25"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-xs font-semibold text-warn-soft transition-colors hover:bg-warn/20"
                     >
                       <CalendarIcon className="h-3.5 w-3.5" aria-hidden />
                       {formatDataKrotka(t.data)}
@@ -223,70 +396,15 @@ export function StatystykiClient({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-2.5">
-        <Kafelek
-          label="Odbyte zajęcia"
-          value={statystyki.odbytych}
-          sub={`${statystyki.treningi} treningi · ${statystyki.mecze} mecze${
-            statystyki.motoryczne > 0 ? ` · ${statystyki.motoryczne} motor.` : ''
-          }`}
-          icon={CalendarIcon}
-          color="blue"
-        />
-        <Kafelek
-          label={czyKlub ? 'Frekwencja klubu' : 'Frekwencja'}
-          value={statystyki.procent === null ? '—' : `${statystyki.procent}%`}
-          sub={`${statystyki.obecni}/${statystyki.wpisy} wpisów${roznicaOpis}`}
-          icon={TrendingUp}
-          color="green"
-        />
-        {czyKlub ? (
-          <>
-            <Kafelek
-              label="Zaległe listy"
-              value={statystyki.listyZalegle.length}
-              sub="bez uzupełnionej listy"
-              icon={AlertTriangle}
-              color="red"
-            />
-            <Kafelek
-              label="Konta rodziców"
-              value={`${statystyki.kontaRodzicow.procent}%`}
-              sub={`${statystyki.kontaRodzicow.zKontem} z ${statystyki.kontaRodzicow.zawodnikow} zawodników`}
-              icon={Users}
-              color="purple"
-            />
-          </>
-        ) : (
-          <>
-            <Kafelek
-              label="Poniżej 70%"
-              value={statystyki.ponizej70}
-              sub="Kliknij, by filtrować ranking"
-              icon={AlertTriangle}
-              color="red"
-              onClick={przelaczPonizej70}
-              aktywny={tylkoPonizej70}
-            />
-            <Kafelek
-              label="Bez wpisów"
-              value={statystyki.listyZalegle.length}
-              sub="Nieuzupełnione listy"
-              icon={CalendarIcon}
-              color="purple"
-            />
-          </>
-        )}
-      </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className="min-w-0 space-y-5 lg:col-span-2">
+      {/* Dwie kolumny od `md`: wykres i ranking po lewej, TOP 3 i rozkład
+          obecności po prawej. Na telefonie jedna kolumna w tej samej kolejności. */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+        <div className="min-w-0 space-y-4 md:space-y-5">
           <WykresTrendu
             slupki={slupki}
             tytul={tytulWykresu}
-            podtytul={`${okres.pelnaEtykieta}${
-              czyKlub && !wybranaDruzynaId ? ' · cały klub' : ''
-            }`}
+            podtytul={`${okres.pelnaEtykieta}${czyKlub && !wybranaDruzynaId ? ' · cały klub' : ''}`}
             aktywnyIso={aktywnyIso}
           />
 
@@ -316,7 +434,7 @@ export function StatystykiClient({
           )}
         </div>
 
-        <div className="min-w-0 space-y-5 lg:col-span-1">
+        <div className="min-w-0 space-y-4 md:space-y-5">
           <PodiumTop3
             top3={statystyki.top3}
             tytul={
@@ -329,7 +447,7 @@ export function StatystykiClient({
           />
 
           {statystyki.wpisy > 0 && (
-            <div className="rounded-3xl border border-line bg-surface-1/80 p-5 shadow-2xl shadow-black/60 backdrop-blur-md">
+            <div className="rounded-3xl border border-line bg-surface-1/80 p-5 backdrop-blur-md">
               <div className="mb-1 flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-ok" strokeWidth={2.5} aria-hidden />
                 <h3 className="text-xs font-bold uppercase tracking-widest text-fg/80 md:text-sm">
@@ -337,8 +455,8 @@ export function StatystykiClient({
                 </h3>
               </div>
               <p className="mb-4 text-xs text-fg-muted">
-                {statystyki.wpisy} wpisów z {statystyki.listyUzupelnione} zajęć ·{' '}
-                {okres.etykieta}
+                {statystyki.wpisy} {formaLiczby(statystyki.wpisy, 'wpis', 'wpisy', 'wpisów')} z{' '}
+                {statystyki.listyUzupelnione} zajęć · {okres.etykieta}
               </p>
               <div className="flex flex-wrap items-center gap-4">
                 <div className="relative flex-shrink-0">
@@ -403,9 +521,10 @@ export function StatystykiClient({
             </div>
           )}
 
+
           {widokKlubowy && liderzyRocznikow.length > 0 && (
             <div
-              className="rounded-3xl border border-line bg-surface-1/80 p-5 shadow-2xl shadow-black/60 backdrop-blur-md"
+              className="rounded-3xl border border-line bg-surface-1/80 p-5 backdrop-blur-md"
               data-testid="statystyki-liderzy-rocznikow"
             >
               <h3 className="mb-1 text-xs font-bold uppercase tracking-widest text-fg/80 md:text-sm">
@@ -446,58 +565,62 @@ export function StatystykiClient({
   );
 }
 
+/** Wspólny wygląd przycisków akcji w nagłówku desktopu (`h-9`, bez zawijania). */
+const przyciskAkcji =
+  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-line bg-overlay-1 px-3 text-sm font-semibold text-fg-soft transition-colors hover:border-line-strong hover:bg-overlay-2';
+
+type TonKafelka = 'ok' | 'info' | 'fun' | 'danger' | 'warn';
+
 type KafelekProps = {
   label: string;
   value: string | number;
   sub: string;
   icon: LucideIcon;
-  color: 'green' | 'blue' | 'purple' | 'red';
+  ton: TonKafelka;
   onClick?: () => void;
   aktywny?: boolean;
 };
 
-function Kafelek({ label, value, sub, icon: Icon, color, onClick, aktywny }: KafelekProps) {
-  const style = {
-    green:
-      'from-green-500/20 to-green-700/10 border-green-400/30 text-ok bg-green-500/20 border-green-400/40',
-    blue:
-      'from-blue-500/20 to-blue-700/10 border-blue-400/30 text-info bg-blue-500/20 border-blue-400/40',
-    purple:
-      'from-purple-500/20 to-purple-700/10 border-purple-400/30 text-fun bg-purple-500/20 border-purple-400/40',
-    red: 'from-red-500/20 to-red-700/10 border-red-400/30 text-danger bg-red-500/20 border-red-400/40',
-  }[color].split(' ');
+const TON_KAFELKA: Record<TonKafelka, string> = {
+  ok: 'border-ok/30 bg-ok/10 text-ok',
+  info: 'border-info/30 bg-info/10 text-info',
+  fun: 'border-fun/30 bg-fun/10 text-fun',
+  danger: 'border-danger/30 bg-danger/10 text-danger',
+  warn: 'border-warn/30 bg-warn/10 text-warn',
+};
 
+/**
+ * Kafelek KPI — kompaktowy (`p-3`), żeby cztery sztuki mieściły się na
+ * telefonie w dwóch rzędach i nie wypychały paska akcji poza pierwszy ekran.
+ * Kolory wyłącznie z tokenów semantycznych (ok / info / fun / danger).
+ */
+function Kafelek({ label, value, sub, icon: Icon, ton, onClick, aktywny }: KafelekProps) {
   const zawartosc = (
     <>
-      <div className="mb-1 flex items-center gap-1.5">
-        <div
-          className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md ${style[4]} border ${style[5]}`}
+      <div className="flex items-start gap-1.5">
+        <span
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${TON_KAFELKA[ton]}`}
         >
-          <Icon className={`h-3 w-3 ${style[3]}`} strokeWidth={2.5} aria-hidden />
-        </div>
-        <div className="truncate text-[9px] font-bold uppercase tracking-wider text-fg-muted">
+          <Icon className="h-3 w-3" strokeWidth={2.5} aria-hidden />
+        </span>
+        <span className="text-[9px] font-bold uppercase leading-tight tracking-wide text-fg-muted md:text-[10px]">
           {label}
-        </div>
+        </span>
       </div>
-      <div className="text-lg font-black leading-none tabular-nums text-fg md:text-xl">
+      <div className="mt-1.5 text-xl font-black leading-none tabular-nums text-fg md:text-2xl">
         {value}
       </div>
-      <div className="mt-0.5 truncate text-[9px] leading-tight text-fg-muted">{sub}</div>
+      <div className="mt-1 text-[11px] leading-tight text-fg-muted">{sub}</div>
     </>
   );
 
-  const klasa = `rounded-xl border px-2.5 py-2 text-left shadow-sm shadow-black/20 lg:rounded-lg lg:px-3 lg:py-2.5 bg-gradient-to-br ${style[0]} ${style[1]} ${style[2]}${
-    aktywny ? ' ring-2 ring-danger/60' : ''
+  const klasa = `rounded-2xl border p-3 text-left transition-colors ${
+    aktywny ? 'border-danger/60 bg-danger/10' : 'border-line bg-surface-1/80'
   }`;
 
   if (onClick) {
     return (
-      <button
-        type="button"
-        onClick={onClick}
-        aria-pressed={aktywny}
-        className={`${klasa} min-h-11 transition-all hover:brightness-110`}
-      >
+      <button type="button" onClick={onClick} aria-pressed={aktywny} className={`${klasa} min-h-11`}>
         {zawartosc}
       </button>
     );

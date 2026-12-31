@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Trophy } from 'lucide-react';
 
+import { formaLiczby } from '@/lib/odmiana';
 import type { WpisTop3 } from '@/lib/statystyki-obliczenia';
 
 /**
@@ -54,7 +55,8 @@ export function PodiumTop3({
                   {wpis.miejsce}. {wpis.imie} {wpis.nazwisko}
                 </span>
                 <span className="truncate text-[11px] text-fg-muted">
-                  {wpis.obecnosci} z {wpis.wpisy} wpisów
+                  {wpis.obecnosci} z {wpis.wpisy}{' '}
+                  {formaLiczby(wpis.wpisy, 'wpisu', 'wpisów', 'wpisów')}
                   {pokazDruzyna && wpis.druzynaNazwa ? ` · ${wpis.druzynaNazwa}` : ''}
                 </span>
               </Link>

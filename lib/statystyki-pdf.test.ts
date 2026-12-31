@@ -10,7 +10,11 @@ import {
   type ZawodnikStat,
 } from './statystyki-obliczenia';
 import { miesiaceKwartalu, okresDlaWyboru, type WyborOkresu } from './statystyki-okres';
-import { zbudujRaportDruzynyPdf, zbudujRaportKlubuPdf } from './statystyki-pdf';
+import {
+  wspolnaNazwaKlubu,
+  zbudujRaportDruzynyPdf,
+  zbudujRaportKlubuPdf,
+} from './statystyki-pdf';
 
 const DZIS = '2026-12-15';
 
@@ -85,7 +89,7 @@ describe('raport PDF drużyny', () => {
       'Listopad',
       'Grudzień',
       'Razem',
-      'Frekwencja %',
+      'Frekwencja',
     ]);
     expect(raport.tabela.wiersze[0]).toEqual([
       1,
@@ -101,8 +105,14 @@ describe('raport PDF drużyny', () => {
       '1. Kowalski 100%',
       '2. Nowak 0%',
     ]);
-    expect(raport.podsumowanie).toEqual({ odbytych: 2, brakiWpisow: 1, procent: 50, wpisy: 2 });
-    expect(raport.podpisy).toEqual(['Podpis Trenera', 'Podpis Kierownika Klubu']);
+    expect(raport.podsumowanie).toEqual({
+      odbytych: 2,
+      brakiWpisow: 1,
+      procent: 50,
+      ponizej70: 1,
+      wpisy: 2,
+    });
+    expect(raport.podpisy).toEqual(['Kierownik klubu / Trener', 'Data / podpis']);
   });
 
   it('w trybie Cały rok ma kolumny Obecny / Nieobecny / Razem / Frekwencja %', () => {
@@ -120,7 +130,7 @@ describe('raport PDF drużyny', () => {
       'Obecny',
       'Nieobecny',
       'Razem',
-      'Frekwencja %',
+      'Frekwencja',
     ]);
     expect(raport.tabela.wiersze[0]).toEqual([1, 'Jan Kowalski', 1, 0, 1, '100%']);
     expect(raport.filtrTypu).toBe('Treningi');
@@ -153,10 +163,22 @@ describe('raport PDF drużyny', () => {
       'Obecny',
       'Nieobecny',
       'Razem',
-      'Frekwencja %',
+      'Frekwencja',
     ]);
     expect(raport.uwagaTabeli).toContain('15');
     expect(raport.uwagaTabeli).toContain('tabela podsumowująca');
+  });
+});
+
+describe('nazwa klubu w nagłówku raportu', () => {
+  it('skleja wspólny początek nazw drużyn bez rocznika', () => {
+    expect(wspolnaNazwaKlubu(['KS Wielopole 2014', 'KS Wielopole 2018'])).toBe('KS Wielopole');
+    expect(wspolnaNazwaKlubu(['UKS Orzeł 2012'])).toBe('UKS Orzeł');
+  });
+
+  it('bez wspólnego członu zostaje neutralne „Klub”', () => {
+    expect(wspolnaNazwaKlubu(['KS Wielopole 2014', 'Orliki Gdów 2016'])).toBe('Klub');
+    expect(wspolnaNazwaKlubu([])).toBe('Klub');
   });
 });
 
@@ -187,7 +209,7 @@ describe('zbiorczy raport PDF klubu', () => {
 
     const raport = zbudujRaportKlubuPdf({
       nazwa: 'Klub',
-      opisZakresu: 'Cały klub (2 drużyn)',
+      opisZakresu: 'Cały klub (2 drużyny)',
       kierownik: 'Jan Kierownik',
       okres,
       filtrTypu: 'wszystkie',
@@ -196,14 +218,14 @@ describe('zbiorczy raport PDF klubu', () => {
     });
 
     expect(raport.tytul).toBe('Zbiorczy raport obecności klubu');
-    expect(raport.opisZakresu).toBe('Cały klub (2 drużyn)');
+    expect(raport.opisZakresu).toBe('Cały klub (2 drużyny)');
     expect(raport.tabelaDruzyn.naglowki).toEqual([
       'Drużyna',
       'Rocznik',
       'Trener',
-      'Liczebność',
+      'Kadra',
       'Zajęcia',
-      'Frekwencja %',
+      'Frekwencja',
     ]);
     expect(raport.tabelaDruzyn.wiersze[0]).toEqual([
       'Młodziki 2012',
@@ -221,16 +243,13 @@ describe('zbiorczy raport PDF klubu', () => {
       2,
       '50%',
     ]);
-    expect(raport.tabelaTrenerow.naglowki).toContain('Kompletność %');
+    expect(raport.tabelaTrenerow.naglowki).toContain('Kompletność');
     expect(raport.tabelaTrenerow.wiersze[1]).toContain('50%');
     expect(raport.liderzyRocznikow.map((l) => l.druzynaNazwa)).toEqual([
       'Młodziki 2012',
       'Orliki 2014',
     ]);
-    expect(raport.podpisy).toEqual([
-      'Podpis Trenera Koordynatora',
-      'Podpis Kierownika Klubu',
-    ]);
+    expect(raport.podpisy).toEqual(['Kierownik klubu / Trener', 'Data / podpis']);
     expect(raport.kpi).toEqual({
       odbytych: 3,
       procent: 67,

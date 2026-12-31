@@ -4,15 +4,24 @@ import { ArrowLeft } from 'lucide-react';
 
 import { getDzisISO, formatDisplay } from '@/lib/dates';
 import { daneProfilu } from '@/lib/profil';
-import { WordmarkTalent } from '@/components/WordmarkTalent';
+import { odmien } from '@/lib/odmiana';
 import { etykietaFiltruTypu } from '@/lib/statystyki-filtr';
 import { wydarzeniaZakresu, zbudujMacierzObecnosci } from '@/lib/statystyki-obliczenia';
-import { zbudujRaportDruzynyPdf, zbudujRaportKlubuPdf } from '@/lib/statystyki-pdf';
+import {
+  wspolnaNazwaKlubu,
+  zbudujRaportDruzynyPdf,
+  zbudujRaportKlubuPdf,
+} from '@/lib/statystyki-pdf';
 import { linkStatystyk } from '@/lib/statystyki-okres';
 import { pobierzWidokStatystyk, type ParametryStatystyk } from '@/lib/statystyki-strona';
 import { DrukujPrzycisk } from './DrukujPrzycisk';
-import { KafelkiPodsumowania, ListaWyroznionych, Podpisy, TabelaDokumentu } from './DokumentPdf';
-import { TarczaHerbu } from './TarczaHerbu';
+import {
+  HerbDokumentu,
+  ListaWyroznionych,
+  PasekKpi,
+  Podpisy,
+  TabelaDokumentu,
+} from './DokumentPdf';
 
 const FORMAT_GENEROWANIA = new Intl.DateTimeFormat('pl-PL', {
   timeZone: 'Europe/Warsaw',
@@ -23,6 +32,9 @@ const FORMAT_GENEROWANIA = new Intl.DateTimeFormat('pl-PL', {
   minute: '2-digit',
   hourCycle: 'h23',
 });
+
+/** Dyskretna stopka arkusza — jedna linia pod podpisami. */
+const STOPKA = 'talentapp.pl · raport wygenerowany automatycznie z aplikacji Talent';
 
 /**
  * Podgląd i wydruk A4 raportu statystyk — poza layoutem `(app)`, bez sidebara
@@ -83,10 +95,16 @@ export default async function StatystykiDrukPage({
         })
       : null;
 
+  const nazwaKlubu = wspolnaNazwaKlubu(widok.wszystkieDruzynyKlubu.map((d) => d.nazwa));
   const raportKlubu = raportKlubowy
     ? zbudujRaportKlubuPdf({
-        nazwa: 'Klub',
-        opisZakresu: `Cały klub (${widok.wszystkieDruzynyKlubu.length} drużyn)`,
+        nazwa: nazwaKlubu,
+        opisZakresu: `Cały klub (${odmien(
+          widok.wszystkieDruzynyKlubu.length,
+          'drużyna',
+          'drużyny',
+          'drużyn',
+        )})`,
         kierownik,
         okres: widok.okres,
         filtrTypu: widok.filtrTypu,
@@ -99,11 +117,23 @@ export default async function StatystykiDrukPage({
 
   const raport = raportKlubu ?? raportDruzyny!;
   const logoUrl = druzyna?.logoUrl ?? null;
-  const nazwaHerbu = druzyna?.nazwa ?? 'Klub';
+  const nazwaDokumentu = raport.nazwa;
+
+  // Dwie zwięzłe linie metadanych: najpierw okres i typ zajęć, potem zakres
+  // i osoba odpowiedzialna. Wcześniej te informacje stały w czterech osobnych
+  // wierszach i razem z dużym herbem zjadały ~1/5 strony A4.
+  const liniaOkresu = `Okres: ${raport.okres}${
+    raport.stanNa ? ` · stan na ${formatDisplay(raport.stanNa)}` : ''
+  } · Typ: ${etykietaFiltruTypu(widok.filtrTypu)}`;
+  const liniaZakresu = `${
+    raportKlubu ? `Zakres: ${raportKlubu.opisZakresu} · ` : ''
+  }${raportKlubu ? 'Kierownik' : 'Trener'}: ${
+    raportKlubu ? (raportKlubu.kierownik ?? '—') : (raportDruzyny?.trener ?? '—')
+  }`;
 
   return (
     <div className="min-h-dvh bg-surface-0 px-4 py-5 text-fg print:p-0">
-      <div className="druk-ukryj mx-auto mb-4 flex w-full max-w-[210mm] flex-wrap items-center gap-2">
+      <div className="druk-ukryj mx-auto mb-3 flex w-full max-w-[210mm] flex-wrap items-center gap-2">
         <Link
           href={linkPowrotu}
           className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-overlay-1 px-4 text-sm font-semibold text-fg transition-colors hover:bg-overlay-2"
@@ -118,53 +148,37 @@ export default async function StatystykiDrukPage({
       </div>
 
       <article className="druk-arkusz mx-auto w-full max-w-[210mm] rounded-2xl border border-line bg-surface-1 p-6 print:rounded-none print:border-0 print:p-0">
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <TarczaHerbu logoUrl={logoUrl} nazwa={nazwaHerbu} />
+        <header className="flex items-end justify-between gap-4 break-inside-avoid border-b border-line pb-2.5">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <HerbDokumentu logoUrl={logoUrl} nazwa={nazwaDokumentu} />
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-fg-muted">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-fg-muted">
                 {raport.tytul}
               </p>
-              <h1 className="text-xl font-bold leading-tight text-fg">{raport.nazwa}</h1>
-              {raportKlubu && (
-                <p className="mt-0.5 text-xs text-fg-muted">{raportKlubu.opisZakresu}</p>
-              )}
-              <p className="mt-1 text-xs text-fg-muted">
-                {raportKlubu
-                  ? `Kierownik klubu: ${raportKlubu.kierownik ?? '—'}`
-                  : `Trener: ${raportDruzyny?.trener ?? '—'}`}
-              </p>
-              <p className="text-xs text-fg-muted">
-                Okres: {raport.okres}
-                {raport.stanNa ? ` · stan na ${formatDisplay(raport.stanNa)}` : ''}
-              </p>
-              <p className="text-xs text-fg-muted">
-                Typ zajęć: {etykietaFiltruTypu(widok.filtrTypu)}
-              </p>
+              <h1 className="text-[17px] font-bold leading-tight text-fg">
+                {nazwaDokumentu} — Raport obecności
+              </h1>
+              <p className="mt-1 text-[9.5px] leading-snug text-fg-muted">{liniaOkresu}</p>
+              <p className="text-[9.5px] leading-snug text-fg-muted">{liniaZakresu}</p>
             </div>
           </div>
 
-          <div className="ml-auto flex flex-col items-end gap-1 text-right">
-            <WordmarkTalent className="w-24" />
-            <p className="text-[11px] font-semibold text-fg-muted">talentapp.pl</p>
-            <p className="text-[10px] text-fg-muted">Wygenerowano: {generowano}</p>
+          {/* Sam napis `talent.` — bez kwadratowej ikony `t.` i bez tarczy `T.`:
+              to stopka dokumentu, nie herb klubu. */}
+          <div className="shrink-0 text-right leading-none">
+            <p className="text-[17px] font-extrabold leading-none tracking-tight text-fg">
+              talent<span className="text-ok">.</span>
+            </p>
+            <p className="mt-1.5 text-[9px] font-semibold text-fg-muted">talentapp.pl</p>
+            <p className="mt-0.5 text-[9px] text-fg-faint">{generowano}</p>
           </div>
         </header>
 
         {raportDruzyny ? (
           <>
-            <TabelaDokumentu tabela={raportDruzyny.tabela} />
-            {raportDruzyny.uwagaTabeli && (
-              <p className="mt-2 text-[10px] text-fg-muted">{raportDruzyny.uwagaTabeli}</p>
-            )}
-            <ListaWyroznionych
-              wyroznieni={raportDruzyny.wyroznieni}
-              tytul="Wyróżnieni za najlepszą frekwencję (TOP 3)"
-            />
-            <KafelkiPodsumowania
+            <PasekKpi
               kafelki={[
                 { label: 'Odbyte zajęcia', wartosc: raportDruzyny.podsumowanie.odbytych },
-                { label: 'Braki wpisów', wartosc: raportDruzyny.podsumowanie.brakiWpisow },
                 {
                   label: 'Średnia frekwencja',
                   wartosc:
@@ -172,14 +186,29 @@ export default async function StatystykiDrukPage({
                       ? '—'
                       : `${raportDruzyny.podsumowanie.procent}%`,
                 },
+                { label: 'Braki wpisów', wartosc: raportDruzyny.podsumowanie.brakiWpisow },
+                { label: 'Poniżej 70%', wartosc: raportDruzyny.podsumowanie.ponizej70 },
               ]}
             />
-            <Podpisy podpisy={raportDruzyny.podpisy} />
+            <TabelaDokumentu
+              tabela={raportDruzyny.tabela}
+              numer="1"
+              tytul="Ranking obecności zawodników"
+            />
+            {raportDruzyny.uwagaTabeli && (
+              <p className="mt-1 text-[9px] text-fg-faint">{raportDruzyny.uwagaTabeli}</p>
+            )}
+            <ListaWyroznionych
+              wyroznieni={raportDruzyny.wyroznieni}
+              numer="2"
+              tytul="Wyróżnieni za najlepszą frekwencję (TOP 3)"
+            />
+            <Podpisy podpisy={raportDruzyny.podpisy} stopka={STOPKA} />
           </>
         ) : (
           raportKlubu && (
             <>
-              <KafelkiPodsumowania
+              <PasekKpi
                 kafelki={[
                   { label: 'Odbyte zajęcia', wartosc: raportKlubu.kpi.odbytych },
                   {
@@ -190,45 +219,46 @@ export default async function StatystykiDrukPage({
                   { label: 'Zaległe listy', wartosc: raportKlubu.kpi.zalegleListy },
                   {
                     label: 'Konta rodziców',
-                    wartosc: `${raportKlubu.kpi.kontaRodzicow.zKontem}/${raportKlubu.kpi.kontaRodzicow.zawodnikow} (${raportKlubu.kpi.kontaRodzicow.procent}%)`,
+                    wartosc: `${raportKlubu.kpi.kontaRodzicow.procent}%`,
                   },
                 ]}
               />
               <TabelaDokumentu
                 tabela={raportKlubu.tabelaDruzyn}
-                tytul="1. Ranking drużyn i roczników"
+                numer="1"
+                tytul="Ranking drużyn i roczników"
               />
               <TabelaDokumentu
                 tabela={raportKlubu.tabelaTrenerow}
-                tytul="2. Podsumowanie pracy trenerów i kompletności list"
+                numer="2"
+                tytul="Praca trenerów i kompletność list"
               />
               <ListaWyroznionych
                 wyroznieni={raportKlubu.wyroznieniKlub}
-                tytul="3. Wyróżnieni zawodnicy — najlepsza frekwencja (TOP 3 w klubie)"
+                numer="3"
+                tytul="Wyróżnieni zawodnicy — najlepsza frekwencja (TOP 3)"
+                pokazDruzyna
               />
               {raportKlubu.liderzyRocznikow.length > 0 && (
-                <section className="mt-4">
-                  <h2 className="mb-2 text-sm font-bold text-fg">
-                    Liderzy poszczególnych roczników
-                  </h2>
-                  <ul className="space-y-1 text-xs">
-                    {raportKlubu.liderzyRocznikow.map((lider) => (
-                      <li
-                        key={`${lider.druzynaId}-${lider.id}`}
-                        className="flex items-baseline justify-between gap-3"
-                      >
-                        <span className="text-fg">
-                          <strong>{lider.druzynaNazwa}</strong> — {lider.imie} {lider.nazwisko}
+                <section className="mt-2.5 break-inside-avoid">
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-fg-muted">
+                    Liderzy roczników
+                  </p>
+                  <p className="mt-0.5 text-[10px] leading-snug text-fg-soft">
+                    {raportKlubu.liderzyRocznikow.map((lider, indeks) => (
+                      <span key={`${lider.druzynaId}-${lider.id}`}>
+                        {indeks > 0 ? ' · ' : ''}
+                        <span className="text-fg-muted">{lider.druzynaNazwa}</span>{' '}
+                        {lider.imie} {lider.nazwisko}{' '}
+                        <span className="tabular-nums text-fg-muted">
+                          {lider.obecnosci} · {lider.procent}%
                         </span>
-                        <span className="flex-shrink-0 font-bold tabular-nums text-ok">
-                          {lider.procent}% ({lider.obecnosci})
-                        </span>
-                      </li>
+                      </span>
                     ))}
-                  </ul>
+                  </p>
                 </section>
               )}
-              <Podpisy podpisy={raportKlubu.podpisy} />
+              <Podpisy podpisy={raportKlubu.podpisy} stopka={STOPKA} />
             </>
           )
         )}

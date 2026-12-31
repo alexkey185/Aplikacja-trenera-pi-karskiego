@@ -655,7 +655,10 @@ html.light .app-bg-desktop {
    ============================================================ */
 @page {
   size: A4 portrait;
-  margin: 14mm;
+  /* 12 mm u góry i u dołu daje ~1 cm więcej treści niż 14 mm — raport
+     statystyk (nagłówek, pasek KPI, dwie tabele, TOP 3, podpisy) mieści się
+     wtedy na jednej stronie A4 zamiast przelewać się na drugą. */
+  margin: 12mm 14mm;
 }
 
 @media print {
