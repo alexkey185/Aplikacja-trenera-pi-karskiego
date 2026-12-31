@@ -392,7 +392,7 @@ npm run check:budget              # budżet JS klienta (chunk / trasa / całoś�
 | `check:migrations:drift` | migracja w repo, której nie wykonano na bazie (kod już na `main`, baza jeszcze nie) | ostrzega i kończy się kodem 0 — forki bez sekretów nie są blokowane |
 | `types:check` | rozjazd `database.types.ts` ze schematem (`select` kolumny, której nie ma) | jak wyżej |
 | `db:lint` | błąd plpgsql w ciałach funkcji w bazie (martwa zmienna, zły typ, nieistniejąca kolumna) — `supabase db lint` z `plpgsql_check` | jak wyżej |
-| `check:budget` | chunk > 550 KB, First Load JS trasy > 1000 KB lub cały JS klienta > 2900 KB | działa zawsze (czyta `.next/`) |
+| `check:budget` | chunk > 550 KB, First Load JS trasy > 1000 KB lub cały JS klienta > 2950 KB | działa zawsze (czyta `.next/`) |
 
 Typy bazy generuje się z żywej bazy, nie pisze ręcznie:
 

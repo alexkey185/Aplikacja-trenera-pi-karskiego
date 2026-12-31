@@ -265,12 +265,14 @@ a `/` ma `max-age=300, s-maxage=3600`.
 
 ## 11. Wydajność i bezpieczeństwo
 
-- **Budżet bundla**: chunk ≤ 550 KB, First Load JS trasy ≤ 1000 KB, cały JS klienta ≤ 2900 KB
+- **Budżet bundla**: chunk ≤ 550 KB, First Load JS trasy ≤ 1000 KB, cały JS klienta ≤ 2950 KB
   (`scripts/check-bundle-budget.mjs`, po `npm run build`).
 - **Kopie SDK Sentry**: Next 16 (webpack) buduje `instrumentation-client` w obu warstwach klienta
   (`main-app` dla App Routera i `main` dla Pages Routera). W `.next/static/chunks` są więc dwie kopie SDK;
-  strony App Routera ładują tylko tę z `main-app`. Limit całości (2900 KB) uwzględnia obie — nie da się
-  ich rozdzielić z kodu aplikacji.
+  strony App Routera ładują tylko tę z `main-app`. Limit całości (2950 KB) uwzględnia obie — nie da się
+  ich rozdzielić z kodu aplikacji. Zapas na rozbudowę ekranu `/statystyki` (Trener/Kierownik: pasek
+  okresów, wykres trendu, rankingi, tabela drużyn, modal porównania kwartałów, eksport CSV) to ~42 KB
+  własnego chunku tej trasy.
 - **Start na wolnym łączu** (pomiar Playwright + CDP `Network.emulateNetworkConditions`,
   ścieżka przez fallback `/start` → nagłówek pulpitu, 390×844; manifest PWA startuje
   obecnie bezpośrednio z `/dashboard`):

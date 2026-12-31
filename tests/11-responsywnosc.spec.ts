@@ -431,8 +431,10 @@ test.describe('Wąski telefon (360 px)', () => {
     expect(ramka).not.toBeNull();
     const dolnaKrawedz = (ramka?.y ?? 0) + (ramka?.height ?? 0);
 
+    // Domyślny tryb okresu to kwartał kalendarzowy — 3 słupki miesięcy
+    // (6 słupków wraca w trybie 30 dni / Miesiąc).
     const miesiace = osX.locator('div');
-    await expect(miesiace).toHaveCount(6);
+    await expect(miesiace).toHaveCount(3);
 
     // W starym układzie etykiety były `absolute bottom-0` w kolumnie słupka,
     // więc wchodziły w obszar rysowania, a słupki malowały się na nazwach.

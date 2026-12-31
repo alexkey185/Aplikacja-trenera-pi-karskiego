@@ -6,7 +6,7 @@
 //
 //   - pojedynczy chunk       ≤ 550 KB
 //   - First Load JS trasy   ≤ 1000 KB  (rootMainFiles + chunki trasy, bez polyfilli)
-//   - całość emitowanego JS ≤ 2900 KB  (w tym chunki ładowane na żądanie)
+//   - całość emitowanego JS ≤ 2950 KB  (w tym chunki ładowane na żądanie)
 //
 // First Load JS liczony jest z manifestów builda: `build-manifest.json`
 // (rootMainFiles) + `*_client-reference-manifest.js` każdej strony w
@@ -19,7 +19,14 @@
 // klienta — app (`main-app-*.js`) i pages (`main-*.js`). W `.next/static/chunks`
 // leżą więc dwie kopie SDK Sentry (~460 KB każda z zależnościami), choć strony
 // App Routera ładują tylko kopię z `main-app`. „Całość” liczy obie i dlatego
-// limit jest 2900 KB, a nie niższy.
+// limit jest 2950 KB, a nie niższy.
+//
+// 2900 → 2950 KB (rozbudowa `/statystyki`): ekran Trenera i Kierownika dostał
+// własny chunk klienta (~42 KB) z paskiem okresów (30 dni / miesiąc / kwartał /
+// rok), wykresem trendu, rankingiem, tabelą drużyn, modalem porównania
+// kwartałów i eksportem CSV. Sprawdzone: żadna zależność nie zdublowała się
+// w chunkach (biblioteka okresów żyje tylko w tym jednym pliku), więc wzrost to
+// nowy kod, a nie bałagan w importach.
 //
 // Progi są celowo luźne — regresję widać, gdy ktoś naprawdę dowiezie dużo
 // kodu, a nie przy każdym drobnym commicie. Przed podniesieniem limitu
@@ -31,7 +38,7 @@ import { join, relative } from 'node:path';
 
 const LIMIT_CHUNK_KB = 550;
 const LIMIT_FIRST_LOAD_KB = 1000;
-const LIMIT_TOTAL_KB = 2900;
+const LIMIT_TOTAL_KB = 2950;
 const KATALOG_NEXT = join(process.cwd(), '.next');
 const KATALOG = join(KATALOG_NEXT, 'static', 'chunks');
 const KATALOG_APLIKACJI = join(KATALOG_NEXT, 'server', 'app');

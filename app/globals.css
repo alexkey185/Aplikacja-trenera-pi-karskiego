@@ -684,9 +684,23 @@ html.light .app-bg-desktop {
     --color-surface-2: #f1f5f9;
     --color-surface-3: #e2e8f0;
     --color-ok: #15803d;
+    --color-ok-strong: #166534;
+    --color-ok-soft: #14532d;
     --color-ok-solid: #15803d;
     --color-danger: #b91c1c;
     --color-danger-strong: #991b1b;
+    --color-danger-soft: #7f1d1d;
+    --color-warn: #b45309;
+    --color-warn-strong: #92400e;
+    --color-warn-soft: #78350f;
+    --color-info: #1d4ed8;
+    --color-info-strong: #1e40af;
+    --color-info-soft: #1e3a8a;
+    --color-fun: #7e22ce;
+    --color-motor: #0e7490;
+    --color-overlay-1: rgba(15, 23, 42, 0.04);
+    --color-overlay-2: rgba(15, 23, 42, 0.07);
+    --color-inset: rgba(15, 23, 42, 0.06);
 
     width: 100% !important;
     max-width: none !important;
@@ -697,6 +711,9 @@ html.light .app-bg-desktop {
     background: #ffffff !important;
     color: #0f172a !important;
     box-shadow: none !important;
+    /* Tła wyróżnień (podium, kafle, tabele) mają wejść do PDF-a. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .druk-arkusz tr {
