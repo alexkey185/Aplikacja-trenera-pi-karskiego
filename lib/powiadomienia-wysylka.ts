@@ -126,8 +126,16 @@ async function kadraDruzyny(druzynaId: string): Promise<string[]> {
  * Uwaga o „aktywnych zawodnikach”: schemat nie ma flagi aktywności na
  * `zawodnicy` (kadra = wszyscy zawodnicy drużyny, usunięcie wiersza jest
  * twarde), więc bierzemy cały skład drużyny.
+ *
+ * `wykluczUserId` to osoba, która właśnie wykonała akcję (trener odwołujący
+ * zajęcia albo zmieniający plan). Konto z podwójną rolą — trener, który jest
+ * jednocześnie rodzicem w tej drużynie — nie dostaje pusha o własnym kliknięciu:
+ * wie, co zrobił, a alert tylko zaśmiecałby mu pasek powiadomień.
  */
-export async function rodziceDruzyny(druzynaId: string): Promise<string[]> {
+export async function rodziceDruzyny(
+  druzynaId: string,
+  wykluczUserId?: string | null,
+): Promise<string[]> {
   try {
     const admin = createAdminClient();
 
@@ -168,7 +176,10 @@ export async function rodziceDruzyny(druzynaId: string): Promise<string[]> {
     // opiekuna z tym samym `user_id` i tylko jedno powiadomienie.
     const userIds = new Set<string>();
     for (const opiekun of opiekunowie ?? []) {
-      if (opiekun.user_id) userIds.add(opiekun.user_id as string);
+      const id = opiekun.user_id as string | null;
+      if (!id) continue;
+      if (wykluczUserId && id === wykluczUserId) continue;
+      userIds.add(id);
     }
     return [...userIds];
   } catch (err) {

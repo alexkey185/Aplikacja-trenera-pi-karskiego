@@ -250,6 +250,29 @@ describe('rodziceDruzyny', () => {
     expect(await rodziceDruzyny('pusta-druzyna')).toEqual([]);
   });
 
+  it('pomija osobę wykonującą akcję (trener z podwójną rolą nie dostaje własnego pusha)', async () => {
+    stan.opiekunowie = {
+      data: [
+        { user_id: 'trener-1' }, // trener, który jest też rodzicem w tej drużynie
+        { user_id: 'mama-1' },
+        { user_id: 'tata-2' },
+      ],
+      error: null,
+    };
+
+    expect(await rodziceDruzyny('druzyna-1', 'trener-1')).toEqual(['mama-1', 'tata-2']);
+  });
+
+  it('wykluczenie nie zmienia listy, gdy wykonawca nie jest rodzicem', async () => {
+    expect(await rodziceDruzyny('druzyna-1', 'ktos-z-kadry')).toEqual(['mama-1', 'tata-2']);
+  });
+
+  it('gdy wszyscy rodzice są wykluczeni, lista jest pusta', async () => {
+    stan.opiekunowie = { data: [{ user_id: 'mama-1' }], error: null };
+
+    expect(await rodziceDruzyny('druzyna-1', 'mama-1')).toEqual([]);
+  });
+
   it('pomija wiersze opiekunów bez konta (puste user_id)', async () => {
     stan.opiekunowie = {
       data: [{ user_id: '' }, { user_id: 'mama-1' }],

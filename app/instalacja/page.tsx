@@ -36,6 +36,10 @@ export default function InstalacjaPage() {
             Ikona na ekranie głównym otwiera aplikację bez paska adresu. Na iPhone to jedyny
             sposób, żeby działały powiadomienia o treningach.
           </p>
+          <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+            Po dodaniu ikony rodzic może w Ustawieniach → Powiadomienia włączyć powiadomienia
+            o odwołanych zajęciach, zmianie planu i przypomnieniach dzień przed treningiem.
+          </p>
         </header>
 
         <InstalacjaAplikacji />

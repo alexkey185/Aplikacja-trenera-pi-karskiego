@@ -185,7 +185,7 @@ export function trescWiadomosciDlaRodzica({
     '2. Dodaj ikonę na ekran główny:',
     '   • iPhone — Safari → Udostępnij → „Dodaj do ekranu początkowego”',
     '   • Android — Chrome → ⋮ → „Zainstaluj aplikację”',
-    '3. Zaloguj się — od tej pory Talent otwiera się jednym kliknięciem z ekranu głównego, a w Ustawieniach → Powiadomienia włączysz powiadomienia o zmianach planu i przypomnienia.',
+    '3. Zaloguj się — od tej pory Talent otwiera się jednym kliknięciem z ekranu głównego, a w Ustawieniach → Powiadomienia włączysz powiadomienia o odwołanych zajęciach, zmianach planu i przypomnieniach.',
     '',
     'Jeśli link otworzył się w WhatsAppie, kliknij ⋯ → „Otwórz w przeglądarce” —',
     'w tym okienku nie da się dodać ikony.',

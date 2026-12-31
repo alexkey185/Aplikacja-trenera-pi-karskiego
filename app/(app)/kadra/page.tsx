@@ -14,6 +14,13 @@ import { PageHeader } from '@/components/PageHeader';
 import { KadraToolbar } from './KadraToolbar';
 import { KadraList } from './KadraList';
 import { KontaRodzicow } from './KontaRodzicow';
+import { PokryciePush } from './PokryciePush';
+import { pobierzPokryciePush } from '@/lib/pokrycie-push-dane';
+import {
+  czyPokazywacPokryciePush,
+  etykietaPokryciaPush,
+  procentPokryciaPush,
+} from '@/lib/pokrycie-push';
 import { NewPlayerFAB } from '@/components/NewPlayerFAB';
 import { odmianaZawodnikow } from '@/lib/odmiana';
 import { DOMYSLNY_SORT_KADRY, sortujKadre } from '@/lib/kadra-sortowanie';
@@ -118,6 +125,11 @@ export default async function Kadra() {
     zKontem: opiekunowieIds.size,
   };
 
+  // Ile rodziców ma włączone powiadomienia push. Odczyt idzie service_role
+  // (RLS `push_subscriptions` pokazuje tylko własne wiersze) i jest „best
+  // effort” — `null` po prostu chowa kafel, zamiast wywalać całą kadrę.
+  const pokryciePush = await pobierzPokryciePush(druzynaId);
+
   return (
     <div className="w-full max-w-screen-2xl">
       <header>
@@ -152,6 +164,13 @@ export default async function Kadra() {
           <KontaRodzicow
             etykieta={etykietaKontRodzicow(kontaRodzicow)}
             procent={procentKontRodzicow(kontaRodzicow)}
+          />
+        )}
+
+        {pokryciePush && czyPokazywacPokryciePush(pokryciePush) && (
+          <PokryciePush
+            etykieta={etykietaPokryciaPush(pokryciePush)}
+            procent={procentPokryciaPush(pokryciePush)}
           />
         )}
 
