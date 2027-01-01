@@ -28,11 +28,13 @@ const daneRodzica = readFileSync(join('lib', 'rodzic.ts'), 'utf8');
 const nawigacjaRodzica = readFileSync(join('components', 'RodzicBottomNav.tsx'), 'utf8');
 
 describe('pulpit rodzica', () => {
-  it('wita samym „Cześć!”, bez imienia z profilu', () => {
-    expect(pulpit).toMatch(/>\s*Cześć!\s*<\/h1>/);
-    // Żadnego doklejania imienia ani czytania metadanych na tym ekranie.
-    expect(pulpit).not.toMatch(/Cześć\{/);
-    expect(pulpit).not.toContain('daneProfilu');
+  it('wita po imieniu, a bez imienia w profilu wraca do „Cześć!”', () => {
+    // Źródło imienia to te same metadane, których używa formularz profilu.
+    expect(pulpit).toContain("import { daneProfilu } from '@/lib/profil';");
+    expect(pulpit).toContain('daneProfilu(user?.user_metadata ?? null).imie');
+    // Brak imienia (konto „tata”/„mama”) nie może dać „Cześć, !”.
+    expect(pulpit).toContain(": 'Cześć!';");
+    expect(pulpit).toMatch(/\{\s*powitanie\s*\}/);
   });
 
   it('powody widoczne tylko przy widocznej nieobecności', () => {
@@ -87,9 +89,9 @@ describe('pulpit rodzica', () => {
 
   it('powody tworzą równą siatkę 2×2 z „Wyczyść” w nagłówku (Układ 2)', () => {
     // Nagłówek z etykietą po lewej i cofnięciem deklaracji po prawej,
-    // a pod nim wszystkie cztery powody w dwóch równych rzędach.
+    // a pod nim wszystkie cztery powody: 2×2 na telefonie, jeden rząd od `md`.
     expect(szybka).toContain('flex items-center justify-between gap-2');
-    expect(szybka).toContain('grid grid-cols-2 gap-2');
+    expect(szybka).toContain('grid grid-cols-2 gap-2 md:grid-cols-4');
     expect(szybka).toContain('min-h-[40px]');
     expect(szybka).toContain('min-h-[32px]');
     expect(szybka).toContain('px-2');
@@ -178,7 +180,7 @@ describe('pulpit rodzica', () => {
     expect(layoutRodzica).toContain(
       'const herbKlubu = dzieci.find((dziecko) => dziecko.druzynaLogoUrl) ?? null;',
     );
-    expect(layoutRodzica).toContain('flex items-center justify-between gap-3');
+    expect(layoutRodzica).toContain('mx-auto flex w-full max-w-6xl items-center justify-between gap-3');
     expect(layoutRodzica).toContain('talent<span className="text-ok">.</span>');
     expect(layoutRodzica).toContain('<div className="flex shrink-0 items-center gap-2">');
     expect(layoutRodzica).toMatch(/<Suspense fallback=\{null\}>\s*<PanelTreneraLink \/>/);
@@ -199,7 +201,26 @@ describe('pulpit rodzica', () => {
     expect(pulpit).not.toContain('herbKlubu');
     expect(pulpit).not.toContain('flex animate-fadeIn items-start justify-between gap-3');
     expect(pulpit).toContain('mt-3 mb-5 animate-fadeIn sm:mb-6');
-    expect(pulpit).toMatch(/>\s*Cześć!\s*<\/h1>/);
+    expect(pulpit).toMatch(/\{\s*powitanie\s*\}/);
+  });
+
+  it('panel rodzica ma układ 2-kolumnowy od `lg` (dziecko po lewej, wydarzenia po prawej)', () => {
+    expect(pulpit).toContain('lg:grid-cols-[340px_minmax(0,1fr)]');
+    expect(pulpit).toContain('lg:sticky lg:top-6');
+    expect(pulpit).toContain('<div className="min-w-0">');
+    // Nazwa drużyny pod wydarzeniem nie dubluje się przy jednej drużynie.
+    expect(pulpit).toContain('{wieleDruzyn && (');
+  });
+
+  it('górna pigułka nawigacji podświetla aktywną zakładkę', () => {
+    const nawigacja = readFileSync(join('components', 'RodzicNawigacjaGorna.tsx'), 'utf8');
+    expect(nawigacja).toContain('usePathname');
+    expect(nawigacja).toContain("aria-current={aktywny ? 'page' : undefined}");
+    expect(nawigacja).toContain('bg-ok-pill-bg text-ok-strong');
+    expect(layoutRodzica).toContain('<RodzicNawigacjaGorna />');
+    // Nagłówek i treść w jednym kontenerze — równe krawędzie na desktopie.
+    expect(layoutRodzica).toContain('mx-auto flex w-full max-w-6xl items-center justify-between gap-3');
+    expect(layoutRodzica).toContain('mx-auto w-full max-w-6xl p-4 md:p-6');
   });
 
   it('kalendarz i layout współdzielą jedno pobranie dzieci (React.cache)', () => {
@@ -217,6 +238,35 @@ describe('pulpit rodzica', () => {
     expect(kalendarz).toContain("from('deklaracje_obecnosci')");
     expect(kalendarz).toContain('getWpisyObecnosci(idsWydarzen)');
     expect(kalendarz).toMatch(/Promise\.all\(\[[\s\S]*from\('deklaracje_obecnosci'\)[\s\S]*getWpisyObecnosci\(idsWydarzen\)/);
+  });
+
+  it('kalendarz rodzica ma belkę z licznikiem, filtry i panel dnia (Opcja C)', () => {
+    const siatka = readFileSync(join('components', 'SiatkaRodzica.tsx'), 'utf8');
+    const kalendarz = readFileSync(join(rodzic, 'kalendarz', 'page.tsx'), 'utf8');
+
+    // Belka miesiąca: licznik rozwija podsumowanie 4 kategorii.
+    expect(siatka).toContain('aria-expanded={podsumowanieOtwarte}');
+    expect(siatka).toContain('aria-label="Podsumowanie miesiąca"');
+    expect(siatka).toContain("label: 'Treningi'");
+    expect(siatka).toContain("label: 'Mecze'");
+    expect(siatka).toContain("label: 'Sparingi'");
+    expect(siatka).toContain("label: 'Turnieje'");
+    expect(siatka).toContain('tabular-nums');
+    expect(siatka).toContain('whitespace-nowrap');
+
+    // Siatka + legenda-filtr (bez „okres wolny”/„święto”) + panel dnia po prawej.
+    expect(siatka).toContain('const pokazFiltr = dzieci.length > 1 || druzynyDzieci.length > 1;');
+    expect(siatka).toContain('aria-pressed={filtr === null}');
+    expect(siatka).toContain('lg:grid-cols-[minmax(0,1fr)_380px]');
+    expect(siatka).toContain('lg:sticky lg:top-6');
+    expect(kalendarz).not.toContain('okres wolny');
+    expect(kalendarz).not.toContain('Przerwy i dni wolne');
+
+    // Ten sam komponent deklaracji co w panelu → zmiana od razu w `/rodzic`.
+    expect(siatka).toContain('ObecnoscSzybka');
+    expect(siatka).toContain('moznaZglosic');
+    // Okres wolny jako JEDEN baner w panelu dnia, nie osobna karta pod siatką.
+    expect(siatka).toContain('Przerwa:');
   });
 
   it('przejście na Kalendarz ma własny szkielet i jawny prefetch RSC', () => {

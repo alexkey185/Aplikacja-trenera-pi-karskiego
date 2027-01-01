@@ -382,3 +382,31 @@ npm run types:check  # porównanie z żywym schematem (CI; bez bazy exit 0)
   `as unknown as Wiersz[]`. Wtedy brak kolumny to błąd `tsc`, nie wyjątek
   w produkcji.
 - Po każdej migracji: `db push` → `types:db` → commit **razem** z kodem.
+
+## 9. Obiekty sportowe (`public.obiekty`) i `treningi.obiekt_id`
+
+Migracja `supabase/migrations/20270101140000_obiekty.sql` (idempotentna).
+
+- `public.obiekty`: `id`, `druzyna_id` (`ON DELETE CASCADE`), `nazwa`
+  (2–80 znaków), `adres` (≤200), `maps_url` (≤500, wyłącznie `https://`),
+  `notatki` (≤500), `czy_domowy`, `created_at`, `updated_at` (trigger
+  `obiekty_znacznik_zapisu`).
+- Unikalność: `obiekty_druzyna_nazwa_unique_idx` na
+  `(druzyna_id, lower(trim(nazwa)))` — „Orlik” i „ orlik ” to ten sam obiekt
+  (konflikt `23505` tłumaczy `lib/obiekty-akcje.ts`).
+- RLS: `SELECT` = `team_role_is_member(druzyna_id) OR parent_has_team(druzyna_id)`
+  (kadra **oraz** rodzic — `team_role_is_member` nie obejmuje roli `rodzic`);
+  `INSERT`/`UPDATE`/`DELETE` = wyłącznie `team_role_is_manager(druzyna_id)`
+  (właściciel drużyny albo rola `admin`; `trener` i `rodzic` tylko czytają).
+- `treningi.obiekt_id uuid NULL REFERENCES public.obiekty(id) ON DELETE SET NULL`
+  + częściowy indeks `treningi_obiekt_id_idx`. `treningi.miejsce` zostaje bez
+  zmian (żadnego backfillu) — po usunięciu obiektu historyczne wydarzenia
+  zachowują zapisany tekst.
+- Trigger `treningi_obiekt_spojnosc` (`BEFORE INSERT OR UPDATE OF obiekt_id,
+  druzyna_id`): obiekt musi należeć do drużyny wydarzenia, inaczej wyjątek
+  (druga linia obrony obok RLS, działa też dla `service_role`).
+- `reset_demo_data()` nie dotyka `public.obiekty` (kasuje `druzyny` demo
+  z kaskadą, więc obiekty demo znikają razem z drużyną). Kopia JSON
+  (`app/api/export/backup/route.ts`) nie uwzględnia jeszcze `obiekty` —
+  do dopisania razem z `ogloszenia`.
+

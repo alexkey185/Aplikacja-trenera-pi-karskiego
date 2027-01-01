@@ -259,6 +259,13 @@ Konwencje komponentów:
 ### 3.5 Nowy ekran — checklista
 
 1. Wybierz grupę tras: `(app)` dla kadry, `(rodzic)` dla opiekuna, `auth` dla gościa.
+   (Nowe moduły z 2027-01: `lib/obiekty.ts` — czysta logika obiektów sportowych,
+   `lib/obiekty-dane.ts` — odczyt/zapis (jedno miejsce rzutowania klienta, bo
+   `public.obiekty` i `treningi.obiekt_id` są w typach dopiero po `npm run types:db`),
+   `lib/obiekty-akcje.ts` — Server Actions kierownika (`requireTeamRole(['admin'])`
+   + `enforceRateLimit` 30/h), `components/PoleMiejsca.tsx` — combobox „Miejsce”,
+   `components/RodzicNawigacjaGorna.tsx` — pigułka nawigacji z aktywną zakładką,
+   `components/SiatkaRodzica.tsx` — kalendarz rodzica w układzie „Opcji C”.)
 2. `page.tsx` jako Server Component; dane pobierz przez `lib/` lub klienta z cookies.
 3. Jeśli brak aktywnej drużyny → `redirect('/druzyny/nowa')`.
 4. Interakcję wydziel do komponentu `'use client'` w tym samym katalogu.

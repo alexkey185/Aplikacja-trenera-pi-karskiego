@@ -17,32 +17,43 @@ export default function RodzicKalendarzLoading() {
         <div className="mt-2 h-3 w-full max-w-md rounded bg-surface-2" />
       </header>
 
-      <section className="mb-5 -mx-1 rounded-3xl border border-line bg-surface-1 p-1 animate-pulse sm:mx-0 sm:p-3 md:p-4">
-        <div className="mb-2 flex items-center gap-2">
-          <div className="h-[44px] w-[44px] flex-shrink-0 rounded-xl border border-line bg-surface-2 sm:h-9 sm:w-9" />
-          <div className="mx-auto h-4 w-32 rounded bg-surface-2" />
-          <div className="h-[44px] w-[44px] flex-shrink-0 rounded-xl border border-line bg-surface-2 sm:h-9 sm:w-9" />
-        </div>
+      {/* Układ 2-kolumnowy `lg` — ten sam, co w gotowym kalendarzu (Opcja C):
+          po lewej belka miesiąca + siatka, po prawej panel wybranego dnia. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
+        <section className="mb-5 -mx-1 rounded-3xl border border-line bg-surface-1 p-1 animate-pulse sm:mx-0 sm:p-3 md:p-4 lg:mb-0">
+          <div className="mb-2 flex items-center gap-2">
+            <div className="h-[44px] w-[44px] flex-shrink-0 rounded-xl border border-line bg-surface-2 sm:h-9 sm:w-9" />
+            <div className="mx-auto h-4 w-32 rounded bg-surface-2" />
+            <div className="h-[44px] w-[44px] flex-shrink-0 rounded-xl border border-line bg-surface-2 sm:h-9 sm:w-9" />
+          </div>
 
-        <div className="mb-2 h-9 rounded-xl bg-surface-2" />
+          <div className="mb-0.5 grid grid-cols-7 gap-0.5 sm:mb-1 sm:gap-1">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <div key={i} className="h-5 rounded bg-surface-2" />
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
+            {Array.from({ length: 35 }).map((_, i) => (
+              <div key={i} className="aspect-square rounded-xl bg-surface-2" />
+            ))}
+          </div>
+        </section>
 
-        <div className="mb-0.5 grid grid-cols-7 gap-0.5 sm:mb-1 sm:gap-1">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="h-5 rounded bg-surface-2" />
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
-          {Array.from({ length: 35 }).map((_, i) => (
-            <div key={i} className="aspect-square rounded-xl bg-surface-2" />
-          ))}
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-line pt-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-3 w-20 rounded-full bg-surface-2" />
-          ))}
-        </div>
-      </section>
+        <aside className="hidden animate-pulse rounded-3xl border border-line bg-surface-1 p-4 lg:block">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 rounded-xl bg-surface-2" />
+            <div className="min-w-0 flex-1">
+              <div className="h-4 w-40 rounded bg-surface-2" />
+              <div className="mt-2 h-3 w-24 rounded bg-surface-2" />
+            </div>
+          </div>
+          <div className="mt-4 space-y-2">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div key={i} className="h-20 rounded-2xl border border-line bg-surface-2" />
+            ))}
+          </div>
+        </aside>
+      </div>
 
       <div className="mb-3 flex items-center gap-2 animate-pulse">
         <div className="h-3.5 w-3.5 rounded-full bg-surface-2" />

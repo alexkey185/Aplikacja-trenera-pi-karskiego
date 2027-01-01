@@ -1,23 +1,11 @@
 import Link from 'next/link';
-import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  Palmtree,
-  PartyPopper,
-  Users,
-} from 'lucide-react';
+import { CalendarDays, MapPin, Palmtree, PartyPopper, Users } from 'lucide-react';
 import { SiatkaRodzica } from '@/components/SiatkaRodzica';
-import { StatystykiMiesiaca } from '@/components/StatystykiMiesiaca';
 import { NotatkaWydarzenia } from '@/components/NotatkaWydarzenia';
 import { PlakietkaOdwolane } from '@/components/PlakietkaOdwolane';
 import { getRodzicKalendarz, type WydarzenieKalendarza } from '@/lib/rodzic';
 import { STATUS_DEKLARACJI_KLASA, ostatniZapis } from '@/lib/deklaracje';
-import { kropkiWydarzen } from '@/lib/kalendarz-miesiac';
-import { opisZakresu } from '@/lib/okresy-wolne';
 import { nazwaSwieta } from '@/lib/swieta';
-import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import { linkDoMapy } from '@/lib/mapa';
 import { stylTypu } from '@/lib/typ-wydarzenia-styl';
 import { MONTHS_PL, formatDataKrotka, getDzisISO, pad2 } from '@/lib/dates';
@@ -39,7 +27,7 @@ const STATUS_OBECNOSCI: Record<string, { label: string; klasa: string }> = {
  * widział zaznaczonych przerw świątecznych ani ferii: trener miał bursztynowe
  * dni i czerwone numery świąt, a rodzic „pusty” miesiąc, który wyglądał jak brak
  * planu. Teraz oba panele rysują `SiatkaMiesiaca` z `components/` — numer dnia,
- * kropki w kolorach drużyn, bursztynowy okres wolny, czerwone święta — a różnica
+ * kropki w kolorach drużyn, bursztynowe okresy wolne, czerwone święta — a różnica
  * jest w tym, co pod siatką: rodzic widzi własne deklaracje i statusy trenera,
  * trener panel dnia z akcjami.
  *
@@ -59,24 +47,6 @@ export default async function RodzicKalendarzPage({
   wydarzenia.forEach((wydarzenie) => {
     (poDniach[wydarzenie.data] ??= []).push(wydarzenie);
   });
-
-  // Siatka rysuje tylko kropki — `kropkiWydarzen()` sprowadza mapę do
-  // `{ id, kolor }`, więc komponent nie potrzebuje pełnych wydarzeń.
-  const dni = kropkiWydarzen(poDniach, (wydarzenie) => wydarzenie.druzynaKolor);
-
-  /** Drużyny widoczne w miesiącu — legenda pod siatką pokazuje ich kolory. */
-  const druzyny = [
-    ...new Map(
-      wydarzenia.map((wydarzenie) => [
-        wydarzenie.druzynaId,
-        {
-          id: wydarzenie.druzynaId,
-          nazwa: wydarzenie.druzynaNazwa,
-          kolor: wydarzenie.druzynaKolor,
-        },
-      ]),
-    ).values(),
-  ].sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
 
   const dzis = getDzisISO();
   const miesiacParam = `${rok}-${pad2(miesiacIdx + 1)}`;
@@ -120,106 +90,25 @@ export default async function RodzicKalendarzPage({
         </p>
       </header>
 
-      <section
-        className="mb-5 -mx-1 rounded-3xl border border-line bg-surface-1/80 p-1 shadow-2xl shadow-black/60 animate-fadeIn sm:mx-0 sm:p-3 md:p-4"
-        aria-label="Kalendarz miesiąca"
-      >
-        <div className="mb-2 flex items-center gap-2">
-          <Link
-            href={linkMiesiaca(poprzedni.rok, poprzedni.idx)}
-            className="flex h-[44px] w-[44px] flex-shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:h-9 sm:w-9"
-            aria-label="Poprzedni miesiąc"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Link>
-          <div className="min-w-0 flex-1 text-center text-[13px] font-bold capitalize leading-tight text-fg sm:text-sm">
-            {MONTHS_PL[miesiacIdx]} {rok}
-          </div>
-          <Link
-            href={linkMiesiaca(nastepny.rok, nastepny.idx)}
-            className="flex h-[44px] w-[44px] flex-shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:h-9 sm:w-9"
-            aria-label="Następny miesiąc"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <StatystykiMiesiaca wydarzenia={wydarzenia} wszystkieDruzyny={druzyny.length > 1} />
-
-        {/* Siatka z modalem dnia: tap w kratkę otwiera podgląd wydarzeń,
-            statusów dzieci i linku do Map (`components/SiatkaRodzica.tsx`). */}
+      {/* Kalendarz „Opcji C”: belka z licznikiem + rozwijane podsumowanie,
+          siatka, pigułki filtra i panel wybranego dnia (desktop) albo modal
+          (telefon) — wszystko w jednym komponencie klienckim
+          (`components/SiatkaRodzica.tsx`). `key` resetuje wybrany dzień
+          i filtr przy zmianie miesiąca. */}
+      <div className="mb-5">
         <SiatkaRodzica
+          key={miesiacParam}
           rok={rok}
           miesiacIdx={miesiacIdx}
-          dni={dni}
           dzis={dzis}
           okresyWolne={okresyWolne}
           wydarzenia={wydarzenia}
           dzieci={dzieci}
+          linkPoprzedni={linkMiesiaca(poprzedni.rok, poprzedni.idx)}
+          linkNastepny={linkMiesiaca(nastepny.rok, nastepny.idx)}
+          etykietaMiesiaca={`${MONTHS_PL[miesiacIdx]} ${rok}`}
         />
-
-
-        {/* Legenda mówi to samo, co u trenera: kolor kropki to drużyna,
-            bursztynowa kratka to okres wolny, czerwony numer to święto. */}
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-t border-line pt-3 text-[10px] text-fg-muted">
-          {druzyny.map((druzyna) => (
-            <span key={druzyna.id} className="inline-flex items-center gap-1.5">
-              <span
-                className={`inline-block h-1.5 w-1.5 rounded-full ${getKolorDruzyny(druzyna.kolor)}`}
-                aria-hidden="true"
-              />
-              {druzyna.nazwa}
-            </span>
-          ))}
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-2.5 rounded-[4px] border border-amber-500/40 bg-amber-500/15"
-              aria-hidden="true"
-            />
-            okres wolny
-          </span>
-          <span className="font-semibold text-danger">święto</span>
-          {dzis.slice(0, 7) !== miesiacParam && (
-            <Link href="/rodzic/kalendarz" className="font-semibold text-ok hover:underline">
-              Dziś
-            </Link>
-          )}
-        </div>
-      </section>
-
-      {okresyWolne.length > 0 && (
-        <section
-          className="mb-5 rounded-3xl border border-amber-500/25 bg-amber-500/10 p-4 animate-fadeIn"
-          aria-label="Przerwy w miesiącu"
-        >
-          <div className="mb-2 flex items-center gap-2">
-            <Palmtree className="h-4 w-4 flex-shrink-0 text-warn" />
-            <h2 className="text-xs font-bold uppercase tracking-widest text-warn">
-              Przerwy i dni wolne
-            </h2>
-          </div>
-          <ul className="space-y-1.5">
-            {okresyWolne.map((okres) => (
-              <li key={okres.id} className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                <span className="font-semibold text-fg">{okres.nazwa}</span>
-                <span className="text-[11px] text-fg-muted">
-                  {opisZakresu(okres.od, okres.do_dnia)}
-                </span>
-                {druzyny.length > 1 && (
-                  <span className="text-[11px] text-fg-muted">
-                    ·{' '}
-                    {druzyny.find((druzyna) => druzyna.id === okres.druzyna_id)?.nazwa ?? 'Drużyna'}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-[11px] leading-relaxed text-fg-muted">
-            W te dni trener nie planuje zajęć — przerwy zaznacza kadra drużyny, a kalendarz maluje
-            je na bursztynowo.
-          </p>
-        </section>
-      )}
+      </div>
 
       <section className="animate-fadeIn">
         <div className="mb-3 flex items-center gap-2">

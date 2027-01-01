@@ -51,19 +51,19 @@ test.describe('Rodzic: kalendarz z okresami wolnymi i świętami', () => {
     await page.click('button[type="submit"]');
     await page.waitForURL(/rodzic/, { timeout: 20000 });
 
-    // ── 1. Miesiąc z przerwą: podsumowanie, legenda, kratki ─────────────
+    // ── 1. Miesiąc z przerwą: belka z licznikiem, kratki, panel dnia ────
     await page.goto(`/rodzic/kalendarz?miesiac=${OD.slice(0, 7)}`);
 
-    // Ten sam pasek podsumowania co u trenera („N wydarzeń │ … treningów …”).
-    await expect(page.locator('section[aria-label="Podsumowanie miesiąca"]')).toBeVisible({
-      timeout: 20000,
-    });
+    // Belka miesiąca ma licznik wydarzeń rozwijany w podsumowanie 4 kategorii
+    // („Opcja C” — ten sam układ co w kalendarzu trenera).
+    const licznik = page.getByRole('button', { name: /wydarze/ });
+    await expect(licznik).toBeVisible({ timeout: 20000 });
+    expect(await licznik.getAttribute('aria-expanded')).toBe('false');
+    await licznik.click();
+    await expect(page.locator('section[aria-label="Podsumowanie miesiąca"]')).toBeVisible();
 
-    // Legenda tłumaczy oba znaczniki siatki.
-    await expect(page.getByText('okres wolny')).toBeVisible();
-    await expect(page.getByText('święto', { exact: true })).toBeVisible();
-
-    // Kratka przerwy jest bursztynowa i mówi to wprost w opisie.
+    // Kratka przerwy jest bursztynowa i mówi to wprost w opisie (legenda
+    // z „okres wolny”/„święto” zniknęła — znaczniki są na samych kratkach).
     const kratkaPrzerwy = page.locator(`[data-dzien="${OD}"]`);
     await expect(kratkaPrzerwy).toBeVisible();
     await expect(kratkaPrzerwy).toHaveAttribute(
@@ -71,9 +71,9 @@ test.describe('Rodzic: kalendarz z okresami wolnymi i świętami', () => {
       new RegExp(`okres wolny: ${NAZWA_PRZERWY}`),
     );
 
-    // Lista pod siatką nazywa przerwę i jej zakres — bez tego rodzic musiałby
+    // Panel dnia nazywa przerwę i jej zakres — bez tego rodzic musiałby
     // zgadywać, co znaczy bursztynowy kolor.
-    await expect(page.getByRole('heading', { name: 'Przerwy i dni wolne' })).toBeVisible();
+    await kratkaPrzerwy.click();
     await expect(page.getByText(NAZWA_PRZERWY).first()).toBeVisible();
 
     // ── 2. Święto ustawowe: czerwony numer i opis w kratce ──────────────

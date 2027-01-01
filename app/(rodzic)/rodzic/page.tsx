@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
-import { Activity, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react';
+import { Activity, CalendarDays, MapPin, Sparkles, Users } from 'lucide-react';
+import { createClient } from '@/lib/supabase/server';
+import { daneProfilu } from '@/lib/profil';
 import { getRodzicPanel } from '@/lib/rodzic';
 import { NAGLOWEK_WARMUP_WEWNETRZNY, czyWartoscWarmup } from '@/lib/warmup';
 import { obudzBazeWarmup } from '@/lib/warmup-baza';
@@ -59,6 +61,18 @@ export default async function RodzicPage() {
   const { dzieci, wydarzenia, ogloszenia } = panel;
   const wieleDruzyn = new Set(dzieci.map((dziecko) => dziecko.druzynaId)).size > 1;
 
+  // Powitanie po imieniu, gdy rodzic je ma w profilu (to samo źródło co
+  // formularz w Ustawieniach: `auth.users.raw_user_meta_data.imie`). Brak
+  // imienia — także konto z samym „tata”/„mama” — wraca do „Cześć!”.
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const imieRodzica = daneProfilu(user?.user_metadata ?? null).imie?.trim() ?? '';
+  const powitanie = imieRodzica
+    ? `Cześć, ${imieRodzica.charAt(0).toUpperCase()}${imieRodzica.slice(1)}!`
+    : 'Cześć!';
+
   // Rodzic, który przerwał rejestrację przed ostatnim kliknięciem, trafiał tutaj
   // na „poproś trenera o nowy link” — choć token zaproszenia nadal siedzi
   // w metadanych jego konta i sam link często działa. Pytamy o to tylko wtedy,
@@ -68,12 +82,11 @@ export default async function RodzicPage() {
   return (
     <div className="w-full">
       <div className="mt-3 mb-5 animate-fadeIn sm:mb-6">
-        {/* Powitanie BEZ imienia — konta rodziców często zapisują w profilu
-            „tata”/„mama” zamiast imienia i pulpit witał wtedy „Cześć, tata!”.
+        {/* Powitanie: `Cześć, [Imię]!` gdy imię jest w profilu, inaczej `Cześć!`.
             Herb klubu stoi w górnym wierszu obok wordmarka `talent.`, więc
             powitanie zajmuje pełną szerokość ekranu. */}
         <h1 className="text-2xl font-bold leading-tight text-fg drop-shadow-lg md:text-3xl">
-          Cześć!
+          {powitanie}
         </h1>
         <p className="mt-1 text-sm text-fg-muted">
           Tu zobaczysz swoje dzieci, ich frekwencję i najbliższe wydarzenia.
@@ -83,7 +96,7 @@ export default async function RodzicPage() {
       {dzieci.length === 0 ? (
         <>
           {niedokonczone && <DokonczZaproszenie zaproszenie={niedokonczone} />}
-          <section className="relative overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-6 text-center shadow-2xl shadow-black/60 animate-fadeIn sm:p-8">
+          <section className="relative overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-6 text-center shadow-xs animate-fadeIn sm:p-8">
             <div className="absolute top-0 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-green-500/20 blur-3xl" />
             <div className="relative">
               <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl border border-line bg-surface-2/70">
@@ -100,14 +113,16 @@ export default async function RodzicPage() {
         </>
       ) : (
         <>
-          <section className="mb-5 animate-fadeIn sm:mb-6">
+          <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-6">
+            <div className="animate-fadeIn lg:sticky lg:top-6">
+              <section className="mb-5 lg:mb-0">
             <div className="mb-3 flex items-center gap-2">
               <Sparkles className="h-3.5 w-3.5 text-ok" />
               <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
                 {dzieci.length === 1 ? 'Twoje dziecko' : 'Twoje dzieci'}
               </h2>
             </div>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+            <div className="space-y-3">
               {dzieci.map((dziecko) => {
                 const frekwencja = dziecko.frekwencja;
                 const inicjaly = inicjalyZawodnika(dziecko.imie, dziecko.nazwisko);
@@ -116,7 +131,7 @@ export default async function RodzicPage() {
                     key={dziecko.id}
                     href={`/rodzic/dziecko/${dziecko.id}`}
                     aria-label={`Karta zawodnika ${dziecko.imie} ${dziecko.nazwisko}`}
-                    className="group relative block overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-4 shadow-2xl shadow-black/60 backdrop-blur-md transition-colors hover:border-green-500/40 hover:bg-surface-1 sm:p-5"
+                    className="group relative block overflow-hidden rounded-3xl border border-line bg-surface-1/80 p-4 shadow-xs backdrop-blur-md transition-colors hover:border-green-500/40 hover:bg-surface-1 sm:p-5"
                   >
                     <div className="absolute right-0 top-0 h-32 w-32 translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500/20 blur-3xl" />
                     <div className="relative flex items-start gap-4">
@@ -148,7 +163,7 @@ export default async function RodzicPage() {
                           )}
                           {dziecko.rocznik && (
                             <span className="inline-flex items-center gap-1 rounded-full border border-yellow-400/40 bg-yellow-500/20 px-2 py-0.5 text-[10px] font-medium text-warn-soft">
-                              <Trophy className="h-3 w-3" /> {dziecko.rocznik}
+                              <CalendarDays className="h-3 w-3" /> {dziecko.rocznik}
                             </span>
                           )}
                         </div>
@@ -185,6 +200,8 @@ export default async function RodzicPage() {
               })}
             </div>
           </section>
+            </div>
+            <div className="min-w-0">
           <section className="animate-fadeIn">
             {/* Ogłoszenia kadry stoją nad najbliższymi zajęciami — to
                 najświeższa informacja od trenera (hala, zbiórka, odwołanie).
@@ -225,7 +242,7 @@ export default async function RodzicPage() {
                   return (
                   <li
                     key={wydarzenie.id}
-                    className={`rounded-2xl px-3.5 py-3 shadow-lg shadow-black/30 sm:px-4 ${
+                    className={`rounded-2xl px-3.5 py-3 shadow-xs sm:px-4 ${
                       dzisiejsze
                         ? 'border-2 border-ok/65 bg-surface-1'
                         : 'border border-line bg-surface-1'
@@ -318,7 +335,9 @@ export default async function RodzicPage() {
                               </span>
                             )
                           )}
-                          <span className="truncate text-fg-faint">{wydarzenie.druzynaNazwa}</span>
+                          {wieleDruzyn && (
+                            <span className="truncate text-fg-faint">{wydarzenie.druzynaNazwa}</span>
+                          )}
                         </div>
                         {/* Informacja od trenera (`treningi.notatki`) — np.
                             zbiórka 17:30. Ten sam blok co na karcie dziecka
@@ -363,6 +382,8 @@ export default async function RodzicPage() {
               </ul>
             )}
           </section>
+            </div>
+          </div>
         </>
       )}
 

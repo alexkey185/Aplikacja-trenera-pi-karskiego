@@ -38,7 +38,12 @@ import { join, relative } from 'node:path';
 
 const LIMIT_CHUNK_KB = 550;
 const LIMIT_FIRST_LOAD_KB = 1000;
-const LIMIT_TOTAL_KB = 2950;
+// 2950 → 3000 KB (baza obiektów + kalendarz rodzica w układzie „Opcji C”):
+// `/rodzic/kalendarz` dostał komponent dnia z `ObecnoscSzybka` (deklaracja
+// obecności wprost z panelu dnia), a formularz wydarzenia — combobox
+// `PoleMiejsca`. Oba to nowy kod (nie duplikat zależności), więc limit rośnie
+// o 50 KB zamiast ciąć funkcje.
+const LIMIT_TOTAL_KB = 3000;
 const KATALOG_NEXT = join(process.cwd(), '.next');
 const KATALOG = join(KATALOG_NEXT, 'static', 'chunks');
 const KATALOG_APLIKACJI = join(KATALOG_NEXT, 'server', 'app');

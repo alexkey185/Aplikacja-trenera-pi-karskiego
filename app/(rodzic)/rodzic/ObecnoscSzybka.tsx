@@ -287,7 +287,7 @@ export function ObecnoscSzybka({
           <form action={ustawAkcja} className="flex flex-col gap-1.5">
             {ukrytePola}
             <input type="hidden" name="status" value="nieobecny" />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               {POWODY_NIEOBECNOSCI.map((powodnik) => (
                 <button
                   key={powodnik.value}
@@ -298,8 +298,8 @@ export function ObecnoscSzybka({
                   aria-pressed={powod === powodnik.value}
                   className={`inline-flex min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-lg border px-2 text-[11px] font-semibold leading-tight transition-colors disabled:opacity-50 ${
                     powod === powodnik.value
-                      ? 'border-danger-pill-line bg-danger-pill-bg text-danger-strong'
-                      : 'border-warn/40 bg-warn/10 text-warn-strong hover:bg-warn/20'
+                      ? 'border-danger-solid bg-danger-solid text-on-danger'
+                      : 'border-line bg-overlay-1 text-fg-muted hover:bg-overlay-2 hover:text-fg'
                   }`}
                 >
                   {powodnik.label}

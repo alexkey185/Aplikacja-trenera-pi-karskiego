@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AppBackground } from '@/components/AppBackground';
 import { PanelTreneraLink } from '@/components/PanelTreneraLink';
+import { RodzicNawigacjaGorna } from '@/components/RodzicNawigacjaGorna';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { RodzicBottomNav } from '@/components/RodzicBottomNav';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
@@ -13,12 +14,6 @@ import { ZapiszOstatniPanel } from '@/components/ZapiszOstatniPanel';
 import { getAuthUserId } from '@/lib/auth';
 import { getDzieciRodzica } from '@/lib/rodzic';
 import { NAGLOWEK_WARMUP_WEWNETRZNY, czyWartoscWarmup } from '@/lib/warmup';
-
-const LINKI_NAWIGACJI = [
-  { href: '/rodzic', label: 'Panel' },
-  { href: '/rodzic/kalendarz', label: 'Kalendarz' },
-  { href: '/rodzic/ustawienia', label: 'Ustawienia' },
-] as const;
 
 /**
  * Wydzielona grupa tras dla opiekunów (/rodzic/*).
@@ -66,60 +61,52 @@ export default async function RodzicLayout({
         w `/rodzic/ustawienia` — ikona w prawym górnym rogu stała obok logo na
         wyciągnięcie palca i kończyła sesję przy przypadkowym dotknięciu.
       */}
-      <header className="relative z-10 flex items-center justify-between gap-3 px-4 pt-[calc(1.25rem_+_var(--safe-top))] md:px-6">
-        <Link
-          href="/rodzic"
-          className="shrink-0 whitespace-nowrap text-3xl font-black tracking-tighter text-fg"
-        >
-          talent<span className="text-ok">.</span>
-        </Link>
-        <div className="flex shrink-0 items-center gap-2">
-          <nav
-            aria-label="Nawigacja rodzica"
-            className="hidden items-center gap-1 rounded-xl border border-line bg-surface-1/70 p-1 md:flex"
+      {/* Nagłówek i treść siedzą w tym samym kontenerze co kolumny panelu,
+          żeby logo `talent.` po lewej i pigułka nawigacji + herb po prawej
+          wyrównywały się do krawędzi treści na szerokich ekranach. */}
+      <header className="relative z-10 px-4 pt-[calc(1.25rem_+_var(--safe-top))] md:px-6">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
+          <Link
+            href="/rodzic"
+            className="shrink-0 whitespace-nowrap text-3xl font-black tracking-tighter text-fg"
           >
-            {LINKI_NAWIGACJI.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-lg px-3 py-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-1 hover:text-fg"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-          {/*
-            Skrót do panelu trenera dogrywa się po nagłówku: `getDruzyny()`
-            potrzebuje rundy do bazy, a nagłówek i treść panelu nie muszą na
-            nią czekać (szczegóły w `PanelTreneraLink`).
-          */}
-          <Suspense fallback={null}>
-            <PanelTreneraLink />
-          </Suspense>
-          {/* Herb wypełnia cały kafelek od krawędzi do krawędzi — bez ramki,
-              tła i paddingu. Brak wgranego logo to sygnet `t.` marki Talent. */}
-          <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-2xl">
-            {herbKlubu?.druzynaLogoUrl ? (
-              <Image
-                src={herbKlubu.druzynaLogoUrl}
-                alt={`Herb klubu ${herbKlubu.druzynaNazwa}`}
-                width={60}
-                height={60}
-                className="block h-full w-full object-cover"
-              />
-            ) : (
-              // Ikona PWA (sygnet `t.` marki Talent) to pełny ciemny kafel marki
-              // od krawędzi do krawędzi — jako zwykły <img> nie przechodzi przez
-              // optymalizator SVG Nexta i nie wymaga `dangerouslyAllowSVG`.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src="/icons/icon.svg"
-                alt=""
-                width={60}
-                height={60}
-                className="block h-full w-full object-cover"
-              />
-            )}
+            talent<span className="text-ok">.</span>
+          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <RodzicNawigacjaGorna />
+            {/*
+              Skrót do panelu trenera dogrywa się po nagłówku: `getDruzyny()`
+              potrzebuje rundy do bazy, a nagłówek i treść panelu nie muszą na
+              nią czekać (szczegóły w `PanelTreneraLink`).
+            */}
+            <Suspense fallback={null}>
+              <PanelTreneraLink />
+            </Suspense>
+            {/* Herb wypełnia cały kafelek od krawędzi do krawędzi — bez ramki,
+                tła i paddingu. Brak wgranego logo to sygnet `t.` marki Talent. */}
+            <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-2xl">
+              {herbKlubu?.druzynaLogoUrl ? (
+                <Image
+                  src={herbKlubu.druzynaLogoUrl}
+                  alt={`Herb klubu ${herbKlubu.druzynaNazwa}`}
+                  width={60}
+                  height={60}
+                  className="block h-full w-full object-cover"
+                />
+              ) : (
+                // Ikona PWA (sygnet `t.` marki Talent) to pełny ciemny kafel marki
+                // od krawędzi do krawędzi — jako zwykły <img> nie przechodzi przez
+                // optymalizator SVG Nexta i nie wymaga `dangerouslyAllowSVG`.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src="/icons/icon.svg"
+                  alt=""
+                  width={60}
+                  height={60}
+                  className="block h-full w-full object-cover"
+                />
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -132,7 +119,7 @@ export default async function RodzicLayout({
           podnosi go razem z paskiem. `overflow-x-clip` na wrapperze wyżej
           blokuje poziome „pływanie” strony. */}
       <main className="relative z-10 w-full flex-1 pb-[calc(5rem_+_var(--safe-bottom))] md:pb-10">
-        <div className="mx-auto w-full max-w-4xl p-4 md:p-6">{children}</div>
+        <div className="mx-auto w-full max-w-6xl p-4 md:p-6">{children}</div>
       </main>
 
       <RodzicBottomNav />
