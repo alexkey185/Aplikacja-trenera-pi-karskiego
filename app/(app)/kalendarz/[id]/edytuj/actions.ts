@@ -26,11 +26,23 @@ export async function aktualizujTrening(
   id: number,
   scope: 'single' | 'all',
   formData: FormData
-): Promise<{ success: true; scope: 'single' | 'all'; typ: string }> {
+): Promise<{ success: true; scope: 'single' | 'all'; typ: string } | { error: string }> {
   const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (user) await enforceRateLimit(`user:${user.id}`, 'aktualizujTrening', 100, 3600);
+  // `enforceRateLimit` rzuca wyjątkiem, a Next.js w buildzie produkcyjnym
+  // podmienia treść wyjątku z Server Action na angielski komunikat techniczny.
+  // Limit zamieniamy więc na `{ error }` — tak jak w `nowy/actions.ts`.
+  if (user) {
+    try {
+      await enforceRateLimit(`user:${user.id}`, 'aktualizujTrening', 100, 3600);
+    } catch (err) {
+      return {
+        error:
+          err instanceof Error ? err.message : 'Za dużo operacji. Spróbuj ponownie za chwilę.',
+      };
+    }
+  }
 
   const raw: Record<string, string> = {};
   for (const [key, value] of formData.entries()) {
@@ -38,7 +50,7 @@ export async function aktualizujTrening(
   }
 
   const parsed = aktualizujTreningSchema.safeParse(raw);
-  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   // Trening lokalizujemy po samym id — RLS (`team_role_is_member`) decyduje,
   // czy wolno go ruszać. Filtr aktywnej drużyny blokował edycję wydarzenia
@@ -49,7 +61,10 @@ export async function aktualizujTrening(
     .eq('id', id)
     .single();
 
-  if (errFetch || !trening) throw new Error('Nie znaleziono wydarzenia lub brak do niego dostępu.');
+  if (errFetch || !trening) {
+    if (errFetch) console.error('[aktualizujTrening] odczyt wydarzenia:', errFetch);
+    return { error: 'Nie znaleziono wydarzenia lub brak do niego dostępu.' };
+  }
 
   const { data, godzina, miejsce, obiekt_id, typ, przeciwnik, notatki, is_home, powiadom, czas_trwania_min } = parsed.data;
 
@@ -63,7 +78,7 @@ export async function aktualizujTrening(
     miejsce,
     druzynaId: trening.druzyna_id,
   });
-  if (!rozwiazane.ok) throw new Error(rozwiazane.blad);
+  if (!rozwiazane.ok) return { error: rozwiazane.blad };
   const miejsceDoZapisu = rozwiazane.miejsce;
 
   if (scope === 'single' || !trening.cykl_id) {
@@ -77,7 +92,7 @@ export async function aktualizujTrening(
       { pominId: id },
     );
 
-    if (kolizja) throw new Error(komunikatKolizji(kolizja));
+    if (kolizja) return { error: komunikatKolizji(kolizja) };
 
     const { error } = await supabase
       .from('treningi')
@@ -97,7 +112,10 @@ export async function aktualizujTrening(
       .eq('id', id)
       .eq('druzyna_id', trening.druzyna_id);
 
-    if (error) throw new Error(getErrorMessage(error));
+    if (error) {
+      console.error('[aktualizujTrening] zapis (pojedyncze wydarzenie):', error);
+      return { error: getErrorMessage(error) };
+    }
   } else {
     // Przy całej serii dni zostają te same, zmienia się godzina — sprawdzamy
     // więc wszystkie terminy cyklu, pomijając jego własne wydarzenia.
@@ -106,7 +124,10 @@ export async function aktualizujTrening(
       .select('data')
       .eq('cykl_id', trening.cykl_id);
 
-    if (errTerminy) throw new Error(getErrorMessage(errTerminy));
+    if (errTerminy) {
+      console.error('[aktualizujTrening] odczyt terminów cyklu:', errTerminy);
+      return { error: getErrorMessage(errTerminy) };
+    }
 
     const kolizja = await sprawdzKolizje(
       supabase,
@@ -115,7 +136,7 @@ export async function aktualizujTrening(
       { pominCyklId: trening.cykl_id },
     );
 
-    if (kolizja) throw new Error(komunikatKolizji(kolizja));
+    if (kolizja) return { error: komunikatKolizji(kolizja) };
 
     const { error } = await supabase
       .from('treningi')
@@ -133,7 +154,10 @@ export async function aktualizujTrening(
       .eq('cykl_id', trening.cykl_id)
       .eq('druzyna_id', trening.druzyna_id);
 
-    if (error) throw new Error(getErrorMessage(error));
+    if (error) {
+      console.error('[aktualizujTrening] zapis (cała seria):', error);
+      return { error: getErrorMessage(error) };
+    }
   }
 
   // ── Push do rodziców o istotnej zmianie planu (Sprint B, etap 2) ──────────

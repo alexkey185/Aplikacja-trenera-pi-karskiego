@@ -52,8 +52,26 @@ describe('mapKnownError', () => {
     );
   });
 
+  it('rozpoznaje niezgodny schemat bazy (42703, PGRST205) i nie wypuszcza SQL', () => {
+    const kolumna = mapKnownError({
+      code: '42703',
+      message: 'column treningi.obiekt_id does not exist',
+    });
+
+    expect(kolumna).toBe('Funkcja jest chwilowo niedostępna. Spróbuj ponownie za chwilę.');
+    expect(kolumna).not.toContain('treningi');
+    expect(kolumna).not.toContain('42703');
+
+    expect(
+      mapKnownError({
+        code: 'PGRST205',
+        message: "Could not find the table 'public.obiekty' in the schema cache",
+      })
+    ).toBe('Funkcja jest chwilowo niedostępna. Spróbuj ponownie za chwilę.');
+  });
+
   it('nieznany błąd to `null`, a nie surowy tekst', () => {
-    expect(mapKnownError({ message: 'relation "public.druzyny" does not exist' })).toBeNull();
+    expect(mapKnownError({ message: 'invalid input syntax for type uuid: "abc"' })).toBeNull();
     expect(mapKnownError(new Error('cokolwiek'))).toBeNull();
     expect(mapKnownError(null)).toBeNull();
   });
@@ -65,6 +83,9 @@ describe('getErrorMessage', () => {
       'Najpierw potwierdź swój email (sprawdź skrzynkę)'
     );
     expect(getErrorMessage('fetch failed')).toBe('Błąd połączenia. Sprawdź internet');
+    expect(
+      getErrorMessage({ code: '42703', message: 'column treningi.obiekt_id does not exist' })
+    ).toBe('Funkcja jest chwilowo niedostępna. Spróbuj ponownie za chwilę.');
   });
 
   it('nie pokazuje nazw tabel z bazy (RLS, brak relacji)', () => {
@@ -84,7 +105,7 @@ describe('getErrorMessage', () => {
   it('zostawia ślad w konsoli, żeby dało się to zdiagnozować', () => {
     const konsola = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    getErrorMessage({ message: 'relation "public.druzyny" does not exist' });
+    getErrorMessage({ message: 'internal error in query planner for public.druzyny' });
 
     expect(konsola).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(konsola.mock.calls[0])).toContain('public.druzyny');
@@ -141,7 +162,7 @@ describe('translateUrlError', () => {
   });
 
   it('nie wypisuje surowego tekstu z adresu', () => {
-    const komunikat = translateUrlError('relation "public.zawodnicy" does not exist');
+    const komunikat = translateUrlError('syntax error at or near "public.zawodnicy"');
 
     expect(komunikat).toBe(KOMUNIKAT_WERYFIKACJI);
     expect(komunikat).not.toContain('zawodnicy');

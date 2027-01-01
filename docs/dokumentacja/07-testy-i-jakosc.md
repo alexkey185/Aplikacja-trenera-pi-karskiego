@@ -13,7 +13,7 @@ Stan na 2027-01-01 (Sprint B — push dla rodzica, filtr typu w statystykach,
 czas trwania wydarzenia, eksport raportów pod telefon, baza obiektów
 sportowych z zakładką „Obiekty” w module Klub, kalendarz rodzica w układzie
 „Opcji C”, spójny układ ogłoszeń dla
-rodzica i kadry): **115 plików / 1349
+rodzica i kadry): **115 plików / 1351
 testów jednostkowych, wszystkie zielone** (`npm test`, ~2,9 s) oraz **20
 specyfikacji Playwright**.
 
@@ -77,7 +77,8 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `zakres-dat.test.ts` | 19 | logika jednego kalendarza zakresu (`components/ZakresDat.tsx`): pierwszy klik ustawia początek, drugi domyka zakres, trzeci zaczyna nowy, klik przed początkiem zamienia końce miejscami, liczba dni liczona w UTC (przetrwa zmianę czasu), zaznaczanie i brzegi zakresu, odmiana „1 dzień / 2 dni / 5 dni”, gotowość zakresu |
 | `zaproszenia.test.ts` | 15 | kontakt zaproszenia (e-mail, numer albo oba, nigdy nic), normalizacja numeru przed CHECK-iem bazy, maskowanie numeru na stronie zaproszenia |
 | `csp.test.ts` | 14 | kształt nagłówka CSP (średniki, brak nieescapowanych cudzysłowów), dyrektywy per środowisko, nonce |
-| `errors.test.ts` | 13 | surowy tekst z bazy nie wychodzi do UI (`42703`, nazwy tabel i ograniczeń), rozpoznane błędy mają polskie komunikaty |
+| `errors.test.ts` | 16 | surowy tekst z bazy nie wychodzi do UI (`42703`, `PGRST205`, nazwy tabel i ograniczeń), rozpoznane błędy mają polskie komunikaty |
+| `akcje-komunikaty.test.ts` | 3 | strażnik odpowiedzi akcji: brak interpolacji `${x.message}` w `app/**/actions.ts` oraz `aktualizujTrening` zwracające `{ error }` zamiast rzucać (wyjątek z Server Action ma w produkcji zamaskowaną treść) |
 | `limity.test.ts` | 9 | rate limit i rozmiar ciała akcji: normalna praca, **awaria limitera blokuje zapis** (fail-closed), limit 3 MB |
 | `profil.test.ts` | 9 | `rozbijPelneImie` — konto z rejestracji ma tylko `full_name`, formularz czyta `imie`/`nazwisko` |
 | `profil-akcje.test.ts` | 10 | jedno źródło prawdy dla profilu: jedna akcja i jeden formularz, te same rewalidacje dla `/profil` i `/ustawienia`, `/profil` jako przekierowanie, przeniesione sekcje zgód/eksportu w Ustawieniach |
@@ -158,7 +159,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 115 plików / 1349 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 115 plików / 1351 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

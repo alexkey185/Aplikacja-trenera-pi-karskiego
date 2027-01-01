@@ -25,25 +25,35 @@ export function DeleteButton({
     const finalScope = isCyclic ? scope : 'single';
     setOpen(false);
     startTransition(async () => {
-      const result = await usunTreningZakres(id, finalScope);
+      try {
+        const result = await usunTreningZakres(id, finalScope);
 
-      if ('error' in result) {
+        if ('error' in result) {
+          toast.error('Nie udało się usunąć', {
+            description: result.error,
+          });
+          return;
+        }
+
+        if (finalScope === 'all' && result.count > 1) {
+          toast.success('Cała seria usunięta', {
+            description: `Usunięto ${result.count} treningów z cyklu`,
+          });
+        } else {
+          toast.success('Trening usunięty');
+        }
+
+        router.push('/kalendarz');
+        router.refresh();
+      } catch (error) {
+        // Wyjątek z Server Action w buildzie produkcyjnym ma zamaskowaną treść
+        // (Next.js podmienia `message` na angielski komunikat techniczny), więc
+        // do tosta idzie stały polski tekst, a oryginał trafia do konsoli.
+        console.error('Błąd usuwania treningu:', error);
         toast.error('Nie udało się usunąć', {
-          description: result.error,
+          description: 'Sprawdź połączenie i spróbuj ponownie.',
         });
-        return;
       }
-
-      if (finalScope === 'all' && result.count > 1) {
-        toast.success('Cała seria usunięta', {
-          description: `Usunięto ${result.count} treningów z cyklu`,
-        });
-      } else {
-        toast.success('Trening usunięty');
-      }
-
-      router.push('/kalendarz');
-      router.refresh();
     });
   };
 

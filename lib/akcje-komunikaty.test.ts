@@ -29,6 +29,16 @@ function plikiAkcji(): string[] {
     .map((sciezka) => join(KATALOG_APP, sciezka));
 }
 
+const AKCJE_EDYCJI_TRENINGU = join(KATALOG_APP, '(app)/kalendarz/[id]/edytuj/actions.ts');
+
+/** Wycinek pliku od `export async function <nazwa>` do następnego `export `. */
+function cialoAkcji(zrodlo: string, nazwa: string): string {
+  const start = zrodlo.indexOf(`export async function ${nazwa}(`);
+  if (start === -1) return '';
+  const koniec = zrodlo.indexOf('\nexport ', start + 1);
+  return zrodlo.slice(start, koniec === -1 ? zrodlo.length : koniec);
+}
+
 describe('akcje serwerowe a surowe błędy bazy', () => {
   it('skanuje wszystkie pliki akcji w app/', () => {
     // Gdyby refaktor przeniósł akcje poza `app/`, pusty wynik zamaskowałby
@@ -46,5 +56,24 @@ describe('akcje serwerowe a surowe błędy bazy', () => {
     );
 
     expect(naruszenia).toEqual([]);
+  });
+});
+
+/**
+ * Wyjątek rzucony z Server Action nie jest bezpieczną drogą komunikatu:
+ * w buildzie produkcyjnym Next.js podmienia jego treść na angielski komunikat
+ * o „Server Components render”, więc polski tekst z akcji nigdy nie dociera do
+ * trenera. Akcje mają zwracać `{ error }` — tak jak `usunTreningZakres`.
+ */
+describe('akcje serwerowe nie rzucają błędów do klienta', () => {
+  it('aktualizujTrening zwraca `{ error }` zamiast rzucać wyjątkiem', () => {
+    const cialo = cialoAkcji(
+      readFileSync(AKCJE_EDYCJI_TRENINGU, 'utf8'),
+      'aktualizujTrening',
+    );
+
+    expect(cialo).not.toBe('');
+    expect(cialo).toMatch(/return \{ error:/);
+    expect(cialo).not.toMatch(/throw new Error/);
   });
 });

@@ -78,6 +78,18 @@ export function EdytujForm({
     setSaving(true);
     try {
       const result = await aktualizujTrening(trening.id, scope, fd);
+
+      // Akcja zwraca `{ error }` zamiast rzucać: wyjątek z Server Action ma
+      // w buildzie produkcyjnym zamaskowaną treść (Next.js podmienia `message`
+      // na angielski komunikat techniczny), więc błąd dotarłby do tosta w tej
+      // postaci. Tędy wracają wszystkie polskie komunikaty: walidacja, kolizja,
+      // limit operacji i błędy zapisu z `getErrorMessage()`.
+      if ('error' in result) {
+        setSaving(false);
+        toast.error('Nie udało się zapisać', { description: result.error });
+        return;
+      }
+
       setShowScopeModal(false);
       setFormData(null);
       if (result.scope === 'all') {
@@ -90,9 +102,14 @@ export function EdytujForm({
       router.push('/kalendarz');
       router.refresh();
     } catch (err) {
-      console.error(err);
+      // Nieoczekiwany wyjątek (np. zerwane połączenie): w produkcji treść
+      // wyjątku z Server Action jest zamaskowana, więc do tosta idzie stały
+      // polski tekst, a oryginał trafia wyłącznie do konsoli.
+      console.error('[EdytujForm] nieoczekiwany błąd zapisu:', err);
       setSaving(false);
-      toast.error('Nie udało się zapisać', { description: err instanceof Error ? err.message : 'Nieznany błąd' });
+      toast.error('Nie udało się zapisać', {
+        description: 'Sprawdź połączenie i spróbuj ponownie.',
+      });
     }
   };
 

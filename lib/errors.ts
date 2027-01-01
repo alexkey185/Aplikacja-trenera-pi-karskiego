@@ -60,6 +60,15 @@ const ERROR_MAP: Array<{ match: string[]; pl: string }> = [
   { match: ['network', 'fetch', 'failed to fetch'], pl: 'Błąd połączenia. Sprawdź internet' },
   { match: ['timeout', 'timed out'], pl: 'Serwer nie odpowiada. Spróbuj ponownie' },
   { match: ['internal server error', 'server error'], pl: 'Błąd serwera. Spróbuj ponownie za chwilę' },
+
+  // ── Niezgodny schemat bazy (brakująca migracja / stary cache PostgREST) ──
+  // Np. `column treningi.obiekt_id does not exist` (42703) albo brak tabeli
+  // w cache schematu (PGRST205). Surowy tekst zdradza nazwy tabel i kolumn,
+  // a dla trenera i tak nie jest informacją, którą mógłby wykorzystać.
+  {
+    match: ['42703', 'pgrst205', 'does not exist', 'could not find the table'],
+    pl: 'Funkcja jest chwilowo niedostępna. Spróbuj ponownie za chwilę.',
+  },
 ];
 
 /**

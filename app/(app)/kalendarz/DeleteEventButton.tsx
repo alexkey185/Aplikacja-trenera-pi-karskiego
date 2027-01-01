@@ -80,10 +80,12 @@ export function DeleteEventButton({
 
         router.refresh();
       } catch (error) {
+        // Wyjątek z Server Action w buildzie produkcyjnym ma zamaskowaną treść
+        // (Next.js podmienia `message` na angielski komunikat techniczny), więc
+        // do tosta idzie stały polski tekst, a oryginał trafia do konsoli.
         console.error('Błąd usuwania wydarzenia:', error);
         toast.error('Nie udało się usunąć wydarzenia', {
-          description:
-            error instanceof Error ? error.message : 'Wystąpił nieoczekiwany błąd.',
+          description: 'Sprawdź połączenie i spróbuj ponownie.',
         });
       }
     });
