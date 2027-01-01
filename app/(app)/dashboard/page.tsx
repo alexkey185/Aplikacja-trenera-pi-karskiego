@@ -410,6 +410,18 @@ export default async function Dashboard({
   const aktywneKadry = aktywneOgloszenia(ogloszeniaKadry, ogloszeniaKadry.length);
   const wyswietlenia = await licznikiWyswietlen(aktywneKadry);
 
+  // Jeden element dla obu układów — ten sam komponent rysuje pasek na telefonie
+  // i na desktopie, tylko w innym miejscu hierarchii (patrz `TydzienMobile`
+  // i `DashboardClient`). Przy zerze aktywnych ogłoszeń zwraca `null`, więc nie
+  // zostaje po nim żadne puste pudełko ani odstęp.
+  const pasekOgloszen = (
+    <OgloszeniaKadry
+      druzyny={druzynyKadry}
+      ogloszenia={ogloszeniaKadry}
+      wyswietlenia={wyswietlenia}
+    />
+  );
+
   return (
     <div className="w-full max-w-screen-2xl">
       {/* Na telefonie (< md) górny pasek z logo i selektorem drużyny znika:
@@ -425,16 +437,11 @@ export default async function Dashboard({
         />
       </header>
 
-      {/* Ogłoszenia kadry — jeden komponent w dwóch wariantach: na telefonie
-          pojedynczy wiersz (arkusz z formularzem i listą), na desktopie
-          zwarty blok podsumowujący. Bez nowej pozycji w dolnej nawigacji. */}
-      <OgloszeniaKadry
-        druzyny={druzynyKadry}
-        ogloszenia={ogloszeniaKadry}
-        wyswietlenia={wyswietlenia}
-        wariant={widokMobilny ? 'wiersz' : 'blok'}
-      />
-
+      {/* Pasek ogłoszeń kadry — jeden zwarty wiersz o stałej wysokości.
+          NIE stoi nad powitaniem: powitanie i karta „Dziś” mają być zawsze na
+          samej górze widoku, niezależnie od tego, czy są aktywne ogłoszenia.
+          Wiersz jedzie jako slot do widoku (mobile: pod kartę „Dziś”, desktop:
+          pod sekcję „Dziś”), bo tam jest jego miejsce w hierarchii. */}
       {widokMobilny ? (
         device === 'ios' ? (
           <DashboardIos
@@ -445,6 +452,7 @@ export default async function Dashboard({
             pigulki={pigulki}
             druzyna={druzynaPulpitu}
             imieTrenera={imieTrenera}
+            pasekOgloszen={pasekOgloszen}
           />
         ) : (
           <DashboardAndroid
@@ -455,6 +463,7 @@ export default async function Dashboard({
             pigulki={pigulki}
             druzyna={druzynaPulpitu}
             imieTrenera={imieTrenera}
+            pasekOgloszen={pasekOgloszen}
           />
         )
       ) : (
@@ -474,6 +483,7 @@ export default async function Dashboard({
             liczbaZawodnikow={liczbaZawodnikow}
             imieTrenera={imieTrenera}
             grafikWszystkichDruzyn={druzyny.length > 1}
+            pasekOgloszen={pasekOgloszen}
           />
           <NewEventFAB desktopOnly />
         </>

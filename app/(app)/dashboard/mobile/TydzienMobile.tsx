@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   dniOdDzisiaj,
   formatDzienNaglowekPL,
@@ -30,12 +31,18 @@ export function TydzienMobile({
   dzisISO,
   eventMap,
   pigulki = {},
+  pasekOgloszen = null,
 }: {
   dniISO: string[];
   dzisISO: string;
   eventMap: Record<string, TreningZObecnoscia[]>;
   /** Pigułki frekwencji per id wydarzenia — deklaracje rodziców + wpisy trenera. */
   pigulki?: Record<number, PodsumowanieFrekwencji>;
+  /**
+   * Pasek ogłoszeń kadry — stoi pod kartą „Dziś” i przed kolejnymi dniami
+   * tygodnia, żeby powitanie i dzisiejsze zajęcia były zawsze na górze widoku.
+   */
+  pasekOgloszen?: ReactNode;
 }) {
   const dniOkna = dniOdDzisiaj(dniISO, dzisISO);
   const dniReszty = dniOkna.filter((iso) => iso !== dzisISO);
@@ -71,6 +78,11 @@ export function TydzienMobile({
           </div>
         )}
       </section>
+
+      {/* Pasek ogłoszeń kadry — dokładnie między kartą „Dziś” a kolejnymi
+          dniami tygodnia. Nad powitaniem nie ma prawa stanąć: nagłówek
+          „Cześć, Adam” i karta „Dziś” mają być zawsze na górze widoku. */}
+      {pasekOgloszen}
 
       <div className="mb-3 space-y-3">
         {dniReszty.map((iso) => {

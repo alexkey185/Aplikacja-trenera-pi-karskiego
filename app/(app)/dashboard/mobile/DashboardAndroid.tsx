@@ -24,6 +24,7 @@ export function DashboardAndroid({
   pigulki = {},
   druzyna = null,
   imieTrenera = null,
+  pasekOgloszen = null,
 }: WlasciwosciPulpituMobile) {
   return (
     // Dolny odstęp: 8rem (128 px). FAB „+” sięga 128 px od dołu ekranu
@@ -43,6 +44,7 @@ export function DashboardAndroid({
         dzisISO={dzisISO}
         eventMap={eventMap}
         pigulki={pigulki}
+        pasekOgloszen={pasekOgloszen}
       />
 
       <StopkaMobile />

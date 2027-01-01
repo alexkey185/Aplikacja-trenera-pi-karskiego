@@ -10,54 +10,57 @@ import { KopiujWiadomosc } from '@/components/KopiujWiadomosc';
 import { dodajOgloszenie, usunOgloszenie } from '@/lib/ogloszenia-akcje';
 import {
   DNI_WAZNOSCI_OGLOSZENIA,
-  OGLOSZENIA_NA_KARCIE,
   aktywneOgloszenia,
   cialoOgloszenia,
   dataOgloszenia,
   etykietaWyswietlen,
   opisWaznosci,
+  pasekOgloszenKadry,
   tekstOgloszeniaNaWhatsApp,
   tytulOgloszenia,
   type LicznikWyswietlen,
   type Ogloszenie,
   type ZasiegOgloszenia,
 } from '@/lib/ogloszenia';
+import { odmien } from '@/lib/odmiana';
 import { OGLOSZENIE_TRESC_MAX } from '@/lib/schemas';
 
 /**
  * Ogłoszenia kadry (trener / kierownik) — jedno miejsce do pisania i
- * zarządzania, w dwóch wariantach:
+ * zarządzania nimi.
  *
- *  - `wiersz` (telefon): JEDEN czysty wiersz pod nagłówkiem pulpitu zamiast
- *    dużego panelu z „📢 … + Ogłoś”. Pokazuje najnowsze aktywne ogłoszenie
- *    (albo zaproszenie do napisania pierwszego) i otwiera arkusz dolny.
- *  - `blok` (desktop): zwarty blok podsumowujący z licznikiem, najnowszymi
- *    wpisami, licznikiem „Wyświetlone: X / Y rodziców” i przyciskiem
- *    „Nowe ogłoszenie”.
+ * Na pulpicie (telefon i desktop) to JEDEN zwarty wiersz o stałej wysokości,
+ * stojący pod kartą „Dziś” — nigdy stos kart jedna pod drugą:
  *
- * Formularz jest jeden (`ArkuszDolny`): treść (max 280 znaków), „Ważne do”,
- * przełącznik zasięgu (tylko gdy kadra ma kilka drużyn) i „Wyślij push”.
- * Świadomie BEZ gotowych szablonów 1-klik — treść pisze człowiek, a nie
- * generator (rodzice dostają konkret, nie formułkę).
+ *  - 0 aktywnych ogłoszeń → komponent nie renderuje nic (żadnego pustego
+ *    pudełka ani odstępu, więc powitanie i karta „Dziś” są zawsze na górze),
+ *  - 1 aktywne → megafon + tytuł + strzałka, pod spodem `Drużyna · Ważne do 08.01`,
+ *  - 2+ aktywnych → megafon + tytuł najnowszego + pigułka `+N` + strzałka,
+ *    pod spodem `Łącznie N aktywne · dotknij, aby zarządzać`.
  *
- * Po publikacji formularz zostawia kartę „Opublikowane” z „Kopiuj na WhatsApp”
- * (dla rodziców bez pusha) — ten sam przycisk jest przy każdym aktywnym
- * ogłoszeniu na liście.
+ * Cały wiersz jest jednym przyciskiem (cel dotyku ≥ 44 px, `aria-label` mówi
+ * wprost „3 aktywne ogłoszenia — zarządzaj”) — osobna pigułka „Zarządzaj”
+ * obok strzałki powtarzała to samo i zabierała miejsce na tytuł. Kliknięcie
+ * otwiera arkusz (`ArkuszDolny`) z pełną listą aktywnych ogłoszeń: licznikami
+ * „Wyświetlone: X / Y rodziców”, „Kopiuj na WhatsApp”, „Usuń” i formularzem
+ * nowego ogłoszenia.
+ *
+ * Formularz (treść max 280 znaków, „Ważne do”, przełącznik zasięgu tylko gdy
+ * kadra ma kilka drużyn, „Wyślij push”) świadomie BEZ gotowych szablonów
+ * 1-klik — treść pisze człowiek, a nie generator (rodzice dostają konkret,
+ * nie formułkę). Po publikacji zostaje karta „Opublikowane” z „Kopiuj na
+ * WhatsApp” (dla rodziców bez pusha).
  */
-export type WariantOgloszenKadry = 'wiersz' | 'blok';
-
 export function OgloszeniaKadry({
   druzyny,
   ogloszenia,
   wyswietlenia = {},
-  wariant = 'blok',
 }: {
   /** Drużyny, w których użytkownik jest kadrą (admin / trener). */
   druzyny: { id: string; nazwa: string }[];
   ogloszenia: readonly Ogloszenie[];
   /** Liczniki pod aktywnymi ogłoszeniami — `id` ogłoszenia → licznik. */
   wyswietlenia?: Record<string, LicznikWyswietlen>;
-  wariant?: WariantOgloszenKadry;
 }) {
   const router = useRouter();
   const [otwarte, setOtwarte] = useState(false);
@@ -74,7 +77,9 @@ export function OgloszeniaKadry({
 
   const wieleDruzyn = druzyny.length > 1;
   const nazwaDruzyny = druzyny.find((druzyna) => druzyna.id === druzynaId)?.nazwa ?? 'Drużyna';
-  const najnowsze = aktywne[0];
+  // Model paska liczy `lib/ogloszenia.ts` (sortowanie: najnowsze `created_at`
+  // pierwsze) — komponent tylko go rysuje.
+  const pasek = pasekOgloszenKadry({ ogloszenia, pokazDruzyna: wieleDruzyn });
 
   const opublikuj = async () => {
     if (!tresc.trim()) {
@@ -139,100 +144,56 @@ export function OgloszeniaKadry({
 
   return (
     <>
-      {wariant === 'wiersz' ? (
+      {pasek && (
         <button
           type="button"
           onClick={() => setOtwarte(true)}
           data-testid="ogloszenia-kadry"
-          className="mb-3 flex min-h-[48px] w-full touch-manipulation items-center gap-2.5 rounded-2xl border border-line bg-surface-1/80 px-3 py-2 text-left transition-colors active:bg-overlay-1"
+          aria-label={pasek.ariaLabel}
+          className="mb-3 flex min-h-[44px] w-full touch-manipulation items-center gap-2.5 rounded-2xl border border-line bg-surface-1/80 px-3 py-2 text-left transition-colors hover:bg-overlay-1 focus-visible:ring-2 focus-visible:ring-focus active:bg-overlay-1 md:mb-4"
         >
-          <Megaphone className="h-4 w-4 flex-shrink-0 text-info" aria-hidden />
+          <Megaphone className="h-4 w-4 shrink-0 text-info" aria-hidden />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold text-fg">
-              {najnowsze ? tytulOgloszenia(najnowsze.tresc) : 'Ogłoszenie dla rodziców'}
-            </span>
-            <span className="mt-0.5 block truncate text-[11px] font-medium text-fg-muted">
-              {najnowsze
-                ? [
-                    dataOgloszenia(najnowsze.createdAt),
-                    wieleDruzyn ? najnowsze.druzynaNazwa : null,
-                    opisWaznosci(najnowsze.wygasaAt),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-                : 'Napisz krótką informację do rodziców'}
-            </span>
-          </span>
-          <span className="flex-shrink-0 rounded-full bg-info/15 px-2.5 py-1 text-[11px] font-bold text-info">
-            {najnowsze ? 'Zarządzaj' : 'Dodaj'}
-          </span>
-          <ChevronRight className="h-4 w-4 flex-shrink-0 text-fg-muted" aria-hidden />
-        </button>
-      ) : (
-        <section
-          data-testid="ogloszenia-kadry"
-          className="mb-4 rounded-2xl border border-line bg-surface-1/80 p-4 animate-fadeIn md:mb-6"
-        >
-          <div className="flex items-center gap-2">
-            <Megaphone className="h-4 w-4 flex-shrink-0 text-info" aria-hidden />
-            <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
-              Ogłoszenia dla rodziców
-            </h2>
-            {aktywne.length > 0 && (
-              <span className="rounded-full bg-info/15 px-2 py-0.5 text-[11px] font-bold tabular-nums text-info">
-                {aktywne.length}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setOtwarte(true)}
-              className="ml-auto inline-flex min-h-[44px] touch-manipulation items-center gap-1.5 rounded-xl border border-info/40 bg-info/10 px-3 text-xs font-semibold text-info transition-colors hover:bg-info/20"
-            >
-              Nowe ogłoszenie
-            </button>
-          </div>
-          {aktywne.length === 0 ? (
-            <p className="mt-1 text-xs text-fg-muted">
-              Brak aktywnych ogłoszeń — rodzice nic teraz nie widzą.
-            </p>
-          ) : (
-            <>
-              <ul className="mt-3 space-y-2">
-                {aktywne.slice(0, OGLOSZENIA_NA_KARCIE).map((ogloszenie) => (
-                  <WpisOgloszenia
-                    key={ogloszenie.id}
-                    ogloszenie={ogloszenie}
-                    licznik={wyswietlenia[ogloszenie.id]}
-                    pokazDruzyna={wieleDruzyn}
-                    trwa={trwa}
-                    onUsun={usun}
-                  />
-                ))}
-              </ul>
-              {aktywne.length > OGLOSZENIA_NA_KARCIE && (
-                <button
-                  type="button"
-                  onClick={() => setOtwarte(true)}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-info transition-colors hover:text-info-strong"
-                >
-                  Wszystkie ({aktywne.length})
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-                </button>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-sm font-bold text-fg">{pasek.tytul}</span>
+              {pasek.reszta !== null && (
+                <span className="shrink-0 rounded-full bg-info/15 px-2 py-0.5 text-[11px] font-bold tabular-nums text-info">
+                  +{pasek.reszta}
+                </span>
               )}
-            </>
-          )}
-        </section>
+            </span>
+            <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-fg-muted">
+              {pasek.podpis ? (
+                <span className="min-w-0 truncate">{pasek.podpis}</span>
+              ) : (
+                <>
+                  {/* Nazwa drużyny ustępuje miejsca dacie ważności: to ona musi
+                      zostać czytelna na 360 px („Ważne do 08.01”, nie „Waż…”). */}
+                  {pasek.druzyna && (
+                    <>
+                      <span className="min-w-0 truncate">{pasek.druzyna}</span>
+                      {pasek.waznosc && <span aria-hidden>·</span>}
+                    </>
+                  )}
+                  {pasek.waznosc && (
+                    <span className="shrink-0 whitespace-nowrap">{pasek.waznosc}</span>
+                  )}
+                </>
+              )}
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+        </button>
       )}
       {otwarte && (
         <ArkuszDolny
           tytul="Ogłoszenia dla rodziców"
-          opis={
-            aktywne.length === 0
-              ? 'Rodzice zobaczą wpis na panelu od razu po publikacji.'
-              : aktywne.length === 1
-                ? '1 aktywne ogłoszenie'
-                : `${aktywne.length} aktywnych ogłoszeń`
-          }
+          opis={odmien(
+            aktywne.length,
+            'aktywne ogłoszenie',
+            'aktywne ogłoszenia',
+            'aktywnych ogłoszeń',
+          )}
           onZamknij={zamknijArkusz}
           etykietaZamkniecia="Zamknij ogłoszenia"
         >

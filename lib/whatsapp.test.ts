@@ -4,6 +4,7 @@ import {
   formatujNumer,
   linkWhatsApp,
   linkWhatsAppDlaRodzica,
+  linkWhatsAppUdostepnij,
   normalizujNumer,
   numerRodzica,
   podpowiedzWhatsApp,
@@ -164,5 +165,24 @@ describe('podpowiedzWhatsApp', () => {
     const tekst = podpowiedzWhatsApp(null);
     expect(tekst).toContain('„Wyślij”');
     expect(tekst).not.toContain('WhatsApp Web');
+  });
+});
+
+/**
+ * Udostępnianie planu tygodnia na grupę rodziców: grupy nie da się zaadresować
+ * numerem, więc link leci bez numeru (`wa.me/?text=`), a treść musi być
+ * zakodowana tak samo jak w `linkWhatsApp`.
+ */
+describe('linkWhatsAppUdostepnij', () => {
+  it('bez numeru otwiera listę czatów z zakodowaną treścią', () => {
+    expect(linkWhatsAppUdostepnij('Plan tygodnia 8–14 grudnia')).toBe(
+      'https://wa.me/?text=Plan%20tygodnia%208%E2%80%9314%20grudnia',
+    );
+    expect(linkWhatsAppUdostepnij('Linia 1\nLinia 2')).toContain('Linia%201%0ALinia%202');
+  });
+
+  it('pusta treść nie tworzy linku', () => {
+    expect(linkWhatsAppUdostepnij('')).toBeNull();
+    expect(linkWhatsAppUdostepnij('   \n  ')).toBeNull();
   });
 });

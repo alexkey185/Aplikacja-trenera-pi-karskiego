@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
-import { Activity, CalendarDays, MapPin, Sparkles, Users } from 'lucide-react';
+import { Activity, CalendarDays, FileDown, MapPin, Sparkles, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { daneProfilu } from '@/lib/profil';
 import { getRodzicPanel } from '@/lib/rodzic';
@@ -224,11 +224,24 @@ export default async function RodzicPage() {
             />
           </div>
           <section className="animate-fadeIn">
-            <div className="mb-3 flex items-center gap-2">
-              <CalendarDays className="h-3.5 w-3.5 text-ok" />
-              <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
-                Najbliższe wydarzenia
-              </h2>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-3.5 w-3.5 text-ok" />
+                <h2 className="text-xs font-bold uppercase tracking-widest text-fg-soft">
+                  Najbliższe wydarzenia
+                </h2>
+              </div>
+              {/* Plan tygodnia do wydruku / PDF — przy sekcji najbliższych
+                  zajęć, a nie w górnym nagłówku: na telefonie nagłówek ma
+                  zostać samym powitaniem. `flex-wrap` w wierszu sprawia, że na
+                  360 px link spada pod nagłówek zamiast go rozpychać. */}
+              <Link
+                href="/rodzic/kalendarz/eksport"
+                className="ml-auto inline-flex min-h-[44px] touch-manipulation items-center gap-2 whitespace-nowrap rounded-xl border border-line bg-overlay-1 px-3 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
+              >
+                <FileDown className="h-4 w-4 shrink-0 text-ok" aria-hidden />
+                Plan tygodnia (PDF / Druk)
+              </Link>
             </div>
             {wydarzenia.length === 0 ? (
               <p className="rounded-2xl border border-line bg-surface-1/60 px-4 py-5 text-sm text-fg-muted">

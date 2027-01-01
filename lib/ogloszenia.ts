@@ -10,6 +10,8 @@
  * testowalne w Vitest.
  */
 
+import { formaLiczby, odmien } from './odmiana';
+
 /** Limit treści — jedno źródło w `lib/schemas.ts` (Zod + `CHECK` w bazie). */
 export { OGLOSZENIE_TRESC_MAX } from './schemas';
 
@@ -226,4 +228,97 @@ export function liczbaNieprzeczytanych(
   przeczytane: Readonly<Record<string, string>>,
 ): number {
   return lista.filter((ogloszenie) => !przeczytane[ogloszenie.id]).length;
+}
+
+/**
+ * Ile aktywnych ogłoszeń mieści pasek kadry na pulpicie. Pasek pokazuje
+ * PIERWSZE z tej listy, a resztę liczy jako pigułkę `+N` — dzięki temu wiersz
+ * ma zawsze jedną wysokość, niezależnie od tego, czy trener napisał jedno
+ * ogłoszenie, czy dziesięć.
+ */
+export const OGLOSZENIA_W_PASKU = 20;
+
+/**
+ * Wiersz paska ogłoszeń kadry (`components/OgloszeniaKadry.tsx`) — gotowy
+ * model widoku, żeby układ i odmiana były testowalne bez DOM.
+ *
+ * Kolejność: `aktywneOgloszenia` sortuje po `created_at` malejąco (najnowsze
+ * pierwsze) i ucina nieaktywne, więc pierwszy wiersz to zawsze najnowsze
+ * ogłoszenie. Pasek pokazuje:
+ *  • 0 aktywnych → `null` (nic nie renderujemy — żadnego pustego pudełka),
+ *  • 1 aktywne → tytuł + podpis `Drużyna · Ważne do 08.01`,
+ *  • 2+ aktywnych → tytuł pierwszego + pigułka `+N` i podpis
+ *    `Łącznie N aktywne · dotknij, aby zarządzać`.
+ */
+export type PasekOgloszenKadry = {
+  /** Liczba aktywnych ogłoszeń (1 = pojedyncze, 2+ = pigułka `+N`). */
+  liczba: number;
+  /** Tytuł pierwszego (najnowszego) ogłoszenia — pierwsza linia treści. */
+  tytul: string;
+  /** Ile ogłoszeń jest poza pierwszym; `null` przy jednym. */
+  reszta: number | null;
+  /** Nazwa drużyny w podpisie — tylko przy jednym ogłoszeniu i >1 drużynie. */
+  druzyna: string | null;
+  /** „Ważne do 08.01” / „Wygasa dziś” — tylko przy jednym ogłoszeniu. */
+  waznosc: string | null;
+  /** Druga linia przy 2+ ogłoszeniach (albo zapas, gdy nie ma czego podpisać). */
+  podpis: string | null;
+  /** Nazwa dla czytnika: „3 aktywne ogłoszenia — zarządzaj”. */
+  ariaLabel: string;
+};
+
+export function pasekOgloszenKadry({
+  ogloszenia,
+  pokazDruzyna = false,
+  teraz = new Date(),
+}: {
+  ogloszenia: readonly Ogloszenie[];
+  /** Trener ma więcej niż jedną drużynę — podpis mówi, której dotyczy wpis. */
+  pokazDruzyna?: boolean;
+  teraz?: Date;
+}): PasekOgloszenKadry | null {
+  const aktywne = aktywneOgloszenia(ogloszenia, OGLOSZENIA_W_PASKU, teraz);
+  const liczba = aktywne.length;
+  if (liczba === 0) return null;
+
+  const pierwsze = aktywne[0];
+  const tytul = tytulOgloszenia(pierwsze.tresc) || 'Ogłoszenie dla rodziców';
+  const ariaLabel = `${odmien(
+    liczba,
+    'aktywne ogłoszenie',
+    'aktywne ogłoszenia',
+    'aktywnych ogłoszeń',
+  )} — zarządzaj`;
+
+  if (liczba > 1) {
+    return {
+      liczba,
+      tytul,
+      reszta: liczba - 1,
+      druzyna: null,
+      waznosc: null,
+      podpis: `Łącznie ${liczba} ${formaLiczby(
+        liczba,
+        'aktywne',
+        'aktywne',
+        'aktywnych',
+      )} · dotknij, aby zarządzać`,
+      ariaLabel,
+    };
+  }
+
+  const druzyna = pokazDruzyna && pierwsze.druzynaNazwa ? pierwsze.druzynaNazwa : null;
+  const waznosc = opisWaznosci(pierwsze.wygasaAt, teraz);
+
+  return {
+    liczba,
+    tytul,
+    reszta: null,
+    druzyna,
+    waznosc,
+    // Brak drużyny (jedna drużyna trenera) i brak terminu nie mogą zostawić
+    // pustej drugiej linii — wiersz zmieniłby wysokość między ogłoszeniami.
+    podpis: druzyna || waznosc ? null : 'Dotknij, aby zarządzać',
+    ariaLabel,
+  };
 }

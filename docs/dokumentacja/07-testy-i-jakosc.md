@@ -12,8 +12,8 @@
 Stan na 2027-01-01 (Sprint B — push dla rodzica, filtr typu w statystykach,
 czas trwania wydarzenia, eksport raportów pod telefon, baza obiektów
 sportowych z zakładką „Obiekty” w module Klub, kalendarz rodzica w układzie
-„Opcji C”, spójny układ ogłoszeń dla
-rodzica i kadry): **117 plików / 1357
+„Opcji C”, pasek ogłoszeń kadry pod kartą „Dziś” i plan tygodnia do wydruku
+dla trenera i rodzica z kodem QR i publikacją na WhatsAppie): **120 plików / 1387
 testów jednostkowych, wszystkie zielone** (`npm test`, ~2,9 s) oraz **20
 specyfikacji Playwright**.
 
@@ -49,7 +49,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `email.test.ts` | 8 | payload i nagłówki Resenda, `EMAIL_FROM`, brak klucza = pominięcie bez Sentry, 422 i wyjątek sieci = Sentry bez rzucania, treść zaproszenia z `lib/zaproszenia-mail.ts` |
 
 | `konta-rodzicow.test.ts` | 5 | kafel „Konta rodziców”: odmiana zdań (0, 1, część, komplet), procent z zaokrągleniem i bez dzielenia przez zero, ukrycie kafla przy komplecie i pustej kadrze |
-| `whatsapp.test.ts` | 23 | numer → `wa.me`: kierunkowy PL z 9 cyfr, `00…` i zero wiodące, numer obcy bez zmian, odrzucanie śmieci i numerów spoza E.164, `formatujNumer` do podglądu, kodowanie treści (`%20`, `%0A`, polskie znaki), pierwszeństwo numeru z karty nad zgodą, link dla rodzica (zaproszenie + instrukcja, brak „undefined”), podpowiedź pod przyciskiem per platforma (telefon vs WhatsApp Web) |
+| `whatsapp.test.ts` | 25 | numer → `wa.me`: kierunkowy PL z 9 cyfr, `00…` i zero wiodące, numer obcy bez zmian, odrzucanie śmieci i numerów spoza E.164, `formatujNumer` do podglądu, kodowanie treści (`%20`, `%0A`, polskie znaki), pierwszeństwo numeru z karty nad zgodą, link dla rodzica (zaproszenie + instrukcja, brak „undefined”), podpowiedź pod przyciskiem per platforma (telefon vs WhatsApp Web), `linkWhatsAppUdostepnij()` — `wa.me/?text=` bez numeru (udostępnianie planu tygodnia na grupę) i `null` dla pustej treści |
 | `okresy-wolne.test.ts` | 14 | zakresy, `okresDlaDnia`, sortowanie, opis, grupowanie „po jednym wierszu na drużynę”, etykieta drużyn |
 | `pulpit-liczniki.test.ts` | 16 | trzy osobne kółka frekwencji z samymi liczbami i dwoma rozmiarami `sm`/`md` (deklaracje + obecności, wszystkie trzy liczby także z zerem), lista dni mobilnych od dzisiaj, rewalidacja po zapisie trenera i rodzica |
 | `karta-dzis.test.ts` | 13 | karta „Dziś” na pulpicie mobilnym: ramka akcentowa i cień z tokenów, nagłówek na gradiencie z tekstem czytelnym w obu motywach, liczba wydarzeń z odmianą, dzień wolny zamykający kartę w nagłówku, separator zamiast kafelka w kafelku, cel dotyku 44 px z `truncate` tylko na tytule, jedna pigułka frekwencji, pozostałe dni bez akcentu |
@@ -81,6 +81,9 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `akcje-komunikaty.test.ts` | 3 | strażnik odpowiedzi akcji: brak interpolacji `${x.message}` w `app/**/actions.ts` oraz `aktualizujTrening` zwracające `{ error }` zamiast rzucać (wyjątek z Server Action ma w produkcji zamaskowaną treść) |
 | `use-server-exports.test.ts` | 4 | pliki z `'use server'` (skan `app/`, `components/`, `lib/`) eksportują wyłącznie funkcje `async` i typy — obiekt w eksporcie wywala build produkcyjny błędem `invalid-use-server-value` (incydent: `PRESETY_INFORMACJI` w `app/(app)/kalendarz/actions.ts` na trasie `/kalendarz/[id]/edytuj`) |
 | `presety-informacji.test.ts` | 2 | presety „1-klik na boisku” (`lib/presety-informacji.ts`): oba klucze z niepustym dopiskiem, każdy mieści się w limicie 500 znaków `treningi.notatki` |
+| `pasek-ogloszen-kadry.test.ts` | 9 | pasek ogłoszeń kadry (`lib/ogloszenia.ts` → `pasekOgloszenKadry()`): 0 aktywnych = nic, 1 = tytuł + `Drużyna · Ważne do 08.01`, 3 = tytuł najnowszego + pigułka `+2` i `Łącznie 3 aktywne · dotknij, aby zarządzać`, odmiana `aktywnych` od 5, `aria-label`; strażnik układu: jeden wiersz (bez wariantu `blok`), bez pigułki „Zarządzaj”, `min-h-[44px]`, data ważności nieucinana, pasek POD kartą „Dziś” (mobile i desktop, nigdy nad powitaniem) |
+| `plan-tygodnia.test.ts` | 14 | plan tygodnia (`lib/plan-tygodnia.ts`): tydzień pon.–nd. i powrót do bieżącego przy złej dacie, etykieta PL (także przez granicę miesiąca/roku), link z `?tydzien`/`?druzyna`, legenda tylko z obecnych typów, brak placeholderów `[RYWAL]`/`[GODZINA]`, wiadomość WhatsApp (kropki typów, uwagi, `ODWOŁANE`, link do panelu), `wa.me/?text=`, kod QR = `https://www.talentapp.pl/rodzic/kalendarz` (stała + generator + plik SVG w `public/`), kolumna `Notatki trenera` tylko dla trenera, rodzic pyta wyłącznie o drużyny dzieci, przycisk „Plan tygodnia (PDF / Druk)” na `/rodzic` |
+| `plan-tygodnia-arkusz.test.ts` | 5 | render wspólnego arkusza A4 (`renderToStaticMarkup`): rodzic bez „Notatki trenera”, trener z kolumną, stopka z prawdziwym QR (`/qr-rodzic-kalendarz.svg`) i pełnym adresem, niepełny mecz bez placeholderów i „null”, herb tylko gdy klub go ma + `talent.` po prawej, karty dni przed stopką, `print:` bez kolorów |
 | `limity.test.ts` | 9 | rate limit i rozmiar ciała akcji: normalna praca, **awaria limitera blokuje zapis** (fail-closed), limit 3 MB |
 | `profil.test.ts` | 9 | `rozbijPelneImie` — konto z rejestracji ma tylko `full_name`, formularz czyta `imie`/`nazwisko` |
 | `profil-akcje.test.ts` | 10 | jedno źródło prawdy dla profilu: jedna akcja i jeden formularz, te same rewalidacje dla `/profil` i `/ustawienia`, `/profil` jako przekierowanie, przeniesione sekcje zgód/eksportu w Ustawieniach |
@@ -161,7 +164,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 117 plików / 1357 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 120 plików / 1387 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

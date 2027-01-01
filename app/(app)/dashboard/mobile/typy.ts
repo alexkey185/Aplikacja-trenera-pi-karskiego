@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { PodsumowanieFrekwencji } from '@/lib/deklaracje';
 import type {
   AttendanceToCheck,
@@ -22,4 +23,9 @@ export type WlasciwosciPulpituMobile = {
   druzyna?: DruzynaPulpitu | null;
   /** Imię trenera z metadanych konta — karta powitania mówi „Cześć, Adam!”. */
   imieTrenera?: string | null;
+  /**
+   * Pasek ogłoszeń kadry (element z `page.tsx`). Stoi pod kartą „Dziś”
+   * i przed kolejnymi dniami tygodnia — nigdy nad powitaniem.
+   */
+  pasekOgloszen?: ReactNode;
 };

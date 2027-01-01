@@ -139,3 +139,17 @@ export function linkWhatsAppDlaRodzica({
     trescWiadomosciDlaRodzica({ linkInstalacji, linkZaproszenia, zawodnik }),
   );
 }
+
+/**
+ * Link „udostępnij komukolwiek” — `wa.me` BEZ numeru otwiera listę czatów
+ * (na telefonie aplikację, na komputerze WhatsApp Web) z wypełnioną treścią.
+ * Używany przez eksport planu tygodnia: trener wkleja plan na grupę rodziców,
+ * więc nie zna jednego numeru (a grupy nie da się zaadresować numerem).
+ *
+ * Tak jak `linkWhatsApp` — nic nie wysyła samo, tylko przygotowuje wiadomość.
+ */
+export function linkWhatsAppUdostepnij(tresc: string): string | null {
+  const tekst = tresc.trim();
+  if (!tekst) return null;
+  return `https://wa.me/?text=${encodeURIComponent(tekst)}`;
+}

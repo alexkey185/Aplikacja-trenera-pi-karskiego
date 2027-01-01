@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { getDzisISO } from '@/lib/dates';
 import { sortujPoGodzinie } from '@/lib/dashboard-prezentacja';
 import { ObecnoscDoSprawdzenia } from '@/components/dashboard/ObecnoscDoSprawdzenia';
@@ -43,6 +43,7 @@ export function DashboardClient({
   liczbaZawodnikow = null,
   imieTrenera = null,
   grafikWszystkichDruzyn = false,
+  pasekOgloszen = null,
 }: {
   /** Dokładnie 7 dni wyświetlanego okna (od `pierwszyDzienISO` do `ostatniDzienISO`). */
   dniISO: string[];
@@ -64,6 +65,13 @@ export function DashboardClient({
   imieTrenera?: string | null;
   /** Siatka i „Nadchodzące” pokazują wydarzenia wszystkich drużyn trenera. */
   grafikWszystkichDruzyn?: boolean;
+  /**
+   * Pasek ogłoszeń kadry (gotowy element z `page.tsx`). Slot, a nie komponent
+   * z propsami, bo ten sam wiersz renderuje też widok mobilny — w obu układach
+   * musi stać POD sekcją „Dziś”, żeby powitanie i dzisiejsze zajęcia były
+   * zawsze na samej górze widoku.
+   */
+  pasekOgloszen?: ReactNode;
 }) {
   const dzisStr = getDzisISO();
   const dzisWOknie = dzisStr >= pierwszyDzienISO && dzisStr <= ostatniDzienISO;
@@ -127,6 +135,10 @@ export function DashboardClient({
           grafikWszystkichDruzyn={grafikWszystkichDruzyn}
         />
       )}
+
+      {/* Pasek ogłoszeń kadry — pod kartą „Dziś” (a gdy dziś nie ma zajęć, pod
+          siatką tygodnia), nigdy nad powitaniem. */}
+      {pasekOgloszen}
 
       <PanelBocznyDesktop
         eventMap={eventMap}

@@ -152,6 +152,7 @@ Rodzic widzi wyłącznie własne dzieci (RLS `players_select_parent`) i wydarzen
 | `/rodzic` | dzieci z frekwencją, deklaracje obecności przy najbliższych zajęciach (etykieta „dziś / jutro / za N dni”), przełącznik push |
 | `/rodzic/dziecko/[id]` | kartę zawodnika, deklaracje obecności na najbliższe zajęcia, historię deklaracji i obecności, kontakt do trenera (`mailto:`) |
 | `/rodzic/kalendarz` | miesiąc z zajęciami drużyn dzieci, statusami obecności, deklaracjami oraz okresami wolnymi i świętami |
+| `/rodzic/kalendarz/eksport` | plan tygodnia do wydruku / PDF (ten sam arkusz A4 co u trenera, bez kolumny „Notatki trenera”), z kodem QR do panelu rodzica; wejście z `/rodzic` przyciskiem „Plan tygodnia (PDF / Druk)” |
 | `/rodzic/ustawienia` | motyw, push, profil, zmianę hasła, wylogowanie, usunięcie konta |
 
 - Na telefonie nawigacja jest **na dole** (`components/RodzicBottomNav.tsx`: Panel / Kalendarz / Ustawienia) w tym samym pływającym, zaokrąglonym, półprzezroczystym pasku z cieniem i rozmyciem tła (`bg-surface-1/80` + `backdrop-blur-md`) co u trenera — aktywna pozycja ma własną pigułkę w kolorze marki, a każda min. 54 px wysokości. Pigułki w nagłówku pojawiają się dopiero od `md`, więc nagłówek przy 360 px mieści się w jednej linii.

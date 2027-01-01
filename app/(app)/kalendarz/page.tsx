@@ -2,10 +2,11 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast, getActiveDruzyna, getDruzyny } from '@/lib/druzyny';
 import { getDzisISO } from '@/lib/dates';
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
 import { KalendarzKlient } from './KalendarzKlient';
 import { TopBar } from '@/components/TopBar';
 import { PageHeader } from '@/components/PageHeader';
-import { Calendar as CalendarIcon } from 'lucide-react';
+import { Calendar as CalendarIcon, Download } from 'lucide-react';
 import type { OkresWolny } from '@/lib/okresy-wolne';
 import type { WydarzenieKalendarza } from './types';
 
@@ -88,7 +89,21 @@ export default async function KalendarzPage() {
           title="Kalendarz"
           icon={CalendarIcon}
           logoUrl={activeDruzyna?.logo_url ?? null}
-          actions={<TopBar druzyny={druzyny} activeId={druzynaId} />}
+          actions={
+            <>
+              {/* Wejście do eksportu planu tygodnia (A4 / PDF / WhatsApp) —
+                  na telefonie sama ikona 44×44, od `md` ikona z podpisem. */}
+              <Link
+                href="/kalendarz/eksport"
+                aria-label="Eksport planu tygodnia (PDF / druk)"
+                className="inline-flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg md:w-auto md:gap-2 md:px-3"
+              >
+                <Download className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="hidden text-sm font-semibold md:inline">Eksport</span>
+              </Link>
+              <TopBar druzyny={druzyny} activeId={druzynaId} />
+            </>
+          }
         />
       </header>
 
