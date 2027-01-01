@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import type { Database } from '@/lib/supabase/database.types';
 import { getActiveDruzynaId } from '@/lib/druzyny';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { dodajTreningSchema, TYPY_TRENINGU_CYKLICZNEGO } from '@/lib/schemas';
@@ -8,6 +9,8 @@ import { getErrorMessage } from '@/lib/errors';
 import { revalidateKalendarz, type FormState } from '@/lib/action-result';
 import { komunikatKolizji } from '@/lib/kolizje-wydarzen';
 import { sprawdzKolizje } from '@/lib/kolizje-wydarzen-serwer';
+import { rozwiazMiejsceWydarzenia } from '@/lib/obiekty';
+import { pobierzObiektPoId } from '@/lib/obiekty-dane';
 import { redirect } from 'next/navigation';
 
 function toISODate(d: Date): string {
@@ -47,7 +50,21 @@ export async function dodajTrening(
   const parsed = dodajTreningSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { data, godzina, miejsce, typ, przeciwnik, notatki, cykl, is_home, data_do: dataDo, czas_trwania_min } = parsed.data;
+  const { data, godzina, miejsce, obiekt_id, typ, przeciwnik, notatki, cykl, is_home, data_do: dataDo, czas_trwania_min } = parsed.data;
+
+  // Para (`obiekt_id`, `miejsce`) ustalana w jednym miejscu: wybrany obiekt
+  // z bazy daje kanoniczną nazwę w `miejsce`, a bez obiektu zostaje tekst
+  // wpisany ręcznie. Obiekt z innej drużyny jest odrzucany jeszcze przed
+  // sprawdzaniem kolizji (i tak zablokowałby go trigger w bazie).
+  const obiekt = obiekt_id ? await pobierzObiektPoId(supabase, obiekt_id) : null;
+  const rozwiazane = rozwiazMiejsceWydarzenia({
+    obiektId: obiekt_id,
+    obiekt,
+    miejsce,
+    druzynaId,
+  });
+  if (!rozwiazane.ok) return { error: rozwiazane.blad };
+  const miejsceDoZapisu = rozwiazane.miejsce;
 
   const cyklDostepny =
     (TYPY_TRENINGU_CYKLICZNEGO as readonly string[]).includes(typ) && cykl !== 'nie_powtarzaj';
@@ -89,7 +106,8 @@ export async function dodajTrening(
   const rows = dates.map((d) => ({ 
     data: d, 
     godzina, 
-    miejsce, 
+    miejsce: miejsceDoZapisu, 
+    obiekt_id: rozwiazane.obiekt_id,
     typ, 
     przeciwnik, 
     notatki, 
@@ -101,7 +119,12 @@ export async function dodajTrening(
     czas_trwania_min: czas_trwania_min ?? null,
   }));
 
-  const { error } = await supabase.from('treningi').insert(rows);
+  // `treningi.obiekt_id` jest w bazie od migracji `20270101140000_obiekty.sql`,
+  // a `database.types.ts` generuje się z bazy dopiero po jej wgraniu
+  // (`npm run types:db`). Do tego czasu rzutujemy wiersze na generowany typ.
+  const { error } = await supabase
+    .from('treningi')
+    .insert(rows as unknown as Database['public']['Tables']['treningi']['Insert'][]);
   if (error) {
     console.error('Nie udało się dodać wydarzenia:', error.message);
     return { error: getErrorMessage(error) };

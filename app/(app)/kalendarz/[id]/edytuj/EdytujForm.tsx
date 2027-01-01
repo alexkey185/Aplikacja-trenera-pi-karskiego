@@ -7,14 +7,16 @@ import { toast } from 'sonner';
 import { aktualizujTrening } from './actions';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import {
-  Calendar as CalendarIcon, Clock, MapPin, Trophy, FileText, Save, Repeat, ExternalLink, X, Home, Plane,
+  Calendar as CalendarIcon, Clock, MapPin, Trophy, FileText, Save, Repeat, X, Home, Plane,
 } from 'lucide-react';
 import { TimePicker } from '@/components/TimePicker';
 import { DatePicker } from '@/components/DatePicker';
 import { Select } from '@/components/Select';
 import { FormField } from '@/components/FormField';
+import { PoleMiejsca } from '@/components/PoleMiejsca';
 import { CzasTrwaniaPicker } from '@/components/CzasTrwaniaPicker';
 import { komunikatZapisania } from '@/lib/etykiety-wydarzen';
+import type { ObiektDoWyboru } from '@/lib/obiekty';
 
 type Trening = {
   id: number;
@@ -23,6 +25,8 @@ type Trening = {
   typ: string;
   przeciwnik: string | null;
   miejsce: string | null;
+  /** Powiązanie z bazą obiektów (`null` = miejsce wpisane ręcznie). */
+  obiekt_id?: string | null;
   notatki: string | null;
   cykl_id: string | null;
   is_home: boolean | null;
@@ -33,13 +37,22 @@ type Trening = {
   powod_odwolania?: string | null;
 };
 
-export function EdytujForm({ trening }: { trening: Trening }) {
+export function EdytujForm({
+  trening,
+  obiekty = [],
+  linkObiektow = null,
+}: {
+  trening: Trening;
+  /** Obiekty sportowe drużyny wydarzenia — podpowiedzi w polu „Miejsce”. */
+  obiekty?: ObiektDoWyboru[];
+  /** Link „Zarządzaj obiektami →” (tylko dla kierownika drużyny). */
+  linkObiektow?: string | null;
+}) {
   const router = useRouter();
   const [showScopeModal, setShowScopeModal] = useState(false);
   const [pendingScope, setPendingScope] = useState<'single' | 'all'>('single');
   const [formData, setFormData] = useState<FormData | null>(null);
   const [saving, setSaving] = useState(false);
-  const [miejsce, setMiejsce] = useState(trening.miejsce ?? '');
   const [typ, setTyp] = useState(trening.typ);
   const [isHome, setIsHome] = useState(trening.is_home ?? true);
   // Bieżąca wartość z bazy; `null` (kolumna pusta) = „Brak”.
@@ -47,10 +60,6 @@ export function EdytujForm({ trening }: { trening: Trening }) {
 
   const isCyclic = !!trening.cykl_id;
   const isMecz = typ === 'mecz' || typ === 'sparing';
-
-  const mapsUrl = miejsce.trim()
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(miejsce.trim())}`
-    : null;
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -136,16 +145,16 @@ export function EdytujForm({ trening }: { trening: Trening }) {
           </div>
         )}
 
-        <FormField icon={MapPin} label="Miejsce">
-          <div className="flex items-center gap-1.5 w-full">
-            <input name="miejsce" value={miejsce} onChange={(e) => setMiejsce(e.target.value)} placeholder="np. Boisko Orlik" autoComplete="new-password" spellCheck={false} className="flex-1 bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 min-w-0" />
-            {mapsUrl && (
-              <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-lg bg-overlay-1 hover:bg-green-500/20 border border-line flex items-center justify-center text-fg-muted hover:text-ok transition-all flex-shrink-0">
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            )}
-          </div>
-        </FormField>
+        {/* Pole „Miejsce” z podpowiedziami z bazy obiektów. Gdy wcześniej
+            podpięty obiekt został usunięty przez kierownika, `obiekt_id` jest
+            `null` i w polu normalnie widać zapisany tekst `treningi.miejsce`. */}
+        <PoleMiejsca
+          obiekty={obiekty}
+          miejscePoczatkowe={trening.miejsce}
+          obiektIdPoczatkowy={trening.obiekt_id ?? null}
+          label={isMecz ? 'Miejsce rozgrywki' : 'Miejsce'}
+          linkZarzadzania={linkObiektow}
+        />
 
         {/* Motoryka nie ma rywala ani wyniku (tak jak zwykły trening w formularzu
             dodawania) — przy edycji ukrywamy pole tylko dla tego typu, żeby

@@ -6,22 +6,30 @@ import { dodajTrening } from './actions';
 import {
   AlertCircle,
   Calendar as CalendarIcon, Clock, MapPin, Trophy, FileText,
-  Save, Repeat, ExternalLink, X, Home, Plane,
+  Save, Repeat, X, Home, Plane,
 } from 'lucide-react';
 import { TimePicker } from '@/components/TimePicker';
 import { DatePicker } from '@/components/DatePicker';
 import { Select } from '@/components/Select';
 import { FormField } from '@/components/FormField';
+import { PoleMiejsca } from '@/components/PoleMiejsca';
 import { SubmitButton } from '@/components/SubmitButton';
 import { CzasTrwaniaPicker } from '@/components/CzasTrwaniaPicker';
 import type { FormState } from '@/lib/action-result';
+import type { ObiektDoWyboru } from '@/lib/obiekty';
 
 export function NowyTreningForm({
   defaultData,
   onCancel,
+  obiekty = [],
+  linkObiektow = null,
 }: {
   defaultData?: string;
   onCancel?: () => void;
+  /** Obiekty sportowe drużyny — podpowiedzi w polu „Miejsce”. */
+  obiekty?: ObiektDoWyboru[];
+  /** Link „Zarządzaj obiektami →” (tylko dla kierownika drużyny). */
+  linkObiektow?: string | null;
 }) {
   // `useActionState` zamiast akcji rzucającej wyjątkiem: odrzucenie zapisu
   // (zajęta godzina, brak daty końcowej) pokazuje się nad formularzem, a nie
@@ -40,7 +48,6 @@ export function NowyTreningForm({
   const [isHome, setIsHome] = useState(true);
   const [cykl, setCykl] = useState('nie_powtarzaj');
   const [dataDo, setDataDo] = useState(zaMiesiac);
-  const [miejsce, setMiejsce] = useState('');
   // `null` = „Brak” (domyślnie): rodzic widzi samą godzinę startu, jak dotąd.
   const [czasTrwania, setCzasTrwania] = useState<number | null>(null);
 
@@ -49,10 +56,6 @@ export function NowyTreningForm({
   // identycznie jak dla `trening` — bez przeciwnika i bez wyniku.
   const cyklDostepny = typ === 'trening' || typ === 'trening_motoryczny';
   const isMecz = typ === 'mecz' || typ === 'sparing'; 
-
-  const mapsUrl = miejsce.trim()
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(miejsce.trim())}`
-    : null;
 
   const info = useMemo(() => {
     if (!cyklDostepny || cykl === 'nie_powtarzaj') return null;
@@ -146,24 +149,15 @@ export function NowyTreningForm({
         </div>
       )}
 
-      <FormField icon={MapPin} label="Dokładny adres / obiekt">
-        <div className="flex items-center gap-1.5 w-full">
-          <input
-            name="miejsce"
-            value={miejsce}
-            onChange={(e) => setMiejsce(e.target.value)}
-            placeholder="np. Boisko Orlik"
-            autoComplete="off" // Zmieniono z new-password na off, aby zablokować autouzupełnianie
-            spellCheck={false}
-            className="flex-1 bg-transparent border-0 outline-none text-fg placeholder:text-fg-faint py-2 min-w-0"
-          />
-          {mapsUrl && (
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-lg bg-overlay-1 hover:bg-green-500/20 border border-line flex items-center justify-center text-fg-muted hover:text-ok transition-all flex-shrink-0">
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
-        </div>
-      </FormField>
+      {/* Pole „Miejsce” z podpowiedziami z bazy obiektów (kierownik zarządza
+          listą w `/druzyny/[id]/obiekty`). Mecz ma własną etykietę — nad polem
+          stoi przełącznik „U Siebie / Na Wyjeździe”. */}
+      <PoleMiejsca
+        obiekty={obiekty}
+        miejscePoczatkowe={null}
+        label={isMecz ? 'Miejsce rozgrywki' : 'Miejsce'}
+        linkZarzadzania={linkObiektow}
+      />
 
       {/* POKAZUJEMY TYLKO DLA MECZU I SPARINGU */}
       {isMecz && (

@@ -8,7 +8,7 @@ import { daneProfilu } from '@/lib/profil';
 import { DruzynaDangerZone, EdytujDruzynaForm } from './EdytujDruzynaForm';
 import { DruzynaMembersManager } from './DruzynaMembersManager';
 import type { Invitation, TeamMember } from './DruzynaMembersManager';
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { ArrowLeft, ChevronRight, MapPin, Pencil } from 'lucide-react';
 
 export default async function EdytujDruzyna({
   params,
@@ -153,6 +153,21 @@ export default async function EdytujDruzyna({
           </div>
         </div>
       </header>
+
+      {/* Baza adresów boisk — osobny ekran kierownika (dolnej nawigacji nie ruszamy). */}
+      <Link
+        href={`/druzyny/${id}/obiekty`}
+        className="mb-4 flex min-h-[44px] items-center gap-3 rounded-2xl border border-line bg-surface-1 px-3 py-2.5 transition-colors hover:bg-surface-2"
+      >
+        <MapPin className="w-4 h-4 flex-shrink-0 text-ok" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-fg">Obiekty i adresy boisk</span>
+          <span className="block text-[11px] leading-snug text-fg-muted">
+            Lista miejsc podpowiadana trenerom w formularzu wydarzenia.
+          </span>
+        </span>
+        <ChevronRight className="w-4 h-4 flex-shrink-0 text-fg-muted" />
+      </Link>
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
         <EdytujDruzynaForm druzyna={druzyna} />

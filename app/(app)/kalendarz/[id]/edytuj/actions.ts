@@ -2,6 +2,7 @@
 
 import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import type { Database } from '@/lib/supabase/database.types';
 import { enforceRateLimit, checkRateLimit } from '@/lib/rate-limit';
 import { aktualizujTreningSchema } from '@/lib/schemas';
 import { getErrorMessage } from '@/lib/errors';
@@ -10,6 +11,8 @@ import { komunikatKolizji } from '@/lib/kolizje-wydarzen';
 import { sprawdzKolizje } from '@/lib/kolizje-wydarzen-serwer';
 import { wyslijPush } from '@/lib/push';
 import { rodziceDruzyny } from '@/lib/powiadomienia-wysylka';
+import { rozwiazMiejsceWydarzenia } from '@/lib/obiekty';
+import { pobierzObiektPoId } from '@/lib/obiekty-dane';
 import {
   URL_PANELU_RODZICA,
   czyIstotnaZmianaPlanu,
@@ -48,7 +51,20 @@ export async function aktualizujTrening(
 
   if (errFetch || !trening) throw new Error('Nie znaleziono wydarzenia lub brak do niego dostępu.');
 
-  const { data, godzina, miejsce, typ, przeciwnik, notatki, is_home, powiadom, czas_trwania_min } = parsed.data;
+  const { data, godzina, miejsce, obiekt_id, typ, przeciwnik, notatki, is_home, powiadom, czas_trwania_min } = parsed.data;
+
+  // Obiekt musi należeć do drużyny wydarzenia (nie do „aktywnej” — trener
+  // edytuje też wydarzenia innych roczników). Z obiektem `miejsce` dostaje
+  // kanoniczną nazwę obiektu, bez obiektu zostaje wpisany tekst.
+  const obiekt = obiekt_id ? await pobierzObiektPoId(supabase, obiekt_id) : null;
+  const rozwiazane = rozwiazMiejsceWydarzenia({
+    obiektId: obiekt_id,
+    obiekt,
+    miejsce,
+    druzynaId: trening.druzyna_id,
+  });
+  if (!rozwiazane.ok) throw new Error(rozwiazane.blad);
+  const miejsceDoZapisu = rozwiazane.miejsce;
 
   if (scope === 'single' || !trening.cykl_id) {
     // Walidacja przed zapisem: ta sama drużyna nie może mieć dwóch wydarzeń
@@ -65,7 +81,19 @@ export async function aktualizujTrening(
 
     const { error } = await supabase
       .from('treningi')
-      .update({ data, godzina, miejsce, typ, przeciwnik, notatki, is_home, czas_trwania_min: czas_trwania_min ?? null })
+      .update({
+        data,
+        godzina,
+        miejsce: miejsceDoZapisu,
+        // `obiekt_id` jest w bazie od migracji `20270101140000_obiekty.sql`,
+        // a w generowanych typach dopiero po `npm run types:db` — stąd rzutowanie.
+        obiekt_id: rozwiazane.obiekt_id,
+        typ,
+        przeciwnik,
+        notatki,
+        is_home,
+        czas_trwania_min: czas_trwania_min ?? null,
+      } as unknown as Database['public']['Tables']['treningi']['Update'])
       .eq('id', id)
       .eq('druzyna_id', trening.druzyna_id);
 
@@ -91,7 +119,17 @@ export async function aktualizujTrening(
 
     const { error } = await supabase
       .from('treningi')
-      .update({ godzina, miejsce, typ, przeciwnik, notatki, is_home, czas_trwania_min: czas_trwania_min ?? null })
+      .update({
+        godzina,
+        miejsce: miejsceDoZapisu,
+        // Cała seria dostaje ten sam obiekt — `obiekt_id` jak wyżej (poza typami).
+        obiekt_id: rozwiazane.obiekt_id,
+        typ,
+        przeciwnik,
+        notatki,
+        is_home,
+        czas_trwania_min: czas_trwania_min ?? null,
+      } as unknown as Database['public']['Tables']['treningi']['Update'])
       .eq('cykl_id', trening.cykl_id)
       .eq('druzyna_id', trening.druzyna_id);
 
@@ -115,11 +153,11 @@ export async function aktualizujTrening(
     ? czyIstotnaZmianaPlanu(
         { data: trening.data, godzina: trening.godzina, miejsce: trening.miejsce },
         // Przy edycji serii dni zostają te same — zmieniają się godzina i miejsce.
-        { data: trening.data, godzina, miejsce },
+        { data: trening.data, godzina, miejsce: miejsceDoZapisu },
       )
     : czyIstotnaZmianaPlanu(
         { data: trening.data, godzina: trening.godzina, miejsce: trening.miejsce },
-        { data, godzina, miejsce },
+        { data, godzina, miejsce: miejsceDoZapisu },
       );
 
   if (powiadom && istotnaZmiana) {
@@ -131,7 +169,7 @@ export async function aktualizujTrening(
 
       if (seriaZmieniona && cyklId) {
         await wyslijPush(odbiorcy, {
-          ...trescZmianySerii({ typ, godzina, miejsce }),
+          ...trescZmianySerii({ typ, godzina, miejsce: miejsceDoZapisu }),
           url: URL_PANELU_RODZICA,
           tag: tagZmianySerii(cyklId),
         });
@@ -139,7 +177,7 @@ export async function aktualizujTrening(
       }
 
       await wyslijPush(odbiorcy, {
-        ...trescZmianyPlanu({ typ, data, godzina, miejsce }),
+        ...trescZmianyPlanu({ typ, data, godzina, miejsce: miejsceDoZapisu }),
         url: URL_PANELU_RODZICA,
         tag: tagZmianyPlanu(id),
       });

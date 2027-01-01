@@ -1,7 +1,8 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
-import { getActiveDruzynaIdFast } from '@/lib/druzyny';
+import { getActiveDruzynaIdFast, getDruzyny } from '@/lib/druzyny';
+import { pobierzObiektIdWydarzenia, pobierzObiektyDruzyny } from '@/lib/obiekty-dane';
 import { EdytujForm } from './EdytujForm';
 import { OdwolajZajecia } from './OdwolajZajecia';
 import { SzybkieAkcje } from './SzybkieAkcje';
@@ -38,6 +39,17 @@ export default async function EdytujTreningPage({
     .select('nazwa, rocznik')
     .eq('id', trening.druzyna_id)
     .maybeSingle();
+
+  // Podpowiedzi w polu „Miejsce” to obiekty drużyny WYDARZENIA (nie aktywnej).
+  // Link „Zarządzaj obiektami →” tylko dla kierownika tej drużyny.
+  const [obiekty, druzyny, obiektId] = await Promise.all([
+    pobierzObiektyDruzyny(supabase, trening.druzyna_id),
+    getDruzyny(),
+    pobierzObiektIdWydarzenia(supabase, trening.id),
+  ]);
+  const rolaWydarzenia = druzyny.find((d) => d.id === trening.druzyna_id)?.rola;
+  const linkObiektow =
+    rolaWydarzenia === 'admin' ? `/druzyny/${trening.druzyna_id}/obiekty` : null;
 
   return (
     <div className="max-w-2xl">
@@ -76,7 +88,11 @@ export default async function EdytujTreningPage({
         notatki={trening.notatki}
       />
 
-      <EdytujForm trening={trening} />
+      <EdytujForm
+        trening={{ ...trening, obiekt_id: obiektId }}
+        obiekty={obiekty}
+        linkObiektow={linkObiektow}
+      />
 
       {/* Odwołanie zajęć żyje obok formularza, nie w nim: to inna decyzja niż
           „zapisz zmiany” i nie może się zapisać przypadkiem razem z edycją. */}

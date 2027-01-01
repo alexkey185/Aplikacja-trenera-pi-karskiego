@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { NowyTreningForm } from './NowyTreningForm';
 import { ArrowLeft, Plus } from 'lucide-react';
+import { createClient } from '@/lib/supabase/server';
+import { getActiveDruzynaId, getDruzyny } from '@/lib/druzyny';
+import { pobierzObiektyDruzyny } from '@/lib/obiekty-dane';
 
 export default async function NowyTrening({
   searchParams,
@@ -10,6 +13,17 @@ export default async function NowyTrening({
   const params = await searchParams;
   const defaultData =
     params.data && /^\d{4}-\d{2}-\d{2}$/.test(params.data) ? params.data : undefined;
+
+  // Podpowiedzi w polu „Miejsce” pochodzą z bazy obiektów aktywnej drużyny.
+  // Link „Zarządzaj obiektami →” widzi tylko kierownik (właściciel / `admin`).
+  const druzynaId = await getActiveDruzynaId();
+  const supabase = await createClient();
+  const [obiekty, druzyny] = await Promise.all([
+    druzynaId ? pobierzObiektyDruzyny(supabase, druzynaId) : Promise.resolve([]),
+    getDruzyny(),
+  ]);
+  const rola = druzyny.find((d) => d.id === druzynaId)?.rola;
+  const linkObiektow = druzynaId && rola === 'admin' ? `/druzyny/${druzynaId}/obiekty` : null;
 
   return (
     <div className="max-w-2xl">
@@ -35,7 +49,11 @@ export default async function NowyTrening({
         </div>
       </header>
 
-      <NowyTreningForm defaultData={defaultData} />
+      <NowyTreningForm
+        defaultData={defaultData}
+        obiekty={obiekty}
+        linkObiektow={linkObiektow}
+      />
     </div>
   );
 }

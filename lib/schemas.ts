@@ -1,5 +1,12 @@
 import { z } from 'zod';
 import { CZASY_TRWANIA_WYDARZENIA } from '@/lib/przedzial-godzin';
+import {
+  OBIEKT_ADRES_MAX,
+  OBIEKT_MAPS_URL_MAX,
+  OBIEKT_NAZWA_MAX,
+  OBIEKT_NAZWA_MIN,
+  OBIEKT_NOTATKI_MAX,
+} from '@/lib/obiekty';
 
 // ═══════════════════════════════════════════════════════════════
 // HELPERY - pola opcjonalne
@@ -13,6 +20,38 @@ const optionalString = (max: number) =>
     .transform((v) => (v === '' ? null : v))
     .nullable()
     .optional();
+
+/**
+ * Opcjonalny identyfikator UUID (np. `treningi.obiekt_id`). Pusty string
+ * z formularza i brak pola znaczą `null` — tak samo jak w `optionalString`.
+ */
+const optionalUuid = (komunikat: string) =>
+  z
+    .union([z.string(), z.null(), z.undefined()])
+    .optional()
+    .transform((v) => {
+      const t = (v ?? '').trim();
+      return t === '' ? null : t;
+    })
+    .refine((v) => v === null || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v), {
+      message: komunikat,
+    });
+
+/**
+ * Opcjonalny link do mapy — wyłącznie `https://`. `javascript:` w `href`
+ * u rodzica byłby luką XSS, a `http://` to mixed content w aplikacji na HTTPS.
+ */
+const optionalHttpsUrl = (max: number) =>
+  z
+    .union([z.string(), z.null(), z.undefined()])
+    .optional()
+    .transform((v) => {
+      const t = (v ?? '').trim();
+      return t === '' ? null : t;
+    })
+    .refine((v) => v === null || (v.length <= max && /^https:\/\//i.test(v)), {
+      message: `Link do mapy musi zaczynać się od https:// (max ${max} znaków)`,
+    });
 
 const optionalNumber = (min: number, max: number) =>
   z
@@ -113,6 +152,12 @@ export const dodajTreningSchema = z
     data: isoDate,
     godzina: isoTime,
     miejsce: optionalString(200),
+    /**
+     * Obiekt z bazy adresów (`public.obiekty`). Gdy jest — akcja zapisze
+     * `obiekt_id` i kanoniczną nazwę obiektu w `miejsce`; gdy `null` — zostaje
+     * ręcznie wpisany tekst.
+     */
+    obiekt_id: optionalUuid('Nieprawidłowy obiekt.'),
     typ: z.enum(TYP_TRENINGU).default('trening'),
     przeciwnik: optionalString(100),
     notatki: optionalString(2000),
@@ -148,6 +193,7 @@ export const aktualizujTreningSchema = z.object({
   data: isoDate,
   godzina: isoTime,
   miejsce: optionalString(200),
+  obiekt_id: optionalUuid('Nieprawidłowy obiekt.'),
   typ: z.enum(TYP_TRENINGU),
   przeciwnik: optionalString(100),
   notatki: optionalString(2000),
@@ -226,6 +272,33 @@ export const DEKLARACJA_NOTATKA_MAX = 100;
 export const deklaracjaNotatkaSchema = z.object({
   notatka: optionalString(DEKLARACJA_NOTATKA_MAX),
 });
+
+// ═══════════════════════════════════════════════════════════════
+// OBIEKTY SPORTOWE (baza adresów boisk — zarządza kierownik drużyny)
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Obiekt sportowy drużyny (`public.obiekty`).
+ *
+ * Limity są 1:1 z `CHECK`-ami z migracji `20270101140000_obiekty.sql`, żeby
+ * walidacja w UI i w bazie nie rozjechała się przy kolejnej zmianie.
+ */
+export const obiektSchema = z.object({
+  nazwa: z
+    .string()
+    .trim()
+    .min(OBIEKT_NAZWA_MIN, `Nazwa musi mieć min. ${OBIEKT_NAZWA_MIN} znaki`)
+    .max(OBIEKT_NAZWA_MAX, `Nazwa może mieć maksymalnie ${OBIEKT_NAZWA_MAX} znaków`),
+  adres: optionalString(OBIEKT_ADRES_MAX),
+  maps_url: optionalHttpsUrl(OBIEKT_MAPS_URL_MAX),
+  notatki: optionalString(OBIEKT_NOTATKI_MAX),
+  czy_domowy: z
+    .union([z.string(), z.boolean(), z.undefined()])
+    .transform((v) => v === 'true' || v === true)
+    .default(false),
+});
+
+export type ObiektInput = z.infer<typeof obiektSchema>;
 
 // ═══════════════════════════════════════════════════════════════
 // ZAWODNICY
