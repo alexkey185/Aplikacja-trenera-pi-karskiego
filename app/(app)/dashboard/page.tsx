@@ -12,7 +12,9 @@ import { DashboardClient } from './dashboardClient';
 import { DashboardAndroid } from './mobile/DashboardAndroid';
 import { DashboardIos } from './mobile/DashboardIos';
 import { PageHeader } from '@/components/PageHeader';
-import { OgloszenieDlaRodzicow } from '@/components/OgloszenieDlaRodzicow';
+import { OgloszeniaKadry } from '@/components/OgloszeniaKadry';
+import { aktywneOgloszenia } from '@/lib/ogloszenia';
+import { licznikiWyswietlen } from '@/lib/ogloszenia-odbiorcy';
 import { TopBar } from '@/components/TopBar';
 import { Zap } from 'lucide-react';
 import { getDevice } from '@/lib/device';
@@ -366,9 +368,10 @@ export default async function Dashboard({
       }
     : null;
 
-  // Ogłoszenia drużyn, w których użytkownik jest kadrą — panel „Ogłoszenie dla
-  // rodziców”. Jedno zapytanie na pulpicie; błąd tylko logujemy, bo ogłoszenia
-  // są dodatkiem i nie mogą wywalić całego ekranu.
+  // Ogłoszenia drużyn, w których użytkownik jest kadrą — panel `OgloszeniaKadry`.
+  // Jedno zapytanie na pulpicie (plus odczyty rodziców w `licznikiWyswietlen`);
+  // błąd tylko logujemy, bo ogłoszenia są dodatkiem i nie mogą wywalić całego
+  // ekranu.
   const druzynyKadry = druzyny
     .filter((druzyna) => druzyna.rola === 'admin' || druzyna.rola === 'trener')
     .map((druzyna) => ({ id: druzyna.id, nazwa: druzyna.nazwa }));
@@ -401,6 +404,12 @@ export default async function Dashboard({
     autorId: wiersz.autor_id,
   }));
 
+  // Liczniki „Wyświetlone: X / Y rodziców” liczymy tylko dla aktywnych
+  // ogłoszeń i tylko wtedy, gdy jakieś są — każde ogłoszenie to dodatkowe
+  // zapytanie o listę rodziców drużyny (`lib/ogloszenia-odbiorcy.ts`).
+  const aktywneKadry = aktywneOgloszenia(ogloszeniaKadry, ogloszeniaKadry.length);
+  const wyswietlenia = await licznikiWyswietlen(aktywneKadry);
+
   return (
     <div className="w-full max-w-screen-2xl">
       {/* Na telefonie (< md) górny pasek z logo i selektorem drużyny znika:
@@ -416,9 +425,15 @@ export default async function Dashboard({
         />
       </header>
 
-      {/* Kompaktowy, zwijany panel ogłoszeń — widoczny w obu widokach
-          (telefon i desktop), bez nowej pozycji w dolnej nawigacji. */}
-      <OgloszenieDlaRodzicow druzyny={druzynyKadry} ogloszenia={ogloszeniaKadry} />
+      {/* Ogłoszenia kadry — jeden komponent w dwóch wariantach: na telefonie
+          pojedynczy wiersz (arkusz z formularzem i listą), na desktopie
+          zwarty blok podsumowujący. Bez nowej pozycji w dolnej nawigacji. */}
+      <OgloszeniaKadry
+        druzyny={druzynyKadry}
+        ogloszenia={ogloszeniaKadry}
+        wyswietlenia={wyswietlenia}
+        wariant={widokMobilny ? 'wiersz' : 'blok'}
+      />
 
       {widokMobilny ? (
         device === 'ios' ? (

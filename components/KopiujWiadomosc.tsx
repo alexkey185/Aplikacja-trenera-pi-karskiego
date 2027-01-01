@@ -5,6 +5,46 @@ import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
 /**
+ * Schowek z bezpiecznym fallbackiem.
+ *
+ * `navigator.clipboard` istnieje tylko w bezpiecznym kontekście (https /
+ * localhost) i bywa zablokowany w starszych przeglądarkach oraz w widoku
+ * „prywatnym”. Wtedy próbujemy starej drogi: ukryta `textarea` +
+ * `document.execCommand('copy')`. Dopiero gdy obie zawiodą, `false` wraca do
+ * komponentu i leci toast z instrukcją ręcznego skopiowania — użytkownik nigdy
+ * nie zostaje z przyciskiem, który „nic nie robi”.
+ */
+async function skopiujTekst(tekst: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(tekst);
+      return true;
+    }
+  } catch {
+    // Brak zgody / brak kontekstu bezpiecznego — lecimy fallbackiem.
+  }
+
+  try {
+    const pole = document.createElement('textarea');
+    pole.value = tekst;
+    pole.setAttribute('readonly', '');
+    pole.setAttribute('aria-hidden', 'true');
+    pole.style.position = 'fixed';
+    pole.style.top = '0';
+    pole.style.left = '0';
+    pole.style.opacity = '0';
+    document.body.appendChild(pole);
+    pole.select();
+    pole.setSelectionRange(0, tekst.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(pole);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * „Kopiuj na WhatsApp” — jeden klik kopiuje gotową wiadomość do schowka,
  * żeby trener mógł wkleić ją w czacie drużyny bez pusha (np. gdy rodzic nie
  * ma włączonych powiadomień). Aplikacja nic nie wysyła sama — to celowo
@@ -24,14 +64,14 @@ export function KopiujWiadomosc({
   const [skopiowano, setSkopiowano] = useState(false);
 
   const kopiuj = async () => {
-    try {
-      await navigator.clipboard.writeText(tekst);
+    const udaloSie = await skopiujTekst(tekst);
+    if (udaloSie) {
       setSkopiowano(true);
       toast.success('Skopiowano wiadomość');
       window.setTimeout(() => setSkopiowano(false), 2500);
-    } catch {
-      toast.error('Nie udało się skopiować — skopiuj treść ręcznie.');
+      return;
     }
+    toast.error('Nie udało się skopiować — skopiuj treść ręcznie.');
   };
 
   return (

@@ -200,14 +200,29 @@ export default async function RodzicPage() {
               })}
             </div>
           </section>
+            {/* Desktop: kompaktowa karta ogłoszeń w lewej kolumnie, pod kartą
+                dziecka. Na telefonie tę rolę przejmuje jednoliniowy pasek
+                niżej — na 360 px lista ogłoszeń spychała dzisiejsze zajęcia
+                poza pierwszy widok. Brak aktywnych ogłoszeń = nic nie
+                renderujemy (żadnej pustej ramki). */}
+            <div className="mt-5 hidden lg:block">
+              <OgloszeniaRodzica
+                ogloszenia={ogloszenia}
+                pokazDruzyna={wieleDruzyn}
+                wariant="karta"
+              />
+            </div>
             </div>
             <div className="min-w-0">
-          <section className="animate-fadeIn">
-            {/* Ogłoszenia kadry stoją nad najbliższymi zajęciami — to
-                najświeższa informacja od trenera (hala, zbiórka, odwołanie).
-                Brak ogłoszeń = komponent nic nie renderuje. */}
-            <OgloszeniaRodzica ogloszenia={ogloszenia} pokazDruzyna={wieleDruzyn} />
-          </section>
+          {/* Telefon: jeden wiersz z najnowszym ogłoszeniem, klikalny w pełną
+              listę (arkusz dolny). */}
+          <div className="lg:hidden">
+            <OgloszeniaRodzica
+              ogloszenia={ogloszenia}
+              pokazDruzyna={wieleDruzyn}
+              wariant="pasek"
+            />
+          </div>
           <section className="animate-fadeIn">
             <div className="mb-3 flex items-center gap-2">
               <CalendarDays className="h-3.5 w-3.5 text-ok" />

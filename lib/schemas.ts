@@ -249,6 +249,18 @@ export type OdwolajWydarzenieInput = z.infer<typeof odwolajWydarzenieSchema>;
 export const OGLOSZENIE_TRESC_MAX = 280;
 
 /**
+ * Zasięg ogłoszenia dla kadry z kilkoma drużynami: `druzyna` = tylko wybrana
+ * drużyna, `wszystkie` = wszystkie drużyny, w których użytkownik jest kadrą
+ * (fan-out robi akcja `dodajOgloszenie`, bo tabela `ogloszenia` ma jeden
+ * wiersz na drużynę — bez zmian w schemacie bazy).
+ */
+export const ZASIEG_OGLOSZENIA = ['druzyna', 'wszystkie'] as const;
+
+export const zasiegOgloszeniaSchema = z.enum(ZASIEG_OGLOSZENIA);
+
+export type ZasiegOgloszenia = z.infer<typeof zasiegOgloszeniaSchema>;
+
+/**
  * Nowe ogłoszenie drużyny. `dniWaznosci` to `null` (bez terminu) albo jedna
  * z wartości z UI (3 / 7 / 14 dni) — walidacja pilnuje też górnej granicy,
  * żeby nie dało się zapisać ogłoszenia „na zawsze” przez pomyłkę w formularzu.
@@ -262,6 +274,7 @@ export const dodajOgloszenieSchema = z.object({
     .max(OGLOSZENIE_TRESC_MAX, `Ogłoszenie może mieć maksymalnie ${OGLOSZENIE_TRESC_MAX} znaków.`),
   dniWaznosci: optionalNumber(1, 30),
   wyslijPush: z.boolean().optional(),
+  zasieg: zasiegOgloszeniaSchema.optional(),
 });
 
 export type DodajOgloszenieInput = z.infer<typeof dodajOgloszenieSchema>;
