@@ -13,6 +13,8 @@ import { rodziceDruzyny } from '@/lib/powiadomienia-wysylka';
 import {
   URL_PANELU_RODZICA,
   tagOdwolania,
+  tagZmianyPlanu,
+  trescInformacjiDlaRodzicow,
   trescOdwolania,
   trescPrzywrocenia,
 } from '@/lib/powiadomienia-tresci';
@@ -98,6 +100,85 @@ export async function przeniesTrening(
 // ═══════════════════════════════════════════════════════════════
 
 export type WynikOdwolania = { ok: true; message: string } | { error: string };
+
+// ═══════════════════════════════════════════════════════════════
+// Presety „1-klik na boisku” (Sprint B → komunikacja trener → rodzic)
+//
+// Trener stoi przy boisku i nie ma czasu na pisanie. Dwa presety dopisują
+// gotową informację do `treningi.notatki` (tę samą, którą rodzic widzi na
+// karcie wydarzenia), a po zapisie leci push z tagiem zmiany planu.
+// Odwołanie zostaje w `OdwolajZajecia` — to inna decyzja i wymaga
+// potwierdzenia, więc nie może się zapisać jednym przypadkowym kliknięciem.
+// ═══════════════════════════════════════════════════════════════
+
+/** Dopiski presetów. Trzymane tutaj, bo ten sam tekst idzie do notatki i pusha. */
+export const PRESETY_INFORMACJI = {
+  hala: 'Zajęcia na hali (halówki) — proszę o buty halowe.',
+  zbior: 'Zbiórka 15 minut wcześniej.',
+} as const;
+
+export type PresetInformacji = keyof typeof PRESETY_INFORMACJI;
+
+/** Maksymalna długość `treningi.notatki` (ta sama co w formularzu edycji). */
+const NOTATKI_MAX = 500;
+
+/**
+ * Dopisuje preset do informacji dla rodziców (bez duplikatu, gdy już tam jest)
+ * i wysyła push do rodziców drużyny poza osobą, która kliknęła.
+ */
+export async function ustawPresetWydarzenia(
+  id: number,
+  preset: PresetInformacji,
+): Promise<WynikOdwolania> {
+  const dopisek = PRESETY_INFORMACJI[preset];
+  if (!dopisek) return { error: 'Nieznana szybka akcja.' };
+
+  const dane = await wydarzenieDoOdwolania(id);
+  if ('blad' in dane) return { error: dane.blad };
+  const { supabase, user, trening } = dane;
+
+  const { data: biezacy } = await supabase
+    .from('treningi')
+    .select('notatki')
+    .eq('id', id)
+    .maybeSingle();
+
+  const stare = (biezacy?.notatki ?? '').trim();
+  if (stare.includes(dopisek)) {
+    return { ok: true, message: 'Ta informacja jest już dopisana do wydarzenia.' };
+  }
+
+  const nowe = (stare ? `${stare} ${dopisek}` : dopisek).slice(0, NOTATKI_MAX);
+
+  const { error } = await supabase
+    .from('treningi')
+    .update({ notatki: nowe })
+    .eq('id', id)
+    .eq('druzyna_id', trening.druzyna_id);
+
+  if (error) {
+    console.error('[ustawPresetWydarzenia] zapis:', error.message);
+    return { error: getErrorMessage(error) };
+  }
+
+  after(async () => {
+    const odbiorcy = await rodziceDruzyny(trening.druzyna_id, user.id);
+    if (odbiorcy.length === 0) return;
+    await wyslijPush(odbiorcy, {
+      ...trescInformacjiDlaRodzicow({
+        typ: trening.typ,
+        data: trening.data,
+        godzina: trening.godzina,
+        informacja: dopisek,
+      }),
+      url: URL_PANELU_RODZICA,
+      tag: tagZmianyPlanu(id),
+    });
+  });
+
+  revalidateKalendarz();
+  return { ok: true, message: 'Informacja dopisana — rodzice dostali powiadomienie.' };
+}
 
 type KontekstOdwolania = {
   supabase: Awaited<ReturnType<typeof createClient>>;

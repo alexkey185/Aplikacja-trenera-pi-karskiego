@@ -92,6 +92,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          notatka: string | null
           powod: string | null
           status: string
           trening_id: number
@@ -103,6 +104,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          notatka?: string | null
           powod?: string | null
           status: string
           trening_id: number
@@ -113,6 +115,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          notatka?: string | null
           powod?: string | null
           status?: string
           trening_id?: number
@@ -370,6 +373,42 @@ export type Database = {
             columns: ["zawodnik_id"]
             isOneToOne: false
             referencedRelation: "zawodnicy"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ogloszenia: {
+        Row: {
+          autor_id: string
+          created_at: string
+          druzyna_id: string
+          id: string
+          tresc: string
+          wygasa_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          autor_id: string
+          created_at?: string
+          druzyna_id: string
+          id?: string
+          tresc: string
+          wygasa_at?: string | null
+        }
+        Update: {
+          autor_id?: string
+          created_at?: string
+          druzyna_id?: string
+          id?: string
+          tresc?: string
+          wygasa_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ogloszenia_druzyna_id_fkey"
+            columns: ["druzyna_id"]
+            isOneToOne: false
+            referencedRelation: "druzyny"
             referencedColumns: ["id"]
           },
         ]

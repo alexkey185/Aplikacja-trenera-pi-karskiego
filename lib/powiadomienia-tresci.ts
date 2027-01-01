@@ -320,6 +320,31 @@ export function tagZmianyPlanu(treningId: number | string): string {
   return `zmiana-${treningId}`;
 }
 
+export type InformacjaWejscie = {
+  typ: string;
+  data: string;
+  godzina: string;
+  /** Treść dopisku do wydarzenia („Zajęcia na hali (halówki)…”, „Zbiórka 15 min wcześniej.”). */
+  informacja: string;
+};
+
+/**
+ * Treść pusha, gdy trener jednym kliknięciem dopisał informację do wydarzenia
+ * (presety „1-klik na boisku”: hala, zbiórka wcześniej). Ten sam tag co zmiana
+ * planu (`tagZmianyPlanu`), więc kolejne dopiski zastępują jeden alert.
+ */
+export function trescInformacjiDlaRodzicow({
+  typ,
+  data,
+  godzina,
+  informacja,
+}: InformacjaWejscie): TrescPowiadomienia {
+  return {
+    title: 'Informacja od trenera',
+    body: `${formatTypWydarzenia(typ)} ${formatDzien(data)} o ${godzinaKrotka(godzina)}: ${informacja.trim()} Sprawdź kalendarz.`,
+  };
+}
+
 export type ZmianaSeriiWejscie = {
   typ: string;
   godzina: string;

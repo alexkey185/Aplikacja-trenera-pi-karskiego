@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Ban, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { KopiujWiadomosc } from '@/components/KopiujWiadomosc';
+import { komunikatWydarzenia } from '@/lib/komunikat-wydarzenia';
 import { odwolajWydarzenie, przywrocWydarzenie } from '../../actions';
 import { POWOD_ODWOLANIA_MAX } from '@/lib/schemas';
 
@@ -31,10 +33,16 @@ export function OdwolajZajecia({
   id,
   odwolany,
   powodOdwolania,
+  typ,
+  data,
+  godzina,
 }: {
   id: number;
   odwolany: boolean;
   powodOdwolania: string | null;
+  typ: string;
+  data: string;
+  godzina: string | null;
 }) {
   const router = useRouter();
   const [powod, setPowod] = useState(powodOdwolania ?? '');
@@ -104,6 +112,19 @@ export function OdwolajZajecia({
           <RotateCcw className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
           {zajete ? 'Przywracanie…' : 'Przywróć zajęcia'}
         </button>
+        {/* Rodzice bez pusha (albo z wyłączonymi powiadomieniami) dowiedzą się
+            z czatu drużyny — trener kopiuje gotową treść jednym kliknięciem. */}
+        <div className="mt-2 flex flex-wrap gap-2">
+          <KopiujWiadomosc
+            tekst={komunikatWydarzenia({
+              typ,
+              data,
+              godzina,
+              odwolany: true,
+              powodOdwolania,
+            })}
+          />
+        </div>
       </section>
     );
   }
@@ -161,6 +182,20 @@ export function OdwolajZajecia({
       >
         <Ban className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
         Odwołaj zajęcia
+      </button>
+      {/* „Odwołaj (pogoda)” = ten sam przepływ co przycisk wyżej, tylko z gotowym
+          powodem. Wciąż pyta o potwierdzenie — odwołanie nie może się zapisać
+          przypadkowym tapnięciem. */}
+      <button
+        type="button"
+        onClick={() => {
+          setPowod('Pogoda — zajęcia odwołane');
+          setPotwierdzenie(true);
+        }}
+        disabled={zajete}
+        className="mt-2 ml-2 inline-flex items-center gap-2 rounded-xl border border-line bg-overlay-1 px-3 py-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg disabled:opacity-60"
+      >
+        Odwołaj (pogoda)
       </button>
 
       <ConfirmDialog

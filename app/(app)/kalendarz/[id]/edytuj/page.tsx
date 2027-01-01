@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getActiveDruzynaIdFast } from '@/lib/druzyny';
 import { EdytujForm } from './EdytujForm';
 import { OdwolajZajecia } from './OdwolajZajecia';
+import { SzybkieAkcje } from './SzybkieAkcje';
 import { ArrowLeft, Pencil } from 'lucide-react';
 
 export default async function EdytujTreningPage({
@@ -65,6 +66,16 @@ export default async function EdytujTreningPage({
         </div>
       </header>
 
+      {/* Pasek „1-klik na boisku” — przed formularzem, bo to najszybsza akcja
+          trenera z telefonem w ręku (hala, zbiórka wcześniej, kopiuj na WhatsApp). */}
+      <SzybkieAkcje
+        id={trening.id}
+        typ={trening.typ}
+        data={trening.data}
+        godzina={trening.godzina}
+        notatki={trening.notatki}
+      />
+
       <EdytujForm trening={trening} />
 
       {/* Odwołanie zajęć żyje obok formularza, nie w nim: to inna decyzja niż
@@ -73,6 +84,9 @@ export default async function EdytujTreningPage({
         id={trening.id}
         odwolany={trening.odwolany}
         powodOdwolania={trening.powod_odwolania}
+        typ={trening.typ}
+        data={trening.data}
+        godzina={trening.godzina}
       />
     </div>
   );
