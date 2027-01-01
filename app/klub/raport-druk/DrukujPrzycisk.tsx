@@ -8,10 +8,10 @@ export function DrukujPrzycisk() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ok-solid px-4 text-sm font-bold text-on-ok transition-colors hover:bg-ok-solid-hover"
+      className="inline-flex min-h-[44px] touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-ok-solid px-4 text-sm font-bold text-on-ok transition-colors hover:bg-ok-solid-hover"
     >
-      <Printer className="h-4 w-4" aria-hidden />
-      Drukuj / Zapisz PDF (A4)
+      <Printer className="h-4 w-4 shrink-0" aria-hidden />
+      Zapisz / Drukuj PDF (A4)
     </button>
   );
 }

@@ -328,6 +328,13 @@ Zasady kalendarza:
 - Nagłówek z plakietką „tylko aktywna drużyna: <nazwa>” (`PlakietkaDruzyny`,
   R14) — ekran liczy jedną drużynę, w przeciwieństwie do pulpitu i kalendarza,
   które pokazują wszystkie drużyny trenera.
+- **Eksport pod telefon:** na `< md` pasek akcji pod kaflami KPI ma dwie równe
+  kolumny (`grid grid-cols-2`, `min-h-[44px]`) — `PDF (A4)` i `Porównaj`;
+  eksport `CSV` jest celowo ukryty i zostaje tylko w nagłówku desktopu
+  (`>= md`, razem z `Porównaj kwartały` i `Podgląd PDF (A4)`). Podgląd
+  `/statystyki/druk` ma na ekranie pasek `druk-ukryj`: `Wróć`,
+  `Zapisz / Drukuj PDF` (`window.print()`) i `Udostępnij podsumowanie`
+  (`navigator.share` → schowek z toastem, tekst z `lib/raport-udostepnij.ts`).
 
 ### 2.6 `/sezon`
 
@@ -427,6 +434,7 @@ wysyła tylko zaproszenie **dla rodzica** z karty zawodnika (§4.3, `lib/email.t
 | wejście | sidebar (`BottomNav`, grupa KONTO) i arkusz „Więcej” na telefonie — oba filtrowane flagą `pokazKlub` z layoutu `(app)` (kierownik choćby jednej drużyny: `drużyny.some(d => d.rola === 'admin')`), a także dyskretne linki na `/druzyny` i w `/ustawienia` |
 | dostęp | `app/(app)/klub/page.tsx`: brak sesji → `/auth/login`, rodzic-only → `/rodzic`, konto bez roli `admin` → `/dashboard`; lista drużyn wyłącznie z `druzynyZarzadzane()` (`lib/klub.ts`) |
 | zakładki | `?tab=przeglad` (Przegląd klubu), `?tab=raporty` (Raporty PDF / CSV), `?tab=klub` (Klub i Własność), `?tab=dziennik` (Dziennik zmian) — `TABY_KLUBU` + `normalizujTabKlubu()` (nieznana wartość = przegląd), przełącznik `KlubTabs.tsx` |
+| raporty pod telefon | w `RaportyKlubu.tsx` link `Eksport CSV` ma `hidden md:inline-flex`, a pod przyciskami widnieje notka `md:hidden` („Eksport CSV jest dostępny na komputerze…”); `Drukuj / Zapisz PDF (A4)` i podgląd tabeli zostają na każdej szerokości, a `/klub/raport-druk` ma ten sam pasek `druk-ukryj` co `/statystyki/druk` (`Wróć`, `Zapisz / Drukuj PDF (A4)`, `Udostępnij podsumowanie`) |
 | dane | `service_role` (`lib/klub-serwer.ts`) po stronie serwera — kierownik widzi skumulowane dane wszystkich zarządzanych drużyn, czego RLS per drużyna nie pokaże |
 | akcje | `app/(app)/klub/actions.ts`: herb klubu (`club-logos`), przekazanie roli właściciela, usunięcie drużyny, okresy wolne — każda z `requireTeamRole(['admin'])` |
 

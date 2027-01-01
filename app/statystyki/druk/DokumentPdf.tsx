@@ -63,52 +63,58 @@ export function TabelaDokumentu({
       {tabela.wiersze.length === 0 ? (
         <p className="text-[10px] text-fg-muted">Brak danych w wybranym okresie.</p>
       ) : (
-        <table className="w-full border-collapse text-[10.5px]">
-          {tabela.szerokosci && (
-            <colgroup>
-              {tabela.szerokosci.map((szerokosc, indeks) => (
-                <col key={indeks} style={{ width: szerokosc }} />
-              ))}
-            </colgroup>
-          )}
-          <thead>
-            <tr className="border-b border-line-strong text-left text-[9px] uppercase tracking-wider text-fg-muted">
-              {tabela.naglowki.map((naglowek, indeks) => (
-                <th
-                  key={`${naglowek}-${indeks}`}
-                  className={`whitespace-nowrap py-1 pr-2 font-bold last:pr-0 ${
-                    tabela.kolumnyNumeryczne.includes(indeks) ? 'text-right' : ''
-                  }`}
-                >
-                  {naglowek}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {tabela.wiersze.map((wiersz, indeks) => (
-              <tr key={indeks} className="break-inside-avoid border-b border-line align-top">
-                {wiersz.map((komorka, kolumna) => {
-                  const numeryczna = tabela.kolumnyNumeryczne.includes(kolumna);
-                  return (
-                    <td
-                      key={kolumna}
-                      className={`py-[3px] pr-2 text-fg last:pr-0 ${
-                        numeryczna
-                          ? 'whitespace-nowrap text-right tabular-nums'
-                          : kolumna === 0
-                            ? ''
-                            : 'whitespace-nowrap'
-                      }`}
-                    >
-                      {komorka === null || komorka === undefined ? '—' : komorka}
-                    </td>
-                  );
-                })}
+        /* Na telefonie arkusz A4 (210 mm) jest węższy niż tabela z kolumnami
+           `whitespace-nowrap`, więc tabela przewija się we własnym kontenerze
+           zamiast rozpychać całą stronę. W druku ograniczenie znika
+           (`print:overflow-visible`), żeby arkusz złamał się tak jak dotąd. */
+        <div className="overflow-x-auto print:overflow-visible">
+          <table className="w-full border-collapse text-[10.5px]">
+            {tabela.szerokosci && (
+              <colgroup>
+                {tabela.szerokosci.map((szerokosc, indeks) => (
+                  <col key={indeks} style={{ width: szerokosc }} />
+                ))}
+              </colgroup>
+            )}
+            <thead>
+              <tr className="border-b border-line-strong text-left text-[9px] uppercase tracking-wider text-fg-muted">
+                {tabela.naglowki.map((naglowek, indeks) => (
+                  <th
+                    key={`${naglowek}-${indeks}`}
+                    className={`whitespace-nowrap py-1 pr-2 font-bold last:pr-0 ${
+                      tabela.kolumnyNumeryczne.includes(indeks) ? 'text-right' : ''
+                    }`}
+                  >
+                    {naglowek}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {tabela.wiersze.map((wiersz, indeks) => (
+                <tr key={indeks} className="break-inside-avoid border-b border-line align-top">
+                  {wiersz.map((komorka, kolumna) => {
+                    const numeryczna = tabela.kolumnyNumeryczne.includes(kolumna);
+                    return (
+                      <td
+                        key={kolumna}
+                        className={`py-[3px] pr-2 text-fg last:pr-0 ${
+                          numeryczna
+                            ? 'whitespace-nowrap text-right tabular-nums'
+                            : kolumna === 0
+                              ? ''
+                              : 'whitespace-nowrap'
+                        }`}
+                      >
+                        {komorka === null || komorka === undefined ? '—' : komorka}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

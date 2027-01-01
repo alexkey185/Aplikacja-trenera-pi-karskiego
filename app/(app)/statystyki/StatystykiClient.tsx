@@ -52,10 +52,11 @@ function pobierzPlik(nazwa: string, tresc: string) {
  *
  * Kolejność na telefonie jest inna niż na desktopie i to celowo: pod kartą
  * filtrów stoją od razu cztery kafle KPI, a pod nimi jeden poziomy pasek
- * akcji (PDF / CSV / Porównaj). Dzięki temu na ekranie 360×740 widać
+ * akcji (PDF (A4) / Porównaj). Dzięki temu na ekranie 360×740 widać
  * jednocześnie filtry, wszystkie KPI i eksport — bez przewijania i bez
  * szukania przycisków w nagłówku. Desktop trzyma akcje w nagłówku
- * (jeden wiersz: tytuł + podtytuł okresu po lewej, trzy przyciski po prawej).
+ * (jeden wiersz: tytuł + podtytuł okresu po lewej, trzy przyciski po prawej,
+ * w tym eksport CSV — na telefonie CSV jest celowo ukryty).
  */
 export function StatystykiClient({
   dzis,
@@ -303,34 +304,28 @@ export function StatystykiClient({
       </div>
 
 
-      {/* Pasek akcji na telefonie — zaraz pod KPI, żeby „PDF / CSV / Porównaj”
-          były w pierwszym ekranie razem z filtrami i kaflami. */}
-      <div className="grid grid-cols-3 gap-2 md:hidden" data-testid="statystyki-akcje-mobile">
+      {/* Pasek akcji na telefonie — zaraz pod KPI, żeby „PDF (A4) / Porównaj”
+          były w pierwszym ekranie razem z filtrami i kaflami. Eksport CSV
+          celowo zostaje tylko na desktopie (`>= md`): na telefonie plik CSV
+          i tak trzeba by otwierać w arkuszu, a podgląd PDF z „Zapisz /
+          Drukuj PDF” oraz „Udostępnij podsumowanie” załatwia temat. */}
+      <div className="grid grid-cols-2 gap-2 md:hidden" data-testid="statystyki-akcje-mobile">
         <Link
           href={urlPdf}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Podgląd PDF (A4)"
-          className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-ok-solid px-2 text-xs font-semibold text-on-ok transition-colors hover:bg-ok-solid-hover active:scale-[0.98]"
+          className="inline-flex min-h-[44px] touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-ok-solid px-2 text-xs font-semibold tabular-nums text-on-ok transition-colors hover:bg-ok-solid-hover active:scale-[0.98]"
         >
           <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden />
           PDF (A4)
         </Link>
         <button
           type="button"
-          onClick={eksportujCsv}
-          aria-label="Eksport CSV"
-          className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-line bg-overlay-1 px-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 active:scale-[0.98]"
-        >
-          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          CSV
-        </button>
-        <button
-          type="button"
           onClick={otworzPorownanie}
           aria-label="Porównaj kwartały"
           aria-haspopup="dialog"
-          className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-line bg-overlay-1 px-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 active:scale-[0.98]"
+          className="inline-flex min-h-[44px] touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-line bg-overlay-1 px-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 active:scale-[0.98]"
         >
           <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden />
           Porównaj

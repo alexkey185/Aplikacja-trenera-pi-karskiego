@@ -10,8 +10,9 @@
 | Bramki domenowe | skrypty Node | migracje, typy bazy, budżet bundla | `npm run check:*`, `types:check` |
 
 Stan na 2027-01-01 (Sprint B — push dla rodzica, filtr typu w statystykach,
-czas trwania wydarzenia): **109 plików / 1249 testów jednostkowych, wszystkie
-zielone** (`npm test`, ~2,4 s) oraz **20 specyfikacji Playwright**.
+czas trwania wydarzenia, eksport raportów pod telefon): **111 plików / 1283
+testów jednostkowych, wszystkie zielone** (`npm test`, ~2,7 s) oraz **20
+specyfikacji Playwright**.
 
 ## 2. Testy jednostkowe (Vitest)
 
@@ -63,6 +64,8 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `logo-druzyny.test.ts` | 3 | pełne wypełnienie logo klubu i sygnetu `t.` (ciemny kafel w 100% viewBox, biała litera, zielona kropka); herb nie dubluje się w przełączniku drużyny (`TopBar` — drużynę znaczy kropka `getKolorDruzyny`) ani przy powitaniu na desktopie |
 | `ikony-png.test.ts` | 6 | strażnik ikon „na pikselach” (własny dekoder PNG na `zlib`): iOS i Android `any`/`maskable` to nieprzezroczysty PNG w RGB (bez kanału alfa, narożniki = ciemny kafel), wymiary 1:1 z manifestem, czysto biała litera o kontraście ≥ 12:1 i żywa zielona kropka, `maskable` i `monochrome` w kole bezpiecznym 40% boku, `monochrome` z przezroczystym tłem, kopia `public/apple-touch-icon.png` identyczna z `app/apple-icon.png`, `badge-72.png` nietknięty (pin SHA-256) i nieobecny w generatorze ikon |
 | `theme-literals.test.ts` | 1 | brak literalnych kolorów w komponentach |
+| `raport-udostepnij.test.ts` | 16 | tekstowe podsumowanie raportu do „Udostępnij podsumowanie”: widok trenera (1 drużyna) i kierownika (cały klub), format TOP 3, 0 odbytych zajęć bez `NaN%` i bez pustej sekcji TOP 3, odmiana „1 osoba / 2 osoby / 5 osób” i „1 zajęcie / 4 zajęcia / 5 zajęć”, brak słowa „dotacja” i surowych identyfikatorów, stopka `Wygenerowano w talentapp.pl` |
+| `raport-eksport-mobile.test.ts` | 18 | strażnik eksportu pod telefon: pasek `/statystyki` to `grid-cols-2` z `PDF (A4)` i `Porównaj` bez CSV (cele 44 px, `touch-manipulation`), desktop trzyma `Porównaj kwartały` / `CSV` / `Podgląd PDF (A4)`, CSV w `/klub` ukryty klasą `hidden md:inline-flex`, pasek `druk-ukryj` z „Wróć” + drukiem + udostępnianiem w obu widokach wydruku, `overflow-x-clip` strony i `overflow-x-auto print:overflow-visible` tabel, brak bibliotek do binarnych PDF-ów |
 | `nawigacja.test.ts` | 6 | podświetlenie dolnej nawigacji: trasa i jej podstrony, alias `/zawodnicy/...` → Kadra, granica po ukosnej, brak ścieżki |
 | `zakres-dat.test.ts` | 19 | logika jednego kalendarza zakresu (`components/ZakresDat.tsx`): pierwszy klik ustawia początek, drugi domyka zakres, trzeci zaczyna nowy, klik przed początkiem zamienia końce miejscami, liczba dni liczona w UTC (przetrwa zmianę czasu), zaznaczanie i brzegi zakresu, odmiana „1 dzień / 2 dni / 5 dni”, gotowość zakresu |
 | `zaproszenia.test.ts` | 15 | kontakt zaproszenia (e-mail, numer albo oba, nigdy nic), normalizacja numeru przed CHECK-iem bazy, maskowanie numeru na stronie zaproszenia |
@@ -148,7 +151,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 109 plików / 1249 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 111 plików / 1283 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

@@ -70,6 +70,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/profil.ts` | `daneProfilu(metadata)` — imię i nazwisko do pokazania na ekranach konta: najpierw `imie`/`nazwisko` z formularza profilu, a przy starszych kontach z podziału `full_name` (rejestracja) i `name` (Google); `rozbijPelneImie()` używa też formularz rejestracji, żeby od razu zapisać oba warianty. Bez `server-only` |
 | `lib/dashboard-types.ts` | typy pulpitu |
 | `lib/statystyki-types.ts` | typy statystyk |
+| `lib/raport-udostepnij.ts` | tekstowe podsumowanie raportu do „Udostępnij podsumowanie” (WhatsApp/SMS): `zbudujPodsumowanieRaportu()` — widok trenera (1 drużyna) i kierownika (cały klub): nagłówek `nazwa — tytuł`, linia `Okres: … · typ zajęć`, cztery wskaźniki z odmianą liczebników, TOP 3 tylko gdy jest kogo wyróżnić, stopka `Wygenerowano w talentapp.pl`, `—` zamiast `NaN%` przy zerze zajęć; `zbudujPodsumowanieTabeli()` — krótszy wariant dla `/klub/raport-druk` (zawodnicy / zajęcia) |
 | `lib/use-mounted.ts` | hook `useMounted()` dla portali/SSR |
 | `lib/device.ts` | `getDevice()` z cookie `device` (`desktop` / `android` / `ios`; fallback User-Agent i stare cookie `mobile`) |
 
@@ -161,6 +162,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `DeleteAccountButton` | klient | usunięcie konta z potwierdzeniem |
 | `DatePicker`, `TimePicker` | klient | pola daty/godziny w formularzach wydarzeń; trigger i dni mają `touch-manipulation`, więc iOS nie czeka 300 ms na „double tap” |
 | `CzasTrwaniaPicker` | klient | czas trwania wydarzenia (`treningi.czas_trwania_min`) w formularzach dodawania i edycji: jeden wiersz czterech przycisków `Brak` / `60 min` / `75 min` / `90 min` (`grid grid-cols-4 gap-1.5`, `min-h-[44px]`, `aria-pressed`, `whitespace-nowrap`, `tabular-nums`); wartość leci w ukrytym polu `czas_trwania_min` (`''` = `null`) |
+| `UdostepnijPodsumowanie` | klient | „Udostępnij podsumowanie” w pasku akcji `/statystyki/druk` i `/klub/raport-druk`: `navigator.share({ title, text })`, anulowanie systemowego okna (`AbortError`) kończy się cicho, brak `share` lub inny błąd → `navigator.clipboard.writeText` i toast „Skopiowano podsumowanie”; etykieta bez zmian (żeby pasek nie „skakał”), na 2,5 s zmienia się tylko ikona |
 | `ZakresDat` | klient | **jeden** kalendarz do wyboru zakresu od–do (np. okres wolny): pole na pełną szerokość pokazuje `od → do` i liczbę dni, kalendarz otwiera się jako arkusz od dołu ekranu (portal, `role="dialog"`, na `sm+` wyśrodkowany), zakres podświetla się na żywo i arkusz zamyka się sam po domknięciu. Zastąpił dwa `DatePicker`y, które na telefonie wyskakiwały jeden nad drugim i pozwalały ustawić koniec przed początkiem |
 | `EventCard` | klient | karta wydarzenia (typ, godzina, rywal) — bez liczników frekwencji |
 | `SiatkaMiesiaca` | klient | siatka miesiąca **obu paneli**: numer dnia, kropki wydarzeń w kolorach drużyn, bursztynowe okresy wolne, czerwone numery świąt; bez `onWybierz` rysuje kratki tylko do odczytu (rodzic), z nim przyciski z `aria-pressed` (trener). Dostaje `MapaWydarzen<{ id, kolor }>` z `kropkiWydarzen()` (`lib/kalendarz-miesiac.ts`), więc przez granicę serwer → klient nie przechodzi żadna funkcja |

@@ -176,10 +176,12 @@ export function RaportyKlubu({
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
+          {/* Eksport CSV tylko od `md`: na telefonie zostaje podgląd/wydruk
+              PDF (A4), a plik CSV i tak otwiera się w arkuszu kalkulacyjnym. */}
           <a
             href={csvUrl}
             download
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-overlay-1 px-4 text-sm font-semibold text-fg transition-colors hover:bg-overlay-2"
+            className="hidden min-h-11 touch-manipulation items-center gap-2 rounded-xl border border-line bg-overlay-1 px-4 text-sm font-semibold text-fg transition-colors hover:bg-overlay-2 md:inline-flex"
           >
             <Download className="h-4 w-4" aria-hidden />
             Eksport CSV
@@ -188,7 +190,7 @@ export function RaportyKlubu({
             href={drukUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ok-solid px-4 text-sm font-bold text-on-ok transition-colors hover:bg-ok-solid-hover"
+            className="inline-flex min-h-11 touch-manipulation items-center gap-2 rounded-xl bg-ok-solid px-4 text-sm font-bold text-on-ok transition-colors hover:bg-ok-solid-hover"
           >
             <Printer className="h-4 w-4" aria-hidden />
             Drukuj / Zapisz PDF (A4)
@@ -196,6 +198,9 @@ export function RaportyKlubu({
           <span className="ml-auto text-xs text-fg-muted">
             {wynik?.etykietaOkresu ?? 'Ładowanie…'}
           </span>
+          <p className="w-full text-[11px] text-fg-muted md:hidden">
+            Eksport CSV jest dostępny na komputerze — na telefonie zapisz raport jako PDF.
+          </p>
         </div>
       </section>
 
