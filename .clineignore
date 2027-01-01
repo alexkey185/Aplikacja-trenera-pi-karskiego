@@ -1,0 +1,15 @@
+# .clineignore — pliki, których agent nie może czytać, wypisywać ani indeksować.
+# Wzór z nazwami zmiennych (bez wartości) zostaje dostępny: .env.example
+
+# Sekrety lokalne
+.env
+.env.local
+.env.*.local
+
+# Pliki środowiskowe, które mogą zawierać prawdziwe sekrety
+.env.production*
+.env.development*
+
+# Lokalne kopie zapasowe
+*.bak
+

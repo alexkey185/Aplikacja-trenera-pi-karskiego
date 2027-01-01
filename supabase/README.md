@@ -22,6 +22,19 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261208180000_utwardzenie_rpc.sql` | Utwardzenie funkcji **na produkcji** (aplikacja idzie publicznie): `SET search_path = ''` dla `log_audit`, `zapisz_obecnosc`, `get_treningi_z_frekwencja` i triggera `set_user_id`; `EXECUTE` tylko dla `authenticated` (odbiór grantu `PUBLIC`/`anon`); jawny `ENABLE ROW LEVEL SECURITY` + `REVOKE` na `audit_log`. Ciała funkcji bez zmian (1:1 z produkcją) — różnią się wyłącznie ACL i `search_path`. Bez tego `anon` mógł wołać `log_audit` przez PostgREST i dopisywać wpisy do dziennika audytu z `user_id = NULL`. |
 | `20261208200000_zaproszenia_numer_jako_kanal.sql` | Zaproszenie dla rodzica bez adresu e-mail: `druzyna_zaproszenia.email` może być `NULL`, dochodzi `telefon` (E.164 bez „+”, CHECK 9–15 cyfr) i CHECK „e-mail **albo** telefon”; `get_active_team_invite` zwraca `telefon`; `accept_team_invite` porównuje e-mail tylko wtedy, gdy zaproszenie go ma — przy zaproszeniu „na numer” autoryzuje sam token (magic link), a adres z konta nadal trafia do `druzyna_czlonkowie.email`. |
 | `20261220120000_klub_kierownika.sql` | Moduł Klubu (Kierownik / Właściciel): RPC `transfer_team_ownership` (przekazanie własności w jednej transakcji, trigger `prevent_team_owner_change` przepuszcza ją przez lokalny parametr `app.owner_transfer`), RPC `get_club_audit_log` (odczyt `audit_log` tylko dla zarządzanych drużyn, filtr po `details->>'druzyna_id'`), zawężenie polityki DELETE na `druzyny` do `teams_delete_owner` (`user_id = auth.uid()`). Obie funkcje `SECURITY DEFINER`, `search_path = ''`, `EXECUTE` tylko dla `authenticated`. |
+| `20261229120000_statystyki_filtr_typu.sql` | Statystyki: filtr rodzaju zajęć. `get_statystyki_druzyny` dostaje opcjonalny `p_typ text` (`NULL`/`'all'` = wszystkie typy, `'trening'`, `'trening_motoryczny'`, nieznana wartość → `RAISE EXCEPTION`), a w `stats` dochodzą pola `treningi_zwykle` i `treningi_motoryczne`. Funkcja przechodzi z `LANGUAGE sql` na `plpgsql`, dostaje `SET search_path = ''` i jawne granty. Stara 4-argumentowa sygnatura jest jawnie usuwana (`DROP FUNCTION`), a nowa ma `DEFAULT NULL` — bez tego PostgREST miałby dwie wersje i zwracał `PGRST203`. `treningi.typ` bez zmian: w schemacie nie ma na niej `CHECK`, więc wartości pilnuje Zod. |
+| `20261231120000_sprint_b_push_rodzic_odwolane.sql` | Sprint B, części 2–3 — dwie rzeczy w jednym pliku, bo obie dotyczą `public.treningi`: (1) status „odwołane” (`odwolany`, `odwolany_at`, `powod_odwolania`), (2) znacznik `przypomnienie_wyslane_at` dla idempotencji crona `/api/cron/przypomnienia`. `get_statystyki_druzyny` i `get_frekwencja_zawodnikow` pomijają odwołane wydarzenia, a `get_treningi_z_frekwencja` zwraca `odwolany` i `powod_odwolania`, ale wierszy nie ukrywa (kalendarz i panel rodzica mają pokazać przekreślone zajęcia). Zmiana typu zwracanego wymaga `DROP` + `CREATE` z grantami i `NOTIFY pgrst, 'reload schema'`. |
+
+**Stan na 2027-01-01 (repo ↔ produkcja): 20/20 — wdrożone.** Potwierdzone
+odczytem z bazy (wyłącznie `migration list` + drift, bez `db push`):
+`npx supabase migration list --linked` pokazuje 20 par local/remote bez luk
+(dwie ostatnie: `20261229120000`, `20261231120000`), a
+`npm run check:migrations:drift` kończy się `📁 Migracje w repo: 20` /
+`🗄️  Migracje w bazie: 20` / `✅ Historia migracji zgodna z repozytorium`.
+`lib/supabase/database.types.ts` zna już efekty obu migracji (`p_typ`,
+`odwolany`, `powod_odwolania`, `przypomnienie_wyslane_at`), więc typy
+w repo też są aktualne. Przy kolejnej migracji obowiązuje ta sama kolejność:
+`npx supabase db push --linked` → `npm run types:db` → `npm run types:check`.
 
 **Stan na 2026-12-20 (repo ↔ produkcja): 18/18 — wdrożone.** `20261220120000_klub_kierownika.sql`
 wypchnięto przez `npx supabase db push --linked` (CLI potwierdziło `Applying migration…`),

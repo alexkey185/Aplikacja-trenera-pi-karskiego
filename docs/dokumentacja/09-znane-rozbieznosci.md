@@ -183,11 +183,11 @@ npm run dev:local -- -Reset
 
 | Miejsce | Co mówi | Stan faktyczny |
 | --- | --- | --- |
-| `README.md` (sekcja o testach) | „29/29 E2E”, „`tests/14-rodzic-ustawienia.spec.ts`” | jest 15 specyfikacji; testy rodzica to `13-rodzic-deklaracje`, `14-rodzic-ustawienia`, `15-rodzic-szybka-obecnosc` |
+| `README.md` (sekcja o testach) | „29/29 E2E”, „`tests/14-rodzic-ustawienia.spec.ts`” | jest **20** specyfikacji (`tests/01…20-*.spec.ts`); rodzica dotyczą cztery: `13-rodzic-deklaracje`, `14-rodzic-ustawienia`, `15-rodzic-szybka-obecnosc`, `17-rodzic-kalendarz` |
 | `docs/notatka-2026-12-06.md` | `tests/13-rodzic-nieobecnosc.spec.ts`, 120 testów jednostkowych | plik nie istnieje; jest 279 testów w 24 plikach |
 | `docs/notatka-2026-12-06.md` | e-mail przez Resend (`RESEND_API_KEY`, `lib/email.ts`) | moduł był usunięty 2026-12-08 (zero wywołań), a 2026-12-10 wrócił jako kanał **zaproszeń dla rodziców** (`createParentInvite` → `after()` → Resend); powiadomienia o deklaracjach nadal push-only |
 | `docs/notatka-2026-12-06.md` | plakietka „nowe decyzje” z `panel_odczyty` | flow usunięty, tabela nieużywana |
-| `README.md` | „7 plików migracji” w starszych akapitach | jest 14 plików (`ls supabase/migrations/*.sql \| wc -l`; `npm run check:migrations` potwierdza) |
+| `README.md` | „7 plików migracji” w starszych akapitach | jest 20 plików (`ls supabase/migrations/*.sql \| wc -l`; `npm run check:migrations` potwierdza) |
 
 Rekomendacja: notatkę traktować jako zapis historyczny (data w nazwie),
 a bieżące liczby brać z tego zestawu dokumentów i z `npm test`.

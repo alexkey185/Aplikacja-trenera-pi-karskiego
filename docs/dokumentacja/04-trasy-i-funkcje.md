@@ -402,10 +402,11 @@ wysyła tylko zaproszenie **dla rodzica** z karty zawodnika (§4.3, `lib/email.t
   i polityki z `user_consents` + data akceptacji), **dane i prywatność**
   (kopia zapasowa JSON `GET /api/export/backup`, link do `/profil/pomoc`),
   wylogowanie, strefa niebezpieczna.
-  Karta „Powiadomienia” jest jedna:
-  `PushToggle` wchodzi do niej jako treść (bez własnej ramki i drugiego
-  tytułu), a jej opis mówi o deklaracjach obecności w obie strony — push leci
-  zarówno przy „nieobecny”, jak i przy „obecny”.
+  Karta „Powiadomienia” jest jedna: `PushToggle` wchodzi do niej jako treść
+  (bez własnej ramki i drugiego tytułu), a jej podtytuł mówi o alertach
+  z deklaracji obecności w obie strony — push leci zarówno przy „nieobecny”,
+  jak i przy „obecny”. Karta rodzica (`/rodzic/ustawienia`) ma własny
+  podtytuł: „Zmiany planu i przypomnienia o zajęciach”.
 - Sekcje przeniesione z `/profil` (zgody, eksport, formularz opinii) mają ten
   sam odczyt i ten sam link co dawniej — bez nich redirect zabrałby jedyne
   wejście do RODO i eksportu danych (`lib/profil-akcje.test.ts` tego pilnuje).
@@ -478,8 +479,11 @@ Zasady panelu rodzica:
 - Etykiety „dziś / jutro / za N dni / trwa” liczy `lib/rodzic-czas.ts`
   w strefie `Europe/Warsaw` (serwer Vercela chodzi w UTC).
 - Push o deklaracjach obecności (nieobecność **i** potwierdzenie obecności)
-  dostaje **kadra**, nie rodzic; dlatego w ustawieniach rodzica jest tylko
-  wyjaśnienie w tej samej karcie, bez przycisku włączania.
+  dostaje **kadra**, nie rodzic. Rodzic dostaje natomiast własne alerty
+  (przełącznik w `/rodzic/ustawienia`): odwołane i przywrócone zajęcia,
+  istotną zmianę planu (data, godzina albo miejsce) oraz przypomnienie dzień
+  przed zajęciami — dlatego karta „Powiadomienia” w jego ustawieniach ma
+  podtytuł „Zmiany planu i przypomnienia o zajęciach”.
 - `/rodzic/kalendarz` pobiera wydarzenia miesiąca i okresy wolne równolegle
   (`Promise.all`), a wpisy `obecnosc` i `deklaracje_obecnosci` wyłącznie dla
   `trening_id` z tego miesiąca — też równolegle; przy pustym miesiącu oba
@@ -691,16 +695,32 @@ zastępuje poprzedni komunikat. Bez tego wyjątku poprawka „obecny” →
 „nieobecny” w kilka sekund po pierwszym kliknięciu ginęła w oknie: kadra
 zostawała z alertem o obecności i ciszą o tym, że dziecka nie będzie.
 
-Warstwa odbiorców dla rodzica: `rodziceDruzyny(druzynaId)`
+Warstwa odbiorców dla rodzica: `rodziceDruzyny(druzynaId, wykluczUserId?)`
 (`lib/powiadomienia-wysylka.ts`) — `service_role` czyta `zawodnicy` drużyny,
 potem `zawodnik_opiekunowie` i zwraca `user_id` opiekunów z deduplikacją
 (`Set`), więc rodzic dwójki dzieci w jednym roczniku dostaje **jedno**
 powiadomienie na wydarzenie. Błąd odczytu jest logowany, trafia do Sentry
 i kończy się pustą tablicą — tak samo jak `kadraDruzyny()` funkcja nie rzuca,
-bo push jest funkcją poboczną zapisu. Na razie (etap 1 Web Pusha dla rodzica,
-2026-12-25) nikt jej nie woła: subskrypcja rodzica i testowy push działają,
-a wysyłkę podłączą kolejne etapy (odwołane zajęcia, zmiana planu,
-przypomnienia).
+bo push jest funkcją poboczną zapisu. Drugi argument to wykonawca akcji
+(trener, który sam jest rodzicem w tej drużynie) — nie dostaje alertu
+o własnym kliknięciu. Konto demo nie ma subskrypcji (przełącznik push
+zablokowany), więc push do niego i tak nie trafi.
+
+Od Sprintu B (2026-12-31) wołają ją cztery miejsca:
+
+| Kto woła | Treść | Tag |
+| --- | --- | --- |
+| `odwolajWydarzenie()` (`app/(app)/kalendarz/actions.ts`) | `trescOdwolania()` — typ, data, godzina, powód | `tagOdwolania(treningId)` |
+| `przywrocWydarzenie()` (tamże) | `trescPrzywrocenia()` | `tagOdwolania(treningId)` — ten sam tag zastępuje alert o odwołaniu |
+| `aktualizujTrening()` (`app/(app)/kalendarz/[id]/edytuj/actions.ts`) | `trescZmianyPlanu()` albo `trescZmianySerii()` — tylko gdy `czyIstotnaZmianaPlanu()` (data, godzina, miejsce) | `tagZmianyPlanu(id)` / `tagZmianySerii(cyklId)` |
+| `wyslijPrzypomnienia()` (`lib/przypomnienia.ts`, cron `/api/cron/przypomnienia`) | `trescPrzypomnienia()` — dzień przed zajęciami | `tagPrzypomnienia(treningId)` |
+
+Pierwsze trzy idą w `after()`, więc trener dostaje odpowiedź od razu; adres
+kliknięcia to zawsze `URL_PANELU_RODZICA` (`/rodzic`). Przypomnienie (cron)
+dodatkowo zawęża listę: `odbiorcyPrzypomnienia()` zostawia tylko rodzica,
+który nie ma deklaracji na wszystkie swoje dzieci w jutrzejszym wydarzeniu,
+a znacznik `przypomnienie_wyslane_at` pilnuje, żeby ponowne uruchomienie crona
+nie zdublowało pusha.
 
 ### 4.5 Obecność na treningu
 

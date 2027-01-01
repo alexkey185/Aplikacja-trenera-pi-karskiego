@@ -1,0 +1,60 @@
+# Zasady pracy agenta — Talent (`moj-trener`)
+
+**Jedno źródło prawdy to `AGENTS.md`** (wczytuje go też `CLAUDE.md` przez `@AGENTS.md`),
+a ten plik jest jego skrótem dla Cline i narzędzi czytających `.clinerules`.
+Pełne brzmienie zasad, tabele i komendy — patrz `AGENTS.md`. Bloków
+`nextjs-agent-*` w `AGENTS.md` nie usuwaj (dopisuje je `next dev`).
+
+## Twarde zakazy
+
+1. **Sekrety:** nigdy nie czytaj w całości ani nie wypisuj wartości z `.env.local`
+   ani sekretów Vercela/GitHuba — wolno wymieniać wyłącznie nazwy zmiennych.
+   Pliki z sekretami i kopie `*.bak` blokuje `.clineignore`; wzór to `.env.example`.
+2. **Produkcja:** `.env.local` i `supabase link` mogą wskazywać produkcję
+   (`sufgevfrpxnhlmaerbsy`). `supabase db push --linked`, `vercel --prod` i `git push`
+   wykonuj **tylko** na wyraźne polecenie w bieżącym prompcie.
+3. **Przed `db push --linked`:** pokaż dokładną listę plików migracji
+   (`npx supabase db push --dry-run`) i sprawdź `npm run check:migrations:drift`.
+   Nigdy nie linkuj ani nie wdrażaj na nieużywany projekt `talent-v2` — tylko `talent`.
+4. **E2E:** nigdy nie uruchamiaj `npm run test:e2e`, gdy `.env.local` wskazuje bazę
+   produkcyjną (`sufgevfrpxnhlmaerbsy`). E2E wolno tylko przeciw lokalnemu Dockerowi
+   (`npm run dev:local`) albo dedykowanej bazie stagingowej. Uwaga na
+   `reuseExistingServer: true` w `playwright.config.ts` — istniejący dev server
+   na porcie 3000 zostaje użyty, więc zamknij go przed `test:e2e`.
+5. **Przed edycją:** sprawdź `git status`, przeczytaj powiązane pliki i testy; zmiany
+   w API Next.js 16 poprzedź lekturą właściwego przewodnika w
+   `node_modules/next/dist/docs/`. Nie uruchamiaj dwóch komend `supabase` CLI równolegle.
+
+## Konwencje kodu
+
+- Tokeny motywu wyłącznie z `app/globals.css`; `database.types.ts` wyłącznie przez
+  `npm run types:db`; walidacja Zod (`lib/schemas.ts`); `requireTeamRole` +
+  `enforceRateLimit` w nowych Server Actions; czas w `Europe/Warsaw`.
+- Migracje idempotentne, `ON CONFLICT (kolumny)`, `SECURITY DEFINER` z
+  `SET search_path = ''`, po `DROP` + `CREATE` RPC `NOTIFY pgrst, 'reload schema'`.
+
+## Bramki po zmianie kodu (obowiązkowe)
+
+`npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`, `npm run check:budget`
+(po buildzie), `npm run check:migrations`, `npm run check:rpc`.
+
+Przy zmianach SQL/RPC dodatkowo obowiązkowo: `npm run db:lint`,
+`npm run check:migrations:drift`, `npm run types:check`.
+
+## Higiena i dokumentacja
+
+- Przed zakończeniem przejrzyj `git diff --stat` i własny diff oraz usuń pliki
+  tymczasowe `.tmp-*`.
+- Po zmianie zachowania zaktualizuj dotknięte sekcje `README.md` i
+  `docs/dokumentacja/01–09` (w tym liczniki testów/migracji w
+  `07-testy-i-jakosc.md`). Jeśli celowo tego nie robisz — w raporcie końcowym
+  dodaj sekcję „Dokumentacja do aktualizacji” z dokładnymi plikami i liniami.
+
+## Przejrzystość decyzji (punkt 9 `AGENTS.md`)
+
+- **Zero zmian „przy okazji”** — nie refaktoruj, nie formatuj i nie poprawiaj
+  sąsiedniego kodu spoza zadania; uwagi obok wpisz w raporcie.
+- Po każdym zadaniu programistycznym raport końcowy zawiera sekcję
+  **„Decyzje podjęte samodzielnie (możesz je zawetować)”** jako tabelę
+  `Decyzja | Uzasadnienie` (etykiety UI, stany domyślne, fallbacki, progi,
+  przypadki brzegowe) albo zdanie „Brak — wszystko zgodnie z poleceniem”.

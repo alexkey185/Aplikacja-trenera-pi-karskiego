@@ -58,7 +58,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/sezon-termin.ts` | `czasWarszawski()`, `terminWydarzenia()` i `wydarzenieZakonczone(data, godzina, teraz?)` — czy mecz już się zaczął, liczone w `Europe/Warsaw` (bez biblioteki dat, `Intl` w układzie `sv-SE`); rozróżnia kartę zaległą od zaplanowanej na `/sezon` |
 | `lib/kalendarz-usuwanie.ts` | `filtrujUsuniete(wydarzenia, usuniete)` i typ `UsunieteWydarzenie` (`id` + opcjonalny `cyklId`) — natychmiastowe chowanie usuniętego wydarzenia albo całej serii z siatki, liczników i panelu dnia, zanim `router.refresh()` przyniesie świeże dane |
 | `lib/import-parser.ts` | parser CSV/TSV/wklejania, normalizacja pozycji, `sanitizeForCsv` |
-| `lib/powiadomienia-tresci.ts` | treści push, `tagNieobecnosci` / `tagObecnosci`, `czyPowiadomicKadre`, `urlObecnosci`, `urlTestowegoPusha` |
+| `lib/powiadomienia-tresci.ts` | treści push: `trescNowejNieobecnosci` / `trescZgloszonejObecnosci`, `tagNieobecnosci` / `tagObecnosci`, `czyPowiadomicKadre`, `urlObecnosci`, `urlTestowegoPusha`; dla rodzica `trescOdwolania` / `tagOdwolania`, `trescPrzywrocenia`, `trescZmianyPlanu` / `tagZmianyPlanu`, `trescZmianySerii` / `tagZmianySerii`, `czyIstotnaZmianaPlanu`, `trescPrzypomnienia` / `tagPrzypomnienia` i `URL_PANELU_RODZICA` |
 | `lib/platforma.ts` | `wykryjPlatforme()` (`desktop` / `android` / `ios`, też iPad udający Maca po `maxTouchPoints`), `czyPlatformaMobilna()`, `COOKIE_URZADZENIA` — jedno źródło dla `proxy.ts`, `lib/device.ts` i instalacji PWA; osobne warianty mobilne wybiera SSR |
 | `lib/instalacja.ts` | dodawanie aplikacji na ekran główny: re-eksport `wykryjPlatforme()` z `lib/platforma.ts`, `przegladarkaWbudowana()` (WhatsApp/Instagram/FB), `krokiInstalacji()` per platforma, `trescWiadomosciDlaRodzica()` — jedno źródło napisów dla karty, `/instalacja` i wiadomości z zaproszenia |
 | `lib/whatsapp.ts` | „wyślij rodzicowi na WhatsApp”: `normalizujNumer()` (9 cyfr → `48…`, `00…`, zero wiodące, odrzucanie śmieci), `formatujNumer()` do podglądu, `linkWhatsApp()` (`wa.me/<numer>?text=`, `encodeURIComponent`), `numerRodzica()` (pierwsze poprawne źródło) i `linkWhatsAppDlaRodzica()` — treść z `lib/instalacja.ts`, więc czat i schowek mają zawsze ten sam tekst, a `podpowiedzWhatsApp()` mówi pod przyciskiem, czy wiadomość przygotuje się w aplikacji na telefonie, czy skończy na ekranie logowania WhatsApp Web |
@@ -78,16 +78,17 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | --- | --- |
 | `lib/push.ts` | `wyslijPush()`, `pushSkonfigurowany()`, VAPID, TTL 12 h, czyszczenie martwych subskrypcji, Sentry |
 | `lib/powiadomienia-akcje.ts` | akcje klienta: zapis/usunięcie subskrypcji, test; blokada demo |
-| `lib/powiadomienia-tresci.ts` | treść (nieobecność **i** obecność), tag, licznik zgłoszeń, okno deduplikacji 2 min — tylko dla potwierdzeń obecności |
-| `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, `policzDeklaracje()`, best effort; `rodziceDruzyny(druzynaId)` — odbiorcy rodzica (opiekunowie zawodników drużyny, deduplikacja `Set`) |
-| `lib/konta-rodzicow.ts` | `etykietaKontRodzicow()`, `procentKontRodzicow()`, `czyPokazywacKafel()` (czyste) — kafel „Konta rodziców” w `/kadra`; liczy zawodników z podpiętym rodzicem, **nie** subskrypcje push (te dostaje wyłącznie kadra) |
+| `lib/powiadomienia-tresci.ts` | treść do kadry (nieobecność **i** obecność), tag, licznik zgłoszeń, okno deduplikacji 2 min — tylko dla potwierdzeń obecności; do rodzica (od 2026-12-25): odwołanie, przywrócenie, zmiana planu i serii, przypomnienie |
+| `lib/powiadomienia-wysylka.ts` | `powiadomKadreOZgloszeniu()` — kto dostaje push, `policzDeklaracje()`, best effort; `rodziceDruzyny(druzynaId, wykluczUserId?)` — odbiorcy rodzica (opiekunowie zawodników drużyny, deduplikacja `Set`, bez wykonawcy akcji); wołane z `odwolajWydarzenie` / `przywrocWydarzenie`, `aktualizujTrening` i `lib/przypomnienia.ts` |
+| `lib/przypomnienia.ts` | `wyslijPrzypomnienia()` (cron `/api/cron/przypomnienia`) — jutrzejsze wydarzenia bez `przypomnienie_wyslane_at`, pomija `odwolany`; `odbiorcyPrzypomnienia()` zawęża listę z `rodziceDruzyny()` do rodziców bez kompletu deklaracji; `jutrzejszaDataWarszawa()`, `czyDoPrzypomnienia()`, `grupujDzieci()` (czyste) |
+| `lib/konta-rodzicow.ts` | `etykietaKontRodzicow()`, `procentKontRodzicow()`, `czyPokazywacKafel()` (czyste) — kafel „Konta rodziców” w `/kadra`; liczy zawodników z podpiętym rodzicem, **nie** subskrypcje push (pytanie kafla brzmi „kto może zadeklarować obecność”, a subskrypcja jest zgodą na urządzenie, nie warunkiem deklaracji) |
 | `lib/kadra-sortowanie.ts` | komparatory listy kadry: `porownajFrekwencje()` (domyślny, malejąco, remisy po nazwisku i imieniu), `porownajRocznik()`, `porownajAlpha()`, `sortujKadre()` — wspólne dla SSR `/kadra` i pigułek w `KadraToolbar` |
 
 Zasady push:
 
 - zgoda jest **na urządzenie** (`endpoint` unikalny globalnie),
 - kadra = właściciel + członkowie `trener`/`admin`,
-- push leci przy każdej zmianie deklaracji: obecność i nieobecność,
+- push o deklaracjach leci przy każdej zmianie: obecność i nieobecność,
 - nieobecność ma tag per zawodnik i dzień, obecność — **na wydarzenie**
   (kolejne potwierdzenia zastępują jeden alert i niosą aktualny licznik),
 - zgłaszający nie dostaje własnego powiadomienia,
@@ -98,13 +99,33 @@ Zasady push:
   (`lib/instalacja.ts`); karta `PWAInstallPrompt` u rodzica pojawia się już
   przy pierwszym wejściu, a trener widzi w `/kadra` kafel „Konta rodziców”
   (`lib/konta-rodzicow.ts`), który podpowiada zaproszenie rodzica z karty
-  zawodnika. Push dostaje **wyłącznie kadra**, więc kafel nie liczy subskrypcji
-  rodziców — pokazywałby zawsze zero.
+  zawodnika. Kafel liczy zawodników z podpiętym rodzicem, nie subskrypcje push:
+  subskrypcję ma też rodzic (od 2026-12-25), więc licznik „kto ma push” nie
+  mówiłby nic o tym, kto może zadeklarować obecność.
+
+Push do rodzica (Sprint B: 2026-12-25 przełącznik, 2026-12-31 wysyłka):
+
+- odbiorcy: `rodziceDruzyny(druzynaId, wykluczUserId?)` — opiekunowie
+  zawodników drużyny, deduplikacja `Set`, bez wykonawcy akcji; konto demo nie
+  ma subskrypcji (przełącznik zablokowany), więc nie ma czego wysyłać,
+- odwołane i przywrócone zajęcia: jeden tag `tagOdwolania(treningId)` — alert
+  o przywróceniu zastępuje alert o odwołaniu,
+- zmiana planu: tylko gdy `czyIstotnaZmianaPlanu()` (data, godzina albo
+  miejsce); literówka w nocie, zmiana przeciwnika czy typu wydarzenia nie
+  wysyła nic,
+- seria (`scope === 'all'`) dostaje **jeden** zbiorczy alert z tagiem
+  `tagZmianySerii(cyklId)` — dwumiesięczny cykl nie zamienia jednego kliknięcia
+  trenera w kilkanaście wpisów,
+- przypomnienia: cron `/api/cron/przypomnienia` (`vercel.json`) bierze tylko
+  jutrzejsze wydarzenia nieodwołane i bez `przypomnienie_wyslane_at`
+  (idempotencja), a `odbiorcyPrzypomnienia()` zawęża listę do rodziców bez
+  kompletu deklaracji na swoje dzieci.
 
 ### 1.4 Ile kodu w `lib/`
 
-Największe moduły: `lib/rodzic.ts` (~560 linii), `lib/dashboard-prezentacja.ts`
-(~218), `lib/powiadomienia-tresci.ts` (~182), `lib/import-parser.ts` (~178).
+Największe moduły: `lib/rodzic.ts` (~765 linii), `lib/powiadomienia-tresci.ts`
+(~409), `lib/dashboard-prezentacja.ts` (~324), `lib/przypomnienia.ts` (~256),
+`lib/powiadomienia-wysylka.ts` (~244), `lib/import-parser.ts` (~179).
 Reszta to krótkie, jednozadaniowe pliki. Nowy moduł warto trzymać < 300 linii
 i wydzielać czyste funkcje, jeśli ma rosnąć.
 
