@@ -150,7 +150,7 @@ export function NowyTreningForm({
       )}
 
       {/* Pole „Miejsce” z podpowiedziami z bazy obiektów (kierownik zarządza
-          listą w `/druzyny/[id]/obiekty`). Mecz ma własną etykietę — nad polem
+          listą w `/klub?tab=obiekty&druzyna=…`). Mecz ma własną etykietę — nad polem
           stoi przełącznik „U Siebie / Na Wyjeździe”. */}
       <PoleMiejsca
         obiekty={obiekty}

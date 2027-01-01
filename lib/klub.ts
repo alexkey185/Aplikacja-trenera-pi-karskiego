@@ -19,6 +19,7 @@ import { addDays, formatDisplay, MONTHS_PL, pad2, parseISO, toISO } from './date
 export const TABY_KLUBU = [
   { id: 'przeglad', label: 'Przegląd klubu' },
   { id: 'raporty', label: 'Raporty PDF / CSV' },
+  { id: 'obiekty', label: 'Obiekty' },
   { id: 'klub', label: 'Klub i Własność' },
   { id: 'dziennik', label: 'Dziennik zmian' },
 ] as const;
@@ -626,6 +627,9 @@ const KATEGORIE_AKCJI: Record<string, { kategoria: KategoriaAudytu; etykieta: st
   move_trening: { kategoria: 'kalendarz', etykieta: 'Przeniesiono wydarzenie' },
   delete_trening: { kategoria: 'kalendarz', etykieta: 'Usunięto wydarzenie' },
   create_okres_wolny: { kategoria: 'kalendarz', etykieta: 'Dodano okres wolny' },
+  create_obiekt: { kategoria: 'kalendarz', etykieta: 'Dodano obiekt' },
+  update_obiekt: { kategoria: 'kalendarz', etykieta: 'Zmieniono obiekt' },
+  delete_obiekt: { kategoria: 'kalendarz', etykieta: 'Usunięto obiekt' },
   invite_member: { kategoria: 'sztab', etykieta: 'Zaproszono do sztabu' },
   remove_member: { kategoria: 'sztab', etykieta: 'Usunięto członka sztabu' },
   revoke_invite: { kategoria: 'sztab', etykieta: 'Cofnięto zaproszenie' },
@@ -693,6 +697,14 @@ export function opisAudytu(
     }
     case 'update_club_logo':
       return tekstZDetails(details, 'druzyny') ?? null;
+    case 'create_obiekt':
+    case 'update_obiekt':
+    case 'delete_obiekt': {
+      const nazwa = tekstZDetails(details, 'nazwa');
+      const druzyn = tekstZDetails(details, 'liczba_druzyn');
+      const czesci = [nazwa, druzyn && Number(druzyn) > 1 ? `${druzyn} drużyn` : null];
+      return czesci.filter(Boolean).join(' · ') || (entityId ? `Obiekt ${entityId.slice(0, 8)}…` : null);
+    }
     default:
       return null;
   }

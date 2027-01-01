@@ -2,11 +2,16 @@
 
 import { revalidatePath } from 'next/cache';
 
+import type { Json } from '@/lib/supabase/database.types';
 import { createClient } from '@/lib/supabase/server';
 import { requireTeamRole } from '@/lib/auth-utils';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { getErrorMessage } from '@/lib/errors';
-import { obiektSchema } from '@/lib/schemas';
+import { obiektDodajSchema, obiektSchema } from '@/lib/schemas';
+import {
+  KOMUNIKAT_DUPLIKATU_OBIEKTU,
+  podsumujDodawanieObiektu,
+} from '@/lib/obiekty';
 import {
   pobierzObiektPoId,
   skasujObiekt,
@@ -16,26 +21,53 @@ import {
 } from '@/lib/obiekty-dane';
 
 export type WynikObiektu = { ok: true; message: string } | { error: string };
-
-const KOMUNIKAT_DUPLIKATU = 'Obiekt o takiej nazwie już istnieje w tej drużynie.';
+export type WynikDodaniaObiektow =
+  | { ok: true; message: string; dodano: number; pominieto: number }
+  | { error: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Unikalny indeks `(druzyna_id, lower(trim(nazwa)))` zwraca 23505. */
 function komunikatZapisu(blad: { code?: string; message?: string } | null): string {
-  if (blad?.code === '23505') return KOMUNIKAT_DUPLIKATU;
+  if (blad?.code === '23505') return KOMUNIKAT_DUPLIKATU_OBIEKTU;
   return getErrorMessage(blad);
 }
 
 /** Pola obiektu z formularza — bez `czy_domowy`, które jest przełącznikiem. */
-function doZapisu(dane: ReturnType<typeof obiektSchema.parse>): ObiektDoZapisu {
+function doZapisu(dane: {
+  nazwa: string;
+  adres?: string | null;
+  maps_url?: string | null;
+  notatki?: string | null;
+  czy_domowy?: boolean;
+}): ObiektDoZapisu {
   return {
     nazwa: dane.nazwa,
     adres: dane.adres ?? null,
     maps_url: dane.maps_url ?? null,
     notatki: dane.notatki ?? null,
-    czy_domowy: dane.czy_domowy,
+    czy_domowy: dane.czy_domowy ?? false,
   };
+}
+
+/**
+ * Wpis do dziennika zmian (`audit_log`) z `druzyna_id` w `details` — po tym
+ * kluczu filtruje RPC `get_club_audit_log`, więc bez niego zdarzenie nie
+ * pojawiłoby się w zakładce „Dziennik zmian”.
+ */
+async function zapiszAudyt(action: string, entityId: string, details: Record<string, Json>) {
+  try {
+    const supabase = await createClient();
+    await supabase.rpc('log_audit', {
+      p_action: action,
+      p_entity_type: 'obiekt',
+      p_entity_id: entityId,
+      p_details: details,
+    });
+  } catch (blad) {
+    // Dziennik zmian nie może blokować operacji, która się już udała.
+    console.error('[obiekty] log_audit:', blad);
+  }
 }
 
 /**
@@ -68,44 +100,76 @@ async function sprawdzDostep(druzynaId: string, akcja: string) {
   return { supabase, blad: null };
 }
 
-function odswiezWidoki(druzynaId: string) {
-  revalidatePath(`/druzyny/${druzynaId}/obiekty`);
-  revalidatePath(`/druzyny/${druzynaId}/edytuj`);
-  // Lista obiektów jest podpowiedzią w formularzach wydarzeń i adresem
-  // w kalendarzu rodzica — po zmianie nazwy obiektu te widoki muszą się odświeżyć.
+function odswiezWidoki() {
+  // Lista obiektów żyje w zakładce Klubu, a te same obiekty są podpowiedzią
+  // w formularzach wydarzeń i adresem w kalendarzu rodzica.
+  revalidatePath('/klub');
   revalidatePath('/kalendarz');
   revalidatePath('/rodzic');
 }
 
+/**
+ * Dodanie obiektu do jednej lub wielu drużyn naraz.
+ *
+ * Rola `admin` jest sprawdzana dla **każdej** drużyny z listy — dołożenie
+ * obcej drużyny do `druzyna_ids` kończy akcję przekierowaniem z
+ * `requireTeamRole`, a nie zapisem. Duplikat nazwy (indeks `23505`) przy
+ * wielu drużynach nie przerywa akcji: obiekt trafia do pozostałych drużyn,
+ * a odpowiedź niesie podsumowanie (ile dodano, ile pominięto).
+ */
 export async function dodajObiekt(wejscie: {
-  druzynaId: string;
+  druzyna_ids: string[];
   nazwa: string;
   adres?: string | null;
   maps_url?: string | null;
   notatki?: string | null;
   czy_domowy?: boolean;
-}): Promise<WynikObiektu> {
-  if (!UUID.test(wejscie?.druzynaId ?? '')) return { error: 'Nieprawidłowa drużyna.' };
-
-  const parsed = obiektSchema.safeParse(wejscie);
+}): Promise<WynikDodaniaObiektow> {
+  const parsed = obiektDodajSchema.safeParse(wejscie);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const dostep = await sprawdzDostep(wejscie.druzynaId, 'dodajObiekt');
+  const { druzyna_ids: druzyny } = parsed.data;
+  for (const druzynaId of druzyny) {
+    await requireTeamRole(druzynaId, ['admin']);
+  }
+
+  const dostep = await sprawdzDostep(druzyny[0], 'dodajObiekt');
   if (dostep.blad) return { error: dostep.blad };
 
-  const { id, error } = await wstawObiekt(dostep.supabase, wejscie.druzynaId, doZapisu(parsed.data));
+  const zapis = doZapisu(parsed.data);
+  let dodano = 0;
+  let pominieto = 0;
 
-  if (error) {
-    console.error('[dodajObiekt] zapis:', error.message);
-    return { error: komunikatZapisu(error) };
+  for (const druzynaId of druzyny) {
+    const { id, error } = await wstawObiekt(dostep.supabase, druzynaId, zapis);
+
+    if (error?.code === '23505') {
+      pominieto += 1;
+      continue;
+    }
+    if (error) {
+      console.error('[dodajObiekt] zapis:', error.message);
+      return { error: komunikatZapisu(error) };
+    }
+    if (!id) return { error: 'Nie udało się zapisać obiektu. Spróbuj ponownie.' };
+
+    dodano += 1;
+    await zapiszAudyt('create_obiekt', id, {
+      druzyna_id: druzynaId,
+      nazwa: zapis.nazwa,
+      czy_domowy: zapis.czy_domowy,
+      liczba_druzyn: druzyny.length,
+    });
   }
-  if (!id) return { error: 'Nie udało się zapisać obiektu. Spróbuj ponownie.' };
 
-  odswiezWidoki(wejscie.druzynaId);
-  return { ok: true, message: 'Obiekt dodany.' };
+  const wynik = podsumujDodawanieObiektu({ dodano, pominieto });
+  if (!wynik.ok) return { error: wynik.error };
+
+  odswiezWidoki();
+  return wynik;
 }
 
-export async function aktualizujObiekt(wejscie: {
+export async function edytujObiekt(wejscie: {
   id: string;
   nazwa: string;
   adres?: string | null;
@@ -122,22 +186,24 @@ export async function aktualizujObiekt(wejscie: {
   const obiekt = await pobierzObiektPoId(supabase, wejscie.id);
   if (!obiekt) return { error: 'Nie znaleziono obiektu lub brak do niego dostępu.' };
 
-  const dostep = await sprawdzDostep(obiekt.druzyna_id, 'aktualizujObiekt');
+  const dostep = await sprawdzDostep(obiekt.druzyna_id, 'edytujObiekt');
   if (dostep.blad) return { error: dostep.blad };
 
-  const { error } = await zapiszObiekt(
-    dostep.supabase,
-    wejscie.id,
-    obiekt.druzyna_id,
-    doZapisu(parsed.data),
-  );
+  const zapis = doZapisu(parsed.data);
+  const { error } = await zapiszObiekt(dostep.supabase, wejscie.id, obiekt.druzyna_id, zapis);
 
   if (error) {
-    console.error('[aktualizujObiekt] zapis:', error.message);
+    console.error('[edytujObiekt] zapis:', error.message);
     return { error: komunikatZapisu(error) };
   }
 
-  odswiezWidoki(obiekt.druzyna_id);
+  await zapiszAudyt('update_obiekt', wejscie.id, {
+    druzyna_id: obiekt.druzyna_id,
+    nazwa: zapis.nazwa,
+    czy_domowy: zapis.czy_domowy,
+  });
+
+  odswiezWidoki();
   return { ok: true, message: 'Obiekt zapisany.' };
 }
 
@@ -163,6 +229,11 @@ export async function usunObiekt(id: string): Promise<WynikObiektu> {
     return { error: komunikatZapisu(error) };
   }
 
-  odswiezWidoki(obiekt.druzyna_id);
+  await zapiszAudyt('delete_obiekt', id, {
+    druzyna_id: obiekt.druzyna_id,
+    nazwa: obiekt.nazwa,
+  });
+
+  odswiezWidoki();
   return { ok: true, message: 'Obiekt usunięty.' };
 }

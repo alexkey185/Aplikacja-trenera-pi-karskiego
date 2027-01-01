@@ -263,7 +263,10 @@ Konwencje komponentów:
    `lib/obiekty-dane.ts` — odczyt/zapis (jedno miejsce rzutowania klienta, bo
    `public.obiekty` i `treningi.obiekt_id` są w typach dopiero po `npm run types:db`),
    `lib/obiekty-akcje.ts` — Server Actions kierownika (`requireTeamRole(['admin'])`
-   + `enforceRateLimit` 30/h), `components/PoleMiejsca.tsx` — combobox „Miejsce”,
+   w pętli po każdej drużynie z `druzyna_ids` + `enforceRateLimit` 30/h),
+   `app/(app)/klub/ObiektyKlubu.tsx` — zakładka „Obiekty” modułu Klub
+   (filtr drużyny, masowe dodawanie, edycja/usuwanie),
+   `components/PoleMiejsca.tsx` — combobox „Miejsce”,
    `components/RodzicNawigacjaGorna.tsx` — pigułka nawigacji z aktywną zakładką,
    `components/SiatkaRodzica.tsx` — kalendarz rodzica w układzie „Opcji C”.)
 2. `page.tsx` jako Server Component; dane pobierz przez `lib/` lub klienta z cookies.

@@ -15,7 +15,8 @@ export default async function NowyTrening({
     params.data && /^\d{4}-\d{2}-\d{2}$/.test(params.data) ? params.data : undefined;
 
   // Podpowiedzi w polu „Miejsce” pochodzą z bazy obiektów aktywnej drużyny.
-  // Link „Zarządzaj obiektami →” widzi tylko kierownik (właściciel / `admin`).
+  // Link „Zarządzaj obiektami →” widzi tylko kierownik (właściciel / `admin`) —
+  // prowadzi do zakładki „Obiekty” modułu Klub z ustawionym filtrem drużyny.
   const druzynaId = await getActiveDruzynaId();
   const supabase = await createClient();
   const [obiekty, druzyny] = await Promise.all([
@@ -23,7 +24,8 @@ export default async function NowyTrening({
     getDruzyny(),
   ]);
   const rola = druzyny.find((d) => d.id === druzynaId)?.rola;
-  const linkObiektow = druzynaId && rola === 'admin' ? `/druzyny/${druzynaId}/obiekty` : null;
+  const linkObiektow =
+    druzynaId && rola === 'admin' ? `/klub?tab=obiekty&druzyna=${druzynaId}` : null;
 
   return (
     <div className="max-w-2xl">

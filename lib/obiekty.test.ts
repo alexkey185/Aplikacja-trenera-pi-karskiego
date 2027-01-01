@@ -3,23 +3,56 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  FILTR_OBIEKTOW_WSZYSTKIE,
+  KOMUNIKAT_DUPLIKATU_OBIEKTU,
   filtrujObiekty,
+  filtrujObiektyDruzyny,
+  normalizujFiltrObiektow,
+  podsumujDodawanieObiektu,
   posortujObiekty,
   rozwiazMiejsceWydarzenia,
   wpiszMiejsce,
   wybierzObiekt,
   wyczyscMiejsce,
 } from './obiekty';
-import { aktualizujTreningSchema, dodajTreningSchema, obiektSchema } from './schemas';
+import {
+  aktualizujTreningSchema,
+  dodajTreningSchema,
+  obiektDodajSchema,
+  obiektSchema,
+} from './schemas';
 
 const czytaj = (...czesci: string[]) => readFileSync(join(process.cwd(), ...czesci), 'utf8');
 
-const DRUZYNA = '11111111-1111-1111-1111-111111111111';
+// UUID-y w wersji 4 (wariant RFC 4122) — `z.string().uuid()` w Zod 4 odrzuca
+// ciągi typu `11111111-1111-1111-…`, bo nie mają poprawnego wariantu.
+const DRUZYNA = '11111111-1111-4111-8111-111111111111';
 const OBIEKT = {
-  id: '22222222-2222-2222-2222-222222222222',
+  id: '22222222-2222-4222-8222-222222222222',
   nazwa: 'Boisko Orlik',
   druzyna_id: DRUZYNA,
 };
+
+describe('obiektDodajSchema — drużyny akcji masowej', () => {
+  it('wymaga co najmniej jednej drużyny', () => {
+    expect(obiektDodajSchema.safeParse({ nazwa: 'Orlik', druzyna_ids: [] }).success).toBe(false);
+    expect(
+      obiektDodajSchema.safeParse({ nazwa: 'Orlik', druzyna_ids: [DRUZYNA] }).success,
+    ).toBe(true);
+    expect(obiektDodajSchema.safeParse({ nazwa: 'Orlik' }).success).toBe(false);
+  });
+
+  it('odrzuca śmieci w liście drużyn i usuwa powtórzenia', () => {
+    expect(
+      obiektDodajSchema.safeParse({ nazwa: 'Orlik', druzyna_ids: ['nie-uuid'] }).success,
+    ).toBe(false);
+    const wynik = obiektDodajSchema.parse({
+      nazwa: 'Orlik',
+      druzyna_ids: [DRUZYNA, DRUZYNA, OBIEKT.id],
+    });
+    expect(wynik.druzyna_ids).toEqual([DRUZYNA, OBIEKT.id]);
+  });
+});
 
 describe('obiektSchema', () => {
   it('przycina nazwę i przyjmuje minimalny obiekt', () => {
@@ -200,12 +233,20 @@ describe('uprawnienia i baza obiektów (strażnicy źródła)', () => {
     expect(sql).toContain('NOTIFY pgrst');
   });
 
-  it('akcje obiektów wymagają roli admin i mają rate limit', () => {
+  it('akcje obiektów wymagają roli admin w KAŻDEJ drużynie i mają rate limit', () => {
     const akcje = czytaj('lib', 'obiekty-akcje.ts');
+    // Rola sprawdzana w pętli po wszystkich drużynach z `druzyna_ids` — trener
+    // i rodzic nie mają prawa zapisu, a dopisanie obcej drużyny kończy akcję.
+    expect(akcje).toContain('for (const druzynaId of druzyny)');
     expect(akcje).toContain("requireTeamRole(druzynaId, ['admin'])");
     expect(akcje).toContain('enforceRateLimit');
-    expect(akcje).toContain('Obiekt o takiej nazwie już istnieje w tej drużynie.');
     expect(akcje).toContain("blad?.code === '23505'");
+    expect(akcje).toContain("error?.code === '23505'");
+    // Zdarzenia obiektów trafiają do dziennika zmian z `druzyna_id` w details.
+    expect(akcje).toContain("p_action: action");
+    expect(akcje).toContain("'create_obiekt'");
+    expect(akcje).toContain("'update_obiekt'");
+    expect(akcje).toContain("'delete_obiekt'");
   });
 
   it('formularz wydarzenia używa comboboxa, a trener nie widzi linku do obiektów', () => {
@@ -218,12 +259,110 @@ describe('uprawnienia i baza obiektów (strażnicy źródła)', () => {
 
     const stronaNowy = czytaj('app', '(app)', 'kalendarz', 'nowy', 'page.tsx');
     expect(stronaNowy).toContain("rola === 'admin'");
-    expect(stronaNowy).toContain('/obiekty');
+    // Skrót prowadzi do zakładki „Obiekty” modułu Klub z filtrem drużyny.
+    expect(stronaNowy).toContain('/klub?tab=obiekty&druzyna=');
+    expect(stronaNowy).not.toContain('/druzyny/${druzynaId}/obiekty');
+
+    const stronaEdycji = czytaj('app', '(app)', 'kalendarz', '[id]', 'edytuj', 'page.tsx');
+    expect(stronaEdycji).toContain('/klub?tab=obiekty&druzyna=');
+  });
+});
+
+describe('masowe dodawanie obiektu — podsumowanie (duplikaty per drużyna)', () => {
+  it('jedna drużyna i duplikat nazwy → czytelny błąd', () => {
+    expect(podsumujDodawanieObiektu({ dodano: 0, pominieto: 1 })).toEqual({
+      ok: false,
+      error: KOMUNIKAT_DUPLIKATU_OBIEKTU,
+    });
   });
 
-  it('ekran obiektów jest tylko do odczytu dla trenera', () => {
-    const strona = czytaj('app', '(app)', 'druzyny', '[id]', 'obiekty', 'page.tsx');
-    expect(strona).toContain("druzyna.rola === 'admin'");
-    expect(strona).toContain('Listą obiektów zarządza kierownik drużyny.');
+  it('wiele drużyn i same duplikaty → błąd „istnieje już we wszystkich”', () => {
+    const wynik = podsumujDodawanieObiektu({ dodano: 0, pominieto: 3 });
+    expect(wynik.ok).toBe(false);
+    expect('error' in wynik && wynik.error).toContain('wszystkich wybranych drużynach (3)');
+  });
+
+  it('duplikat w jednej drużynie nie blokuje zapisu do pozostałych', () => {
+    expect(podsumujDodawanieObiektu({ dodano: 1, pominieto: 1 })).toEqual({
+      ok: true,
+      message: 'Obiekt dodany do 1 drużyny, pominięto 1 (taka nazwa już istnieje).',
+      dodano: 1,
+      pominieto: 1,
+    });
+  });
+
+  it('bez duplikatów zwraca samo potwierdzenie', () => {
+    expect(podsumujDodawanieObiektu({ dodano: 1, pominieto: 0 })).toEqual({
+      ok: true,
+      message: 'Obiekt dodany.',
+      dodano: 1,
+      pominieto: 0,
+    });
+    expect(podsumujDodawanieObiektu({ dodano: 2, pominieto: 0 })).toEqual({
+      ok: true,
+      message: 'Obiekt dodany do 2 drużyn.',
+      dodano: 2,
+      pominieto: 0,
+    });
+  });
+});
+
+describe('lista obiektów w zakładce Klub — filtr drużyny', () => {
+  const obiekty = [
+    { id: 'a', nazwa: 'Boisko Orlik', druzyna_id: DRUZYNA, czy_domowy: true },
+    { id: 'b', nazwa: 'Hala AWF', druzyna_id: DRUZYNA, czy_domowy: false },
+    { id: 'c', nazwa: 'Boisko szkolne', druzyna_id: OBIEKT.id, czy_domowy: false },
+  ];
+
+  it('„wszystkie zarządzane” pokazuje obiekty każdej drużyny', () => {
+    // Domowy na górze, dalej alfabetycznie: „Boisko szkolne” < „Hala AWF”.
+    expect(filtrujObiektyDruzyny(obiekty, FILTR_OBIEKTOW_WSZYSTKIE).map((o) => o.id)).toEqual([
+      'a',
+      'c',
+      'b',
+    ]);
+  });
+
+  it('filtr drużyny zawęża listę i zostawia sortowanie (domowy, potem alfabetycznie)', () => {
+    expect(filtrujObiektyDruzyny(obiekty, DRUZYNA).map((o) => o.id)).toEqual(['a', 'b']);
+    expect(filtrujObiektyDruzyny(obiekty, OBIEKT.id).map((o) => o.id)).toEqual(['c']);
+  });
+
+  it('?druzyna= z adresu: obca drużyna i śmieć wracają do „wszystkie”', () => {
+    expect(normalizujFiltrObiektow(DRUZYNA, [DRUZYNA, OBIEKT.id])).toBe(DRUZYNA);
+    expect(normalizujFiltrObiektow(OBIEKT.id, [DRUZYNA])).toBe(FILTR_OBIEKTOW_WSZYSTKIE);
+    expect(normalizujFiltrObiektow('nie-uuid', [DRUZYNA])).toBe(FILTR_OBIEKTOW_WSZYSTKIE);
+    expect(normalizujFiltrObiektow(undefined, [DRUZYNA])).toBe(FILTR_OBIEKTOW_WSZYSTKIE);
+    expect(normalizujFiltrObiektow([DRUZYNA, OBIEKT.id], [DRUZYNA])).toBe(DRUZYNA);
+  });
+});
+
+describe('zakładka „Obiekty” w module Klub — dostęp i brak osobnej podstrony', () => {
+  it('trener bez roli kierownika i rodzic nie wchodzą do /klub (przekierowanie)', () => {
+    const strona = czytaj('app', '(app)', 'klub', 'page.tsx');
+    expect(strona).toContain('if (!czyKierownik)');
+    expect(strona).toContain("redirect('/dashboard')");
+    expect(strona).toContain("redirect('/rodzic')");
+    // Lista obiektów jest zawężona do drużyn, którymi użytkownik zarządza.
+    expect(strona).toContain('pobierzObiektyDruzyn(supabase, druzynaIds)');
+    expect(strona).toContain(
+      'normalizujFiltrObiektow(params.druzyna, druzynaIds)',
+    );
+  });
+
+  it('zarządzanie obiektami mieszka w zakładce Klub, a nie na /druzyny/[id]/obiekty', () => {
+    const zakladka = czytaj('app', '(app)', 'klub', 'ObiektyKlubu.tsx');
+    expect(zakladka).toContain("dodajObiekt({ druzyna_ids: [...wybraneDruzyny], ...pola })");
+    expect(zakladka).toContain('edytujObiekt({ id: String(formularz), ...pola })');
+    expect(zakladka).toContain('usunObiekt(doUsuniecia.id)');
+    // Pola formularza bez auto-zoomu na iOS (16 px) i bez poziomu przewijania.
+    expect(zakladka).toContain('text-base md:text-sm');
+    expect(zakladka).toContain('min-h-11');
+    // Linki do map wyłącznie https + noopener.
+    expect(zakladka).toContain('rel="noopener noreferrer"');
+    expect(zakladka).toContain('^https:\\/\\/');
+
+    const edycjaDruzyny = czytaj('app', '(app)', 'druzyny', '[id]', 'edytuj', 'page.tsx');
+    expect(edycjaDruzyny).not.toContain('/obiekty');
   });
 });

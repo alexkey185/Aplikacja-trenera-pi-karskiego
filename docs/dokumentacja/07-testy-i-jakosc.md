@@ -11,8 +11,9 @@
 
 Stan na 2027-01-01 (Sprint B — push dla rodzica, filtr typu w statystykach,
 czas trwania wydarzenia, eksport raportów pod telefon, baza obiektów
-sportowych, kalendarz rodzica w układzie „Opcji C”, spójny układ ogłoszeń dla
-rodzica i kadry): **115 plików / 1338
+sportowych z zakładką „Obiekty” w module Klub, kalendarz rodzica w układzie
+„Opcji C”, spójny układ ogłoszeń dla
+rodzica i kadry): **115 plików / 1349
 testów jednostkowych, wszystkie zielone** (`npm test`, ~2,9 s) oraz **20
 specyfikacji Playwright**.
 
@@ -69,6 +70,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `raport-udostepnij.test.ts` | 16 | tekstowe podsumowanie raportu do „Udostępnij podsumowanie”: widok trenera (1 drużyna) i kierownika (cały klub), format TOP 3, 0 odbytych zajęć bez `NaN%` i bez pustej sekcji TOP 3, odmiana „1 osoba / 2 osoby / 5 osób” i „1 zajęcie / 4 zajęcia / 5 zajęć”, brak słowa „dotacja” i surowych identyfikatorów, stopka `Wygenerowano w talentapp.pl` |
 | `komunikat-wydarzenia.test.ts` | 6 | „Kopiuj na WhatsApp”: data, godzina, typ po polsku, powód odwołania, brak `null` i surowego typu, link do panelu rodzica; treść pusha presetu „1-klik na boisku” |
 | `ogloszenia.test.ts` | 17 | ogłoszenia drużyny: wygasanie i sortowanie, limit 3 na panelu, `wygasaZaDni()`, `opisWaznosci()`, `tytulOgloszenia()` (pierwsza linia, skrót do 60 znaków), `cialoOgloszenia()`, `dataOgloszenia()` w `Europe/Warsaw` (wieczorne wpisy nie cofają dnia), licznik „Wyświetlone: X / Y rodziców” (`policzWyswietlenia()`, `etykietaWyswietlen()`), stan „przeczytane” z `localStorage` (`wczytajPrzeczytane()` odporny na śmieci, `oznaczPrzeczytane()` bez mutacji, `liczbaNieprzeczytanych()`), tekst na WhatsApp; `dodajOgloszenieSchema` (1–280 znaków, UUID drużyny, termin 1–30 dni, `zasieg` `druzyna`/`wszystkie`) |
+| `obiekty.test.ts` | 31 | obiekty sportowe (`public.obiekty`): `obiektSchema` (trim nazwy, limity 2–80/200/500, `maps_url` tylko `https://`, `javascript:` i `http://` odrzucone) i `obiektDodajSchema` (niepusta lista unikalnych UUID drużyn), `rozwiazMiejsceWydarzenia()` — para (`obiekt_id`, `miejsce`) z kanoniczną nazwą obiektu, własny tekst i odrzucenie obiektu z obcej drużyny, zerowanie `obiekt_id` po ręcznej edycji tekstu, sortowanie (domowy → alfabetycznie) i filtrowanie po nazwie/adresie, `podsumujDodawanieObiektu()` (duplikat `23505` przy jednej drużynie = błąd, przy wielu = pominięcie z podsumowaniem), filtr listy w zakładce Klub (`filtrujObiektyDruzyny()`, `normalizujFiltrObiektow()` — obce `?druzyna=` wraca do „wszystkie”), strażnicy źródeł: RLS tylko dla kierownika, `requireTeamRole(['admin'])` w pętli po drużynach, `enforceRateLimit`, wpisy `create_obiekt`/`update_obiekt`/`delete_obiekt`, brak `<datalist>` w `PoleMiejsca` i brak osobnej podstrony `/druzyny/[id]/obiekty` |
 | `komunikacja-rodzic.test.ts` | 8 | dopiska przy deklaracji (`notatka` max 100, brak pola nie kasuje treści), tagi `Spóźni się` / `Wcześniejsze wyjście`, szybki kontakt: numer tylko przy zgodzie, akcje `Zadzwoń` / `SMS` / `WhatsApp` i fallback na e-mail, preset „1-klik na boisku” z tagiem zmiany planu |
 | `raport-eksport-mobile.test.ts` | 18 | strażnik eksportu pod telefon: pasek `/statystyki` to `grid-cols-2` z `PDF (A4)` i `Porównaj` bez CSV (cele 44 px, `touch-manipulation`), desktop trzyma `Porównaj kwartały` / `CSV` / `Podgląd PDF (A4)`, CSV w `/klub` ukryty klasą `hidden md:inline-flex`, pasek `druk-ukryj` z „Wróć” + drukiem + udostępnianiem w obu widokach wydruku, `overflow-x-clip` strony i `overflow-x-auto print:overflow-visible` tabel, brak bibliotek do binarnych PDF-ów |
 | `nawigacja.test.ts` | 6 | podświetlenie dolnej nawigacji: trasa i jej podstrony, alias `/zawodnicy/...` → Kadra, granica po ukosnej, brak ścieżki |
@@ -156,7 +158,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 115 plików / 1338 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 115 plików / 1349 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

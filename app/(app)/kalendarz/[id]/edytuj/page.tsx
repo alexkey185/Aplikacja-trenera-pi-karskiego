@@ -41,7 +41,8 @@ export default async function EdytujTreningPage({
     .maybeSingle();
 
   // Podpowiedzi w polu „Miejsce” to obiekty drużyny WYDARZENIA (nie aktywnej).
-  // Link „Zarządzaj obiektami →” tylko dla kierownika tej drużyny.
+  // Link „Zarządzaj obiektami →” tylko dla kierownika tej drużyny — prowadzi do
+  // zakładki „Obiekty” modułu Klub z ustawionym filtrem drużyny wydarzenia.
   const [obiekty, druzyny, obiektId] = await Promise.all([
     pobierzObiektyDruzyny(supabase, trening.druzyna_id),
     getDruzyny(),
@@ -49,7 +50,7 @@ export default async function EdytujTreningPage({
   ]);
   const rolaWydarzenia = druzyny.find((d) => d.id === trening.druzyna_id)?.rola;
   const linkObiektow =
-    rolaWydarzenia === 'admin' ? `/druzyny/${trening.druzyna_id}/obiekty` : null;
+    rolaWydarzenia === 'admin' ? `/klub?tab=obiekty&druzyna=${trening.druzyna_id}` : null;
 
   return (
     <div className="max-w-2xl">

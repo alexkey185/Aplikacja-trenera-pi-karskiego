@@ -69,6 +69,89 @@ export function filtrujObiekty(obiekty: ObiektDoWyboru[], fraza: string): Obiekt
   );
 }
 
+// ── Lista w zakładce „Obiekty” modułu Klub ────────────────────────────────────
+
+/** Wartość filtra „wszystkie zarządzane drużyny”. */
+export const FILTR_OBIEKTOW_WSZYSTKIE = 'wszystkie';
+
+/**
+ * `?druzyna=` z adresu → filtr listy obiektów.
+ *
+ * Skrót „Zarządzaj obiektami →” z formularza wydarzenia niesie
+ * `/klub?tab=obiekty&druzyna=<uuid>`. Id drużyny, której użytkownik nie
+ * zarządza (obca, usunięta, śmieć w URL), jest ignorowane — lista pokazuje
+ * wtedy wszystkie zarządzane drużyny, a nie pustkę ani cudze obiekty.
+ */
+export function normalizujFiltrObiektow(
+  wartosc: string | string[] | null | undefined,
+  zarzadzaneIds: readonly string[],
+): string {
+  const v = Array.isArray(wartosc) ? wartosc[0] : wartosc;
+  return typeof v === 'string' && zarzadzaneIds.includes(v) ? v : FILTR_OBIEKTOW_WSZYSTKIE;
+}
+
+/**
+ * Obiekty wybranej drużyny (albo wszystkie zarządzane) — obiekt domowy na
+ * górze, potem alfabetycznie. Kolejność zespołów nie ma znaczenia: w widoku
+ * „wszystkie zarządzane” i tak widać przy każdym obiekcie jego drużynę.
+ */
+export function filtrujObiektyDruzyny<
+  T extends { druzyna_id: string; nazwa: string; czy_domowy: boolean },
+>(obiekty: readonly T[], filtr: string): T[] {
+  const wybrane =
+    filtr === FILTR_OBIEKTOW_WSZYSTKIE
+      ? [...obiekty]
+      : obiekty.filter((obiekt) => obiekt.druzyna_id === filtr);
+  return posortujObiekty(wybrane);
+}
+
+// ── Masowe dodawanie obiektu do wielu drużyn ──────────────────────────────────
+
+/** Komunikat dla duplikatu nazwy w obrębie jednej drużyny (indeks `23505`). */
+export const KOMUNIKAT_DUPLIKATU_OBIEKTU = 'Obiekt o takiej nazwie już istnieje w tej drużynie.';
+
+export type WynikDodawaniaObiektu =
+  | { ok: true; message: string; dodano: number; pominieto: number }
+  | { ok: false; error: string };
+
+function odmianaDruzyn(liczba: number): string {
+  return liczba === 1 ? 'drużyny' : 'drużyn';
+}
+
+/**
+ * Podsumowanie masowego dodawania obiektu (jedna nazwa → wiele drużyn).
+ *
+ * Unikalny indeks `(druzyna_id, lower(trim(nazwa)))` sprawia, że ta sama nazwa
+ * może istnieć w kilku drużynach, ale w każdej tylko raz. Dlatego:
+ *  - nic nie weszło i wybrano jedną drużynę → zwykły błąd duplikatu,
+ *  - nic nie weszło i wybrano wiele drużyn → błąd „istnieje już we wszystkich”,
+ *  - część weszła → sukces z licznikami (ile dodano, ile pominięto).
+ */
+export function podsumujDodawanieObiektu({
+  dodano,
+  pominieto,
+}: {
+  dodano: number;
+  pominieto: number;
+}): WynikDodawaniaObiektu {
+  if (dodano <= 0) {
+    if (pominieto <= 1) return { ok: false, error: KOMUNIKAT_DUPLIKATU_OBIEKTU };
+    return {
+      ok: false,
+      error: `Obiekt o takiej nazwie istnieje już we wszystkich wybranych drużynach (${pominieto}).`,
+    };
+  }
+
+  const message =
+    pominieto === 0
+      ? dodano === 1
+        ? 'Obiekt dodany.'
+        : `Obiekt dodany do ${dodano} ${odmianaDruzyn(dodano)}.`
+      : `Obiekt dodany do ${dodano} ${odmianaDruzyn(dodano)}, pominięto ${pominieto} (taka nazwa już istnieje).`;
+
+  return { ok: true, message, dodano, pominieto };
+}
+
 /** Stan pola „Miejsce” w formularzu wydarzenia. */
 export type StanMiejsca = { tekst: string; obiektId: string | null };
 

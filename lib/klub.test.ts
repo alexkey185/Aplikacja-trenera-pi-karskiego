@@ -71,7 +71,14 @@ describe('dostęp do modułu Klubu', () => {
 
 describe('normalizacja parametrów z URL', () => {
   it('zakładka: nieznana wartość wraca do przeglądu', () => {
-    expect(TABY_KLUBU.map((t) => t.id)).toEqual(['przeglad', 'raporty', 'klub', 'dziennik']);
+    expect(TABY_KLUBU.map((t) => t.id)).toEqual([
+      'przeglad',
+      'raporty',
+      'obiekty',
+      'klub',
+      'dziennik',
+    ]);
+    expect(normalizujTabKlubu('obiekty')).toBe('obiekty');
     expect(normalizujTabKlubu('raporty')).toBe('raporty');
     expect(normalizujTabKlubu(['dziennik', 'klub'])).toBe('dziennik');
     expect(normalizujTabKlubu('nie-ma')).toBe('przeglad');
@@ -313,6 +320,17 @@ describe('dziennik zmian (audit_log)', () => {
     expect(kategoriaAkcjiAudytu('nieznana_akcja')).toBe('inne');
     expect(etykietaAkcjiAudytu('invite_member')).toBe('Zaproszono do sztabu');
     expect(etykietaAkcjiAudytu('nieznana_akcja')).toBe('Inna operacja');
+  });
+
+  it('obiekty sportowe mają własne etykiety i opis z nazwą', () => {
+    expect(kategoriaAkcjiAudytu('create_obiekt')).toBe('kalendarz');
+    expect(etykietaAkcjiAudytu('create_obiekt')).toBe('Dodano obiekt');
+    expect(etykietaAkcjiAudytu('update_obiekt')).toBe('Zmieniono obiekt');
+    expect(etykietaAkcjiAudytu('delete_obiekt')).toBe('Usunięto obiekt');
+    expect(opisAudytu('delete_obiekt', { nazwa: 'Boisko Orlik' }, 'abc')).toBe('Boisko Orlik');
+    expect(opisAudytu('create_obiekt', { nazwa: 'Boisko Orlik', liczba_druzyn: 2 }, 'abc')).toBe(
+      'Boisko Orlik · 2 drużyn',
+    );
   });
 
   it('opis zdarzenia czyta szczegóły z payloadu', () => {

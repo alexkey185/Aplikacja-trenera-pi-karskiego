@@ -2,12 +2,12 @@ import Link from 'next/link';
 import { TABY_KLUBU, type TabKlubu } from '@/lib/klub';
 
 /**
- * Przełącznik 4 zakładek modułu `/klub`.
+ * Przełącznik zakładek modułu `/klub`.
  *
- * Zakładka żyje w URL (`?tab=przeglad|raporty|klub|dziennik`), więc działa
- * bez JS, można ją wysłać linkiem i odświeżyć bez utraty miejsca. Na telefonie
- * pigułki przewijają się w poziomie (`overflow-x-auto`) zamiast łamać wiersz —
- * przy 360 px cztery pełne nazwy nie mieszczą się w jednej linii.
+ * Zakładka żyje w URL (`?tab=przeglad|raporty|obiekty|klub|dziennik`), więc
+ * działa bez JS, można ją wysłać linkiem i odświeżyć bez utraty miejsca. Na
+ * telefonie pigułki przewijają się w poziomie (`overflow-x-auto`) zamiast łamać
+ * wiersz — przy 360 px pięć pełnych nazw nie mieści się w jednej linii.
  */
 export function KlubTabs({ aktywna }: { aktywna: TabKlubu }) {
   return (

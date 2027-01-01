@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { createClient } from '@/lib/supabase/server';
+import { podzielNaStrony } from '@/lib/klub-serwer';
 import { posortujObiekty, type ObiektWiersz } from '@/lib/obiekty';
 
 type Klient = Awaited<ReturnType<typeof createClient>>;
@@ -38,6 +39,39 @@ export async function pobierzObiektyDruzyny(
   }
 
   return posortujObiekty((data ?? []) as unknown as ObiektWiersz[]);
+}
+
+/**
+ * Obiekty wszystkich zarządzanych drużyn naraz — lista w zakładce „Obiekty”
+ * modułu Klub (`/klub?tab=obiekty`) i filtr „Wszystkie zarządzane”.
+ *
+ * `in(...)` idzie porcjami, bo PostgREST ma limit długości URL (ten sam
+ * podział co przy raportach klubu). RLS i tak zawęża wynik do drużyn, w
+ * których użytkownik jest członkiem — jawny filtr po `druzyna_id` daje
+ * natomiast pustą listę zamiast cudzych wierszy, gdyby id było podmienione.
+ */
+export async function pobierzObiektyDruzyn(
+  supabase: Klient,
+  druzynaIds: readonly string[],
+): Promise<ObiektWiersz[]> {
+  if (druzynaIds.length === 0) return [];
+
+  const wynik: ObiektWiersz[] = [];
+  for (const strona of podzielNaStrony(druzynaIds)) {
+    const { data, error } = await klientObiektow(supabase)
+      .from('obiekty')
+      .select(KOLUMNY_OBIEKTU)
+      .in('druzyna_id', strona);
+
+    if (error) {
+      console.error('[obiekty] odczyt listy drużyn:', error.message);
+      return posortujObiekty(wynik);
+    }
+
+    wynik.push(...((data ?? []) as unknown as ObiektWiersz[]));
+  }
+
+  return posortujObiekty(wynik);
 }
 
 /** Jeden obiekt po id (RLS zawęża wynik do drużyn, do których mamy dostęp). */

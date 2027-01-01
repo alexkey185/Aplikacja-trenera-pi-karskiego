@@ -377,6 +377,51 @@ export type Database = {
           },
         ]
       }
+      obiekty: {
+        Row: {
+          adres: string | null
+          created_at: string
+          czy_domowy: boolean
+          druzyna_id: string
+          id: string
+          maps_url: string | null
+          nazwa: string
+          notatki: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          adres?: string | null
+          created_at?: string
+          czy_domowy?: boolean
+          druzyna_id: string
+          id?: string
+          maps_url?: string | null
+          nazwa: string
+          notatki?: string | null
+          updated_at?: string
+        }
+        Update: {
+          adres?: string | null
+          created_at?: string
+          czy_domowy?: boolean
+          druzyna_id?: string
+          id?: string
+          maps_url?: string | null
+          nazwa?: string
+          notatki?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "obiekty_druzyna_id_fkey"
+            columns: ["druzyna_id"]
+            isOneToOne: false
+            referencedRelation: "druzyny"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ogloszenia: {
         Row: {
           autor_id: string
@@ -536,6 +581,7 @@ export type Database = {
           is_home: boolean | null
           miejsce: string | null
           notatki: string | null
+          obiekt_id: string | null
           odwolany: boolean
           odwolany_at: string | null
           powod_odwolania: string | null
@@ -558,6 +604,7 @@ export type Database = {
           is_home?: boolean | null
           miejsce?: string | null
           notatki?: string | null
+          obiekt_id?: string | null
           odwolany?: boolean
           odwolany_at?: string | null
           powod_odwolania?: string | null
@@ -579,6 +626,7 @@ export type Database = {
           is_home?: boolean | null
           miejsce?: string | null
           notatki?: string | null
+          obiekt_id?: string | null
           odwolany?: boolean
           odwolany_at?: string | null
           powod_odwolania?: string | null
@@ -595,6 +643,13 @@ export type Database = {
             columns: ["druzyna_id"]
             isOneToOne: false
             referencedRelation: "druzyny"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treningi_obiekt_id_fkey"
+            columns: ["obiekt_id"]
+            isOneToOne: false
+            referencedRelation: "obiekty"
             referencedColumns: ["id"]
           },
         ]

@@ -18,15 +18,20 @@ import {
   normalizujTabKlubu,
   przygotujDziennik,
 } from '@/lib/klub';
+import { normalizujFiltrObiektow } from '@/lib/obiekty';
+import { pobierzObiektyDruzyn } from '@/lib/obiekty-dane';
+import { createClient } from '@/lib/supabase/server';
 import { KlubTabs } from './KlubTabs';
 import { PrzegladKlubu } from './PrzegladKlubu';
 import { RaportyKlubu } from './RaportyKlubu';
+import { ObiektyKlubu } from './ObiektyKlubu';
 import { KlubWlasnosc } from './KlubWlasnosc';
 import { PrzekazanieWlasnosci } from './PrzekazanieWlasnosci';
 import { DziennikZmian } from './DziennikZmian';
 
 /**
- * Moduł Klubu — trasa `/klub` z 4 zakładkami (`?tab=przeglad|raporty|klub|dziennik`).
+ * Moduł Klubu — trasa `/klub` z 5 zakładkami
+ * (`?tab=przeglad|raporty|obiekty|klub|dziennik`).
  *
  * Dostęp: wyłącznie właściciel (`druzyny.user_id = auth.uid()`) albo zaproszony
  * kierownik (`druzyna_czlonkowie.rola = 'admin'`) w co najmniej jednej drużynie.
@@ -76,6 +81,21 @@ export default async function KlubPage({
           miesiac,
           rodzaj: normalizujRodzajRaportu(params.rodzaj),
         }}
+      />
+    );
+  } else if (tab === 'obiekty') {
+    const supabase = await createClient();
+    const druzynaIds = zarzadzane.map((druzyna) => druzyna.id);
+    const obiekty = await pobierzObiektyDruzyn(supabase, druzynaIds);
+    tresc = (
+      <ObiektyKlubu
+        druzyny={zarzadzane.map((druzyna) => ({
+          id: druzyna.id,
+          nazwa: druzyna.nazwa,
+          kolor: druzyna.kolor,
+        }))}
+        obiekty={obiekty}
+        poczatkowyFiltr={normalizujFiltrObiektow(params.druzyna, druzynaIds)}
       />
     );
   } else if (tab === 'klub') {

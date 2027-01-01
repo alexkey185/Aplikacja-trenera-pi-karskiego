@@ -313,6 +313,33 @@ export const obiektSchema = z.object({
 
 export type ObiektInput = z.infer<typeof obiektSchema>;
 
+/**
+ * Maksymalna liczba drużyn w jednej akcji masowej modułu Klub — ten sam limit
+ * co `MAX_DRUZYN_W_AKCJI` w `app/(app)/klub/actions.ts` (herb, okresy wolne).
+ */
+export const DRUZYN_W_AKCJI_MAX = 50;
+
+/**
+ * Lista drużyn jednej akcji masowej: niepusta, wyłącznie UUID, bez powtórzeń
+ * (checkboxy z jednego formularza potrafią przysłać to samo id dwa razy).
+ */
+export const druzynaIdsSchema = z
+  .array(z.string().uuid('Nieprawidłowa drużyna.'))
+  .min(1, 'Wybierz przynajmniej jedną drużynę.')
+  .max(DRUZYN_W_AKCJI_MAX, `Maksymalnie ${DRUZYN_W_AKCJI_MAX} drużyn w jednej akcji.`)
+  .transform((ids) => [...new Set(ids)]);
+
+/**
+ * Dodanie obiektu do jednej lub wielu drużyn naraz (`/klub?tab=obiekty`).
+ * Uprawnienia (`admin` w KAŻDEJ z tych drużyn) sprawdza akcja serwerowa —
+ * schemat pilnuje tylko kształtu danych.
+ */
+export const obiektDodajSchema = obiektSchema.extend({
+  druzyna_ids: druzynaIdsSchema,
+});
+
+export type ObiektDodajInput = z.infer<typeof obiektDodajSchema>;
+
 // ═══════════════════════════════════════════════════════════════
 // ZAWODNICY
 // ═══════════════════════════════════════════════════════════════
