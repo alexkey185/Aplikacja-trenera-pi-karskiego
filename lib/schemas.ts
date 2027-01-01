@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CZASY_TRWANIA_WYDARZENIA } from '@/lib/przedzial-godzin';
 
 // ═══════════════════════════════════════════════════════════════
 // HELPERY - pola opcjonalne
@@ -29,6 +30,30 @@ const optionalNumber = (min: number, max: number) =>
     .refine((n) => n === null || (n >= min && n <= max), {
       message: `Wartość musi być między ${min} a ${max}`,
     });
+
+/**
+ * Opcjonalny czas trwania wydarzenia (`treningi.czas_trwania_min`).
+ *
+ * Przycisk „Brak” wysyła `''` — pusta wartość (albo brak pola) znaczy `null`,
+ * czyli brak przedziału godzin u rodzica. Przyjmujemy wyłącznie wartości
+ * z `CZASY_TRWANIA_WYDARZENIA` (60, 75, 90); wszystko inne — np. 120, 45,
+ * -10 albo tekst — jest odrzucane, bo baza pilnuje tylko zakresu 1–480.
+ */
+const opcjonalnyCzasTrwania = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  // `.optional()` przed `.transform()` — tak jak w `optionalNumber` wyżej:
+  // w Zod v4 transform daje schemat „nonoptional”, więc brak klucza w FormData
+  // kończyłby się błędem „expected nonoptional, received undefined”.
+  .optional()
+  .transform((v) => {
+    if (v === '' || v === null || v === undefined) return null;
+    if (typeof v === 'number') return v;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : Number.NaN;
+  })
+  .refine((n) => n === null || (CZASY_TRWANIA_WYDARZENIA as readonly number[]).includes(n), {
+    message: 'Czas trwania musi być jedną z wartości: 60, 75 lub 90 minut',
+  });
 
 // ═══════════════════════════════════════════════════════════════
 // DATA - walidacja formatu + realnego istnienia
@@ -100,6 +125,7 @@ export const dodajTreningSchema = z
       .union([isoDate, z.literal(''), z.undefined()])
       .optional()
       .transform((v) => (v === '' ? undefined : v)),
+    czas_trwania_min: opcjonalnyCzasTrwania,
   })
   .refine(
     (d) => {
@@ -142,6 +168,8 @@ export const aktualizujTreningSchema = z.object({
     .union([z.string(), z.boolean(), z.undefined()])
     .transform((v) => v === 'true' || v === true)
     .default(false),
+  /** Czas trwania — ten sam zestaw wartości co przy dodawaniu („Brak” = `null`). */
+  czas_trwania_min: opcjonalnyCzasTrwania,
 });
 
 export type AktualizujTreningInput = z.infer<typeof aktualizujTreningSchema>;

@@ -70,6 +70,14 @@ describe('formatowanie dat', () => {
     expect(formatDzienGodzinaPL('', '18:00')).toBe('18:00');
   });
 
+  it('formatDzienGodzinaPL pokazuje przedział, gdy wydarzenie ma czas trwania', () => {
+    expect(formatDzienGodzinaPL('2026-12-12', '17:00:00', 90)).toBe(
+      '12 grudnia, 17:00\u201318:30',
+    );
+    // Bez czasu trwania (i z `null`) wynik zostaje jak dotąd.
+    expect(formatDzienGodzinaPL('2026-12-12', '17:00:00', null)).toBe('12 grudnia, 17:00');
+  });
+
   it('formatDataKrotka pisze miesiąc z małej litery', () => {
     // Klasa CSS `capitalize` robiła z tego „12 Grudnia” — po polsku miesiąc
     // w dacie jest dopełniaczem z małej litery, więc wynik funkcji ma zostać

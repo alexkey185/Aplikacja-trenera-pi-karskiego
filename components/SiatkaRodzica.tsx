@@ -8,6 +8,7 @@ import { useModalA11y } from '@/lib/modal-a11y';
 import { useModalBack } from '@/lib/modal-back';
 import { getKolorDruzyny, formatLiczbeWydarzen } from '@/lib/dashboard-prezentacja';
 import { formatDzienMiesiacPL } from '@/lib/dates';
+import { formatujPrzedzialGodzin } from '@/lib/przedzial-godzin';
 import { linkDoMapy } from '@/lib/mapa';
 import { okresDlaDnia, type OkresWolny } from '@/lib/okresy-wolne';
 import { etykietaStatusu, statusyDnia, type ZapisDziecka } from '@/lib/rodzic-kalendarz';
@@ -40,6 +41,11 @@ export type WydarzenieDnia = {
   odwolany?: boolean;
   /** Powód odwołania podany przez trenera (opcjonalny). */
   powodOdwolania?: string | null;
+  /**
+   * Opcjonalny czas trwania w minutach (`treningi.czas_trwania_min`).
+   * `null`/brak = sam czas startu; dodatnia wartość = przedział `17:00–18:30`.
+   */
+  czasTrwaniaMin?: number | null;
   /** Wpisy trenera (`obecnosc`) dla tego wydarzenia. */
   statusy: readonly ZapisDziecka[];
   /** Deklaracje rodziców (`deklaracje_obecnosci`) dla tego wydarzenia. */
@@ -241,9 +247,12 @@ function OknoDniaTresc({ data, wydarzenia, dzieci, okresyWolne, onZamknij }: Wla
                     className="rounded-2xl border border-line bg-surface-2/60 px-3 py-2.5"
                   >
                     <div className="flex items-start gap-2.5">
-                      <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
-                        <span className="text-[10px] font-bold text-fg">
-                          {wydarzenie.godzina.slice(0, 5)}
+                      <div className="flex h-11 min-w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1 px-1.5">
+                        <span className="whitespace-nowrap text-[10px] font-bold tabular-nums text-fg">
+                          {formatujPrzedzialGodzin(
+                            wydarzenie.godzina,
+                            wydarzenie.czasTrwaniaMin,
+                          )}
                         </span>
                         <span className={`mt-1 h-1.5 w-1.5 rounded-full ${styl.kropka}`} />
                       </div>

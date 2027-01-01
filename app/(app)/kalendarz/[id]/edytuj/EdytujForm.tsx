@@ -13,6 +13,7 @@ import { TimePicker } from '@/components/TimePicker';
 import { DatePicker } from '@/components/DatePicker';
 import { Select } from '@/components/Select';
 import { FormField } from '@/components/FormField';
+import { CzasTrwaniaPicker } from '@/components/CzasTrwaniaPicker';
 import { komunikatZapisania } from '@/lib/etykiety-wydarzen';
 
 type Trening = {
@@ -25,6 +26,8 @@ type Trening = {
   notatki: string | null;
   cykl_id: string | null;
   is_home: boolean | null;
+  /** Opcjonalny czas trwania w minutach (`null` = „Brak”). */
+  czas_trwania_min: number | null;
   /** Trener odwołał zajęcia — formularz dostaje o tym informację w nagłówku. */
   odwolany?: boolean | null;
   powod_odwolania?: string | null;
@@ -39,6 +42,8 @@ export function EdytujForm({ trening }: { trening: Trening }) {
   const [miejsce, setMiejsce] = useState(trening.miejsce ?? '');
   const [typ, setTyp] = useState(trening.typ);
   const [isHome, setIsHome] = useState(trening.is_home ?? true);
+  // Bieżąca wartość z bazy; `null` (kolumna pusta) = „Brak”.
+  const [czasTrwania, setCzasTrwania] = useState<number | null>(trening.czas_trwania_min);
 
   const isCyclic = !!trening.cykl_id;
   const isMecz = typ === 'mecz' || typ === 'sparing';
@@ -102,6 +107,7 @@ export function EdytujForm({ trening }: { trening: Trening }) {
             <TimePicker name="godzina" defaultValue={trening.godzina} />
           </FormField>
         </div>
+        <CzasTrwaniaPicker wartosc={czasTrwania} onChange={setCzasTrwania} />
 
         <FormField icon={Trophy} label="Typ wydarzenia" required>
           <Select name="typ" value={typ} onChange={setTyp} options={[

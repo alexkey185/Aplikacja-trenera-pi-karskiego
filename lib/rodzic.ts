@@ -73,6 +73,14 @@ export type NadchodzaceWydarzenie = {
   odwolany: boolean;
   /** Powód odwołania podany przez trenera (opcjonalny). */
   powodOdwolania: string | null;
+  /**
+   * Opcjonalny czas trwania w minutach (`treningi.czas_trwania_min`).
+   * `null` = brak — rodzic widzi wtedy samą godzinę startu (`17:00`), a przy
+   * ustawionej wartości przedział (`17:00–18:30`) przez
+   * `formatujPrzedzialGodzin()`. W bazie trzymamy minuty, nie godzinę końca,
+   * więc zmiana godziny startu sama przelicza przedział.
+   */
+  czasTrwaniaMin: number | null;
 };
 
 /** Stan obecności jednego dziecka na jednym wydarzeniu (panel rodzica). */
@@ -219,7 +227,7 @@ export const getRodzicPanel = cache(
         supabase.from('obecnosc').select('zawodnik_id, status').in('zawodnik_id', zawodnikIds),
         supabase
           .from('treningi')
-          .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania')
+          .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania, czas_trwania_min')
           .in('druzyna_id', druzynaIds)
           .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
           .order('data', { ascending: true })
@@ -302,6 +310,7 @@ export const getRodzicPanel = cache(
       notatki: trening.notatki,
       odwolany: trening.odwolany,
       powodOdwolania: trening.powod_odwolania,
+      czasTrwaniaMin: trening.czas_trwania_min,
       druzynaId: trening.druzyna_id,
       druzynaNazwa: druzynyMap.get(trening.druzyna_id)?.nazwa ?? 'Drużyna',
       dzieci: lista
@@ -350,6 +359,8 @@ export type WpisHistorii = {
   przeciwnik: string | null;
   miejsce: string | null;
   status: string;
+  /** Opcjonalny czas trwania w minutach (`null` = brak) — patrz `NadchodzaceWydarzenie`. */
+  czasTrwaniaMin: number | null;
 };
 
 /** Deklaracja rodzica widziana na karcie dziecka. */
@@ -360,6 +371,8 @@ export type DeklaracjaDziecka = {
   godzina: string;
   typ: string;
   przeciwnik: string | null;
+  /** Opcjonalny czas trwania w minutach (`null` = brak) — patrz `NadchodzaceWydarzenie`. */
+  czasTrwaniaMin: number | null;
   status: StatusDeklaracji;
   powod: string | null;
   zgloszonoAt: string;
@@ -398,6 +411,7 @@ type TreningRow = {
   typ: string;
   przeciwnik: string | null;
   miejsce: string | null;
+  czas_trwania_min: number | null;
 };
 
 /** Wiersz joinu `obecnosc -> treningi` (join `!inner` w runtime to pojedynczy obiekt). */
@@ -435,20 +449,20 @@ export const getDzieckoSzczegoly = cache(
       supabase
         .from('obecnosc')
         .select(
-          'status, trening_id, trening:treningi!inner (id, data, godzina, typ, przeciwnik, miejsce)',
+          'status, trening_id, trening:treningi!inner (id, data, godzina, typ, przeciwnik, miejsce, czas_trwania_min)',
         )
         .eq('zawodnik_id', zawodnikId),
       supabase
         .from('deklaracje_obecnosci')
         .select(
-          'id, status, powod, created_at, updated_at, treningi!inner(id, data, godzina, typ, przeciwnik)',
+          'id, status, powod, created_at, updated_at, treningi!inner(id, data, godzina, typ, przeciwnik, czas_trwania_min)',
         )
         .eq('zawodnik_id', zawodnikId)
         .order('created_at', { ascending: false })
         .limit(30),
       supabase
         .from('treningi')
-        .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania')
+        .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania, czas_trwania_min')
         .eq('druzyna_id', dziecko.druzynaId)
         // Tylko zajęcia, które jeszcze się nie zaczęły — inaczej po 18:00
         // lista „Najbliższe zajęcia” pokazuje dzisiejszy trening z 18:00
@@ -480,6 +494,7 @@ export const getDzieckoSzczegoly = cache(
         przeciwnik: wpis.trening.przeciwnik,
         miejsce: wpis.trening.miejsce,
         status: wpis.status,
+        czasTrwaniaMin: wpis.trening.czas_trwania_min,
       }))
       .sort((a, b) =>
         kluczWydarzenia(b.data, b.godzina).localeCompare(kluczWydarzenia(a.data, a.godzina)),
@@ -493,6 +508,7 @@ export const getDzieckoSzczegoly = cache(
         godzina: wiersz.treningi.godzina,
         typ: wiersz.treningi.typ,
         przeciwnik: wiersz.treningi.przeciwnik,
+        czasTrwaniaMin: wiersz.treningi.czas_trwania_min,
         status: jestStatusemDeklaracji(wiersz.status) ? wiersz.status : 'obecny',
         powod: wiersz.powod,
         zgloszonoAt: wiersz.created_at,
@@ -549,6 +565,7 @@ export const getDzieckoSzczegoly = cache(
           notatki: trening.notatki,
           odwolany: trening.odwolany,
           powodOdwolania: trening.powod_odwolania,
+          czasTrwaniaMin: trening.czas_trwania_min,
           druzynaId: trening.druzyna_id,
           druzynaNazwa: dziecko.druzynaNazwa,
           widoczny: widocznyDla(
@@ -659,7 +676,7 @@ export const getRodzicKalendarz = cache(
     ] = await Promise.all([
       supabase
         .from('treningi')
-        .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania')
+        .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania, czas_trwania_min')
         .in('druzyna_id', druzynaIds)
         .gte('data', zakres.od)
         .lte('data', zakres.do)
@@ -732,6 +749,7 @@ export const getRodzicKalendarz = cache(
       notatki: trening.notatki,
       odwolany: trening.odwolany,
       powodOdwolania: trening.powod_odwolania,
+      czasTrwaniaMin: trening.czas_trwania_min,
       druzynaId: trening.druzyna_id,
       druzynaNazwa: druzynyMap.get(trening.druzyna_id) ?? 'Drużyna',
       druzynaKolor: koloryMap.get(trening.druzyna_id) ?? 'green',

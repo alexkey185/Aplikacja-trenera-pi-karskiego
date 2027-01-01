@@ -21,6 +21,7 @@ import { getKolorDruzyny } from '@/lib/dashboard-prezentacja';
 import { linkDoMapy } from '@/lib/mapa';
 import { stylTypu } from '@/lib/typ-wydarzenia-styl';
 import { MONTHS_PL, formatDataKrotka, getDzisISO, pad2 } from '@/lib/dates';
+import { formatujPrzedzialGodzin } from '@/lib/przedzial-godzin';
 
 /* Wygląd typów wydarzenia żyje w `lib/typ-wydarzenia-styl.ts` — czyta go ten
    ekran i modal dnia (`components/SiatkaRodzica.tsx`), żeby „Mecz” miał ten
@@ -282,9 +283,12 @@ export default async function RodzicKalendarzPage({
                           className="rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30"
                         >
                           <div className="flex items-start gap-3">
-                            <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
-                              <span className="text-[10px] font-bold text-fg">
-                                {wydarzenie.godzina.slice(0, 5)}
+                            <div className="flex h-11 min-w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1 px-1.5">
+                              <span className="whitespace-nowrap text-[10px] font-bold tabular-nums text-fg">
+                                {formatujPrzedzialGodzin(
+                                  wydarzenie.godzina,
+                                  wydarzenie.czasTrwaniaMin,
+                                )}
                               </span>
                               <span className={`mt-1 h-1.5 w-1.5 rounded-full ${styl.kropka}`} />
                             </div>

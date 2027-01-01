@@ -24,16 +24,18 @@ tworzy tabel „z kodu", a zmiany w bazie robi się plikami SQL — inaczej nowy
 | `20261220120000_klub_kierownika.sql` | Moduł Klubu (Kierownik / Właściciel): RPC `transfer_team_ownership` (przekazanie własności w jednej transakcji, trigger `prevent_team_owner_change` przepuszcza ją przez lokalny parametr `app.owner_transfer`), RPC `get_club_audit_log` (odczyt `audit_log` tylko dla zarządzanych drużyn, filtr po `details->>'druzyna_id'`), zawężenie polityki DELETE na `druzyny` do `teams_delete_owner` (`user_id = auth.uid()`). Obie funkcje `SECURITY DEFINER`, `search_path = ''`, `EXECUTE` tylko dla `authenticated`. |
 | `20261229120000_statystyki_filtr_typu.sql` | Statystyki: filtr rodzaju zajęć. `get_statystyki_druzyny` dostaje opcjonalny `p_typ text` (`NULL`/`'all'` = wszystkie typy, `'trening'`, `'trening_motoryczny'`, nieznana wartość → `RAISE EXCEPTION`), a w `stats` dochodzą pola `treningi_zwykle` i `treningi_motoryczne`. Funkcja przechodzi z `LANGUAGE sql` na `plpgsql`, dostaje `SET search_path = ''` i jawne granty. Stara 4-argumentowa sygnatura jest jawnie usuwana (`DROP FUNCTION`), a nowa ma `DEFAULT NULL` — bez tego PostgREST miałby dwie wersje i zwracał `PGRST203`. `treningi.typ` bez zmian: w schemacie nie ma na niej `CHECK`, więc wartości pilnuje Zod. |
 | `20261231120000_sprint_b_push_rodzic_odwolane.sql` | Sprint B, części 2–3 — dwie rzeczy w jednym pliku, bo obie dotyczą `public.treningi`: (1) status „odwołane” (`odwolany`, `odwolany_at`, `powod_odwolania`), (2) znacznik `przypomnienie_wyslane_at` dla idempotencji crona `/api/cron/przypomnienia`. `get_statystyki_druzyny` i `get_frekwencja_zawodnikow` pomijają odwołane wydarzenia, a `get_treningi_z_frekwencja` zwraca `odwolany` i `powod_odwolania`, ale wierszy nie ukrywa (kalendarz i panel rodzica mają pokazać przekreślone zajęcia). Zmiana typu zwracanego wymaga `DROP` + `CREATE` z grantami i `NOTIFY pgrst, 'reload schema'`. |
+| `20270101120000_treningi_czas_trwania.sql` | Opcjonalny czas trwania wydarzenia: `treningi.czas_trwania_min integer` (`NULL` = brak), `CHECK` 1–480 min w nazwanym ograniczeniu `treningi_czas_trwania_min_check` (dodawanym przez `DO $$ … pg_constraint`, więc ponowne uruchomienie nic nie psuje), komentarz kolumny i `NOTIFY pgrst, 'reload schema'` (bez tego `select('…, czas_trwania_min')` mógłby wrócić `PGRST204`). **Zero zmian w RPC** — `get_treningi_z_frekwencja` zostaje nietknięta, a pulpit trenera nadal pokazuje samą godzinę startu. Dozwolone wartości w UI to 60 / 75 / 90 min (`lib/schemas.ts`), zakres 1–480 w bazie zostawia miejsce na przyszłe „45 min” bez migracji. |
 
-**Stan na 2027-01-01 (repo ↔ produkcja): 20/20 — wdrożone.** Potwierdzone
-odczytem z bazy (wyłącznie `migration list` + drift, bez `db push`):
-`npx supabase migration list --linked` pokazuje 20 par local/remote bez luk
-(dwie ostatnie: `20261229120000`, `20261231120000`), a
-`npm run check:migrations:drift` kończy się `📁 Migracje w repo: 20` /
-`🗄️  Migracje w bazie: 20` / `✅ Historia migracji zgodna z repozytorium`.
-`lib/supabase/database.types.ts` zna już efekty obu migracji (`p_typ`,
-`odwolany`, `powod_odwolania`, `przypomnienie_wyslane_at`), więc typy
-w repo też są aktualne. Przy kolejnej migracji obowiązuje ta sama kolejność:
+**Stan na 2027-01-01 (repo ↔ produkcja): 21/21 — wdrożone.** `20270101120000_treningi_czas_trwania.sql`
+wypchnięto przez `npx supabase db push --linked` (CLI: `Applying migration…`),
+a `npx supabase migration list --linked` pokazuje 21 par local/remote bez luk
+(trzy ostatnie: `20261229120000`, `20261231120000`, `20270101120000`), a
+`npm run check:migrations:drift` kończy się `📁 Migracje w repo: 21` /
+`🗄️  Migracje w bazie: 21` / `✅ Historia migracji zgodna z repozytorium`.
+`lib/supabase/database.types.ts` zna już efekty migracji (`p_typ`,
+`odwolany`, `powod_odwolania`, `przypomnienie_wyslane_at`,
+`czas_trwania_min`), więc typy w repo też są aktualne. Przy kolejnej migracji
+obowiązuje ta sama kolejność:
 `npx supabase db push --linked` → `npm run types:db` → `npm run types:check`.
 
 **Stan na 2026-12-20 (repo ↔ produkcja): 18/18 — wdrożone.** `20261220120000_klub_kierownika.sql`

@@ -489,6 +489,7 @@ export type Database = {
         Row: {
           created_at: string | null
           cykl_id: string | null
+          czas_trwania_min: number | null
           data: string
           druzyna_id: string
           godzina: string
@@ -510,6 +511,7 @@ export type Database = {
         Insert: {
           created_at?: string | null
           cykl_id?: string | null
+          czas_trwania_min?: number | null
           data: string
           druzyna_id: string
           godzina: string
@@ -530,6 +532,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           cykl_id?: string | null
+          czas_trwania_min?: number | null
           data?: string
           druzyna_id?: string
           godzina?: string

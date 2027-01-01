@@ -262,14 +262,20 @@ export default async function RodzicPage() {
                           </p>
                         )}
                         {/* Data i godzina stoją obok siebie — jedno spojrzenie
-                            wystarcza, żeby wiedzieć kiedy i o której. */}
+                            wystarcza, żeby wiedzieć kiedy i o której. Gdy trener
+                            ustawił czas trwania, w miejscu godziny startu stoi
+                            przedział („17:00–18:30”) — bez dodatkowej pigułki. */}
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-soft">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold tabular-nums text-fg-soft">
                             <CalendarDays
                               aria-hidden="true"
                               className="h-3.5 w-3.5 flex-shrink-0 text-ok"
                             />
-                            {formatDzienGodzinaPL(wydarzenie.data, wydarzenie.godzina)}
+                            {formatDzienGodzinaPL(
+                              wydarzenie.data,
+                              wydarzenie.godzina,
+                              wydarzenie.czasTrwaniaMin,
+                            )}
                           </span>
                           {znacznik && (
                             <span

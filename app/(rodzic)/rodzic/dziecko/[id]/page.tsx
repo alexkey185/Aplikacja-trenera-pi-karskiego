@@ -17,6 +17,7 @@ import { getDzieckoSzczegoly } from '@/lib/rodzic';
 import { znacznikDnia } from '@/lib/rodzic-czas';
 import { getKontaktTrenera } from '@/lib/trener-kontakt';
 import { formatDataKrotka, formatDzienMiesiacPL, isEventStartPassed } from '@/lib/dates';
+import { formatujPrzedzialGodzin } from '@/lib/przedzial-godzin';
 import { linkDoMapy } from '@/lib/mapa';
 import { SKROT_TYPU_WYDARZENIA } from '@/lib/etykiety-wydarzen';
 import { inicjalyZawodnika } from '@/lib/inicjaly';
@@ -199,12 +200,18 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                   }`}
                 >
                   <div className="flex items-start gap-3">
-                    <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1">
+                    {/* Kafelek rośnie w poziomie tylko wtedy, gdy jest przedział
+                        (`17:00–18:30`): wysokość zostaje `h-11`, więc karta nie
+                        robi się wyższa, a wiersz nie zawija godziny do nowej linii. */}
+                    <div className="flex h-11 min-w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-overlay-1 px-1.5">
                       <span className="text-[10px] font-bold uppercase text-ok">
                         {SKROT_TYPU_WYDARZENIA[wydarzenie.typ] ?? 'Wyd'}
                       </span>
-                      <span className="text-[10px] text-fg-muted">
-                        {wydarzenie.godzina.slice(0, 5)}
+                      <span className="whitespace-nowrap text-[10px] tabular-nums text-fg-muted">
+                        {formatujPrzedzialGodzin(
+                          wydarzenie.godzina,
+                          wydarzenie.czasTrwaniaMin,
+                        )}
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
@@ -349,7 +356,8 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-fg">
                         {TYP_LABEL[deklaracja.typ] ?? deklaracja.typ} ·{' '}
-                        {formatDataKrotka(deklaracja.data)}, {deklaracja.godzina.slice(0, 5)}
+                        {formatDataKrotka(deklaracja.data)},{' '}
+                        {formatujPrzedzialGodzin(deklaracja.godzina, deklaracja.czasTrwaniaMin)}
                       </div>
                       <div className="text-[11px] text-fg-muted">{opis}</div>
                     </div>
@@ -401,8 +409,9 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
                           <span className="font-normal text-fg-muted"> vs {wpis.przeciwnik}</span>
                         )}
                       </div>
-                      <div className="text-[11px] text-fg-muted">
-                        {formatDataKrotka(wpis.data)} · {wpis.godzina.slice(0, 5)}
+                      <div className="whitespace-nowrap text-[11px] tabular-nums text-fg-muted">
+                        {formatDataKrotka(wpis.data)} ·{' '}
+                        {formatujPrzedzialGodzin(wpis.godzina, wpis.czasTrwaniaMin)}
                       </div>
                     </div>
                     <span

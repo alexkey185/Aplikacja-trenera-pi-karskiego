@@ -13,6 +13,7 @@ import { DatePicker } from '@/components/DatePicker';
 import { Select } from '@/components/Select';
 import { FormField } from '@/components/FormField';
 import { SubmitButton } from '@/components/SubmitButton';
+import { CzasTrwaniaPicker } from '@/components/CzasTrwaniaPicker';
 import type { FormState } from '@/lib/action-result';
 
 export function NowyTreningForm({
@@ -40,6 +41,8 @@ export function NowyTreningForm({
   const [cykl, setCykl] = useState('nie_powtarzaj');
   const [dataDo, setDataDo] = useState(zaMiesiac);
   const [miejsce, setMiejsce] = useState('');
+  // `null` = „Brak” (domyślnie): rodzic widzi samą godzinę startu, jak dotąd.
+  const [czasTrwania, setCzasTrwania] = useState<number | null>(null);
 
   // Seria cykliczna działa dla obu rodzajów treningu (zwykłego i motorycznego).
   // Motoryczny nie pokazuje pól meczowych (`isMecz`), bo gra się dla niego
@@ -94,6 +97,8 @@ export function NowyTreningForm({
           <TimePicker name="godzina" defaultValue="18:00" />
         </FormField>
       </div>
+
+      <CzasTrwaniaPicker wartosc={czasTrwania} onChange={setCzasTrwania} />
 
       <FormField icon={Trophy} label="Typ wydarzenia" required>
         <Select

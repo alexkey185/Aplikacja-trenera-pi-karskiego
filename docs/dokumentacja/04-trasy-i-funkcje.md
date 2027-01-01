@@ -294,7 +294,7 @@ Liczebniki w „Historii treningów” odmienia `odmienPoLiczbie()` z
 
 | Trasa | Co robi |
 | --- | --- |
-| `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, miejsce, przeciwnik, **informacja dla rodziców / notatka** (`treningi.notatki`), gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
+| `/kalendarz/nowy` | formularz wydarzenia: typ, data (`?data=YYYY-MM-DD` wypełnia pole), godzina, **czas trwania** (jeden wiersz czterech przycisków `Brak` / `60 min` / `75 min` / `90 min` — `components/CzasTrwaniaPicker.tsx`), miejsce, przeciwnik, **informacja dla rodziców / notatka** (`treningi.notatki`), gospodarz, cykl (`co_tydzien`, `co_2_tygodnie`) |
 | `/kalendarz/[id]/edytuj` | edycja pojedynczego wystąpienia lub całej serii (`scope` = `single` albo `all`), usunięcie |
 | `/kalendarz/[id]/obecnosc` | lista obecności: tapnięcie zapisuje od razu, a tapnięcie w ZAZNACZONY status cofa wpis trenera (`usunObecnosc` → wiersz wraca do „Nieodnotowano” albo do zgłoszenia rodzica), pasek frekwencji, zgłoszenie rodzica wchodzi jako zwykły status (bez plakietek i bez kasowania — trener koryguje je tapnięciem) razem z powodem zgłoszonym przez rodzica („Nieobecny · Choroba”); lista odświeża się sama co 20 s i przyciskiem (`AutoOdswiez`), bo zgłoszenie wpada z drugiego telefonu; bez przełącznika drużyny w nagłówku, a strzałka wstecz wraca tam, skąd przyszliśmy (`?powrot=pulpit|kalendarz|statystyki`, domyślnie kalendarz) |
 | `/kalendarz/okresy-wolne` | lista i formularz okresów wolnych (wejście: bezpośredni przycisk 🌴 z licznikiem w pasku miesiąca otwiera drawer na `/kalendarz`); zapis dla wszystkich albo wybranych drużyn, max rok, usunięcie całej grupy |
@@ -305,6 +305,15 @@ Zasady kalendarza:
   gdy w tym samym dniu i godzinie jest już inne wydarzenie (także przy serii).
 - Seria: max 52 wystąpienia, `cykl_id` wspólny; przy edycji „cała seria”
   zmienia się godzina/miejsce/typ, ale nie dni.
+- **Czas trwania** (`treningi.czas_trwania_min`) jest opcjonalny i domyślnie
+  pusty (`Brak` = `null`). Formularz dodawania i edycji pokazuje jedną linię
+  czterech przycisków (`Brak` / `60 min` / `75 min` / `90 min`,
+  `components/CzasTrwaniaPicker.tsx`), a Zod (`lib/schemas.ts`) przyjmuje
+  wyłącznie `null`, `60`, `75` i `90`. Wartość leci na każdy termin serii oraz
+  przy edycji „to wystąpienie” i „cała seria”. W bazie trzymamy **liczbę minut**,
+  nie godzinę końca, więc zmiana godziny startu sama przelicza przedział
+  u rodzica. Pulpit trenera (`/dashboard`) i RPC `get_treningi_z_frekwencja`
+  zostają bez zmian — trener widzi tam tylko godzinę rozpoczęcia.
 - Godzina jest trzymana jako tekst `HH:MM`; porównania normalizują `HH:MM:SS`.
 
 ### 2.5 `/statystyki`
@@ -441,7 +450,7 @@ opcjonalny skrót „Panel trenera” dla rodzica, który jest też kadrą. Dane
 
 | Trasa | Co pokazuje |
 | --- | --- |
-| `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem (kafelek z ikoną typu + data z godziną razem — bez skrótów typu „MEC”) oraz **informacja od trenera** (`treningi.notatki`) |
+| `/rodzic` | powitanie imieniem, karty dzieci z frekwencją, najbliższe wydarzenia z deklaracją jednym kliknięciem (kafelek z ikoną typu + data z godziną razem — bez skrótów typu „MEC”; gdy trener ustawił czas trwania, w miejscu godziny startu stoi przedział `17:00–18:30`) oraz **informacja od trenera** (`treningi.notatki`) |
 | `/rodzic/dziecko/[id]` | kartę dziecka, historię obecności, historię deklaracji (30), najbliższe zajęcia (z informacją od trenera), kontakt do trenera (`mailto:`) |
 | `/rodzic/kalendarz` | miesiąc (`?miesiac=YYYY-MM`) z wydarzeniami drużyn dzieci, statusami trenera, deklaracjami, informacją od trenera oraz okresami wolnymi i świętami; własny `loading.tsx` (szkielet paska miesiąca, siatki 7 kolumn i listy) pokazuje się od razu po tapnięciu zakładki |
 | `/rodzic/ustawienia` | **profil na samej górze**, potem motyw, **przełącznik push** (`PushToggle` — ten sam co u trenera; blokada tylko dla konta demo, od 2026-12-25 rodzic włącza powiadomienia i wysyła test), zmiana hasła, wylogowanie, usunięcie konta |
@@ -457,6 +466,13 @@ Zasady panelu rodzica:
   i kalendarz miesiąca. `lib/rodzic.ts` dociąga kolumnę w trzech zapytaniach
   o `treningi`, a renderuje ją jeden komponent `components/NotatkaWydarzenia.tsx`
   („Informacja od trenera: …”, `whitespace-pre-wrap`). Pusty tekst = brak bloku.
+- **Przedział godzin zamiast godziny startu.** Gdy wydarzenie ma ustawiony
+  `treningi.czas_trwania_min`, każdy ekran rodzica (panel, karta dziecka wraz
+  z historią i deklaracjami, kalendarz, modal dnia) pokazuje
+  `formatujPrzedzialGodzin()` — np. `17:00–18:30`. Przy `NULL` zostaje sama
+  godzina (`17:00`), dokładnie jak dotąd; osobnej pigułki „90 min” nie ma.
+  `lib/rodzic.ts` dociąga kolumnę we wszystkich zapytaniach o `treningi`
+  (także w joinach historii i deklaracji).
 - Deklaracja jednym kliknięciem: `obecny` / `nieobecny` (w OBIE strony), powód
   opcjonalny — lista powodów pokazuje się tylko przy widocznej nieobecności
   (własne zgłoszenie **i** ostatni zapis = „nieobecny”) i można ją uzupełnić

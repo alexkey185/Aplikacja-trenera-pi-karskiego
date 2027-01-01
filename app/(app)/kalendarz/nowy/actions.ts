@@ -47,7 +47,7 @@ export async function dodajTrening(
   const parsed = dodajTreningSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { data, godzina, miejsce, typ, przeciwnik, notatki, cykl, is_home, data_do: dataDo } = parsed.data;
+  const { data, godzina, miejsce, typ, przeciwnik, notatki, cykl, is_home, data_do: dataDo, czas_trwania_min } = parsed.data;
 
   const cyklDostepny =
     (TYPY_TRENINGU_CYKLICZNEGO as readonly string[]).includes(typ) && cykl !== 'nie_powtarzaj';
@@ -95,7 +95,10 @@ export async function dodajTrening(
     notatki, 
     cykl_id: cyklId, 
     druzyna_id: druzynaId,
-    is_home: is_home ?? true
+    is_home: is_home ?? true,
+    // Czas trwania idzie na KAŻDY termin serii — rodzic ma widzieć przedział
+    // także przy treningach cyklicznych, nie tylko przy pierwszym.
+    czas_trwania_min: czas_trwania_min ?? null,
   }));
 
   const { error } = await supabase.from('treningi').insert(rows);

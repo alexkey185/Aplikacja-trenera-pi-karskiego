@@ -48,7 +48,7 @@ export async function aktualizujTrening(
 
   if (errFetch || !trening) throw new Error('Nie znaleziono wydarzenia lub brak do niego dostępu.');
 
-  const { data, godzina, miejsce, typ, przeciwnik, notatki, is_home, powiadom } = parsed.data;
+  const { data, godzina, miejsce, typ, przeciwnik, notatki, is_home, powiadom, czas_trwania_min } = parsed.data;
 
   if (scope === 'single' || !trening.cykl_id) {
     // Walidacja przed zapisem: ta sama drużyna nie może mieć dwóch wydarzeń
@@ -65,7 +65,7 @@ export async function aktualizujTrening(
 
     const { error } = await supabase
       .from('treningi')
-      .update({ data, godzina, miejsce, typ, przeciwnik, notatki, is_home })
+      .update({ data, godzina, miejsce, typ, przeciwnik, notatki, is_home, czas_trwania_min: czas_trwania_min ?? null })
       .eq('id', id)
       .eq('druzyna_id', trening.druzyna_id);
 
@@ -91,7 +91,7 @@ export async function aktualizujTrening(
 
     const { error } = await supabase
       .from('treningi')
-      .update({ godzina, miejsce, typ, przeciwnik, notatki, is_home })
+      .update({ godzina, miejsce, typ, przeciwnik, notatki, is_home, czas_trwania_min: czas_trwania_min ?? null })
       .eq('cykl_id', trening.cykl_id)
       .eq('druzyna_id', trening.druzyna_id);
 

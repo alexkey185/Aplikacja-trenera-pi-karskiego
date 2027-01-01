@@ -74,6 +74,7 @@ public.zgloszenia_nieobecnosci — historia starego flow (aplikacja nie czyta)
 | `cykl_id` | uuid | — | wspólny identyfikator serii; `NULL` = jednorazowe |
 | `is_home` | boolean | — | gospodarz? (`NULL` traktowane jak `true`) |
 | `wynik_gospodarzy`, `wynik_gosci` | integer | — | wynik meczu w kolejności gospodarz–gość |
+| `czas_trwania_min` | integer | `CHECK` 1–480 lub `NULL` (dodany w `20270101120000`) | opcjonalny czas trwania w minutach; `NULL` = brak. Z liczby minut (a nie z godziny końca) `lib/przedzial-godzin.ts` liczy przedział u rodzica: `17:00–18:30` |
 | `created_at` | timestamptz | default `now()` | — |
 
 ### `obecnosc`
@@ -358,6 +359,7 @@ startera Supabase — nie odtwarzamy jej; po `db reset` po prostu ich nie będzi
 | `20261208200000_zaproszenia_numer_jako_kanal.sql` | zaproszenie „na numer”: `email` NULL-owalny + `telefon`, `accept_team_invite` porównuje e-mail tylko gdy jest |
 | `20261210120000_obecnosc_updated_at.sql` | `obecnosc.updated_at` + trigger `obecnosc_znacznik_zapisu` — „ostatni zapis wygrywa” (backfill z `created_at`) |
 | `20261213120000_druzyny_select_owner.sql` | `teams_select_owner` na `druzyny` — naprawa `42501` przy `INSERT ... RETURNING`; trigger `set_user_id` na `druzyny` |
+| `20270101120000_treningi_czas_trwania.sql` | `treningi.czas_trwania_min` (opcjonalny czas trwania, `CHECK` 1–480) + `NOTIFY pgrst, 'reload schema'`; zero zmian w RPC |
 
 Zasady (skrót z [`supabase/README.md`](../../supabase/README.md)):
 

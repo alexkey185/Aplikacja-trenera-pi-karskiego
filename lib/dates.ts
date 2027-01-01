@@ -1,4 +1,6 @@
 // lib/dates.ts
+import { formatujPrzedzialGodzin } from '@/lib/przedzial-godzin';
+
 export const TIMEZONE = 'Europe/Warsaw' as const;
 
 const DZIS_FORMATTER = new Intl.DateTimeFormat('sv-SE', {
@@ -183,9 +185,17 @@ export function formatDzienMiesiacPL(iso: string): string {
  * Nazwy miesięcy bierzemy z tablicy w tym pliku (jak `formatDzienMiesiacPL`),
  * żeby wynik nie zależał od wersji ICU w Node. Przy nieczytelnej dacie
  * zwracamy wejście zamiast „NaN” — pusta karta jest lepsza niż błąd w UI.
+ *
+ * Trzeci argument to opcjonalny czas trwania (`treningi.czas_trwania_min`).
+ * Gdy go podasz, w miejscu godziny startu pojawia się przedział — „12 grudnia,
+ * 17:00–18:30”; bez niego wynik jest identyczny jak dotąd („12 grudnia, 17:00”).
  */
-export function formatDzienGodzinaPL(iso: string, godzina: string): string {
-  const godzinaKrotka = godzina.slice(0, 5);
+export function formatDzienGodzinaPL(
+  iso: string,
+  godzina: string,
+  czasTrwaniaMin?: number | null,
+): string {
+  const godzinaKrotka = formatujPrzedzialGodzin(godzina, czasTrwaniaMin);
   const d = parseISO(iso);
   if (Number.isNaN(d.getTime())) {
     return [iso, godzinaKrotka].filter(Boolean).join(', ');

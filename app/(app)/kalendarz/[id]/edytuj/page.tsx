@@ -25,7 +25,7 @@ export default async function EdytujTreningPage({
   // 404 na treningu innej drużyny tego samego trenera.
   const { data: trening, error } = await supabase
     .from('treningi')
-    .select('id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, odwolany, odwolany_at, powod_odwolania, druzyna_id')
+    .select('id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, odwolany, odwolany_at, powod_odwolania, czas_trwania_min, druzyna_id')
     .eq('id', treningId)
     .maybeSingle();
 

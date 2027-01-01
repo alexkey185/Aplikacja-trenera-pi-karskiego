@@ -368,3 +368,66 @@ describe('aktualizujTreningSchema — checkbox „Powiadom rodziców”', () => 
     if (wynik.success) expect(wynik.data.powiadom).toBe(true);
   });
 });
+
+describe('czas trwania wydarzenia (treningi.czas_trwania_min)', () => {
+  const bazowy = {
+    data: '2026-12-12',
+    godzina: '17:00',
+    typ: 'trening',
+  };
+
+  it('brak pola i pusta wartość znaczą „Brak” (null)', () => {
+    const bezPola = dodajTreningSchema.safeParse(bazowy);
+    expect(bezPola.success).toBe(true);
+    if (bezPola.success) expect(bezPola.data.czas_trwania_min).toBeNull();
+
+    const puste = dodajTreningSchema.safeParse({ ...bazowy, czas_trwania_min: '' });
+    expect(puste.success).toBe(true);
+    if (puste.success) expect(puste.data.czas_trwania_min).toBeNull();
+
+    const jawnyNull = dodajTreningSchema.safeParse({ ...bazowy, czas_trwania_min: null });
+    expect(jawnyNull.success).toBe(true);
+    if (jawnyNull.success) expect(jawnyNull.data.czas_trwania_min).toBeNull();
+  });
+
+  it('przyjmuje 60, 75 i 90 minut (także jako string z FormData)', () => {
+    for (const minuty of [60, 75, 90]) {
+      const zFormularza = dodajTreningSchema.safeParse({
+        ...bazowy,
+        czas_trwania_min: String(minuty),
+      });
+      expect(zFormularza.success).toBe(true);
+      if (zFormularza.success) expect(zFormularza.data.czas_trwania_min).toBe(minuty);
+
+      const zLiczby = dodajTreningSchema.safeParse({ ...bazowy, czas_trwania_min: minuty });
+      expect(zLiczby.success).toBe(true);
+      if (zLiczby.success) expect(zLiczby.data.czas_trwania_min).toBe(minuty);
+    }
+  });
+
+  it('odrzuca wartości spoza listy (120, 45, -10, śmieci)', () => {
+    for (const zla of ['120', '45', '-10', '0', 'abc']) {
+      expect(
+        dodajTreningSchema.safeParse({ ...bazowy, czas_trwania_min: zla }).success,
+        `dodaj: ${zla}`,
+      ).toBe(false);
+      expect(
+        aktualizujTreningSchema.safeParse({ ...bazowy, czas_trwania_min: zla }).success,
+        `aktualizuj: ${zla}`,
+      ).toBe(false);
+    }
+    expect(dodajTreningSchema.safeParse({ ...bazowy, czas_trwania_min: 120 }).success).toBe(false);
+    expect(dodajTreningSchema.safeParse({ ...bazowy, czas_trwania_min: 45 }).success).toBe(false);
+    expect(dodajTreningSchema.safeParse({ ...bazowy, czas_trwania_min: -10 }).success).toBe(false);
+  });
+
+  it('schemat edycji przyjmuje ten sam zestaw wartości', () => {
+    const wynik = aktualizujTreningSchema.safeParse({ ...bazowy, czas_trwania_min: '75' });
+    expect(wynik.success).toBe(true);
+    if (wynik.success) expect(wynik.data.czas_trwania_min).toBe(75);
+
+    const brak = aktualizujTreningSchema.safeParse(bazowy);
+    expect(brak.success).toBe(true);
+    if (brak.success) expect(brak.data.czas_trwania_min).toBeNull();
+  });
+});

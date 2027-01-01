@@ -38,7 +38,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 
 | Plik | Rola |
 | --- | --- |
-| `lib/dates.ts` | strefa `Europe/Warsaw`, `getDzisISO`, `isEventStartPassed`, formaty PL (w tym `formatDzienMiesiacPL` — „Wtorek, 8 grudnia” i `formatDzienGodzinaPL` — „12 grudnia, 18:00” do kart wydarzeń u rodzica), siatka tygodnia, `oknoSiedmiuDni` — 7-dniowe okno wyśrodkowane na dniu (`[d − 3, …, d + 3]`) dla pulpitu desktopowego |
+| `lib/dates.ts` | strefa `Europe/Warsaw`, `getDzisISO`, `isEventStartPassed`, formaty PL (w tym `formatDzienMiesiacPL` — „Wtorek, 8 grudnia” i `formatDzienGodzinaPL` — „12 grudnia, 18:00” do kart wydarzeń u rodzica, z opcjonalnym czasem trwania: „12 grudnia, 17:00–18:30”), siatka tygodnia, `oknoSiedmiuDni` — 7-dniowe okno wyśrodkowane na dniu (`[d − 3, …, d + 3]`) dla pulpitu desktopowego |
 | `lib/schemas.ts` | wszystkie schematy Zod + `parseFormData` + `zodToFieldErrors` |
 | `lib/errors.ts` | mapowanie błędów Supabase i parametrów URL na polskie komunikaty |
 | `lib/action-result.ts` | typ `FormState`, `revalidateKalendarz()` |
@@ -46,6 +46,7 @@ i wtedy nigdy nie trafia do bundla przeglądarki.
 | `lib/statusy-obecnosci.ts` | sprowadzenie 4 statusów bazy do 2 stanów UI |
 | `lib/obecnosc-powrot.ts` | `powrotZObecnosci()` (parametr `?powrot=` → `{ href, etykieta }`, domyślnie kalendarz, wartości spoza listy ignorowane) i `linkObecnosci()` — jedno miejsce, które buduje adres listy obecności z zaznaczonym miejscem powrotu (pulpit / kalendarz / statystyki) |
 | `lib/rodzic-czas.ts` | etykiety „trwa / dziś / jutro / za N dni” |
+| `lib/przedzial-godzin.ts` | moduł bez zależności: `CZASY_TRWANIA_WYDARZENIA` (`[60, 75, 90]`) i `formatujPrzedzialGodzin(godzina, czasTrwaniaMin?)` — `17:00` bez czasu trwania, `17:00–18:30` z czasem trwania (półpauza bez spacji, koniec modulo 24 h, `HH:MM:SS` → `HH:MM`); używa go `lib/dates.ts` (`formatDzienGodzinaPL`) oraz ekrany rodzica |
 | `lib/kalendarz-miesiac.ts` | siatka miesiąca, przesunięcie miesiąca, domyślny dzień, filtr drużyn w kalendarzu (`filtrujPoDruzynach`, `filtrujMapePoDruzynach`), `kropkiWydarzen()` — mapa wydarzeń sprowadzona do `{ id, kolor }` dla wspólnej siatki |
 | `lib/kolizje-wydarzen.ts` | `znajdzKolizje()`, `komunikatKolizji()` (czysta) |
 | `lib/kolizje-wydarzen-serwer.ts` | pobranie wydarzeń z bazy i wywołanie czystej funkcji |
@@ -159,6 +160,7 @@ i wydzielać czyste funkcje, jeśli ma rosnąć.
 | `ClubLogoUpload` | klient | upload logo (2 MB, PNG/JPG/WEBP) |
 | `DeleteAccountButton` | klient | usunięcie konta z potwierdzeniem |
 | `DatePicker`, `TimePicker` | klient | pola daty/godziny w formularzach wydarzeń; trigger i dni mają `touch-manipulation`, więc iOS nie czeka 300 ms na „double tap” |
+| `CzasTrwaniaPicker` | klient | czas trwania wydarzenia (`treningi.czas_trwania_min`) w formularzach dodawania i edycji: jeden wiersz czterech przycisków `Brak` / `60 min` / `75 min` / `90 min` (`grid grid-cols-4 gap-1.5`, `min-h-[44px]`, `aria-pressed`, `whitespace-nowrap`, `tabular-nums`); wartość leci w ukrytym polu `czas_trwania_min` (`''` = `null`) |
 | `ZakresDat` | klient | **jeden** kalendarz do wyboru zakresu od–do (np. okres wolny): pole na pełną szerokość pokazuje `od → do` i liczbę dni, kalendarz otwiera się jako arkusz od dołu ekranu (portal, `role="dialog"`, na `sm+` wyśrodkowany), zakres podświetla się na żywo i arkusz zamyka się sam po domknięciu. Zastąpił dwa `DatePicker`y, które na telefonie wyskakiwały jeden nad drugim i pozwalały ustawić koniec przed początkiem |
 | `EventCard` | klient | karta wydarzenia (typ, godzina, rywal) — bez liczników frekwencji |
 | `SiatkaMiesiaca` | klient | siatka miesiąca **obu paneli**: numer dnia, kropki wydarzeń w kolorach drużyn, bursztynowe okresy wolne, czerwone numery świąt; bez `onWybierz` rysuje kratki tylko do odczytu (rodzic), z nim przyciski z `aria-pressed` (trener). Dostaje `MapaWydarzen<{ id, kolor }>` z `kropkiWydarzen()` (`lib/kalendarz-miesiac.ts`), więc przez granicę serwer → klient nie przechodzi żadna funkcja |
