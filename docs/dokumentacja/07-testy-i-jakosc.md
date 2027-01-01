@@ -13,7 +13,7 @@ Stan na 2027-01-01 (Sprint B — push dla rodzica, filtr typu w statystykach,
 czas trwania wydarzenia, eksport raportów pod telefon, baza obiektów
 sportowych z zakładką „Obiekty” w module Klub, kalendarz rodzica w układzie
 „Opcji C”, spójny układ ogłoszeń dla
-rodzica i kadry): **115 plików / 1351
+rodzica i kadry): **117 plików / 1357
 testów jednostkowych, wszystkie zielone** (`npm test`, ~2,9 s) oraz **20
 specyfikacji Playwright**.
 
@@ -79,6 +79,8 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `csp.test.ts` | 14 | kształt nagłówka CSP (średniki, brak nieescapowanych cudzysłowów), dyrektywy per środowisko, nonce |
 | `errors.test.ts` | 16 | surowy tekst z bazy nie wychodzi do UI (`42703`, `PGRST205`, nazwy tabel i ograniczeń), rozpoznane błędy mają polskie komunikaty |
 | `akcje-komunikaty.test.ts` | 3 | strażnik odpowiedzi akcji: brak interpolacji `${x.message}` w `app/**/actions.ts` oraz `aktualizujTrening` zwracające `{ error }` zamiast rzucać (wyjątek z Server Action ma w produkcji zamaskowaną treść) |
+| `use-server-exports.test.ts` | 4 | pliki z `'use server'` (skan `app/`, `components/`, `lib/`) eksportują wyłącznie funkcje `async` i typy — obiekt w eksporcie wywala build produkcyjny błędem `invalid-use-server-value` (incydent: `PRESETY_INFORMACJI` w `app/(app)/kalendarz/actions.ts` na trasie `/kalendarz/[id]/edytuj`) |
+| `presety-informacji.test.ts` | 2 | presety „1-klik na boisku” (`lib/presety-informacji.ts`): oba klucze z niepustym dopiskiem, każdy mieści się w limicie 500 znaków `treningi.notatki` |
 | `limity.test.ts` | 9 | rate limit i rozmiar ciała akcji: normalna praca, **awaria limitera blokuje zapis** (fail-closed), limit 3 MB |
 | `profil.test.ts` | 9 | `rozbijPelneImie` — konto z rejestracji ma tylko `full_name`, formularz czyta `imie`/`nazwisko` |
 | `profil-akcje.test.ts` | 10 | jedno źródło prawdy dla profilu: jedna akcja i jeden formularz, te same rewalidacje dla `/profil` i `/ustawienia`, `/profil` jako przekierowanie, przeniesione sekcje zgód/eksportu w Ustawieniach |
@@ -159,7 +161,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 115 plików / 1351 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 117 plików / 1357 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

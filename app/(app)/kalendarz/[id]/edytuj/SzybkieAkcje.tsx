@@ -6,7 +6,8 @@ import { Building2, Clock, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { KopiujWiadomosc } from '@/components/KopiujWiadomosc';
 import { komunikatWydarzenia } from '@/lib/komunikat-wydarzenia';
-import { ustawPresetWydarzenia, type PresetInformacji } from '../../actions';
+import type { PresetInformacji } from '@/lib/presety-informacji';
+import { ustawPresetWydarzenia } from '../../actions';
 
 /**
  * Pasek „1-klik na boisku” na ekranie wydarzenia.

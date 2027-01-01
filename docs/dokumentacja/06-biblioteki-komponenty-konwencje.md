@@ -273,6 +273,11 @@ Konwencje komponentów:
 3. Jeśli brak aktywnej drużyny → `redirect('/druzyny/nowa')`.
 4. Interakcję wydziel do komponentu `'use client'` w tym samym katalogu.
 5. Akcje zapisu w `actions.ts` obok trasy (walidacja, limit, revalidate, redirect).
+   Plik z `'use server'` eksportuje **wyłącznie funkcje `async`** (plus `export type` /
+   `export interface`) — stałe, obiekty, tablice i schematy idź do `lib/`
+   (np. presety „1-klik na boisku” → `lib/presety-informacji.ts`); inaczej build
+   produkcyjny pada na trasie, która ten plik importuje, błędem
+   `invalid-use-server-value`. Pilnuje tego `lib/use-server-exports.test.ts`.
 6. Dodaj `loading.tsx`, jeśli ekran może się wlec (wzorce są w `(app)/*`).
 7. Sprawdź oba motywy i szerokość 360 px.
 8. Dopisz trasę do [04](04-trasy-i-funkcje.md), a akcję do [05](05-api-akcje-i-przeplywy.md).

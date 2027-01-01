@@ -18,6 +18,7 @@ import {
   trescOdwolania,
   trescPrzywrocenia,
 } from '@/lib/powiadomienia-tresci';
+import { PRESETY_INFORMACJI, type PresetInformacji } from '@/lib/presety-informacji';
 
 export async function przeniesTrening(
   id: number,
@@ -109,15 +110,11 @@ export type WynikOdwolania = { ok: true; message: string } | { error: string };
 // karcie wydarzenia), a po zapisie leci push z tagiem zmiany planu.
 // Odwołanie zostaje w `OdwolajZajecia` — to inna decyzja i wymaga
 // potwierdzenia, więc nie może się zapisać jednym przypadkowym kliknięciem.
+//
+// Same dopiski presetów mieszkają w `lib/presety-informacji.ts`: plik z
+// `'use server'` może eksportować wyłącznie funkcje `async`, a obiekt
+// w eksporcie wywala build produkcyjny (`invalid-use-server-value`).
 // ═══════════════════════════════════════════════════════════════
-
-/** Dopiski presetów. Trzymane tutaj, bo ten sam tekst idzie do notatki i pusha. */
-export const PRESETY_INFORMACJI = {
-  hala: 'Zajęcia na hali (halówki) — proszę o buty halowe.',
-  zbior: 'Zbiórka 15 minut wcześniej.',
-} as const;
-
-export type PresetInformacji = keyof typeof PRESETY_INFORMACJI;
 
 /** Maksymalna długość `treningi.notatki` (ta sama co w formularzu edycji). */
 const NOTATKI_MAX = 500;

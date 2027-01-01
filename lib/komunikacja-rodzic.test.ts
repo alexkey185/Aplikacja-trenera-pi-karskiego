@@ -81,7 +81,11 @@ describe('push z presetu „1-klik na boisku”', () => {
     expect(akcje).toContain('export async function ustawPresetWydarzenia');
     expect(akcje).toContain('trescInformacjiDlaRodzicow');
     expect(akcje).toContain('tag: tagZmianyPlanu(id)');
-    expect(akcje).toContain("hala: 'Zajęcia na hali (halówki)");
-    expect(akcje).toContain("zbior: 'Zbiórka 15 minut wcześniej.'");
+    // Same dopiski mieszkają w `lib/presety-informacji.ts`: plik `'use server'`
+    // nie może eksportować obiektu (błąd `invalid-use-server-value`).
+    const presety = czytaj('lib', 'presety-informacji.ts');
+    expect(akcje).toContain("from '@/lib/presety-informacji'");
+    expect(presety).toContain("hala: 'Zajęcia na hali (halówki)");
+    expect(presety).toContain("zbior: 'Zbiórka 15 minut wcześniej.'");
   });
 });
