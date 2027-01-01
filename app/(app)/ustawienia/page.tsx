@@ -13,6 +13,7 @@ import {
   Download,
   HardDrive,
   MessageSquare,
+  Phone,
 } from 'lucide-react';
 import { getDruzyny, getActiveDruzynaIdFast } from '@/lib/druzyny';
 import { createClient } from '@/lib/supabase/server';
@@ -20,6 +21,7 @@ import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { PushToggle } from '@/components/PushToggle';
 import { ProfilForm } from '@/components/ProfilForm';
+import { KontaktRodzicomForm } from '@/components/KontaktRodzicomForm';
 import { daneProfilu } from '@/lib/profil';
 import { czyKontoDemo } from '@/lib/demo-guard';
 import { WersjaAplikacji } from '@/components/WersjaAplikacji';
@@ -116,6 +118,31 @@ export default async function UstawieniaPage() {
             initialNazwisko={nazwisko}
             email={user?.email || 'Brak danych'}
             rola={activeDruzyna && activeDruzyna.rola !== 'rodzic' ? activeDruzyna.rola : null}
+          />
+        </div>
+
+        {/* Karta „Kontakt dla rodziców” — numer telefonu i zgoda na pokazywanie
+            go rodzicom (domyślnie WYŁĄCZONA). */}
+        <div className="bg-surface-1/90 border border-surface-2 rounded-3xl p-4 sm:p-6 md:p-8 animate-fadeIn">
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
+            <div className="w-10 h-10 rounded-xl bg-teal-500/10 flex items-center justify-center border border-teal-400/20">
+              <Phone className="w-5 h-5 text-ok" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-fg">Kontakt dla rodziców</h2>
+              <p className="text-xs text-fg-muted">
+                Rodzic zobaczy numer na karcie dziecka tylko po Twojej zgodzie
+              </p>
+            </div>
+          </div>
+
+          <KontaktRodzicomForm
+            telefon={
+              typeof user?.user_metadata?.telefon_kontaktowy === 'string'
+                ? user.user_metadata.telefon_kontaktowy
+                : ''
+            }
+            pokazuj={user?.user_metadata?.pokazuj_telefon_rodzicom === true}
           />
         </div>
 

@@ -14,6 +14,7 @@ import {
   type PowodNieobecnosci,
 } from '@/lib/deklaracje';
 import { powiadomKadreOZgloszeniu } from '@/lib/powiadomienia-wysylka';
+import { deklaracjaNotatkaSchema } from '@/lib/schemas';
 import { czyPowiadomicKadre } from '@/lib/powiadomienia-tresci';
 
 // ═══════════════════════════════════════════════════════════════
@@ -188,7 +189,7 @@ export async function ustawDeklaracje(
     .from('deklaracje_obecnosci')
     // `updated_at` potrzebny jest tylko do deduplikacji pusha — patrz
     // `czyPowiadomicKadre()`.
-    .select('id, status, updated_at')
+    .select('id, status, updated_at, notatka')
     .eq('trening_id', treningId)
     .eq('zawodnik_id', zawodnikId)
     .maybeSingle();
@@ -215,7 +216,22 @@ export async function ustawDeklaracje(
     return { ok: 'Deklaracja cofnięta.' };
   }
 
-  const wartosci = { status, powod, zglaszajacy_id: userId };
+  // Dopiska dla trenera („Odbierze dziadek”, „Spóźni się”) — opcjonalna,
+  // max 100 znaków. Pole wysyłają tylko formularze z dopiskiem, więc brak
+  // pola = zostawiamy dotychczasową treść (samo tapnięcie „Obecny” nie może
+  // kasować dopiski, którą rodzic wpisał wcześniej).
+  const maPoleNotatki = formData.has('notatka');
+  const notatkaParsed = deklaracjaNotatkaSchema.safeParse({
+    notatka: tekstWartosci(formData, 'notatka'),
+  });
+  if (!notatkaParsed.success) {
+    return { error: notatkaParsed.error.issues[0].message };
+  }
+  const notatka = maPoleNotatki
+    ? (notatkaParsed.data.notatka ?? null)
+    : (istniejaca?.notatka ?? null);
+
+  const wartosci = { status, powod, notatka, zglaszajacy_id: userId };
 
   // Upsert zamiast rozgałęzienia INSERT/UPDATE. Wcześniej akcja czytała wiersz,
   // a potem zapisywała go osobnym żądaniem — dwa tapnięcia w ten sam przycisk

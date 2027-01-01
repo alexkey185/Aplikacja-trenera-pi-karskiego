@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import { getDzieckoSzczegoly } from '@/lib/rodzic';
 import { znacznikDnia } from '@/lib/rodzic-czas';
-import { getKontaktTrenera } from '@/lib/trener-kontakt';
+import { getKontaktKadry, getKontaktTrenera } from '@/lib/trener-kontakt';
+import { linkWhatsApp } from '@/lib/whatsapp';
 import { formatDataKrotka, formatDzienMiesiacPL, isEventStartPassed } from '@/lib/dates';
 import { formatujPrzedzialGodzin } from '@/lib/przedzial-godzin';
 import { linkDoMapy } from '@/lib/mapa';
@@ -74,6 +75,9 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
   // E-mail trenera nie jest widoczny przez RLS dla rodzica — patrz
   // komentarz w `lib/trener-kontakt.ts`. Brak kontaktu = brak sekcji.
   const kontaktTrenera = await getKontaktTrenera(dziecko.druzynaId);
+  // Kontakt kadry z podziałem na role (trener / kierownik). Numery telefonów
+  // pojawiają się tylko przy zgodzie `pokazuj_telefon_rodzicow = true`.
+  const kontaktKadry = await getKontaktKadry(dziecko.druzynaId);
 
   // Deklaracja odpowiadająca konkretnym zajęciom (o ile rodzic już odpowiedział).
   const deklaracjaDla = (treningId: number) =>
@@ -286,25 +290,88 @@ export default async function KartaDziecka({ params }: { params: Promise<{ id: s
         )}
       </section>
 
-      {kontaktTrenera && (
-        <section className="mb-6 animate-fadeIn">
-          <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface-1/80 px-4 py-3 shadow-lg shadow-black/30">
-            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1">
-              <Mail className="h-5 w-5 text-ok" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[10px] uppercase tracking-widest text-fg-muted">
-                Kontakt do trenera
-              </div>
-              <div className="truncate text-sm font-semibold text-fg">{kontaktTrenera}</div>
-            </div>
-            <a
-              href={`mailto:${kontaktTrenera}`}
-              className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-xl border border-line bg-overlay-1 px-3 py-2 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
-            >
-              <Mail className="h-3.5 w-3.5" />
-              Napisz
-            </a>
+      {(kontaktKadry.length > 0 || kontaktTrenera) && (
+        <section className="mb-6 animate-fadeIn" data-testid="kontakt-kadry">
+          <div className="rounded-2xl border border-line bg-surface-1/80 p-4 shadow-lg shadow-black/30">
+            <h2 className="text-[10px] uppercase tracking-widest text-fg-muted">
+              Kontakt — trener i kierownik
+            </h2>
+            <ul className="mt-2 space-y-2">
+              {kontaktKadry.map((osoba) => {
+                const wa = osoba.telefon
+                  ? linkWhatsApp(osoba.telefon, 'Dzień dobry!')
+                  : null;
+                return (
+                <li
+                  key={`${osoba.rola}-${osoba.email ?? osoba.telefon}`}
+                  className="rounded-xl border border-line bg-overlay-1 px-3 py-2.5"
+                >
+                  <div className="text-[11px] font-bold text-fg-soft">
+                    {osoba.rola === 'kierownik'
+                      ? 'Kierownik — formalności'
+                      : 'Trener — sprawy bieżące'}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {osoba.telefon && (
+                      <>
+                        <a
+                          href={`tel:+${osoba.telefon}`}
+                          className="inline-flex min-h-[44px] touch-manipulation items-center rounded-xl border border-line bg-overlay-1 px-3 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
+                        >
+                          Zadzwoń
+                        </a>
+                        <a
+                          href={`sms:+${osoba.telefon}`}
+                          className="inline-flex min-h-[44px] touch-manipulation items-center rounded-xl border border-line bg-overlay-1 px-3 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
+                        >
+                          SMS
+                        </a>
+                        {wa && (
+                          <a
+                            href={wa}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[44px] touch-manipulation items-center rounded-xl border border-line bg-overlay-1 px-3 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
+                          >
+                            WhatsApp
+                          </a>
+                        )}
+                      </>
+                    )}
+                    {osoba.email && (
+                      <a
+                        href={`mailto:${osoba.email}`}
+                        className="inline-flex min-h-[44px] touch-manipulation items-center gap-1.5 rounded-xl border border-line bg-overlay-1 px-3 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        E-mail
+                      </a>
+                    )}
+                  </div>
+                </li>
+                );
+              })}
+
+              {/* Kadra bez kompletu danych w metadanych (starsze konta) — zostaje
+                  dotychczasowy kontakt e-mailowy do trenera. */}
+              {kontaktKadry.length === 0 && kontaktTrenera && (
+                <li className="flex items-center gap-3 rounded-xl border border-line bg-overlay-1 px-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] uppercase tracking-widest text-fg-muted">
+                      Kontakt do trenera
+                    </div>
+                    <div className="truncate text-sm font-semibold text-fg">{kontaktTrenera}</div>
+                  </div>
+                  <a
+                    href={`mailto:${kontaktTrenera}`}
+                    className="inline-flex min-h-[44px] flex-shrink-0 touch-manipulation items-center gap-1.5 rounded-xl border border-line bg-overlay-1 px-3 text-xs font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    Napisz
+                  </a>
+                </li>
+              )}
+            </ul>
           </div>
         </section>
       )}

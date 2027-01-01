@@ -9,6 +9,7 @@ import {
   type RozstrzygniecieFrekwencji,
   type StatusDeklaracji,
 } from '@/lib/deklaracje';
+import { DEKLARACJA_NOTATKA_MAX } from '@/lib/schemas';
 import { ustawDeklaracje, usunDeklaracje, type DeklaracjaState } from './actions';
 
 /**
@@ -91,6 +92,7 @@ export function ObecnoscSzybka({
   powod,
   moznaZglosic,
   widoczny,
+  notatka,
 }: {
   zawodnikId: number;
   treningId: number;
@@ -99,6 +101,8 @@ export function ObecnoscSzybka({
   powod: string | null;
   /** `false`, gdy zajęcia już się zaczęły — wtedy obecność zapisuje trener. */
   moznaZglosic: boolean;
+  /** Dopiska rodzica dla trenera („Odbierze dziadek”), `null` = brak. */
+  notatka?: string | null;
   /**
    * Widoczny status = ostatni zapis (`ostatniZapis`). Trener odhacza obecność
    * dopiero na zajęciach, ale może też poprawić listę wcześniej — wtedy to jego
@@ -315,6 +319,68 @@ export function ObecnoscSzybka({
         <p className="text-[11px] font-medium text-fg-muted">
           Powód jest opcjonalny — możesz go wybrać teraz albo później.
         </p>
+      )}
+
+      {/* Tagi 1-klik (tylko przy „Obecny”) i zwijana dopiska dla trenera.
+          Dyskretne, żeby nie rozdmuchać karty: rodzic, który nie chce nic
+          dopisywać, nie widzi nawet pola. `maxLength` pilnuje limitu 100
+          znaków — ten sam jest `CHECK` w bazie i Zod w akcji. */}
+      {(obecny || widocznaNieobecnosc) && (
+        <div className="flex flex-col gap-1.5">
+          {obecny && (
+            <div className="flex flex-wrap gap-1.5">
+              {['Spóźni się', 'Wcześniejsze wyjście'].map((tag) => (
+                <form key={tag} action={ustawAkcja}>
+                  {ukrytePola}
+                  <input type="hidden" name="status" value="obecny" />
+                  <input type="hidden" name="notatka" value={tag} />
+                  <button
+                    type="submit"
+                    disabled={ustawianie}
+                    aria-pressed={notatka === tag}
+                    className={`inline-flex min-h-[36px] touch-manipulation items-center justify-center whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                      notatka === tag
+                        ? 'border-ok/60 bg-ok/15 text-ok-strong'
+                        : 'border-line bg-overlay-1 text-fg-muted hover:bg-overlay-2 hover:text-fg'
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                </form>
+              ))}
+            </div>
+          )}
+
+          <details className="group">
+            <summary className="cursor-pointer list-none text-[11px] font-semibold text-fg-muted hover:text-fg">
+              {notatka ? `Dopiska: ${notatka}` : '+ Dopiska dla trenera'}
+            </summary>
+            <form action={ustawAkcja} className="mt-1.5 flex items-end gap-1.5">
+              {ukrytePola}
+              <input
+                type="hidden"
+                name="status"
+                value={obecny ? 'obecny' : 'nieobecny'}
+              />
+              <input
+                type="text"
+                name="notatka"
+                defaultValue={notatka ?? ''}
+                maxLength={DEKLARACJA_NOTATKA_MAX}
+                placeholder="np. Odbierze dziadek"
+                autoComplete="off"
+                className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-line bg-overlay-1 px-2.5 text-base text-fg placeholder:text-fg-faint md:text-sm"
+              />
+              <button
+                type="submit"
+                disabled={ustawianie}
+                className="inline-flex min-h-[40px] touch-manipulation items-center justify-center whitespace-nowrap rounded-lg border border-line bg-overlay-1 px-3 text-[11px] font-bold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg disabled:opacity-50"
+              >
+                Zapisz
+              </button>
+            </form>
+          </details>
+        </div>
       )}
 
       {(ustawState?.error || usunState?.error) && (
