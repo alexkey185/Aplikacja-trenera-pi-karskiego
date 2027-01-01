@@ -11,6 +11,7 @@ import { linkDoMapy } from '@/lib/mapa';
 import { IkonaTypu } from '@/components/dashboard/IkonaTypu';
 import { NotatkaWydarzenia } from '@/components/NotatkaWydarzenia';
 import { PlakietkaOdwolane } from '@/components/PlakietkaOdwolane';
+import { OgloszeniaRodzica } from '@/components/OgloszeniaRodzica';
 import { AutoOdswiez } from '@/components/AutoOdswiez';
 import { ObecnoscSzybka } from './ObecnoscSzybka';
 import { DokonczZaproszenie } from './DokonczZaproszenie';
@@ -55,7 +56,8 @@ export default async function RodzicPage() {
   }
 
   const panel = await getRodzicPanel();
-  const { dzieci, wydarzenia } = panel;
+  const { dzieci, wydarzenia, ogloszenia } = panel;
+  const wieleDruzyn = new Set(dzieci.map((dziecko) => dziecko.druzynaId)).size > 1;
 
   // Rodzic, który przerwał rejestrację przed ostatnim kliknięciem, trafiał tutaj
   // na „poproś trenera o nowy link” — choć token zaproszenia nadal siedzi
@@ -182,6 +184,12 @@ export default async function RodzicPage() {
                 );
               })}
             </div>
+          </section>
+          <section className="animate-fadeIn">
+            {/* Ogłoszenia kadry stoją nad najbliższymi zajęciami — to
+                najświeższa informacja od trenera (hala, zbiórka, odwołanie).
+                Brak ogłoszeń = komponent nic nie renderuje. */}
+            <OgloszeniaRodzica ogloszenia={ogloszenia} pokazDruzyna={wieleDruzyn} />
           </section>
           <section className="animate-fadeIn">
             <div className="mb-3 flex items-center gap-2">

@@ -196,6 +196,38 @@ export const odwolajWydarzenieSchema = z.object({
 export type OdwolajWydarzenieInput = z.infer<typeof odwolajWydarzenieSchema>;
 
 // ═══════════════════════════════════════════════════════════════
+// KOMUNIKACJA TRENER → RODZIC (ogłoszenia, dopiska do deklaracji)
+// ═══════════════════════════════════════════════════════════════
+
+/** Limit treści ogłoszenia — ten sam co `CHECK` w bazie i licznik w UI. */
+export const OGLOSZENIE_TRESC_MAX = 280;
+
+/**
+ * Nowe ogłoszenie drużyny. `dniWaznosci` to `null` (bez terminu) albo jedna
+ * z wartości z UI (3 / 7 / 14 dni) — walidacja pilnuje też górnej granicy,
+ * żeby nie dało się zapisać ogłoszenia „na zawsze” przez pomyłkę w formularzu.
+ */
+export const dodajOgloszenieSchema = z.object({
+  druzynaId: z.string().uuid('Nieprawidłowa drużyna.'),
+  tresc: z
+    .string()
+    .trim()
+    .min(1, 'Napisz treść ogłoszenia.')
+    .max(OGLOSZENIE_TRESC_MAX, `Ogłoszenie może mieć maksymalnie ${OGLOSZENIE_TRESC_MAX} znaków.`),
+  dniWaznosci: optionalNumber(1, 30),
+  wyslijPush: z.boolean().optional(),
+});
+
+export type DodajOgloszenieInput = z.infer<typeof dodajOgloszenieSchema>;
+
+/** Limit dopiski rodzica przy deklaracji obecności („Odbierze dziadek”). */
+export const DEKLARACJA_NOTATKA_MAX = 100;
+
+export const deklaracjaNotatkaSchema = z.object({
+  notatka: optionalString(DEKLARACJA_NOTATKA_MAX),
+});
+
+// ═══════════════════════════════════════════════════════════════
 // ZAWODNICY
 // ═══════════════════════════════════════════════════════════════
 

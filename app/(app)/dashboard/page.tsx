@@ -12,6 +12,7 @@ import { DashboardClient } from './dashboardClient';
 import { DashboardAndroid } from './mobile/DashboardAndroid';
 import { DashboardIos } from './mobile/DashboardIos';
 import { PageHeader } from '@/components/PageHeader';
+import { OgloszenieDlaRodzicow } from '@/components/OgloszenieDlaRodzicow';
 import { TopBar } from '@/components/TopBar';
 import { Zap } from 'lucide-react';
 import { getDevice } from '@/lib/device';
@@ -365,6 +366,41 @@ export default async function Dashboard({
       }
     : null;
 
+  // Ogłoszenia drużyn, w których użytkownik jest kadrą — panel „Ogłoszenie dla
+  // rodziców”. Jedno zapytanie na pulpicie; błąd tylko logujemy, bo ogłoszenia
+  // są dodatkiem i nie mogą wywalić całego ekranu.
+  const druzynyKadry = druzyny
+    .filter((druzyna) => druzyna.rola === 'admin' || druzyna.rola === 'trener')
+    .map((druzyna) => ({ id: druzyna.id, nazwa: druzyna.nazwa }));
+
+  const { data: ogloszeniaWiersze, error: ogloszeniaError } =
+    druzynyKadry.length > 0
+      ? await supabase
+          .from('ogloszenia')
+          .select('id, druzyna_id, autor_id, tresc, wygasa_at, created_at')
+          .in(
+            'druzyna_id',
+            druzynyKadry.map((druzyna) => druzyna.id),
+          )
+          .order('created_at', { ascending: false })
+          .limit(10)
+      : { data: null, error: null };
+
+  if (ogloszeniaError) {
+    console.error('[dashboard] ogłoszenia:', ogloszeniaError.message);
+  }
+
+  const ogloszeniaKadry = (ogloszeniaWiersze ?? []).map((wiersz) => ({
+    id: wiersz.id,
+    druzynaId: wiersz.druzyna_id,
+    druzynaNazwa:
+      druzynyKadry.find((druzyna) => druzyna.id === wiersz.druzyna_id)?.nazwa ?? 'Drużyna',
+    tresc: wiersz.tresc,
+    wygasaAt: wiersz.wygasa_at,
+    createdAt: wiersz.created_at,
+    autorId: wiersz.autor_id,
+  }));
+
   return (
     <div className="w-full max-w-screen-2xl">
       {/* Na telefonie (< md) górny pasek z logo i selektorem drużyny znika:
@@ -379,6 +415,10 @@ export default async function Dashboard({
           actions={<TopBar druzyny={druzyny} activeId={druzynaId} />}
         />
       </header>
+
+      {/* Kompaktowy, zwijany panel ogłoszeń — widoczny w obu widokach
+          (telefon i desktop), bez nowej pozycji w dolnej nawigacji. */}
+      <OgloszenieDlaRodzicow druzyny={druzynyKadry} ogloszenia={ogloszeniaKadry} />
 
       {widokMobilny ? (
         device === 'ios' ? (

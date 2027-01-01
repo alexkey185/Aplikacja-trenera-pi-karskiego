@@ -11,6 +11,7 @@ import {
 import { getWpisyObecnosci, type WpisObecnosciWydarzenia } from '@/lib/deklaracje-trener';
 import { sortujOkresy, type OkresWolny } from '@/lib/okresy-wolne';
 import { naStatusObecnosci } from '@/lib/statusy-obecnosci';
+import type { Ogloszenie } from '@/lib/ogloszenia';
 
 // ═══════════════════════════════════════════════════════════════
 // Panel rodzica — dane widoczne dla zalogowanego opiekuna.
@@ -190,9 +191,13 @@ export const getDzieciRodzica = cache(async (): Promise<DzieckoRodzica[]> => {
 });
 
 export const getRodzicPanel = cache(
-  async (): Promise<{ dzieci: MojeDziecko[]; wydarzenia: WydarzenieRodzica[] }> => {
+  async (): Promise<{
+    dzieci: MojeDziecko[];
+    wydarzenia: WydarzenieRodzica[];
+    ogloszenia: Ogloszenie[];
+  }> => {
     const lista = await getDzieciRodzica();
-    if (lista.length === 0) return { dzieci: [], wydarzenia: [] };
+    if (lista.length === 0) return { dzieci: [], wydarzenia: [], ogloszenia: [] };
 
     const supabase = await createClient();
 
@@ -220,23 +225,35 @@ export const getRodzicPanel = cache(
     // wypychając z listy to, co rzeczywiście jest przed nami.
     const terazGodzina = new Date().toTimeString().slice(0, 5);
 
-    // Dwa niezależne odczyty (frekwencja, wydarzenia) potrzebują wyłącznie
-    // `zawodnikIds`/`druzynaIds` z rundy 1, więc lecą jednym `Promise.all`.
-    const [{ data: wpisy, error: wpisyError }, { data: treningi, error: treningiError }] =
-      await Promise.all([
-        supabase.from('obecnosc').select('zawodnik_id, status').in('zawodnik_id', zawodnikIds),
-        supabase
-          .from('treningi')
-          .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania, czas_trwania_min')
-          .in('druzyna_id', druzynaIds)
-          .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
-          .order('data', { ascending: true })
-          .order('godzina', { ascending: true })
-          // Panel rodzica pokazuje ZAWSZE 3 najbliższe wydarzenia — limit
-          // zapytania równa się liczbie kart, więc nie pobieramy (ani nie
-          // dociągamy deklaracji i wpisów trenera) dla pozycji spoza listy.
-          .limit(3),
-      ]);
+    // Trzy niezależne odczyty (frekwencja, wydarzenia, ogłoszenia) potrzebują
+    // wyłącznie `zawodnikIds`/`druzynaIds` z rundy 1, więc lecą jednym `Promise.all`.
+    const [
+      { data: wpisy, error: wpisyError },
+      { data: treningi, error: treningiError },
+      { data: ogloszeniaWiersze, error: ogloszeniaError },
+    ] = await Promise.all([
+      supabase.from('obecnosc').select('zawodnik_id, status').in('zawodnik_id', zawodnikIds),
+      supabase
+        .from('treningi')
+        .select('id, data, godzina, miejsce, typ, przeciwnik, notatki, druzyna_id, odwolany, powod_odwolania, czas_trwania_min')
+        .in('druzyna_id', druzynaIds)
+        .or(`data.gt.${getDzisISO()},and(data.eq.${getDzisISO()},godzina.gte.${terazGodzina})`)
+        .order('data', { ascending: true })
+        .order('godzina', { ascending: true })
+        // Panel rodzica pokazuje ZAWSZE 3 najbliższe wydarzenia — limit
+        // zapytania równa się liczbie kart, więc nie pobieramy (ani nie
+        // dociągamy deklaracji i wpisów trenera) dla pozycji spoza listy.
+        .limit(3),
+      // Ogłoszenia drużyn dzieci — maks. 3 aktywne na panelu, ale pobieramy
+      // zapas na wypadek, gdy rodzic ma dzieci w kilku drużynach.
+      supabase
+        .from('ogloszenia')
+        .select('id, druzyna_id, autor_id, tresc, wygasa_at, created_at')
+        .in('druzyna_id', druzynaIds)
+        .or(`wygasa_at.is.null,wygasa_at.gt.${new Date().toISOString()}`)
+        .order('created_at', { ascending: false })
+        .limit(9),
+    ]);
 
     if (wpisyError) {
       throw new Error(`Nie udało się pobrać frekwencji: ${wpisyError.message}`);
@@ -244,6 +261,21 @@ export const getRodzicPanel = cache(
     if (treningiError) {
       throw new Error(`Nie udało się pobrać wydarzeń: ${treningiError.message}`);
     }
+    // Ogłoszenia są dodatkiem — brak dostępu (np. stara baza) nie może wywalić
+    // całego panelu rodzica.
+    if (ogloszeniaError) {
+      console.error('[getRodzicPanel] ogłoszenia:', ogloszeniaError.message);
+    }
+
+    const ogloszenia: Ogloszenie[] = (ogloszeniaWiersze ?? []).map((wiersz) => ({
+      id: wiersz.id,
+      druzynaId: wiersz.druzyna_id,
+      druzynaNazwa: druzynyMap.get(wiersz.druzyna_id)?.nazwa ?? 'Drużyna',
+      tresc: wiersz.tresc,
+      wygasaAt: wiersz.wygasa_at,
+      createdAt: wiersz.created_at,
+      autorId: wiersz.autor_id,
+    }));
 
     const statystykiMap = new Map<number, Frekwencja>();
     (wpisy ?? []).forEach((wpis) => {
@@ -342,7 +374,7 @@ export const getRodzicPanel = cache(
         }),
     }));
 
-    return { dzieci, wydarzenia };
+    return { dzieci, wydarzenia, ogloszenia };
   },
 );
 
