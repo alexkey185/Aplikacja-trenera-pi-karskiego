@@ -4,6 +4,7 @@ import {
   dodajOperacje,
   pobierzLiczbeOperacji,
   pobierzOperacje,
+  subskrybujKolejke,
   usunOperacje,
   wyczyscKolejke,
   wyslijKolejke,
@@ -22,9 +23,34 @@ const localStorageMock = {
   },
 };
 
+/**
+ * Minimalny `window` z `localStorage` i zdarzeniami — kolejka powiadamia
+ * subskrybentów (`subskrybujKolejke`) po każdej zmianie, więc atrapa musi
+ * umieć `addEventListener`/`removeEventListener`/`dispatchEvent`.
+ */
+type Sluchacz = (zdarzenie: Event) => void;
+const sluchacze = new Map<string, Set<Sluchacz>>();
+
+const windowMock = {
+  localStorage: localStorageMock,
+  addEventListener: (typ: string, sluchacz: Sluchacz) => {
+    const zbior = sluchacze.get(typ) ?? new Set<Sluchacz>();
+    zbior.add(sluchacz);
+    sluchacze.set(typ, zbior);
+  },
+  removeEventListener: (typ: string, sluchacz: Sluchacz) => {
+    sluchacze.get(typ)?.delete(sluchacz);
+  },
+  dispatchEvent: (zdarzenie: Event) => {
+    sluchacze.get(zdarzenie.type)?.forEach((sluchacz) => sluchacz(zdarzenie));
+    return true;
+  },
+};
+
 beforeEach(() => {
   dane.clear();
-  vi.stubGlobal('window', { localStorage: localStorageMock });
+  sluchacze.clear();
+  vi.stubGlobal('window', windowMock);
 });
 
 afterEach(() => {
@@ -90,5 +116,26 @@ describe('kolejka obecności offline', () => {
     dodajOperacje({ treningId: 10, zawodnikId: 7, status: 'obecny' });
     wyczyscKolejke();
     expect(pobierzLiczbeOperacji()).toBe(0);
+  });
+
+  it('powiadamia subskrybentów po każdej zmianie kolejki (useSyncExternalStore)', () => {
+    const powiadom = vi.fn();
+    const odsubskrybuj = subskrybujKolejke(powiadom);
+
+    dodajOperacje({ treningId: 10, zawodnikId: 7, status: 'obecny' });
+    expect(powiadom).toHaveBeenCalledTimes(1);
+
+    const op = pobierzOperacje()[0];
+    usunOperacje(op.id);
+    expect(powiadom).toHaveBeenCalledTimes(2);
+
+    dodajOperacje({ treningId: 10, zawodnikId: 7, status: 'obecny' });
+    wyczyscKolejke();
+    expect(powiadom).toHaveBeenCalledTimes(4);
+
+    // Po odsubskrybowaniu licznik nie dostaje już powiadomień.
+    odsubskrybuj();
+    dodajOperacje({ treningId: 10, zawodnikId: 7, status: 'obecny' });
+    expect(powiadom).toHaveBeenCalledTimes(4);
   });
 });

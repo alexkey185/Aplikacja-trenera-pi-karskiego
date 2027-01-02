@@ -13,9 +13,11 @@ Stan na 2027-01-01 (Sprint B — push dla rodzica, filtr typu w statystykach,
 czas trwania wydarzenia, eksport raportów pod telefon, baza obiektów
 sportowych z zakładką „Obiekty” w module Klub, kalendarz rodzica w układzie
 „Opcji C”, pasek ogłoszeń kadry pod kartą „Dziś” i plan tygodnia do wydruku
-dla trenera i rodzica z kodem QR i publikacją na WhatsAppie): **120 plików / 1387
-testów jednostkowych, wszystkie zielone** (`npm test`, ~2,9 s) oraz **20
-specyfikacji Playwright**.
+dla trenera i rodzica z kodem QR i publikacją na WhatsAppie; scalenie zapytań
+Pulpitu w jedno RPC i prefetch nawigacji po sygnale intencji; warmup z crona dla
+`/rodzic`, odwołane zajęcia poza kafelkiem frekwencji miesiąca i sieć/kolejka
+offline bez `setState` w efekcie): **123 pliki / 1435 testów jednostkowych,
+wszystkie zielone** (`npm test`, ~2,7 s) oraz **20 specyfikacji Playwright**.
 
 ## 2. Testy jednostkowe (Vitest)
 
@@ -53,7 +55,10 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `okresy-wolne.test.ts` | 14 | zakresy, `okresDlaDnia`, sortowanie, opis, grupowanie „po jednym wierszu na drużynę”, etykieta drużyn |
 | `pulpit-liczniki.test.ts` | 16 | trzy osobne kółka frekwencji z samymi liczbami i dwoma rozmiarami `sm`/`md` (deklaracje + obecności, wszystkie trzy liczby także z zerem), lista dni mobilnych od dzisiaj, rewalidacja po zapisie trenera i rodzica |
 | `karta-dzis.test.ts` | 13 | karta „Dziś” na pulpicie mobilnym: ramka akcentowa i cień z tokenów, nagłówek na gradiencie z tekstem czytelnym w obu motywach, liczba wydarzeń z odmianą, dzień wolny zamykający kartę w nagłówku, separator zamiast kafelka w kafelku, cel dotyku 44 px z `truncate` tylko na tytule, jedna pigułka frekwencji, pozostałe dni bez akcentu |
-| `pulpit-desktop-okno.test.ts` | 10 | pulpit desktopowy: okno 7 dni wyśrodkowane na dniu (`oknoSiedmiuDni`, `?w=` przesuwa środek), zakres RPC zależny od urządzenia (desktop = 7 dni, mobile = pon–niedz), przygaszone minione dni i akcent „DZIŚ” na tokenach, „Wróć do dziś” poza bieżącym oknem, karta „DZISIAJ” tylko z wydarzeniami i między siatką a dolnymi kartami, „Nadchodzące” od jutra (bez dublowania), oba warianty mobilne (`DashboardAndroid`/`DashboardIos`) dostają tydzień pon–niedz |
+| `pulpit-desktop-okno.test.ts` | 12 | pulpit desktopowy: okno 7 dni wyśrodkowane na dniu (`oknoSiedmiuDni`, `?w=` przesuwa środek), zakres RPC zależny od urządzenia (desktop = 7 dni, mobile = pon–niedz), jedno scalone wywołanie `get_treningi_z_frekwencja` zamiast czterech, przygaszone minione dni i akcent „DZIŚ” na tokenach, „Wróć do dziś” poza bieżącym oknem, karta „DZISIAJ” tylko z wydarzeniami i między siatką a dolnymi kartami, „Nadchodzące” od jutra (bez dublowania), oba warianty mobilne (`DashboardAndroid`/`DashboardIos`) dostają tydzień pon–niedz |
+| `pulpit-zapytania.test.ts` | 12 | scalenie okien Pulpitu w jedno RPC (`scalonyZakres`) i lokalny podział wyniku (`podzielTreningi`): granice dzień włącznie/wyłącznie, „Nadchodzące” od dnia po widoku, „do sprawdzenia” 30 dni wstecz, miesiąc tylko aktywnej drużyny (filtr po mapie `id → drużyna_id`), kolejność wierszy z RPC, odwołane zajęcia poza kafelkiem frekwencji miesiąca (w siatce i „do sprawdzenia” zostają) |
+| `pulpit-prefetch.test.ts` | 12 | strażnik cichego wejścia na `/dashboard`: każdy `<Link>` Pulpitu ma `prefetch={false}`, nawigacja trenera (pasek boczny + kapsuła Android/iOS) nie odpala automatycznego prefetchu (tylko `router.prefetch()` po sygnale intencji), jedno RPC i jedno zapytanie o `zawodnicy` na żądanie, ogłoszenia i liczniki w rundach równoległych |
+| `supabase/proxy.test.ts` | 15 | warmup z crona (cron-job.org) dla `/dashboard` **i** `/rodzic` na poziomie `updateSession`: brak nagłówka `x-warmup-key` → `307` na `/auth/login`, błędny klucz → `307`, poprawny `WARMUP_SECRET` → `200` bez wołania Supabase Auth, brak sekretu w env → `307` (fail-closed), `POST` nigdy nie omija auth, podszyty `x-talent-warmup` usuwany w `proxy()`, `/rodzic/kalendarz` nie jest trasą warmupu; `warmup.test.ts` (15) pilnuje dodatkowo źródła: layouty `(app)`/`(rodzic)` i strony `/dashboard`/`/rodzic` sprawdzają nagłówek **przed** odczytem sesji i oddają `data-warmup="ok"` |
 | `rodzic-czas.test.ts` | 7 | „trwa / dziś / jutro / za N dni” w Warszawie |
 | `swieta.test.ts` | 6 | święta stałe i ruchome, Wigilia od 2025 |
 | `obecnosc-naglowek.test.ts` | 5 | spójność nagłówka listy obecności |
@@ -87,7 +92,7 @@ Konfiguracja: `vitest.config.mts` — alias `@` → katalog główny, `include`
 | `limity.test.ts` | 9 | rate limit i rozmiar ciała akcji: normalna praca, **awaria limitera blokuje zapis** (fail-closed), limit 3 MB |
 | `profil.test.ts` | 9 | `rozbijPelneImie` — konto z rejestracji ma tylko `full_name`, formularz czyta `imie`/`nazwisko` |
 | `profil-akcje.test.ts` | 10 | jedno źródło prawdy dla profilu: jedna akcja i jeden formularz, te same rewalidacje dla `/profil` i `/ustawienia`, `/profil` jako przekierowanie, przeniesione sekcje zgód/eksportu w Ustawieniach |
-| `wydajnosc-lacze.test.ts` | 10 | strażnicy szybkości na LTE: `staleTimes.dynamic`, leniwe Sentry, `<Link>` w dolnej nawigacji, Navigation Preload w SW, brak kaskady w panelu rodzica, `overflow-x: clip` (a nie `hidden`, które robi z `<body>` drugi kontener przewijania) |
+| `wydajnosc-lacze.test.ts` | 10 | strażnicy szybkości na LTE: `staleTimes.dynamic`, leniwe Sentry, `<Link>` w dolnej nawigacji (prefetch po sygnale intencji, nie automatyczny), Navigation Preload w SW, brak kaskady w panelu rodzica, `overflow-x: clip` (a nie `hidden`, które robi z `<body>` drugi kontener przewijania) |
 | `obecnosc-ekran.test.ts` | 7 | neutralne przyciski ✓/✗ (bez gradientu i cienia), brak wyboru drużyny na ekranie obecności |
 | `obecnosc-powrot.test.ts` | 7 | `powrotZObecnosci()` / `linkObecnosci()`: znane miejsca powrotu, wartości spoza listy → kalendarz |
 | `sw-start-tylko-html.test.ts` | 5 | `/start` cache'owane tylko dla nawigacji dokumentu i odpowiedzi `text/html` (incydent: surowy payload RSC zamiast splashu na iPhone) |
@@ -164,7 +169,7 @@ pipeline na czerwono.
 | Bramka | Komenda | Co czyta | Czerwona, gdy | Bez sekretów |
 | --- | --- | --- | --- | --- |
 | Lint | `npm run lint` | wszystkie pliki | naruszenie ESLint | działa |
-| Testy jednostkowe | `npm test` | 120 plików / 1387 testów | nieudana asercja | działa |
+| Testy jednostkowe | `npm test` | 123 pliki / 1435 testów | nieudana asercja | działa |
 | Migracje (statyczne) | `npm run check:migrations` | `supabase/migrations/*.sql` | zła nazwa pliku, duplikat timestampu, `ON CONFLICT ON CONSTRAINT` na nieistniejącym ograniczeniu, funkcja `SECURITY DEFINER` bez `SET search_path` | działa |
 | Pokrycie RPC/tabel | `npm run check:rpc` | `.rpc()`/`.from()` w `app/`, `components/`, `lib/` vs migracje | kod woła funkcję/tabelę, której nie tworzy żadna migracja (np. bo jest tylko na produkcji) | działa |
 | Typy | `npx tsc --noEmit` | cały TS + `database.types.ts` | błąd typu (także kolumna, której nie ma w bazie) | działa |

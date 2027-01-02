@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { MOBILNE_POZYCJE, type WlasciwosciNawigacjiMobilnej } from './dane';
 import { ramkaKapsulyPointerDown, trafienieWRamkeKapsuly } from './kapsula';
 import { PozycjaWiecej } from './PozycjaWiecej';
+import { usePrefetchTrasy } from './uzycie-prefetch';
 
 /**
  * Pływająca kapsuła nawigacji — wariant ANDROID.
@@ -42,6 +43,10 @@ export function MobilnaNawigacjaAndroid({
   // ścieżki) — inaczej po powrocie na trasę, na której menu było otwarte,
   // arkusz „przypominał się” razem z nią („Więcej → Sezon → Pulpit”).
   const zamknijArkuszRef = useRef<(() => void) | null>(null);
+  // `prefetch={false}` na zakładkach + prefetch po dotknięciu/najechaniu:
+  // automatyczny prefetch kapsuły (w DOM także na desktopie, ukrytej przez
+  // `md:hidden`) dublował salwę paska bocznego. Patrz `uzycie-prefetch.ts`.
+  const prefetchujTrase = usePrefetchTrasy();
 
   return (
     <nav
@@ -61,12 +66,17 @@ export function MobilnaNawigacjaAndroid({
             <li key={item.href} className="flex min-w-0">
               <Link
                 href={item.href}
-                prefetch={true}
+                prefetch={false}
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
                 data-zakladka-kapsuly=""
                 data-href={item.href}
+                onPointerEnter={() => prefetchujTrase(item.href)}
+                onFocus={() => prefetchujTrase(item.href)}
                 onPointerDown={() => {
+                  // Prefetch startuje dopiero tutaj — razem z optymistyczną
+                  // pigułką (`pendingHref`), a nie przy wejściu w viewport.
+                  prefetchujTrase(item.href);
                   // Główna zakładka jawnie domyka arkusz „Więcej”, a dopiero
                   // potem zapala optymistyczną pigułkę (`pendingHref`).
                   zamknijArkuszRef.current?.();

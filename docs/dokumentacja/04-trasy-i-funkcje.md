@@ -47,13 +47,17 @@ przekierowuje go na `/auth/login`, a konto z rolą wyłącznie `rodzic` layout
   „DZIŚ” (`aria-current="date"`). Nagłówek pokazuje realny zakres okna
   („10 grudnia – 16 grudnia”). **Mobile** ogląda tydzień kalendarzowy
   poniedziałek–niedziela (bez zmian).
-- Dane: RPC `get_treningi_z_frekwencja` dla dokładnie wyświetlanego zakresu
-  (desktop: 7 dni okna, mobile: pon–niedz), kolejnych 120 dni od dnia po
-  ostatnim dniu widoku („Nadchodzące”, max 5) i okna 30 dni wstecz do końca
-  miesiąca; plus `getWpisyFrekwencji` (deklaracje rodziców + lista obecności)
-  dla pigułek.
+- Dane: **jedno** wywołanie RPC `get_treningi_z_frekwencja` na całe żądanie —
+  okna Pulpitu (widok: desktop 7 dni, mobile pon–niedz; „Nadchodzące” 120 dni od
+  dnia po widoku, max 5; „do sprawdzenia” 30 dni wstecz do końca miesiąca;
+  frekwencja miesiąca aktywnej drużyny) są wycinkami jednego zakresu dat
+  (`scalonyZakres`), a podział wyniku robi `podzielTreningi`
+  (`lib/pulpit-zapytania.ts`, testy w `lib/pulpit-zapytania.test.ts`). Wcześniej
+  były to cztery osobne wywołania RPC. Plus `getWpisyFrekwencji` (deklaracje
+  rodziców + lista obecności) dla pigułek.
 - Kafle: podsumowanie dnia, siatka okna, karta „DZISIAJ” (Opcja B), frekwencja
-  miesiąca (tylko odbyte treningi), „do sprawdzenia” (zajęcia po starcie bez
+  miesiąca (tylko odbyte treningi — odwołane, `odwolany === true`, są pomijane
+  już w `podzielTreningi`, a przyszłe w pętli licznika), „do sprawdzenia” (zajęcia po starcie bez
   wpisów), „Nadchodzące” (startują od **jutra** — dzisiejsze wydarzenia są już
   w karcie „DZISIAJ”, więc nic się nie dubluje).
 - Karta „DZISIAJ” renderuje się tylko w dzień z ≥1 wydarzeniem (wolny dzień nie

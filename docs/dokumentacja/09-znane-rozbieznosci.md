@@ -15,7 +15,7 @@ ale wcześniejsze migracje ich nie tworzyły. Na czystym projekcie po
 | Objaw | Miejsce |
 | --- | --- |
 | „function public.zapisz_obecnosc does not exist” | `app/(app)/kalendarz/[id]/obecnosc/actions.ts:46,91` |
-| pulpit bez wydarzeń (RPC `get_treningi_z_frekwencja`) | `app/(app)/dashboard/page.tsx:113-141` |
+| pulpit bez wydarzeń (RPC `get_treningi_z_frekwencja`) | `app/(app)/dashboard/page.tsx:200-204` |
 | audit po cichu nie działa (`try/catch`) | `app/(app)/kalendarz/actions.ts:56-65` |
 
 Migracja `supabase/migrations/20261208120000_brakujace_rpc.sql` domyka to

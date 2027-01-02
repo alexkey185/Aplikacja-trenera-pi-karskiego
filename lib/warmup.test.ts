@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   NAGLOWEK_KLUCZA_WARMUP,
@@ -97,5 +99,46 @@ describe('nazwy nagłówków i wewnętrzny znacznik', () => {
     expect(czyWartoscWarmup('')).toBe(false);
     expect(czyWartoscWarmup(null)).toBe(false);
     expect(czyWartoscWarmup(undefined)).toBe(false);
+  });
+});
+
+/**
+ * Strażnik źródła: warmup musi być sprawdzony PRZED pierwszym sięgnięciem po
+ * sesję albo dane. Inaczej cron dostawałby `307` (layout) albo pełny render
+ * z `redirect()` — a `/rodzic` właśnie tak odpowiedział w teście z cron-job.org.
+ */
+describe('layouty i strony sprawdzają warmup przed sesją', () => {
+  const czytaj = (sciezka: string) =>
+    readFileSync(join(process.cwd(), ...sciezka.split('/')), 'utf8').replace(/\r\n/g, '\n');
+
+  /** Znacznik — wszystkie cztery pliki czytają nagłówek dokładnie tak samo. */
+  const SPRAWDZENIE = 'czyWartoscWarmup((await headers())';
+
+  it.each([
+    ['layout trenera', 'app/(app)/layout.tsx', 'await isParentOnly()'],
+    ['strona pulpitu', 'app/(app)/dashboard/page.tsx', 'await createClient()'],
+    ['layout rodzica', 'app/(rodzic)/layout.tsx', 'await getAuthUserId()'],
+    ['strona rodzica', 'app/(rodzic)/rodzic/page.tsx', 'await getRodzicPanel()'],
+  ])('%s (%s) sprawdza nagłówek przed odczytem sesji/danych', (_opis, sciezka, pierwszyOdczyt) => {
+    const zrodlo = czytaj(sciezka);
+    const sprawdzenie = zrodlo.indexOf(SPRAWDZENIE);
+    const odczyt = zrodlo.indexOf(pierwszyOdczyt);
+
+    expect(sprawdzenie).toBeGreaterThan(-1);
+    expect(odczyt).toBeGreaterThan(-1);
+    expect(sprawdzenie).toBeLessThan(odczyt);
+  });
+
+  it.each([
+    ['strona pulpitu', 'app/(app)/dashboard/page.tsx'],
+    ['strona rodzica', 'app/(rodzic)/rodzic/page.tsx'],
+  ])('%s oddaje lekką odpowiedź 200 zamiast pełnego renderu', (_opis, sciezka) => {
+    const zrodlo = czytaj(sciezka);
+    const sprawdzenie = zrodlo.indexOf(SPRAWDZENIE);
+    // `data-warmup="ok"` + `obudzBazeWarmup()` = jedno minimalne zapytanie do
+    // bazy i zero danych konta; wszystko PRZED pierwszym odczytem sesji.
+    expect(sprawdzenie).toBeGreaterThan(-1);
+    expect(zrodlo.indexOf('data-warmup="ok"')).toBeGreaterThan(sprawdzenie);
+    expect(zrodlo.indexOf('obudzBazeWarmup()')).toBeGreaterThan(sprawdzenie);
   });
 });

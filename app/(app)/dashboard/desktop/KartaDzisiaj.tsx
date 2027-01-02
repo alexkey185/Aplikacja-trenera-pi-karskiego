@@ -84,6 +84,12 @@ export function KartaDzisiaj({
             <Link
               key={trening.id}
               href={linkObecnosci(trening.id, 'pulpit')}
+              /* Pulpit to najcięższa trasa w aplikacji — karty wydarzeń nie mogą
+                 odpalać automatycznego prefetchu ekranu obecności przy każdym
+                 wejściu na `/dashboard` (pomiar: 3× `/kalendarz/[id]/obecnosc`
+                 w pierwszej sekundzie). Ekran obecności jest dynamiczny i tak
+                 pobiera dane dopiero po kliknięciu. */
+              prefetch={false}
               className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ok/60"
             >
               <span

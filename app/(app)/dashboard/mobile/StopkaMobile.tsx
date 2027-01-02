@@ -22,6 +22,7 @@ export function StopkaMobile() {
       <section aria-label="Skróty pulpitu" className="grid grid-cols-2 gap-2">
         <Link
           href="/kadra"
+          prefetch={false}
           className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 py-3 text-sm font-semibold text-fg active:bg-surface-3"
         >
           <Users className="h-4 w-4" />
@@ -29,6 +30,7 @@ export function StopkaMobile() {
         </Link>
         <Link
           href="/kalendarz"
+          prefetch={false}
           className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 py-3 text-sm font-semibold text-fg active:bg-surface-3"
         >
           <Calendar className="h-4 w-4" />
@@ -41,6 +43,7 @@ export function StopkaMobile() {
           leżącym przy dolnej krawędzi). */}
       <Link
         href="/kalendarz/nowy"
+        prefetch={false}
         aria-label="Dodaj wydarzenie"
         className={`${KLASA_FAB_SZKLO} flex ${POZYCJA_FAB_MOBILNA}`}
       >

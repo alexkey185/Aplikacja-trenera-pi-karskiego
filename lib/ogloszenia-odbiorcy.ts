@@ -2,7 +2,7 @@ import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { policzWyswietlenia, type LicznikWyswietlen, type Ogloszenie } from '@/lib/ogloszenia';
-import { rodziceDruzyny } from '@/lib/powiadomienia-wysylka';
+import { rodziceDruzyny, rodziceZawodnikow } from '@/lib/powiadomienia-wysylka';
 
 /**
  * Liczniki pod aktywnymi ogłoszeniami u kadry (`Wyświetlone: X / Y rodziców`).
@@ -23,6 +23,13 @@ import { rodziceDruzyny } from '@/lib/powiadomienia-wysylka';
  */
 export async function licznikiWyswietlen(
   lista: readonly Pick<Ogloszenie, 'id' | 'druzynaId' | 'createdAt'>[],
+  /**
+   * Skład drużyn, który wołający MA JUŻ pod ręką (`druzyna_id` → id zawodników).
+   * Pulpit trenera czyta `zawodnicy` jednym zapytaniem na całe żądanie, więc
+   * podaje tę mapę tutaj i `rodziceDruzyny()` nie pyta o `zawodnicy` po raz
+   * drugi. Bez mapy (inni wołający) działa dawna ścieżka.
+   */
+  zawodnicyDruzyny?: ReadonlyMap<string, readonly number[]>,
 ): Promise<Record<string, LicznikWyswietlen>> {
   const wynik: Record<string, LicznikWyswietlen> = {};
   if (lista.length === 0) return wynik;
@@ -30,7 +37,13 @@ export async function licznikiWyswietlen(
   try {
     const druzyny = [...new Set(lista.map((ogloszenie) => ogloszenie.druzynaId))];
     const pary = await Promise.all(
-      druzyny.map(async (druzynaId) => [druzynaId, await rodziceDruzyny(druzynaId)] as const),
+      druzyny.map(async (druzynaId) => {
+        const znaniZawodnicy = zawodnicyDruzyny?.get(druzynaId);
+        const rodzice = znaniZawodnicy
+          ? await rodziceZawodnikow(znaniZawodnicy)
+          : await rodziceDruzyny(druzynaId);
+        return [druzynaId, rodzice] as const;
+      }),
     );
     const rodziceWgDruzyny = new Map<string, string[]>(pary);
 

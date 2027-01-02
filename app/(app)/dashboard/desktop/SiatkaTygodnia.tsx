@@ -73,6 +73,10 @@ export function SiatkaTygodnia({
       <div className="mb-3 flex items-center justify-between md:mb-4">
         <Link
           href={`/dashboard?w=${prevOkno}`}
+          /* Przełączenie okna to nowy render CAŁEGO Pulpitu (kilkanaście
+             zapytań) — automatyczny prefetch strzałek dokładał dwa takie rendery
+             do każdego wejścia na `/dashboard`. */
+          prefetch={false}
           aria-label="Poprzednie 7 dni"
           className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg transition-colors hover:bg-overlay-3"
         >
@@ -89,6 +93,7 @@ export function SiatkaTygodnia({
           ) : (
             <Link
               href="/dashboard"
+              prefetch={false}
               className="mt-0.5 inline-flex items-center gap-1 rounded-full border border-ok/40 bg-ok/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ok-strong transition-colors hover:bg-ok/20"
             >
               <RotateCcw className="h-2.5 w-2.5" aria-hidden />
@@ -103,6 +108,7 @@ export function SiatkaTygodnia({
         </div>
         <Link
           href={`/dashboard?w=${nextOkno}`}
+          prefetch={false}
           aria-label="Następne 7 dni"
           className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-line bg-overlay-1 text-fg transition-colors hover:bg-overlay-3"
         >

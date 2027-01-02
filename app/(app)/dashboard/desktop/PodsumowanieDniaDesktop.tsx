@@ -104,6 +104,7 @@ export function PodsumowanieDniaDesktop({
           {liczbaZawodnikow !== null && (
             <Link
               href="/kadra"
+              prefetch={false}
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-overlay-1 px-2.5 py-1 text-[11px] font-semibold text-fg-soft transition-colors hover:bg-overlay-2 hover:text-fg"
             >
               <Users className="h-3.5 w-3.5 text-info" aria-hidden />

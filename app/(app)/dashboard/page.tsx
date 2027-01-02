@@ -21,6 +21,7 @@ import { getDevice } from '@/lib/device';
 import { NewEventFAB } from '@/components/NewEventFAB';
 import { getWpisyFrekwencji, type WpisyWydarzen } from '@/lib/deklaracje-trener';
 import { scalFrekwencje, type PodsumowanieFrekwencji } from '@/lib/deklaracje';
+import { podzielTreningi, scalonyZakres, type ZakresyPulpitu } from '@/lib/pulpit-zapytania';
 import type {
   AttendanceToCheck,
   MonthlyAttendanceEvent,
@@ -155,66 +156,71 @@ export default async function Dashboard({
     addDays(parseISO(doWidoku), OKNO_NADCHODZACYCH_DNI),
   );
 
-  const [tydzienRes, nadchodzaceRes, miesiacRes, frekwencjaRes, druzynyWydarzenRes, zawodnicyRes] =
-    await Promise.all([
-      supabase.rpc('get_treningi_z_frekwencja', {
-        p_druzyna_ids: teamIds,
-        p_od: odWidoku,
-        p_do: doWidoku,
-      }),
-      // „Nadchodzące” po wyświetlanym zakresie również przez RPC: tylko on
-      // dokłada `druzyna_nazwa` i `druzyna_kolor`, a kolor decyduje o oznaczeniu
-      // karty.
-      supabase
-        .rpc('get_treningi_z_frekwencja', {
-          p_druzyna_ids: teamIds,
-          p_od: toISO(addDays(parseISO(doWidoku), 1)),
-          p_do: koniecOknaNadchodzacych,
-        })
-        .select(
-          'id, data, godzina, typ, przeciwnik, miejsce, notatki, cykl_id, is_home, wynik_gospodarzy, wynik_gosci, druzyna_nazwa, druzyna_kolor, odwolany, powod_odwolania',
-        ),
-      supabase.rpc('get_treningi_z_frekwencja', {
-        p_druzyna_ids: teamIds,
-        p_od: startOknaPrzypomnien,
-        p_do: koniecMiesiaca,
-      }).select('id,data,godzina,typ,przeciwnik,druzyna_nazwa,obecni,nieobecni,odwolany'),
-      // Frekwencja miesiąca liczy się zawsze z aktywnej drużyny: przełączenie
-      // drużyny w selektorze ma zmienić statystyki, a nie tylko nazwę w nagłówku.
-      supabase
-        .rpc('get_treningi_z_frekwencja', {
-          p_druzyna_ids: [druzynaId],
-          p_od: startMiesiaca,
-          p_do: koniecMiesiaca,
-        })
-        .select('data, obecni, nieobecni'),
-      // RPC nie zwraca `druzyna_id`, a widok mobilny podpisuje wydarzenie
-      // rocznikiem drużyny. Jedno lekkie zapytanie po parę id → drużyna
-      // wystarcza, żeby dokleić rocznik do wydarzeń z obu okien.
-      supabase
-        .from('treningi')
-        .select('id, druzyna_id')
-        .gte('data', odWidoku)
-        .lte('data', koniecOknaNadchodzacych),
-      // Kadra per drużyna: jedno wąskie zapytanie (id + `druzyna_id`) zamiast
-      // `count` na każdą drużynę. Zasila pigułkę „Kadra: N” w karcie powitania
-      // oraz szary stan pigułki frekwencji („ilu jeszcze nie odpowiedziało”)
-      // w „Nadchodzące”, gdzie wydarzenia pochodzą z kilku drużyn trenera —
-      // bez listy id nie da się policzyć, kto nie ma żadnego wpisu.
-      supabase.from('zawodnicy').select('id, druzyna_id').in('druzyna_id', teamIds),
-    ]);
+  // Wszystkie okna, których potrzebuje Pulpit. RPC `get_treningi_z_frekwencja`
+  // przyjmuje JEDEN zakres dat, więc zamiast czterech wywołań (4 × 210–370 ms
+  // w produkcji) bierzemy ich sumę i dzielimy wynik lokalnie
+  // (`podzielTreningi`, testy w `lib/pulpit-zapytania.test.ts`).
+  const zakresy: ZakresyPulpitu = {
+    odWidoku,
+    doWidoku,
+    // Lista „do sprawdzenia” i statystyka miesiąca kończą się na końcu miesiąca,
+    // a zaczynają 30 dni wstecz (patrz `startOknaPrzypomnien`).
+    odPrzypomnien: startOknaPrzypomnien,
+    doPrzypomnien: koniecMiesiaca,
+    odMiesiaca: startMiesiaca,
+    doMiesiaca: koniecMiesiaca,
+    doNadchodzacych: koniecOknaNadchodzacych,
+  };
+  const zakresRpc = scalonyZakres(zakresy);
 
-  const tydzien = (tydzienRes.data ?? []) as TreningRow[];
-  const nadchodzace = ((nadchodzaceRes.data ?? []) as TreningRow[])
-    .sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina))
-    .slice(0, 5);
-  const treningiWOkresie = (miesiacRes.data ?? []) as MonthlyAttendanceEvent[];
-  const wpisyFrekwencji = (frekwencjaRes.data ?? []) as {
-    data: string | null;
-    obecni: number | null;
-    nieobecni: number | null;
-    odwolany: boolean | null;
-  }[];
+  // Ogłoszenia drużyn, w których użytkownik jest kadrą — panel `OgloszeniaKadry`.
+  // Zależą WYŁĄCZNIE od listy drużyn (runda 1), więc jadą w tym samym
+  // `Promise.all` co RPC. Wcześniej stały na końcu łańcucha (runda 4) i przez
+  // to cały Pulpit czekał na ich wynik. Błąd tylko logujemy, bo ogłoszenia są
+  // dodatkiem i nie mogą wywalić całego ekranu.
+  const druzynyKadry = druzyny
+    .filter((druzyna) => druzyna.rola === 'admin' || druzyna.rola === 'trener')
+    .map((druzyna) => ({ id: druzyna.id, nazwa: druzyna.nazwa }));
+
+  const zapytanieOgloszen =
+    druzynyKadry.length > 0
+      ? supabase
+          .from('ogloszenia')
+          .select('id, druzyna_id, autor_id, tresc, wygasa_at, created_at')
+          .in(
+            'druzyna_id',
+            druzynyKadry.map((druzyna) => druzyna.id),
+          )
+          .order('created_at', { ascending: false })
+          .limit(10)
+      : Promise.resolve({ data: [], error: null });
+
+  const [treningiRes, druzynyWydarzenRes, zawodnicyRes, ogloszeniaRes] = await Promise.all([
+    // JEDNO wywołanie RPC na wszystkie okna Pulpitu (patrz `scalonyZakres`).
+    supabase.rpc('get_treningi_z_frekwencja', {
+      p_druzyna_ids: teamIds,
+      p_od: zakresRpc.od,
+      p_do: zakresRpc.do,
+    }),
+    // RPC nie zwraca `druzyna_id`, a widok mobilny podpisuje wydarzenie
+    // rocznikiem drużyny, pigułka frekwencji liczy kadrę wydarzenia, a kafelek
+    // miesiąca sumuje wyłącznie aktywną drużynę. Jedno lekkie zapytanie po
+    // parę id → drużyna tym samym, scalonym zakresem załatwia wszystkie trzy
+    // potrzeby.
+    supabase
+      .from('treningi')
+      .select('id, druzyna_id')
+      .gte('data', zakresRpc.od)
+      .lte('data', zakresRpc.do),
+    // Kadra per drużyna: jedno wąskie zapytanie (id + `druzyna_id`) zamiast
+    // `count` na każdą drużynę. Zasila pigułkę „Kadra: N” w karcie powitania,
+    // szary stan pigułki frekwencji („ilu jeszcze nie odpowiedziało”)
+    // w „Nadchodzące”, a także liczniki wyświetleń ogłoszeń — dzięki temu
+    // `zawodnicy` jest czytane DOKŁADNIE raz na żądanie (wcześniej drugi raz
+    // pytał o tę samą tabelę `rodziceDruzyny()` w `licznikiWyswietlen`).
+    supabase.from('zawodnicy').select('id, druzyna_id').in('druzyna_id', teamIds),
+    zapytanieOgloszen,
+  ]);
 
   // Rocznik drużyny per wydarzenie: RPC zwraca tylko nazwę i kolor, więc
   // mapujemy id treningu → drużyna_id → rocznik.
@@ -222,7 +228,8 @@ export default async function Dashboard({
     druzyny.map((druzyna) => [druzyna.id, druzyna.rocznik]),
   );
   // To samo mapowanie bez rocznika — potrzebne, żeby policzyć kadrę wydarzenia
-  // (pigułka deklaracji pokazuje, ilu zawodników jeszcze nie odpowiedziało).
+  // (pigułka deklaracji pokazuje, ilu zawodników jeszcze nie odpowiedziało)
+  // oraz oddzielić miesiąc aktywnej drużyny od pozostałych drużyn trenera.
   const druzynaWydarzenia = new Map<number, string | null>(
     (druzynyWydarzenRes.data ?? []).map((wiersz) => [wiersz.id, wiersz.druzyna_id ?? null]),
   );
@@ -232,6 +239,19 @@ export default async function Dashboard({
       wiersz.druzyna_id ? (rocznikDruzyny.get(wiersz.druzyna_id) ?? null) : null,
     ]),
   );
+
+  const podzial = podzielTreningi(
+    (treningiRes.data ?? []) as TreningRow[],
+    zakresy,
+    druzynaId,
+    druzynaWydarzenia,
+  );
+  const tydzien = podzial.naTydzien;
+  const nadchodzace = podzial.nadchodzace
+    .sort((a, b) => a.data.localeCompare(b.data) || a.godzina.localeCompare(b.godzina))
+    .slice(0, 5);
+  const treningiWOkresie = podzial.wOkresie as MonthlyAttendanceEvent[];
+  const wpisyFrekwencji = podzial.naMiesiac;
 
   // Wielkość kadry per drużyna — z jednego zapytania o `id` i `druzyna_id`.
   // Lista id (nie tylko licznik) jest potrzebna, żeby policzyć szary stan
@@ -258,6 +278,30 @@ export default async function Dashboard({
     eventMap[t.data].push(doWydarzenia(t, rocznikWydarzenia.get(t.id) ?? null));
   });
 
+  // Ogłoszenia kadry: mapowanie wierszy z rundy 2 i liczniki wyświetleń.
+  // Liczniki pytają jeszcze o opiekunów (`zawodnik_opiekunowie`, z listy id
+  // zawodników policzonej wyżej — bez drugiego zapytania do `zawodnicy`)
+  // i `panel_odczyty`, więc jadą RÓWNOLEGLE z frekwencją wydarzeń. Wcześniej
+  // stały za nią, dokładając dwie rundy do bazy przed pierwszym pikselem.
+  const { data: ogloszeniaWiersze, error: ogloszeniaError } = ogloszeniaRes;
+  if (ogloszeniaError) {
+    console.error('[dashboard] ogłoszenia:', ogloszeniaError.message);
+  }
+  const ogloszeniaKadry = (ogloszeniaWiersze ?? []).map((wiersz) => ({
+    id: wiersz.id,
+    druzynaId: wiersz.druzyna_id,
+    druzynaNazwa:
+      druzynyKadry.find((druzyna) => druzyna.id === wiersz.druzyna_id)?.nazwa ?? 'Drużyna',
+    tresc: wiersz.tresc,
+    wygasaAt: wiersz.wygasa_at,
+    createdAt: wiersz.created_at,
+    autorId: wiersz.autor_id,
+  }));
+  // Liczniki „Wyświetlone: X / Y rodziców” liczymy tylko dla aktywnych
+  // ogłoszeń i tylko wtedy, gdy jakieś są — przy zerze `licznikiWyswietlen`
+  // nie wykonuje żadnego zapytania.
+  const aktywneKadry = aktywneOgloszenia(ogloszeniaKadry, ogloszeniaKadry.length);
+
   // Pigułka frekwencji przy każdym wydarzeniu obu list: odpowiedzi rodziców
   // (`deklaracje_obecnosci`) i wpisy trenera (`obecnosc`) scalone per zawodnik.
   // Wpis trenera wygrywa z deklaracją — dziecko zgłoszone jako nieobecne,
@@ -268,10 +312,15 @@ export default async function Dashboard({
   // Frekwencja to dodatek — jej brak nie może wywalić pulpitu.
   const idsPigulek = Array.from(new Set([...tydzien, ...nadchodzace].map((t) => t.id)));
   const pusteWpisy: WpisyWydarzen = { deklaracje: {}, obecnosci: {} };
-  const wpisyWydarzen = await getWpisyFrekwencji(idsPigulek).catch((err) => {
-    console.error('[Dashboard] nie udało się pobrać frekwencji wydarzeń:', err);
-    return pusteWpisy;
-  });
+  const [wpisyWydarzen, wyswietlenia] = await Promise.all([
+    getWpisyFrekwencji(idsPigulek).catch((err) => {
+      console.error('[Dashboard] nie udało się pobrać frekwencji wydarzeń:', err);
+      return pusteWpisy;
+    }),
+    // `zawodnicyDruzyny` (runda 2) wystarcza za listę id — dzięki temu
+    // `zawodnicy` nie jest odpytywane drugi raz przez `rodziceDruzyny()`.
+    licznikiWyswietlen(aktywneKadry, zawodnicyDruzyny),
+  ]);
 
   // Termin wydarzenia decyduje, czy liczyć deklaracje rodziców: po rozpoczęciu
   // zajęć deklaracja nie jest dowodem obecności, więc zostaje sam wpis trenera.
@@ -299,9 +348,10 @@ export default async function Dashboard({
   let miesObecni = 0;
   let miesTotal = 0;
   for (const wpis of wpisyFrekwencji) {
-    // Odwołane zajęcia się nie odbyły — nie wchodzą do frekwencji miesiąca
-    // (ten sam warunek jest w RPC `get_statystyki_druzyny`).
-    if (wpis.odwolany) continue;
+    // Odwołane zajęcia się nie odbyły — `podzielTreningi` już je odsiewa
+    // z `naMiesiac` (RPC `get_treningi_z_frekwencja` zwraca `odwolany`, więc nie
+    // trzeba po to osobnego zapytania). Wcześniejsze wywołanie RPC pobierało
+    // tylko `data, obecni, nieobecni` i miesiąc sumował także odwołane.
     // Tylko treningi, które się odbyły — przyszłe wpisy (np. stara ścieżka
     // „zgłoszenie → decyzja” zapisywała je przed zajęciami) zaniżały frekwencję.
     if (wpis.data && wpis.data > dzisStr) continue;
@@ -367,48 +417,6 @@ export default async function Dashboard({
         logoUrl: logoPulpitu,
       }
     : null;
-
-  // Ogłoszenia drużyn, w których użytkownik jest kadrą — panel `OgloszeniaKadry`.
-  // Jedno zapytanie na pulpicie (plus odczyty rodziców w `licznikiWyswietlen`);
-  // błąd tylko logujemy, bo ogłoszenia są dodatkiem i nie mogą wywalić całego
-  // ekranu.
-  const druzynyKadry = druzyny
-    .filter((druzyna) => druzyna.rola === 'admin' || druzyna.rola === 'trener')
-    .map((druzyna) => ({ id: druzyna.id, nazwa: druzyna.nazwa }));
-
-  const { data: ogloszeniaWiersze, error: ogloszeniaError } =
-    druzynyKadry.length > 0
-      ? await supabase
-          .from('ogloszenia')
-          .select('id, druzyna_id, autor_id, tresc, wygasa_at, created_at')
-          .in(
-            'druzyna_id',
-            druzynyKadry.map((druzyna) => druzyna.id),
-          )
-          .order('created_at', { ascending: false })
-          .limit(10)
-      : { data: null, error: null };
-
-  if (ogloszeniaError) {
-    console.error('[dashboard] ogłoszenia:', ogloszeniaError.message);
-  }
-
-  const ogloszeniaKadry = (ogloszeniaWiersze ?? []).map((wiersz) => ({
-    id: wiersz.id,
-    druzynaId: wiersz.druzyna_id,
-    druzynaNazwa:
-      druzynyKadry.find((druzyna) => druzyna.id === wiersz.druzyna_id)?.nazwa ?? 'Drużyna',
-    tresc: wiersz.tresc,
-    wygasaAt: wiersz.wygasa_at,
-    createdAt: wiersz.created_at,
-    autorId: wiersz.autor_id,
-  }));
-
-  // Liczniki „Wyświetlone: X / Y rodziców” liczymy tylko dla aktywnych
-  // ogłoszeń i tylko wtedy, gdy jakieś są — każde ogłoszenie to dodatkowe
-  // zapytanie o listę rodziców drużyny (`lib/ogloszenia-odbiorcy.ts`).
-  const aktywneKadry = aktywneOgloszenia(ogloszeniaKadry, ogloszeniaKadry.length);
-  const wyswietlenia = await licznikiWyswietlen(aktywneKadry);
 
   // Jeden element dla obu układów — ten sam komponent rysuje pasek na telefonie
   // i na desktopie, tylko w innym miejscu hierarchii (patrz `TydzienMobile`

@@ -285,7 +285,13 @@ a `/` ma `max-age=300, s-maxage=3600`.
 
   JS na starcie: 258 kB → 184 kB (Sentry ~133 kB gzip zszedł ze ścieżki startu),
   a `/start` nie pobiera już chunków potrzebnych tylko do hydratacji shellu.
-  Kliknięcia w dolną nawigację: ~60–70 ms (prefetch `<Link>` + router cache).
+  Kliknięcia w dolną nawigację: ~60–70 ms (router cache + `router.prefetch()`
+  po sygnale intencji). Nawigacja trenera ma `prefetch={false}` na wszystkich
+  linkach i dogrzewa trasę dopiero na `pointerenter` / `pointerdown` / `focus`
+  (`components/nawigacja/uzycie-prefetch.ts`) — automatyczny prefetch paska
+  bocznego i kapsuły odpalał po wejściu na `/dashboard` salwę ~16 wywołań
+  funkcji serverless. Panel rodzica został przy jawnym `prefetch` (ma tylko
+  jedną wersję nawigacji, więc nic nie dubluje).
 - **Wybudzanie PWA** (`npm run perf:start` — ten sam profil telefonu, mierzy
   ścieżkę fallbacku `/start` → widoczny nagłówek, FCP/LCP, liczbę DOCUMENTÓW i stan workera):
 

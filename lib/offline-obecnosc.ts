@@ -64,6 +64,34 @@ function czyOperacja(value: unknown): value is OperacjaObecnosci {
   );
 }
 
+/**
+ * Zdarzenie na `window` wysyłane po każdej zmianie kolejki.
+ *
+ * Kolejka żyje w `localStorage`, czyli poza Reactem — komponent obecności
+ * czyta jej długość migawką (`useSyncExternalStore`), więc musi wiedzieć,
+ * kiedy migawka się zmieniła. Wcześniej robił to ręcznym `setState` po każdym
+ * zapisie, co łamało regułę `react-hooks/set-state-in-effect` przy odczycie
+ * kolejki na montażu formularza (patrz `ObecnoscForm`).
+ */
+const ZDARZENIE_KOLEJKI = 'talent:outbox-obecnosc';
+
+function powiadomOOZmianieKolejki(): void {
+  if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+  window.dispatchEvent(new Event(ZDARZENIE_KOLEJKI));
+}
+
+/**
+ * Subskrypcja zmian kolejki dla `useSyncExternalStore` (bez `useEffect`).
+ * Zwraca funkcję odsubskrybowania — wymóg `useSyncExternalStore`.
+ */
+export function subskrybujKolejke(powiadom: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+    return () => {};
+  }
+  window.addEventListener(ZDARZENIE_KOLEJKI, powiadom);
+  return () => window.removeEventListener(ZDARZENIE_KOLEJKI, powiadom);
+}
+
 function odczyt(): OperacjaObecnosci[] {
   if (typeof window === 'undefined') return [];
   try {
@@ -84,6 +112,7 @@ function zapis(operacje: readonly OperacjaObecnosci[]): void {
     // Prywatny tryb Safari / pełny storage: nie blokujemy tapnięcia.
     // W najgorszym razie użytkownik straci wpis, ale UI nie padnie.
   }
+  powiadomOOZmianieKolejki();
 }
 
 export function pobierzOperacje(): OperacjaObecnosci[] {
@@ -125,6 +154,7 @@ export function wyczyscKolejke(): void {
   } catch {
     // Nic do zrobienia — i tak nie ma danych do wysłania.
   }
+  powiadomOOZmianieKolejki();
 }
 
 /**

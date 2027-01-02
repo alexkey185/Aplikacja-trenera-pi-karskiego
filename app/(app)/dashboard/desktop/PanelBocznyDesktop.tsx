@@ -87,6 +87,7 @@ export function PanelBocznyDesktop({
               <Link
                 key={trening.id}
                 href={linkObecnosci(trening.id, 'pulpit')}
+                prefetch={false}
                 className={`flex items-center gap-3 rounded-xl border-l-4 bg-overlay-1 p-3 transition-all hover:bg-overlay-2 ${getKolorBorder(
                   trening.druzyna_kolor,
                 )}`}
@@ -162,6 +163,7 @@ export function PanelBocznyDesktop({
         </div>
         <Link
           href="/statystyki"
+          prefetch={false}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-overlay-1 py-2 text-xs text-fg-soft transition-all hover:bg-overlay-2 hover:text-fg"
         >
           <BarChart3Icon className="h-3.5 w-3.5" /> Pełne dane

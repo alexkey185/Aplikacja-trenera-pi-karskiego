@@ -10,10 +10,16 @@ import { describe, expect, it } from 'vitest';
  * (6 px paddingu) nie robił nic. Test pilnuje kompletu poprawek:
  *
  *  1. optymistyczne `pendingHref` z bezpiecznikiem 4 s (`useOptymistycznyWybor`),
- *  2. `prefetch={true}` na każdej zakładce (także w arkuszu „Więcej”),
+ *  2. prefetch po sygnale intencji (`prefetch={false}` + `router.prefetch()` na
+ *     `pointerenter`/`pointerdown`/`focus`) — patrz `uzycie-prefetch.ts`,
  *  3. natychmiastowy sygnał dotyku (`active:scale`) bez `transition-all`,
  *  4. tap w ramkę kapsuły trafia w najbliższą zakładkę,
  *  5. każdy link wypełnia swój slot (`h-full w-full`).
+ *
+ * Punkt 2 zmienił się świadomie: do pomiaru produkcji (`GET /dashboard`)
+ * zakładki miały `prefetch={true}`, co po wejściu na Pulpit odpalało salwę
+ * ~16 wywołań funkcji serverless (po 2–3 na trasę). Arkusz „Więcej” nadal ma
+ * jawny prefetch — otwiera się wyłącznie z dotknięcia użytkownika.
  */
 
 const czytaj = (...czesci: string[]) =>
@@ -59,10 +65,8 @@ describe('każda zakładka kapsuły', () => {
     ['ios', ios()],
     ['rodzic', rodzic()],
   ] as const) {
-    it(`${nazwa}: ma jawny prefetch, pełny slot i sygnał dotyku`, () => {
+    it(`${nazwa}: ma pełny slot i sygnał dotyku`, () => {
       const kod = bezKomentarzy(zrodlo);
-      expect(kod, nazwa).toContain('prefetch={true}');
-      expect(kod, nazwa).not.toContain('prefetch={false}');
       expect(kod, nazwa).toContain('flex h-full min-h-[48px] w-full');
       expect(kod, nazwa).toContain('active:scale-[0.96]');
       expect(kod, nazwa).toContain('transition-colors transition-transform');
@@ -77,6 +81,41 @@ describe('każda zakładka kapsuły', () => {
       expect(kod, nazwa).toContain('onClick={trafienieWRamkeKapsuly}');
     });
   }
+
+  it('nawigacja trenera prefetchuje DOPIERO po sygnale intencji, nie na wejściu w viewport', () => {
+    // Pomiar produkcji (`GET /dashboard`): `prefetch={true}` w pasku bocznym
+    // i kapsule odpalał w pierwszej sekundzie salwę ~16 wywołań funkcji
+    // (po 2–3 na trasę), które wybudzały zimne funkcje serverless.
+    // Zakładki trenera mają więc `prefetch={false}`, a trasę dogrzewa
+    // `router.prefetch()` wołane na `pointerenter` / `pointerdown` / `focus`.
+    for (const [nazwa, zrodlo] of [
+      ['android', android()],
+      ['ios', ios()],
+      ['sidebar', czytaj('components', 'BottomNav.tsx')],
+    ] as const) {
+      const kod = bezKomentarzy(zrodlo);
+      expect(kod, nazwa).not.toContain('prefetch={true}');
+      expect(kod, nazwa).toContain('prefetch={false}');
+      expect(kod, nazwa).toContain('usePrefetchTrasy()');
+      expect(kod, nazwa).toContain('prefetchujTrase(');
+      expect(kod, nazwa).toContain('onPointerEnter');
+      expect(kod, nazwa).toContain('onFocus');
+    }
+
+    // Sam hook robi to, co obiecuje: `router.prefetch()` na żądanie.
+    const hookPrefetch = bezKomentarzy(
+      czytaj('components', 'nawigacja', 'uzycie-prefetch.ts'),
+    );
+    expect(hookPrefetch).toContain('useRouter()');
+    expect(hookPrefetch).toContain('router.prefetch(href)');
+    expect(hookPrefetch).toContain("'use client'");
+  });
+
+  it('panel rodzica zostaje z jawnym prefetchem (nie ma wersji desktopowej, więc nie dubluje)', () => {
+    const kod = bezKomentarzy(rodzic());
+    expect(kod).toContain('prefetch={true}');
+    expect(kod).not.toContain('prefetch={false}');
+  });
 
   it('przycisk „Więcej” jest 1:1 z zakładkami i otwiera arkusz jednym klikiem', () => {
     const kod = bezKomentarzy(wiecej());

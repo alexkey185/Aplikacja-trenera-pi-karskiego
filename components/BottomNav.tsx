@@ -9,6 +9,7 @@ import {
   type UzytkownikNawigacji,
 } from './nawigacja/dane';
 import { useNawigacja } from './nawigacja/uzycie-nawigacji';
+import { usePrefetchTrasy } from './nawigacja/uzycie-prefetch';
 import { MobilnaNawigacjaAndroid } from './nawigacja/MobilnaNawigacjaAndroid';
 import { MobilnaNawigacjaIos } from './nawigacja/MobilnaNawigacjaIos';
 
@@ -59,6 +60,10 @@ export function BottomNav({
   // Wspólny hook dla sidebara i kapsuły mobilnej (optymistyczne podświetlenie
   // na `pointerdown` + aliasy sekcji z `lib/nawigacja`).
   const { aktywnaPozycja, wybierz } = useNawigacja();
+  // Prefetch dopiero po sygnale intencji — patrz `uzycie-prefetch.ts`.
+  // `prefetch={false}` na linkach paska zdejmuje salwę ~16 wywołań funkcji,
+  // którą produkcja płaciła w pierwszej sekundzie po wejściu na `/dashboard`.
+  const prefetchujTrase = usePrefetchTrasy();
 
   return (
     <>
@@ -66,7 +71,14 @@ export function BottomNav({
         
         {/* ZMIANA: Zmieniono py-10 na pt-4 pb-8 (przesunięcie logo wyżej) */}
         <div className="px-6 pt-6 pb-8">
-          <Link href="/dashboard" className="flex items-center group w-max">
+          <Link
+            href="/dashboard"
+            prefetch={false}
+            onPointerEnter={() => prefetchujTrase('/dashboard')}
+            onPointerDown={() => prefetchujTrase('/dashboard')}
+            onFocus={() => prefetchujTrase('/dashboard')}
+            className="flex items-center group w-max"
+          >
             <span className="text-5xl font-black text-fg tracking-tighter">
               talent<span className="text-ok">.</span>
             </span>
@@ -87,8 +99,13 @@ export function BottomNav({
                     <Link
                       key={item.href}
                       href={item.href}
-                      prefetch={true}
-                      onPointerDown={() => wybierz(item.href)}
+                      prefetch={false}
+                      onPointerEnter={() => prefetchujTrase(item.href)}
+                      onPointerDown={() => {
+                        prefetchujTrase(item.href);
+                        wybierz(item.href);
+                      }}
+                      onFocus={() => prefetchujTrase(item.href)}
                       className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors transition-transform active:scale-[0.98] ${
                         active
                           ? 'bg-green-500/10 text-ok'
@@ -114,6 +131,9 @@ export function BottomNav({
         <div className="mt-auto border-t border-surface-2 p-3">
           <Link
             href="/ustawienia"
+            prefetch={false}
+            onPointerEnter={() => prefetchujTrase('/ustawienia')}
+            onPointerDown={() => prefetchujTrase('/ustawienia')}
             aria-label={`Profil: ${nazwaUzytkownika}${rola ? ` — ${rola}` : ''}`}
             className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/50 p-2.5 transition-colors hover:bg-surface-2"
           >

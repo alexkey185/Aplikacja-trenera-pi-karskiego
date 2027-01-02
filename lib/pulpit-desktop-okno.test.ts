@@ -129,10 +129,15 @@ describe('ruchome okno 7 dni na desktopie', () => {
     expect(pulpitPage).toMatch(/const doMobilnego = dniMobile\[dniMobile\.length - 1\]/);
     expect(pulpitPage).toMatch(/const odWidoku = widokMobilny \? odMobilnego : odOkna/);
     expect(pulpitPage).toMatch(/const doWidoku = widokMobilny \? doMobilnego : doOkna/);
-    expect(pulpitPage).toMatch(/p_od: odWidoku/);
-    expect(pulpitPage).toMatch(/p_do: doWidoku/);
-    // „Nadchodzące” zaczynają się dzień po ostatnim dniu widoku.
-    expect(pulpitPage).toMatch(/p_od: toISO\(addDays\(parseISO\(doWidoku\), 1\)\)/);
+    // Wszystkie okna Pulpitu (widok, „Nadchodzące”, „do sprawdzenia”, miesiąc)
+    // jadą JEDNYM wywołaniem RPC o wspólnym zakresie — wcześniej były to cztery
+    // osobne wywołania (4 × 210–370 ms w produkcji). Podział na wycinki robi
+    // `podzielTreningi` (testy jednostkowe w `lib/pulpit-zapytania.test.ts`).
+    expect(pulpitPage).toContain('scalonyZakres(');
+    expect(pulpitPage).toMatch(/p_od: zakresRpc\.od/);
+    expect(pulpitPage).toMatch(/p_do: zakresRpc\.do/);
+    expect(pulpitPage).toContain('podzielTreningi(');
+    expect(pulpitPage.match(/rpc\('get_treningi_z_frekwencja'/g)).toHaveLength(1);
     // Oba warianty mobilne (Android i iOS) dostają okno „dziś + 4 dni”,
     // a `device === 'ios'` wybiera właściwy widok.
     expect(pulpitPage).toMatch(/device === 'ios'/);
@@ -172,7 +177,11 @@ describe('pigułka „Kadra: N zawodników” w karcie powitalnej', () => {
   it('ma ten sam zestaw klas wysokości co pigułka „N wydarzeń dziś”', () => {
     // Trener zgłosił, że link do kadry „wystaje” ponad sąsiadów — nosił
     // `min-h-11` (44 px celu dotyku) skopiowane z widoku telefonu.
-    const kadra = podsumowanie.match(/<Link\s+href="\/kadra"\s+className="([^"]+)"/);
+    // `(?:[^>]*?)?` przepuszcza atrybuty dopisane między `href` a `className`
+    // (dziś `prefetch={false}` — Pulpit nie prefetchuje automatycznie tras).
+    const kadra = podsumowanie.match(
+      /<Link\s+href="\/kadra"\s+(?:[^>]*?\s)?className="([^"]+)"/,
+    );
     expect(kadra).not.toBeNull();
     const klasyKadry = kadra![1].split(/\s+/);
 

@@ -58,7 +58,12 @@ Zewnętrzny cron co 5–10 minut (7:00–21:00) budzi funkcję i bazę **bez ses
   (`head: true` + `limit(1)`, `lib/warmup-baza.ts`) i zwracają `<div
   data-warmup="ok">ok</div>` (`force-dynamic`, zero danych konta, zero ciasteczek sesji),
 - bez poprawnego klucza odpowiedź jest taka jak dla anonimowego użytkownika
-  (`307` na `/auth/login`) — autoryzacja zwykłych użytkowników bez zmian.
+  (`307` na `/auth/login`) — autoryzacja zwykłych użytkowników bez zmian,
+- gdy cron dostaje `307` na `/rodzic` (zamiast `200`), sprawdź po kolei:
+  nagłówek `x-warmup-key` jest włączony w cron-job.org, wartość
+  `WARMUP_SECRET` w Vercelu (Production) jest ta sama co w cronie, a wdrożony
+  deploy zawiera `/rodzic` w `TRASY_WARMUP` — cały kontrakt (oba adresy,
+  `200`/`307`, fail-closed) pilnuje `lib/supabase/proxy.test.ts`.
 
 ### `/start` — hint panelu rodzica
 

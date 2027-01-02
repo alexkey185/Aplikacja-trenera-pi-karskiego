@@ -158,10 +158,43 @@ export async function rodziceDruzyny(
       .filter((id): id is number => typeof id === 'number');
     if (zawodnikIds.length === 0) return [];
 
+    return await rodziceZawodnikow(zawodnikIds, wykluczUserId);
+  } catch (err) {
+    console.error('[powiadomienia] rodzice drużyny:', err);
+    Sentry.captureException(err, {
+      tags: { obszar: 'powiadomienia', etap: 'odbiorcy-rodzice' },
+    });
+    return [];
+  }
+}
+
+/**
+ * Rodzice WSKAZANYCH zawodników — ta sama lista odbiorców co `rodziceDruzyny()`,
+ * ale bez pytania o skład drużyny.
+ *
+ * Wydzielone dla Pulpitu trenera: strona czyta `zawodnicy` (id + `druzyna_id`)
+ * własnym zapytaniem, a liczniki wyświetleń ogłoszeń potrzebują wyłącznie
+ * opiekunów tych samych zawodników. Wcześniej `licznikiWyswietlen` wołało
+ * `rodziceDruzyny()`, które pytało `zawodnicy` DRUGI raz w tym samym żądaniu
+ * (pomiar produkcji: 2 × `GET /rest/v1/zawodnicy`).
+ *
+ * Zasady bez zmian: odczyt `service_role`, deduplikacja po `user_id` (rodzeństwo),
+ * pominięcie `wykluczUserId`, a każdy błąd kończy się pustą tablicą i wpisem
+ * w Sentry (nigdy wyjątkiem).
+ */
+export async function rodziceZawodnikow(
+  zawodnikIds: readonly number[],
+  wykluczUserId?: string | null,
+): Promise<string[]> {
+  if (zawodnikIds.length === 0) return [];
+
+  try {
+    const admin = createAdminClient();
+
     const { data: opiekunowie, error: opiekunowieError } = await admin
       .from('zawodnik_opiekunowie')
       .select('user_id')
-      .in('zawodnik_id', zawodnikIds);
+      .in('zawodnik_id', [...zawodnikIds]);
 
     if (opiekunowieError) {
       console.error('[powiadomienia] opiekunowie drużyny:', opiekunowieError.message);

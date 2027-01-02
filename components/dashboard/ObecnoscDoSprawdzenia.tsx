@@ -43,6 +43,7 @@ export function ObecnoscDoSprawdzenia({
           <Link
             key={wydarzenie.id}
             href={linkObecnosci(wydarzenie.id, 'pulpit')}
+            prefetch={false}
             className={`flex items-center justify-between gap-3 rounded-xl bg-surface-0/40 px-3 py-2 md:py-2.5 text-fg/90 ${
               mobile
                 ? 'gap-2 text-xs active:bg-surface-1'

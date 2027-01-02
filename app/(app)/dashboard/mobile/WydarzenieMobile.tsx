@@ -62,6 +62,7 @@ export function WydarzenieMobile({
   return (
     <Link
       href={linkObecnosci(trening.id, 'pulpit')}
+      prefetch={false}
       aria-label={opisDlaCzytnika}
       className={`flex min-h-14 items-stretch gap-2 active:bg-surface-2 ${
         zakonczone ? 'opacity-60' : ''

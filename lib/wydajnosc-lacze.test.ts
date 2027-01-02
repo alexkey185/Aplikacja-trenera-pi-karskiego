@@ -106,14 +106,32 @@ describe('szybkość na wolnym łączu', () => {
     expect(kod).toContain("metric.rating !== 'poor'");
   });
 
-  it('dolna nawigacja nawiguje po stronie klienta, z prefetchem', () => {
+  it('dolna nawigacja nawiguje po stronie klienta, z prefetchem po sygnale intencji', () => {
     const zrodlo = nawigacja();
+    const kod = bezKomentarzy(zrodlo);
 
-    // `<Link>` z next/link prefetchuje trasy w produkcji (także szkielety
-    // z loading.tsx), więc pierwszy klik nie czeka na pełne przeładowanie.
+    // `<Link>` z next/link nawiguje po stronie klienta (bez przeładowania
+    // dokumentu). Sam prefetch jest jednak świadomie WYŁĄCZONY automatycznie:
+    // przy `cacheComponents: false` `prefetch={true}` to pełny render trasy
+    // po stronie serwera, a nawigacja trenera stoi w DOM dwa razy (sidebar od
+    // `md` + kapsuła mobilna), więc wejście na `/dashboard` odpalało salwę
+    // ~16 wywołań funkcji. Trasę dogrzewa `router.prefetch()` na
+    // `pointerenter`/`pointerdown`/`focus` (`uzycie-prefetch.ts`).
     expect(zrodlo).toContain("from 'next/link'");
-    expect(bezKomentarzy(zrodlo)).not.toContain('prefetch={false}');
-    expect(bezKomentarzy(zrodlo)).not.toMatch(/window\.location/);
+    expect(kod).toContain('prefetch={false}');
+    expect(kod).toContain('usePrefetchTrasy');
+    expect(kod).not.toMatch(/window\.location/);
+
+    // Każdy link trenera ma `prefetch={false}` — inaczej automatyczny prefetch
+    // wraca i salwa wraca razem z nim.
+    for (const plik of [
+      ['components', 'BottomNav.tsx'],
+      ['components', 'nawigacja', 'MobilnaNawigacjaAndroid.tsx'],
+      ['components', 'nawigacja', 'MobilnaNawigacjaIos.tsx'],
+    ] as const) {
+      const plikKod = bezKomentarzy(czytaj(...plik));
+      expect(plikKod, plik.join('/')).not.toContain('prefetch={true}');
+    }
   });
 
   it('/start nie czeka na hydratację Reacta, żeby przejść na Pulpit', () => {

@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { CloudUpload, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   czyBladSieci,
   dodajOperacje,
   pobierzLiczbeOperacji,
+  subskrybujKolejke,
   wyslijKolejke,
 } from '@/lib/offline-obecnosc';
 import { zapiszJednaObecnosc, usunObecnosc } from './actions';
@@ -34,6 +35,41 @@ export type DeklaracjaZawodnika = {
   /** ISO ostatniego zapisu rodzica — rozstrzyga z wpisem trenera, kto jest nowszy. */
   zapisano?: string | null;
 };
+
+/**
+ * Subskrypcja stanu sieci dla `useSyncExternalStore` — ten sam wzorzec co
+ * `lib/use-mounted.ts` i `lib/ogloszenia-przeczytane.ts`.
+ *
+ * Wcześniej `offline` był stanem ustawianym w `useEffect` (`setOffline(
+ * navigator.onLine === false)`), co łamało regułę
+ * `react-hooks/set-state-in-effect`. `navigator.onLine` jest zewnętrznym
+ * magazynem, więc czytamy go migawką: pierwszy render hydratacji dostaje
+ * „online” (serwer nie zna stanu sieci), a po hydratacji React sam porównuje
+ * migawkę klienta i przełącza baner — także przy zmianie `online`/`offline`.
+ */
+function subskrybujSieci(powiadom: () => void) {
+  window.addEventListener('online', powiadom);
+  window.addEventListener('offline', powiadom);
+  return () => {
+    window.removeEventListener('online', powiadom);
+    window.removeEventListener('offline', powiadom);
+  };
+}
+
+/** Migawka dla klienta: `true`, gdy przeglądarka zgłasza brak internetu. */
+function czyOffline(): boolean {
+  return navigator.onLine === false;
+}
+
+/** Migawka dla serwera i pierwszego renderu hydratacji. */
+function czyOfflineSerwer(): boolean {
+  return false;
+}
+
+/** Migawka dla serwera i pierwszego renderu hydratacji: kolejka jest pusta. */
+function zeroKolejki(): number {
+  return 0;
+}
 
 export function ObecnoscForm({
   treningId,
@@ -105,14 +141,22 @@ export function ObecnoscForm({
    */
   const wToku = useRef<Set<number>>(new Set());
 
-  /** Operacje czekające na internet — tylko obecność, patrz `offline-obecnosc`. */
-  const [kolejka, setKolejka] = useState(0);
-  const [offline, setOffline] = useState(false);
+  /**
+   * Operacje czekające na internet — tylko obecność, patrz `offline-obecnosc`.
+   * Licznik jest migawką `localStorage` (`useSyncExternalStore`), a nie stanem
+   * ustawianym w `useEffect`: `subskrybujKolejke` powiadamia o każdym zapisie
+   * i wysyłce, więc ręczne `odswiezKolejke()` zniknęło razem z `setState`
+   * w efekcie montażu.
+   */
+  const kolejka = useSyncExternalStore(
+    subskrybujKolejke,
+    pobierzLiczbeOperacji,
+    zeroKolejki,
+  );
+  // Brak internetu czytamy z `navigator.onLine` przez `useSyncExternalStore`
+  // (patrz `subskrybujSieci`) — bez `setState` w efekcie.
+  const offline = useSyncExternalStore(subskrybujSieci, czyOffline, czyOfflineSerwer);
   const wysylkaRef = useRef(false);
-
-  const odswiezKolejke = useCallback(() => {
-    setKolejka(pobierzLiczbeOperacji());
-  }, []);
 
   /**
    * Wysyła to, co zostało zapisane na urządzeniu. Zatrzymuje się na pierwszym
@@ -137,8 +181,6 @@ export function ObecnoscForm({
         }
       });
 
-      odswiezKolejke();
-
       if (wynik.wyslane > 0) {
         toast.success(
           wynik.wyslane === 1
@@ -154,36 +196,34 @@ export function ObecnoscForm({
     } finally {
       wysylkaRef.current = false;
     }
-  }, [odswiezKolejke]);
+  }, []);
 
   useEffect(() => {
-    setOffline(navigator.onLine === false);
-    odswiezKolejke();
     void wyslijZalegle();
 
+    // Kolejkę liczy subskrypcja `subskrybujKolejke`, a flagę `offline` —
+    // `subskrybujSieci`. Efekt zostaje więc wyłącznie od wysłania zaległych
+    // wpisów: raz na montażu, potem po powrocie internetu.
     const naOnline = () => {
-      setOffline(false);
       void wyslijZalegle();
     };
-    const naOffline = () => setOffline(true);
 
     window.addEventListener('online', naOnline);
-    window.addEventListener('offline', naOffline);
     return () => {
       window.removeEventListener('online', naOnline);
-      window.removeEventListener('offline', naOffline);
     };
-  }, [odswiezKolejke, wyslijZalegle]);
+  }, [wyslijZalegle]);
 
   const zapiszLokalnie = useCallback(
     (zawodnikId: number, status: MarkedStatusValue | null) => {
+      // `dodajOperacje` zapisuje do `localStorage` i powiadamia subskrypcję
+      // kolejki — licznik „ile czeka” przelicza się sam.
       dodajOperacje({ treningId, zawodnikId, status });
-      odswiezKolejke();
       toast.info('Zapisano na urządzeniu', {
         description: 'Wyślemy ten wpis automatycznie, gdy wróci internet.',
       });
     },
-    [odswiezKolejke, treningId],
+    [treningId],
   );
 
   /**
